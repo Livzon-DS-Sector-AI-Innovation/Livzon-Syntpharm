@@ -15,7 +15,7 @@ from app.core.database import async_session_factory, get_db
 from app.core.deps import RequiredUser, require_route_permission
 from app.core.exceptions import AppException, BadRequestException, NotFoundException
 from app.core.job_store import JobStore, get_job_state_or_404, start_job
-from app.core.response import build_response, error_response
+from app.core.response import build_response
 from app.shared.schemas import AsyncJobAccepted, AsyncJobAcceptedResponse
 
 from .field_models import FieldFillResult, FieldMapping
@@ -116,7 +116,7 @@ async def create_product_dossier(
         dossier = await service.create_product_dossier(data)
         return build_response(data=ProductDossierResponse.model_validate(dossier), message="创建成功")
     except ValueError as e:
-        return error_response(message=str(e), status_code=400)
+        raise BadRequestException(str(e)) from e
 
 
 @router.get("/products", response_model=ProductDossierListApiResponse)
@@ -212,11 +212,27 @@ async def upload_templates(
         try:
             # 读取文件内容
             content = await file.read()
-            logger.info(f"[Upload] Processing file: {file.filename}, size: {len(content)} bytes")
+            logger.info(
+                "Processing uploaded template file",
+                extra={
+                    "biz_module": "registration",
+                    "dossier_id": str(dossier_id),
+                    "file_name": file.filename,
+                    "size_bytes": len(content),
+                },
+            )
 
             # 保存模板
             template = await service.save_template_file(dossier_id, file.filename, content)
-            logger.info(f"[Upload] Saved template: {template.id}, filename: {template.original_filename}")
+            logger.info(
+                "Saved uploaded template file",
+                extra={
+                    "biz_module": "registration",
+                    "dossier_id": str(dossier_id),
+                    "template_id": str(template.id),
+                    "file_name": template.original_filename,
+                },
+            )
 
             results.append(
                 {
@@ -228,7 +244,10 @@ async def upload_templates(
                 }
             )
         except Exception as e:
-            logger.error(f"[Upload] Failed to save {file.filename}: {e}", exc_info=True)
+            logger.exception(
+                "Failed to save uploaded template file",
+                extra={"biz_module": "registration", "dossier_id": str(dossier_id), "file_name": file.filename},
+            )
             results.append({"filename": file.filename, "status": "failed", "error": str(e)})
 
     # 更新品种状态为 template_uploaded
@@ -268,8 +287,7 @@ async def parse_templates(
 
     if result["success"]:
         return build_response(data=result, message=result["message"])
-    else:
-        return error_response(message=result["message"], detail=result.get("error"))
+    raise BadRequestException(result["message"])
 
 
 # ====== Chapter ======
@@ -414,8 +432,7 @@ async def export_dossier(
 
     if result["success"]:
         return build_response(data=result, message=result["message"])
-    else:
-        return error_response(message=result["message"])
+    raise BadRequestException(result["message"])
 
 
 # 下载白名单根：导出目录默认落在 STORAGE_ROOT 下（service.storage_root），
@@ -503,8 +520,7 @@ async def get_chapter_preview(
 
     if result["success"]:
         return build_response(data=result, message="获取预览成功")
-    else:
-        return error_response(message=result["message"])
+    raise BadRequestException(result["message"])
 
 
 @router.get("/chapters/{chapter_id}/docx-file")
@@ -551,8 +567,7 @@ async def match_assets_to_chapters(
 
     if result["success"]:
         return build_response(data=result, message=result["message"])
-    else:
-        return error_response(message=result["message"])
+    raise BadRequestException(result["message"])
 
 
 # ====== Field Mapping ======
@@ -728,12 +743,12 @@ async def ai_preview_extraction(
     ch_result = await db.execute(ch_stmt)
     chapter = ch_result.scalar_one_or_none()
     if not chapter:
-        return error_response(message="章节不存在", status_code=404)
+        raise NotFoundException("章节", str(chapter_id))
 
     pd_stmt = select(ProductDossier).where(ProductDossier.id == chapter.product_dossier_id)
     pd_result = await db.execute(pd_stmt)
     if not pd_result.scalar_one_or_none():
-        return error_response(message="品种资料不存在", status_code=404)
+        raise NotFoundException("品种资料", str(chapter.product_dossier_id))
 
     async def _run(_job: str) -> dict[str, Any]:
         async with async_session_factory() as job_db:
@@ -839,7 +854,7 @@ async def split_preview(
     result = await service.preview_page_splits(asset, available_appendix_slots)
 
     if not result["success"]:
-        raise AppException(status_code=500, message=result["message"])
+        raise BadRequestException(result["message"])
 
     return SplitPreviewResponse(
         code=200,
@@ -879,7 +894,7 @@ async def split_confirm_and_insert(
     result = await service.confirm_page_splits_and_insert(dossier, chapter, splits)
 
     if not result["success"]:
-        raise AppException(status_code=500, message=result["message"])
+        raise BadRequestException(result["message"])
 
     return SplitConfirmResponse(
         code=200,

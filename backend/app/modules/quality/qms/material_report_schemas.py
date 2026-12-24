@@ -199,3 +199,55 @@ class TemplateListData(BaseModel):
     total: int
     page: int
     page_size: int
+
+
+class ReportCreateData(BaseModel):
+    """创建报告单返回数据"""
+
+    id: str
+    report_no: str
+
+
+class ReportItemSaveResult(BaseModel):
+    """报告单明细保存项"""
+
+    row_index: int
+    field_key: str
+    field_value: str | None = None
+
+
+class ReportItemsSaveData(BaseModel):
+    """批量保存报告单明细返回数据"""
+
+    items: list[ReportItemSaveResult]
+
+
+class TemplatePreviewData(BaseModel):
+    """模板解析预览数据"""
+
+    template_id: str
+    template_name: str
+    field_mapping: dict[str, Any] = {}
+    table_fields: Any = None
+
+
+class ReportImageUploadData(BaseModel):
+    """报告单图片上传与识别返回数据"""
+
+    id: UUID
+    image_url: str
+    ai_result: Any = None
+    field_key: str | None = None
+    row_index: int | None = None
+
+
+class ReportImageRecord(BaseModel):
+    """报告单图片记录"""
+
+    id: UUID
+    report_id: str
+    row_index: int | None = None
+    field_key: str | None = None
+    image_url: str
+    ai_result: Any = None
+    created_at: str | None = None

@@ -178,7 +178,7 @@ async def update_equipment_category(
     return build_response(data=EquipmentCategoryResponse.model_validate(category))
 
 
-@router.delete("/categories/{category_id}", summary="删除设备分类")
+@router.delete("/categories/{category_id}", summary="删除设备分类", response_model=DataResponse[None])
 async def delete_equipment_category(
     category_id: uuid.UUID,
     current_user: RequiredUser,
@@ -259,7 +259,7 @@ async def update_location(
     return build_response(data=LocationResponse.model_validate(location))
 
 
-@router.delete("/locations/{location_id}", summary="删除位置")
+@router.delete("/locations/{location_id}", summary="删除位置", response_model=DataResponse[None])
 async def delete_location(
     location_id: uuid.UUID,
     current_user: RequiredUser,
@@ -396,7 +396,7 @@ async def update_equipment(
     return build_response(data=await _equipment_to_response(equipment, db))
 
 
-@router.delete("/equipments/{equipment_id}", summary="删除设备")
+@router.delete("/equipments/{equipment_id}", summary="删除设备", response_model=DataResponse[None])
 async def delete_equipment(
     equipment_id: uuid.UUID,
     current_user: RequiredUser,
@@ -408,7 +408,7 @@ async def delete_equipment(
     return build_response(message="删除成功")
 
 
-@router.post("/equipments/batch-delete", summary="批量删除设备")
+@router.post("/equipments/batch-delete", summary="批量删除设备", response_model=DataResponse[None])
 async def batch_delete_equipments(
     data: BatchDeleteRequest,
     current_user: RequiredUser,
@@ -456,7 +456,10 @@ async def sync_equipments_excel(
     # 验证 MIME 类型（简单检查文件头）
     if not _validate_excel_signature(content):
         raise BadRequestException(message="文件内容不是有效的 Excel 格式")
-    result = await service.sync_equipments_with_audit(
-        db, content, dry_run=dry_run, operator_id=current_user.id, file_name=file.filename
-    )
+    try:
+        result = await service.sync_equipments_with_audit(
+            db, content, dry_run=dry_run, operator_id=current_user.id, file_name=file.filename
+        )
+    except ValueError as e:
+        raise BadRequestException(message=str(e)) from e
     return build_response(data=result.model_dump())

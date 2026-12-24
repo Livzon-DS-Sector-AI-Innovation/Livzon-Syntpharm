@@ -102,7 +102,7 @@ async def update_spare_part(
     return build_response(data=SparePartResponse.model_validate(spare_part))
 
 
-@router.delete("/{spare_part_id}", summary="删除备件")
+@router.delete("/{spare_part_id}", summary="删除备件", response_model=DataResponse[None])
 async def delete_spare_part(
     spare_part_id: uuid.UUID,
     current_user: RequiredUser,

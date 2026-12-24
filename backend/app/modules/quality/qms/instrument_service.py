@@ -502,8 +502,8 @@ class CalibrationRecordService:
         if record.status != RecordStatus.DRAFT.value:
             raise ValueError("只能提交草稿状态的记录")
 
-        return await self.repository.update(  # type: ignore[call-arg,return-value]
-            record_id, {"status": RecordStatus.SUBMITTED.value}, user_id
+        return await self.repository.update(  # type: ignore[return-value]
+            record_id, {"status": RecordStatus.SUBMITTED.value, "updated_by": user_id}
         )
 
     async def approve_record(

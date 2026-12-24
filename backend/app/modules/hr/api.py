@@ -656,10 +656,11 @@ async def export_onboarding_evaluation_by_employee(  # type: ignore[no-untyped-d
     except FileNotFoundError as e:
         raise BadRequestException(str(e))
     except Exception as e:
-        import traceback
-
-        detail = traceback.format_exc()
-        raise AppException(status_code=500, message=f"生成文档失败: {str(e)}\n{detail}")
+        logger.exception(
+            "生成员工上岗评估表失败",
+            extra={"biz_module": "hr", "employee_id": str(employee_id), "factory": factory},
+        )
+        raise AppException(status_code=500, message="生成文档失败，请稍后重试") from e
 
     def _iterfile():  # type: ignore[no-untyped-def]
         buffer.seek(0)
@@ -857,7 +858,11 @@ async def send_training_select_task(  # type: ignore[no-untyped-def]
         im = FeishuIM()
         await im.send_text_message(open_id, msg_content)
     except Exception as e:
-        raise AppException(status_code=500, message=f"发送飞书消息失败: {str(e)}")
+        logger.exception(
+            "发送飞书培训选择任务消息失败",
+            extra={"biz_module": "hr", "department": payload.department, "token": token},
+        )
+        raise AppException(status_code=500, message="发送飞书消息失败，请稍后重试") from e
 
     return build_response(
         data={"token": token, "url": f"/hr/training/select?token={token}"},

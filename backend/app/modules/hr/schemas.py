@@ -127,8 +127,6 @@ class EmployeeCreate(EmployeeBase):
 
 
 class EmployeeUpdate(BaseModel):
-    model_config = ConfigDict(extra="allow")
-
     employee_number: str | None = Field(None, max_length=32)
     name: str | None = Field(None, max_length=64)
     domain_account: str | None = Field(None, max_length=64)
@@ -366,8 +364,6 @@ class TrainingLedgerCreate(TrainingLedgerBase):
 
 
 class TrainingLedgerUpdate(BaseModel):
-    model_config = ConfigDict(extra="allow")
-
     employee_number: str | None = Field(None, max_length=32)
     training_date: date | None = Field(None)
     training_subject: str | None = Field(None, max_length=256)
@@ -427,8 +423,6 @@ class TrainingSessionCreate(TrainingSessionBase):
 
 
 class TrainingSessionUpdate(BaseModel):
-    model_config = ConfigDict(extra="allow")
-
     factory: str | None = Field(None, max_length=8)
     department: str | None = Field(None, max_length=64)
     training_date: date | None = Field(None)

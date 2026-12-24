@@ -13,8 +13,8 @@ from sqlalchemy import and_, select
 from sqlalchemy.orm import selectinload
 
 from app.core.database import get_db
-from app.core.deps import PermissionContext, RequiredUser, get_current_user, require_permission
-from app.core.exceptions import AppException, BadRequestException
+from app.core.deps import PermissionContext, RequiredUser, require_permission
+from app.core.exceptions import AppException, BadRequestException, NotFoundException
 from app.core.secrets import decrypt_secret, mask_secret
 from app.modules.quality.qms.instrument_models import InstrumentCalibrationRecord
 from app.modules.quality.qms.instrument_schemas import (
@@ -92,10 +92,6 @@ async def post(
     service: ReminderConfigService = Depends(get_reminder_config_service),
 ) -> Any:
     """通过手机号或邮箱获取飞书用户的 open_id"""
-    import logging
-
-    logger = logging.getLogger(__name__)
-
     if not mobile and not email:
         return InstrumentFeishuUserApiResponse(message="请提供手机号或邮箱", data={"open_id": None})
 
@@ -118,12 +114,11 @@ async def post(
             return InstrumentFeishuUserApiResponse(message="获取成功", data={"open_id": open_id})
         else:
             return InstrumentFeishuUserApiResponse(message="未找到该用户", data={"open_id": None})
-    except Exception as e:
-        # `extra` carries the context (`AGENTS.md:332`). The lookup key is not logged:
-        # `mobile`/`email` are personal data, and the rule reserves `extra` for
-        # identifiers, not for whatever happens to be in scope.
-        logger.error("获取飞书用户失败", extra={"config_id": str(config.id), "error": str(e)})
-        return InstrumentFeishuUserApiResponse(message=f"获取用户失败: {str(e)}", data={"open_id": None})
+    except Exception:
+        # Context uses identifiers only, excluding personal mobile/email lookup keys
+        # (see backend/AGENTS.md 日志规范).
+        logger.exception("获取飞书用户失败", extra={"biz_module": "quality", "config_id": str(config.id)})
+        return InstrumentFeishuUserApiResponse(message="获取用户失败，请检查飞书配置", data={"open_id": None})
 
 
 # ========== 提醒配置管理 API ==========
@@ -297,15 +292,14 @@ async def get(  # noqa: F811
 
 @router.post("", response_model=InstrumentApiResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
+    current_user: RequiredUser,
     data: InstrumentCreate,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:create")),
     service: InstrumentService = Depends(get_instrument_service),
-    current_user=Depends(get_current_user),
 ) -> Any:
     """创建仪器设备"""
     try:
-        user_id = current_user.id if current_user else None
-        instrument = await service.create_instrument(data, user_id)
+        instrument = await service.create_instrument(data, current_user.id)
         return InstrumentApiResponse(
             message="创建成功",
             data=InstrumentResponse.model_validate(instrument).model_dump(),
@@ -316,15 +310,14 @@ async def post(  # noqa: F811
 
 @router.post("/{instrument_id}/submit", response_model=InstrumentApiResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
+    current_user: RequiredUser,
     instrument_id: UUID,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:submit")),
     service: InstrumentService = Depends(get_instrument_service),
-    current_user=Depends(get_current_user),
 ) -> Any:
     """提交仪器审核"""
     try:
-        user_id = current_user.id if current_user else None
-        instrument = await service.submit_instrument(instrument_id, user_id)
+        instrument = await service.submit_instrument(instrument_id, current_user.id)
         return InstrumentApiResponse(
             message="提交成功",
             data=InstrumentResponse.model_validate(instrument).model_dump(),
@@ -335,20 +328,18 @@ async def post(  # noqa: F811
 
 @router.post("/{instrument_id}/approve", response_model=InstrumentApiResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
+    current_user: RequiredUser,
     instrument_id: UUID,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:approve")),
     approved: bool = Query(..., description="是否批准"),
     comments: str | None = Query(None, description="审批意见"),
     approval_type: str = Query("admin", description="审批类型：admin/qa"),
     service: InstrumentService = Depends(get_instrument_service),
-    current_user=Depends(get_current_user),
 ) -> Any:
     """审批仪器"""
     try:
-        user_id = current_user.id if current_user else None
-        user_name = current_user.username if current_user else None
         instrument = await service.approve_instrument(
-            instrument_id, approved, comments, approval_type, user_id, user_name
+            instrument_id, approved, comments, approval_type, current_user.id, current_user.username
         )
         return InstrumentApiResponse(
             message="审批完成",
@@ -360,15 +351,14 @@ async def post(  # noqa: F811
 
 @router.post("/{instrument_id}/activate", response_model=InstrumentApiResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
+    current_user: RequiredUser,
     instrument_id: UUID,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:create")),
     service: InstrumentService = Depends(get_instrument_service),
-    current_user=Depends(get_current_user),
 ) -> Any:
     """启用仪器"""
     try:
-        user_id = current_user.id if current_user else None
-        instrument = await service.activate_instrument(instrument_id, user_id)
+        instrument = await service.activate_instrument(instrument_id, current_user.id)
         return InstrumentApiResponse(
             message="启用成功",
             data=InstrumentResponse.model_validate(instrument).model_dump(),
@@ -379,16 +369,15 @@ async def post(  # noqa: F811
 
 @router.post("/{instrument_id}/deactivate", response_model=InstrumentApiResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
+    current_user: RequiredUser,
     instrument_id: UUID,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:create")),
     reason: str = Query(..., description="停用原因"),
     service: InstrumentService = Depends(get_instrument_service),
-    current_user=Depends(get_current_user),
 ) -> Any:
     """停用仪器"""
     try:
-        user_id = current_user.id if current_user else None
-        instrument = await service.deactivate_instrument(instrument_id, reason, user_id)
+        instrument = await service.deactivate_instrument(instrument_id, reason, current_user.id)
         return InstrumentApiResponse(
             message="停用成功",
             data=InstrumentResponse.model_validate(instrument).model_dump(),
@@ -477,7 +466,7 @@ async def delete(  # noqa: F811
     """删除校准规则"""
     try:
         await service.delete_rule(rule_id)
-        return {"message": "删除成功"}
+        return InstrumentMessageApiResponse(message="删除成功")
     except ValueError as e:
         raise BadRequestException(str(e))
 
@@ -636,22 +625,21 @@ async def delete(  # noqa: F811
     """删除校准记录"""
     try:
         await service.delete_record(record_id)
-        return {"message": "删除成功"}
+        return InstrumentMessageApiResponse(message="删除成功")
     except ValueError as e:
         raise BadRequestException(str(e))
 
 
 @router.post("/records/{record_id}/submit", response_model=InstrumentRecordApiResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
+    current_user: RequiredUser,
     record_id: UUID,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:submit")),
     service: CalibrationRecordService = Depends(get_record_service),
-    current_user=Depends(get_current_user),
 ) -> Any:
     """提交校准记录"""
     try:
-        user_id = current_user.id if current_user else None
-        record = await service.submit_record(record_id, user_id)
+        record = await service.submit_record(record_id, current_user.id)
         return InstrumentRecordApiResponse(
             message="提交成功",
             data=CalibrationRecordResponse.model_validate(record).model_dump(),
@@ -662,19 +650,19 @@ async def post(  # noqa: F811
 
 @router.post("/records/{record_id}/approve", response_model=InstrumentRecordApiResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
+    current_user: RequiredUser,
     record_id: UUID,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:approve")),
     approved: bool = Query(..., description="是否批准"),
     comments: str | None = Query(None, description="审批意见"),
     approval_type: str = Query("admin", description="审批类型：admin/qa"),
     service: CalibrationRecordService = Depends(get_record_service),
-    current_user=Depends(get_current_user),
 ) -> Any:
     """审批校准记录"""
     try:
-        user_id = current_user.id if current_user else None
-        user_name = current_user.username if current_user else None
-        record = await service.approve_record(record_id, approved, comments, approval_type, user_id, user_name)
+        record = await service.approve_record(
+            record_id, approved, comments, approval_type, current_user.id, current_user.username
+        )
         return InstrumentRecordApiResponse(
             message="审批完成",
             data=CalibrationRecordResponse.model_validate(record).model_dump(),
@@ -698,7 +686,7 @@ async def get(  # noqa: F811
         instrument = await service.get_instrument(instrument_id)
         return InstrumentApiResponse(data=InstrumentResponse.model_validate(instrument).model_dump())
     except ValueError as e:
-        raise AppException(status_code=404, message=str(e))
+        raise NotFoundException(resource="仪器设备", resource_id=str(instrument_id)) from e
 
 
 @router.put("/{instrument_id}", response_model=InstrumentApiResponse)  # type: ignore[no-redef]
@@ -731,7 +719,7 @@ async def delete(  # noqa: F811
     """删除仪器设备"""
     try:
         await service.delete_instrument(instrument_id)
-        return {"message": "删除成功"}
+        return InstrumentMessageApiResponse(message="删除成功")
     except ValueError as e:
         raise BadRequestException(str(e))
 
@@ -842,7 +830,8 @@ async def post(  # noqa: F811
     except ValueError as e:
         raise BadRequestException(str(e))
     except Exception as e:
-        raise AppException(status_code=500, message=f"识别失败: {str(e)}")
+        logger.exception("仪器标签识别失败", extra={"biz_module": "quality", "user_id": str(current_user.id)})
+        raise AppException(status_code=500, message="识别失败，请稍后重试") from e
     finally:
         # 清理临时文件
         if temp_path.exists():
@@ -1036,8 +1025,15 @@ async def post(  # noqa: F811
                 content=content,
             )
             logger.info(
-                f"成功发送校准提醒到 {receive_id_type}: {chat_id}，"
-                f"共 {total_count} 条记录（超期{overdue_count}条，即将到期{upcoming_count}条）"
+                "成功发送校准提醒",
+                extra={
+                    "biz_module": "quality",
+                    "receive_id_type": receive_id_type,
+                    "chat_id": chat_id,
+                    "total_count": total_count,
+                    "overdue_count": overdue_count,
+                    "upcoming_count": upcoming_count,
+                },
             )
 
             return InstrumentReminderSendApiResponse(
@@ -1052,11 +1048,11 @@ async def post(  # noqa: F811
                 },
             )
         except Exception as e:
-            logger.error(
+            logger.exception(
                 "发送飞书提醒失败",
-                extra={"chat_id": chat_id, "receive_id_type": receive_id_type, "error": str(e)},
+                extra={"biz_module": "quality", "chat_id": chat_id, "receive_id_type": receive_id_type},
             )
-            raise AppException(status_code=500, message=f"发送失败: {str(e)}")
+            raise AppException(status_code=500, message="发送飞书提醒失败") from e
 
 
 # ========== 自动提醒触发 API ==========
@@ -1071,8 +1067,6 @@ async def post(  # noqa: F811
 ) -> Any:
     """触发自动提醒（可由定时任务调用）"""
     from datetime import datetime
-
-    logging.getLogger(__name__)
 
     # 获取所有启用的配置
     configs = await service.list_active_configs()
@@ -1102,6 +1096,10 @@ async def post(  # noqa: F811
                         await service.repository.update(config.id, {"last_remind_30_days": now})
                         config_results["sent"].append(f"30天提醒: {len(records_30)}条")
                 except Exception as e:
+                    logger.exception(
+                        "自动校准提醒发送失败",
+                        extra={"biz_module": "quality", "config_id": str(config.id), "reminder_type": "30天"},
+                    )
                     config_results["errors"].append(f"30天提醒失败: {str(e)}")
 
         # 14天提醒
@@ -1119,6 +1117,10 @@ async def post(  # noqa: F811
                         await service.repository.update(config.id, {"last_remind_14_days": now})
                         config_results["sent"].append(f"14天提醒: {len(records_14)}条")
                 except Exception as e:
+                    logger.exception(
+                        "自动校准提醒发送失败",
+                        extra={"biz_module": "quality", "config_id": str(config.id), "reminder_type": "14天"},
+                    )
                     config_results["errors"].append(f"14天提醒失败: {str(e)}")
 
         # 7天提醒
@@ -1136,6 +1138,10 @@ async def post(  # noqa: F811
                         await service.repository.update(config.id, {"last_remind_7_days": now})
                         config_results["sent"].append(f"7天提醒: {len(records_7)}条")
                 except Exception as e:
+                    logger.exception(
+                        "自动校准提醒发送失败",
+                        extra={"biz_module": "quality", "config_id": str(config.id), "reminder_type": "7天"},
+                    )
                     config_results["errors"].append(f"7天提醒失败: {str(e)}")
 
         # 超期提醒
@@ -1168,6 +1174,10 @@ async def post(  # noqa: F811
                         await service.repository.update(config.id, {"last_remind_overdue": now})
                         config_results["sent"].append(f"超期提醒: {len(overdue_records)}条")
                 except Exception as e:
+                    logger.exception(
+                        "自动校准提醒发送失败",
+                        extra={"biz_module": "quality", "config_id": str(config.id), "reminder_type": "已超期"},
+                    )
                     config_results["errors"].append(f"超期提醒失败: {str(e)}")
 
         results.append(config_results)

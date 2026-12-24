@@ -592,7 +592,7 @@ class AssetCategoryListApiResponse(BaseModel):
 class AiPreviewFieldItem(BaseModel):
     field_name: str
     field_type: str | None = None
-    value: str | int | float | list[list[str]] | None = None
+    value: str | int | float | bool | list[Any] | dict[str, Any] | None = None
     confidence: float = 0.0
     source: str | None = None
     field_mapping_id: str | None = None

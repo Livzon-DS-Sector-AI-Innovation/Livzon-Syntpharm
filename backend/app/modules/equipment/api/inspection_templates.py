@@ -84,7 +84,7 @@ async def update_inspection_template(
     return build_response(data=InspectionTemplateResponse.model_validate(template))
 
 
-@router.delete("/{template_id}", summary="删除巡检模板")
+@router.delete("/{template_id}", summary="删除巡检模板", response_model=DataResponse[None])
 async def delete_inspection_template(
     template_id: uuid.UUID,
     current_user: RequiredUser,
@@ -96,7 +96,7 @@ async def delete_inspection_template(
 
 
 # ---------- 检查项管理 ----------
-@router.post("/{template_id}/items", summary="添加检查项")
+@router.post("/{template_id}/items", summary="添加检查项", response_model=DataResponse[None])
 async def add_template_item(
     template_id: uuid.UUID,
     data: InspectionTemplateItemCreate,
@@ -107,7 +107,7 @@ async def add_template_item(
     return build_response(message="添加成功")
 
 
-@router.put("/items/{item_id}", summary="修改检查项")
+@router.put("/items/{item_id}", summary="修改检查项", response_model=DataResponse[None])
 async def update_template_item(
     item_id: uuid.UUID,
     data: InspectionTemplateItemUpdate,
@@ -119,7 +119,7 @@ async def update_template_item(
     return build_response(message="修改成功")
 
 
-@router.delete("/items/{item_id}", summary="删除检查项")
+@router.delete("/items/{item_id}", summary="删除检查项", response_model=DataResponse[None])
 async def delete_template_item(
     item_id: uuid.UUID,
     current_user: RequiredUser,

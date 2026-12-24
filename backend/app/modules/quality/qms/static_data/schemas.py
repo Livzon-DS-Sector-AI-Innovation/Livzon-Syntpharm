@@ -5,10 +5,11 @@ Pydantic validation schemas for API request/response.
 
 import logging
 from datetime import date, datetime
-from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, Field
+
+from app.shared.schemas import PaginationMeta
 
 logger = logging.getLogger(__name__)
 
@@ -427,7 +428,7 @@ class StorageConditionListApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: list[StorageConditionResponse]
-    meta: dict[str, Any] | None = None
+    meta: PaginationMeta | None = None
 
 
 class UnitApiResponse(BaseModel):
@@ -444,7 +445,7 @@ class UnitListApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: list[UnitResponse]
-    meta: dict[str, Any] | None = None
+    meta: PaginationMeta | None = None
 
 
 class HplcReferenceApiResponse(BaseModel):
@@ -461,7 +462,7 @@ class HplcReferenceListApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: list[HplcReferenceResponse]
-    meta: dict[str, Any] | None = None
+    meta: PaginationMeta | None = None
 
 
 class HplcReferenceUseData(BaseModel):
@@ -485,7 +486,7 @@ class HplcReferenceUsageListApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: list[HplcReferenceUsageResponse]
-    meta: dict[str, Any] | None = None
+    meta: PaginationMeta | None = None
 
 
 class BatchImportJobResult(BaseModel):
@@ -519,11 +520,27 @@ class BatchImportJobApiResponse(BaseModel):
     data: BatchImportJobData
 
 
+class StaticDataOptionItem(BaseModel):
+    """Label/value dropdown option item"""
+
+    label: str
+    value: str
+
+
+class StaticDataOptionListApiResponse(BaseModel):
+    """Dropdown option list response wrapper"""
+
+    code: int = 200
+    message: str = "success"
+    data: list[StaticDataOptionItem]
+
+
 class StandardStatsData(BaseModel):
     """Counts the standards page renders.
 
     A concrete model rather than `DataApiResponse`'s `data: Any`, so the generated
-    OpenAPI describes the fields the frontend actually reads (`AGENTS.md:133`).
+    OpenAPI describes the fields the frontend actually reads
+    (see backend/AGENTS.md API 规范).
     """
 
     all: int
@@ -575,7 +592,7 @@ class ChromColumnListApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: list[ChromColumnResponse]
-    meta: dict[str, Any] | None = None
+    meta: PaginationMeta | None = None
 
 
 class MediumApiResponse(BaseModel):
@@ -592,7 +609,7 @@ class MediumListApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: list[MediumResponse]
-    meta: dict[str, Any] | None = None
+    meta: PaginationMeta | None = None
 
 
 class StandardApiResponse(BaseModel):
@@ -609,4 +626,4 @@ class StandardListApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: list[StandardResponse]
-    meta: dict[str, Any] | None = None
+    meta: PaginationMeta | None = None

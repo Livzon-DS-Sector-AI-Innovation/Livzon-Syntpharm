@@ -202,7 +202,7 @@ async def update_route(
     return build_response(data=InspectionRouteResponse.model_validate(route))
 
 
-@router.delete("/routes/{route_id}", summary="删除巡检路线")
+@router.delete("/routes/{route_id}", response_model=DataResponse[None], summary="删除巡检路线")
 async def delete_route(
     route_id: uuid.UUID,
     current_user: RequiredUser,
@@ -466,7 +466,7 @@ async def serve_photo(
     return FileResponse(photo.file_path)
 
 
-@router.delete("/tasks/{task_id}/photos/{photo_id}", summary="删除照片")
+@router.delete("/tasks/{task_id}/photos/{photo_id}", response_model=DataResponse[None], summary="删除照片")
 async def remove_photo(
     task_id: uuid.UUID,
     photo_id: uuid.UUID,
@@ -677,6 +677,7 @@ async def update_schedule(
 
 @router.delete(
     "/routes/{route_id}/schedules/{schedule_id}",
+    response_model=DataResponse[None],
     summary="删除定时任务",
 )
 async def delete_schedule(

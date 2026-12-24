@@ -1039,7 +1039,7 @@ async def sync_from_bitable(
                 result = await sync_service.sync_all(db)
                 sync_job_store.complete(job_id, result)
             except Exception as e:
-                logger.exception("sync_from_bitable failed")
+                logger.exception("sync_from_bitable failed", extra={"biz_module": "energy", "job_id": job_id})
                 sync_job_store.fail(job_id, str(e))
 
     await submit_job("energy.sync-bitable", lambda _job_id: _run())
@@ -1062,7 +1062,7 @@ async def sync_workshops_from_bitable(
                 result = await sync_service.sync_workshops(db)
                 sync_job_store.complete(job_id, result)
             except Exception as e:
-                logger.exception("sync_workshops_from_bitable failed")
+                logger.exception("sync_workshops_from_bitable failed", extra={"biz_module": "energy", "job_id": job_id})
                 sync_job_store.fail(job_id, str(e))
 
     await submit_job("energy.sync-workshops", lambda _job_id: _run())
@@ -1085,7 +1085,7 @@ async def sync_monthly_from_bitable(
                 result = await sync_service.sync_monthly_records(db)
                 sync_job_store.complete(job_id, result)
             except Exception as e:
-                logger.exception("sync_monthly_from_bitable failed")
+                logger.exception("sync_monthly_from_bitable failed", extra={"biz_module": "energy", "job_id": job_id})
                 sync_job_store.fail(job_id, str(e))
 
     await submit_job("energy.sync-monthly", lambda _job_id: _run())
@@ -1115,7 +1115,7 @@ async def cross_import_from_bitable(
                     return
                 sync_job_store.complete(job_id, result)
             except Exception as e:
-                logger.exception("cross_import_from_bitable failed")
+                logger.exception("cross_import_from_bitable failed", extra={"biz_module": "energy", "job_id": job_id})
                 sync_job_store.fail(job_id, str(e))
 
     await submit_job("energy.cross-import", lambda _job_id: _run())
@@ -1156,7 +1156,7 @@ async def daily_import_from_bitable(
                 result["auto_check_alerts"] = total_alerts
                 sync_job_store.complete(job_id, result)
             except Exception as e:
-                logger.exception("daily_import_from_bitable failed")
+                logger.exception("daily_import_from_bitable failed", extra={"biz_module": "energy", "job_id": job_id})
                 sync_job_store.fail(job_id, str(e))
 
     await submit_job("energy.daily-import", lambda _job_id: _run())

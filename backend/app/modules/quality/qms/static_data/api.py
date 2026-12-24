@@ -35,12 +35,13 @@ from app.modules.quality.qms.static_data.schemas import (
     MediumListApiResponse,
     StandardApiResponse,
     StandardListApiResponse,
+    StaticDataOptionItem,
+    StaticDataOptionListApiResponse,
     StorageConditionApiResponse,
     StorageConditionListApiResponse,
-    UnitListApiResponse,
 )
 from app.modules.quality.qms.static_data.service import StaticDataService
-from app.shared.schemas import DataApiResponse, MessageApiResponse
+from app.shared.schemas import MessageApiResponse
 
 logger = logging.getLogger(__name__)
 
@@ -147,24 +148,32 @@ DICT_OPTIONS = {
 }
 
 
-@router.get("/dict/{dict_type}", summary="Get dictionary options by type")
+@router.get(
+    "/dict/{dict_type}",
+    response_model=StaticDataOptionListApiResponse,
+    summary="Get dictionary options by type",
+)
 async def get_dict_options(
     current_user: RequiredUser,
     dict_type: str,
     ctx: PermissionContext = Depends(require_permission("quality:static-data:read")),
-) -> Any:
+) -> StaticDataOptionListApiResponse:
     """Get dictionary options - returns hardcoded options for various dict types"""
     if dict_type in DICT_OPTIONS:
-        return DataApiResponse(data=DICT_OPTIONS[dict_type])
-    raise NotFoundException(resource=f"Dictionary type '{dict_type}' not found")
+        return StaticDataOptionListApiResponse(data=[StaticDataOptionItem(**item) for item in DICT_OPTIONS[dict_type]])
+    raise NotFoundException(resource=f"Dictionary type '{dict_type}'")
 
 
-@router.get("/storage-condition/options", summary="Get storage condition options")
+@router.get(
+    "/storage-condition/options",
+    response_model=StaticDataOptionListApiResponse,
+    summary="Get storage condition options",
+)
 async def get_storage_condition_options(
     current_user: RequiredUser,
     db: AsyncSession = Depends(get_db),
     ctx: PermissionContext = Depends(require_permission("quality:static-data:read")),
-) -> Any:
+) -> StaticDataOptionListApiResponse:
     """Get storage condition options for dropdown selection"""
     from sqlalchemy import and_, select
 
@@ -176,15 +185,17 @@ async def get_storage_condition_options(
         .order_by(StorageCondition.id)
     )
     items = result.scalars().all()
-    return StorageConditionListApiResponse(data=[{"label": x.cond_name, "value": x.cond_code} for x in items])
+    return StaticDataOptionListApiResponse(
+        data=[StaticDataOptionItem(label=x.cond_name, value=x.cond_code) for x in items]
+    )
 
 
-@router.get("/unit/options", summary="Get unit options")
+@router.get("/unit/options", response_model=StaticDataOptionListApiResponse, summary="Get unit options")
 async def get_unit_options(
     current_user: RequiredUser,
     db: AsyncSession = Depends(get_db),
     ctx: PermissionContext = Depends(require_permission("quality:static-data:read")),
-) -> Any:
+) -> StaticDataOptionListApiResponse:
     """Get unit options for dropdown selection"""
     from sqlalchemy import and_, select
 
@@ -192,7 +203,9 @@ async def get_unit_options(
 
     result = await db.execute(select(Unit).where(and_(Unit.is_deleted.is_(False), Unit.status == 0)).order_by(Unit.id))
     items = result.scalars().all()
-    return UnitListApiResponse(data=[{"label": x.unit_name, "value": x.unit_code} for x in items])
+    return StaticDataOptionListApiResponse(
+        data=[StaticDataOptionItem(label=x.unit_name, value=x.unit_code) for x in items]
+    )
 
 
 # ========== Template Download ==========
@@ -374,6 +387,15 @@ async def _import_hplc_references(contents: bytes, user_id: UUID, db: AsyncSessi
                         try:
                             value = date.fromisoformat(value.split()[0])
                         except (ValueError, IndexError, AttributeError):
+                            logger.warning(
+                                "HPLC reference import: invalid date value skipped",
+                                extra={
+                                    "biz_module": "quality",
+                                    "row": row_num,
+                                    "field": field,
+                                    "raw_value": value,
+                                },
+                            )
                             value = None
                 data[field] = value
 
@@ -409,13 +431,11 @@ async def handler(
     ctx: PermissionContext = Depends(require_permission("quality:static-data:create")),
     file: UploadFile = File(...),
     user_id: UUID = Depends(_user_id),
-    db: AsyncSession = Depends(get_db),
-) -> Any:
+) -> s.BatchImportJobApiResponse:
     """Import HPLC reference substances from Excel file.
 
-    Returns immediately with a job id; the rows are created off the request path —
-    `AGENTS.md:310` forbids running an operation over 5 seconds inside a request.
-    Poll `GET /jobs/{job_id}` for the counts.
+    Returns immediately with a job id; the rows are created off the request path
+    (see backend/AGENTS.md 异步任务). Poll `GET /jobs/{job_id}` for the counts.
     """
     if not file.filename or not file.filename.endswith((".xlsx", ".xls")):
         raise BadRequestException(message="Please upload an Excel file (.xlsx or .xls)")
@@ -424,34 +444,25 @@ async def handler(
     # captured before the background job runs.
     contents = await file.read()
 
-    # The job row is committed before the work starts, so the id is pollable even
-    # if the worker never finishes — a row stuck on `running` is the signal.
-    job_id = await JobRepository(db).create("static-data-hplc-import")
-
-    async def _run() -> None:
+    async def _run(job_id: UUID) -> dict[str, Any]:
         # Own session: the request's is closed by the time this runs.
         async with async_session_factory() as worker_db:
             try:
-                result = await _import_hplc_references(contents, user_id, worker_db)
-                await JobRepository(worker_db).complete(job_id, result)
-            except Exception as e:
-                # A background failure has no caller to report to, so the traceback
-                # is the only record — and the job row carries the message to the
-                # poller. `extra` makes the line findable from the job id
-                # (`AGENTS.md:332`: log lines must carry their context).
+                return await _import_hplc_references(contents, user_id, worker_db)
+            except Exception:
                 logger.exception(
                     "HPLC reference batch import failed",
-                    extra={"job_id": str(job_id), "user_id": str(user_id)},
+                    extra={"biz_module": "quality", "job_id": str(job_id), "user_id": str(user_id)},
                 )
-                await JobRepository(worker_db).fail(job_id, str(e))
+                raise
 
-    await submit_job("quality.static-data-hplc-import", lambda _job_id: _run())
+    job_id = await submit_job("quality.static-data-hplc-import", _run)
 
-    return {
-        "code": 202,
-        "message": "Import started",
-        "data": {"job_id": str(job_id), "status": "running"},
-    }
+    return s.BatchImportJobApiResponse(
+        code=202,
+        message="Import started",
+        data=s.BatchImportJobData(job_id=str(job_id), status="running"),
+    )
 
 
 @router.get(
@@ -464,12 +475,12 @@ async def get_import_job(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:static-data:read")),
     db: AsyncSession = Depends(get_db),
-) -> Any:
+) -> s.BatchImportJobApiResponse:
     """Poll a batch import started by `batch-import`.
 
     `result` is present only once `status` is `done`; `error` only once it is
-    `failed`. The job is a row, so this answers **after** a restart — unlike the
-    in-memory store this replaced (`AGENTS.md:308`, 重启后丢失).
+    `failed`. The job is persisted in the database so it survives restarts
+    (see backend/AGENTS.md 异步任务).
     """
     try:
         job_uuid = UUID(job_id)
@@ -480,16 +491,17 @@ async def get_import_job(
     if job is None:
         raise NotFoundException(resource="导入任务", resource_id=job_id)
 
-    return {
-        "code": 200,
-        "message": "success",
-        "data": {
-            "job_id": str(job.id),
-            "status": job.state,
-            "result": job.result,
-            "error": job.error,
-        },
-    }
+    job_result = s.BatchImportJobResult.model_validate(job.result) if job.result else None
+    return s.BatchImportJobApiResponse(
+        code=200,
+        message="success",
+        data=s.BatchImportJobData(
+            job_id=str(job.id),
+            status=job.state,
+            result=job_result,
+            error=job.error,
+        ),
+    )
 
 
 # ========== 11. HPLC Reference Substance ==========
@@ -595,13 +607,17 @@ async def put(
         raise BadRequestException(message=str(e))
 
 
-@router.delete("/hplc-reference/{id}", summary="Delete HPLC reference substance")
+@router.delete(
+    "/hplc-reference/{id}",
+    response_model=MessageApiResponse,
+    summary="Delete HPLC reference substance",
+)
 async def delete(
     current_user: RequiredUser,
     id: UUID,
     ctx: PermissionContext = Depends(require_permission("quality:static-data:delete")),
     service: StaticDataService = Depends(_get_service),
-) -> Any:
+) -> MessageApiResponse:
     try:
         await service.delete_hplc_reference(id)
         return MessageApiResponse(message="Deleted successfully", data=None)
@@ -610,7 +626,9 @@ async def delete(
 
 
 @router.post(  # type: ignore[no-redef]
-    "/hplc-reference/{id}/adjust-quantity", summary="Adjust HPLC reference quantity"
+    "/hplc-reference/{id}/adjust-quantity",
+    response_model=HplcReferenceApiResponse,
+    summary="Adjust HPLC reference quantity",
 )
 async def handler(  # noqa: F811
     id: UUID,
@@ -618,7 +636,7 @@ async def handler(  # noqa: F811
     ctx: PermissionContext = Depends(require_permission("quality:static-data:update")),
     quantity_change: int = Body(..., embed=True, description="Quantity change (positive = in, negative = out)"),
     service: StaticDataService = Depends(_get_service),
-) -> Any:
+) -> HplcReferenceApiResponse:
     try:
         user_id = current_user.id
         obj = await service.adjust_hplc_reference_quantity(id, quantity_change, user_id)  # type: ignore[attr-defined]
@@ -927,7 +945,17 @@ async def _import_chrom_columns(contents: bytes, user_id: UUID, db: AsyncSession
                             base = date(1899, 12, 30)
                             data["purchase_date"] = base + timedelta(days=int(value))
                         except (ValueError, TypeError, OverflowError):
-                            logger.warning("忽略异常 @ %s", "_import_chrom_columns", exc_info=True)
+                            logger.warning(
+                                "Chrom-column import: invalid numeric purchase_date skipped",
+                                extra={
+                                    "biz_module": "quality",
+                                    "sheet": sheet_name,
+                                    "row": row_num,
+                                    "field": field,
+                                    "raw_value": str(value),
+                                },
+                                exc_info=True,
+                            )
                     elif isinstance(value, str) and value.strip() and value.strip() != "/":
                         try:
                             v = value.strip()
@@ -936,7 +964,17 @@ async def _import_chrom_columns(contents: bytes, user_id: UUID, db: AsyncSession
                             else:
                                 data["purchase_date"] = date.fromisoformat(v.replace("/", "-").split()[0])
                         except (ValueError, IndexError, AttributeError):
-                            logger.warning("忽略异常 @ %s", "_import_chrom_columns", exc_info=True)
+                            logger.warning(
+                                "Chrom-column import: invalid string purchase_date skipped",
+                                extra={
+                                    "biz_module": "quality",
+                                    "sheet": sheet_name,
+                                    "row": row_num,
+                                    "field": field,
+                                    "raw_value": value,
+                                },
+                                exc_info=True,
+                            )
                 elif field == "use_start_date":
                     if isinstance(value, date):
                         data["use_start_date"] = value
@@ -947,7 +985,17 @@ async def _import_chrom_columns(contents: bytes, user_id: UUID, db: AsyncSession
                             base = date(1899, 12, 30)
                             data["use_start_date"] = base + timedelta(days=int(value))
                         except (ValueError, TypeError, OverflowError):
-                            logger.warning("忽略异常 @ %s", "_import_chrom_columns", exc_info=True)
+                            logger.warning(
+                                "Chrom-column import: invalid numeric use_start_date skipped",
+                                extra={
+                                    "biz_module": "quality",
+                                    "sheet": sheet_name,
+                                    "row": row_num,
+                                    "field": field,
+                                    "raw_value": str(value),
+                                },
+                                exc_info=True,
+                            )
                     elif isinstance(value, str) and value.strip() and value.strip() != "/":
                         try:
                             v = value.strip()
@@ -956,7 +1004,17 @@ async def _import_chrom_columns(contents: bytes, user_id: UUID, db: AsyncSession
                             else:
                                 data["use_start_date"] = date.fromisoformat(v.replace("/", "-").split()[0])
                         except (ValueError, IndexError, AttributeError):
-                            logger.warning("忽略异常 @ %s", "_import_chrom_columns", exc_info=True)
+                            logger.warning(
+                                "Chrom-column import: invalid string use_start_date skipped",
+                                extra={
+                                    "biz_module": "quality",
+                                    "sheet": sheet_name,
+                                    "row": row_num,
+                                    "field": field,
+                                    "raw_value": value,
+                                },
+                                exc_info=True,
+                            )
                 elif field == "max_use_times":
                     try:
                         data["max_use_times"] = int(float(value))
@@ -1044,13 +1102,11 @@ async def handler(  # noqa: F811
     file: UploadFile = File(...),
     ctx: PermissionContext = Depends(require_permission("quality:static-data:create")),
     user_id: UUID = Depends(_user_id),
-    db: AsyncSession = Depends(get_db),
-) -> Any:
+) -> s.BatchImportJobApiResponse:
     """Import chromatography columns from Excel (液相 and 气相 sheets).
 
-    Returns immediately with a job id; the rows are created off the request path —
-    `AGENTS.md:310` forbids an operation over 5 seconds inside a request. Poll
-    `GET /jobs/{job_id}` for the counts.
+    Returns immediately with a job id; the rows are created off the request path
+    (see backend/AGENTS.md 异步任务). Poll `GET /jobs/{job_id}` for the counts.
     """
     if not file.filename or not file.filename.endswith((".xlsx", ".xls")):
         raise BadRequestException(message="Please upload an Excel file (.xlsx or .xls)")
@@ -1058,30 +1114,25 @@ async def handler(  # noqa: F811
     # Read here: `UploadFile` is closed when the request ends.
     contents = await file.read()
 
-    job_id = await JobRepository(db).create("static-data-chrom-import")
-
-    async def _run() -> None:
+    async def _run(job_id: UUID) -> dict[str, Any]:
         # Own session: the request's is closed by the time this runs.
         async with async_session_factory() as worker_db:
             try:
-                result = await _import_chrom_columns(contents, user_id, worker_db)
-                await JobRepository(worker_db).complete(job_id, result)
-            except Exception as e:
-                # `extra` carries the job id so the log can be joined to the poll the
-                # client made (`AGENTS.md:332`).
+                return await _import_chrom_columns(contents, user_id, worker_db)
+            except Exception:
                 logger.exception(
                     "Chrom-column batch import failed",
-                    extra={"job_id": str(job_id), "user_id": str(user_id)},
+                    extra={"biz_module": "quality", "job_id": str(job_id), "user_id": str(user_id)},
                 )
-                await JobRepository(worker_db).fail(job_id, str(e))
+                raise
 
-    await submit_job("quality.static-data-chrom-import", lambda _job_id: _run())
+    job_id = await submit_job("quality.static-data-chrom-import", _run)
 
-    return {
-        "code": 202,
-        "message": "Import started",
-        "data": {"job_id": job_id, "status": "running"},
-    }
+    return s.BatchImportJobApiResponse(
+        code=202,
+        message="Import started",
+        data=s.BatchImportJobData(job_id=str(job_id), status="running"),
+    )
 
 
 @router.get(  # type: ignore[no-redef]
@@ -1144,13 +1195,17 @@ async def put(  # noqa: F811
         raise BadRequestException(message=str(e))
 
 
-@router.delete("/chrom-column/{id}", summary="Delete chromatography column")  # type: ignore[no-redef]
+@router.delete(  # type: ignore[no-redef]
+    "/chrom-column/{id}",
+    response_model=MessageApiResponse,
+    summary="Delete chromatography column",
+)
 async def delete(  # noqa: F811
     current_user: RequiredUser,
     id: UUID,
     ctx: PermissionContext = Depends(require_permission("quality:static-data:delete")),
     service: StaticDataService = Depends(_get_service),
-) -> Any:
+) -> MessageApiResponse:
     try:
         await service.delete_chrom_column(id)
         return MessageApiResponse(message="Deleted successfully", data=None)
@@ -1159,14 +1214,16 @@ async def delete(  # noqa: F811
 
 
 @router.post(  # type: ignore[no-redef]
-    "/chrom-column/{id}/increment-usage", summary="Increment column usage count"
+    "/chrom-column/{id}/increment-usage",
+    response_model=ChromColumnApiResponse,
+    summary="Increment column usage count",
 )
 async def handler(  # noqa: F811
     id: UUID,
     ctx: PermissionContext = Depends(require_permission("quality:static-data:update")),
     service: StaticDataService = Depends(_get_service),
     user_id: UUID = Depends(_user_id),
-) -> Any:
+) -> ChromColumnApiResponse:
     try:
         obj = await service.increment_chrom_column_usage(id, user_id)
         return ChromColumnApiResponse(data=s.ChromColumnResponse.model_validate(obj), message="Usage incremented")
@@ -1269,13 +1326,13 @@ async def put(  # noqa: F811
         raise BadRequestException(message=str(e))
 
 
-@router.delete("/medium/{id}", summary="Delete medium")  # type: ignore[no-redef]
+@router.delete("/medium/{id}", response_model=MessageApiResponse, summary="Delete medium")  # type: ignore[no-redef]
 async def delete(  # noqa: F811
     id: UUID,
     ctx: PermissionContext = Depends(require_permission("quality:static-data:delete")),
     service: StaticDataService = Depends(_get_service),
     user_id: UUID = Depends(_user_id),
-) -> Any:
+) -> MessageApiResponse:
     try:
         await service.delete_medium(id)
         return MessageApiResponse(message="Medium deleted", data=None)
@@ -1283,14 +1340,18 @@ async def delete(  # noqa: F811
         raise BadRequestException(message=str(e))
 
 
-@router.post("/medium/{id}/adjust-stock", summary="Adjust medium stock quantity")  # type: ignore[no-redef]
+@router.post(  # type: ignore[no-redef]
+    "/medium/{id}/adjust-stock",
+    response_model=MediumApiResponse,
+    summary="Adjust medium stock quantity",
+)
 async def post(  # noqa: F811
     id: UUID,
     ctx: PermissionContext = Depends(require_permission("quality:static-data:update")),
     quantity: int = Body(..., embed=True, description="Quantity change (positive or negative)"),
     service: StaticDataService = Depends(_get_service),
     user_id: UUID = Depends(_user_id),
-) -> Any:
+) -> MediumApiResponse:
     try:
         obj = await service.adjust_medium_stock(id, quantity, user_id)
         return MediumApiResponse(data=s.MediumResponse.model_validate(obj), message="Stock adjusted")
@@ -1386,13 +1447,13 @@ async def put(  # noqa: F811
         raise BadRequestException(message=str(e))
 
 
-@router.delete("/standard/{id}", summary="Delete standard")  # type: ignore[no-redef]
+@router.delete("/standard/{id}", response_model=MessageApiResponse, summary="Delete standard")  # type: ignore[no-redef]
 async def delete(  # noqa: F811
     id: UUID,
     ctx: PermissionContext = Depends(require_permission("quality:static-data:delete")),
     service: StaticDataService = Depends(_get_service),
     user_id: UUID = Depends(_user_id),
-) -> Any:
+) -> MessageApiResponse:
     try:
         await service.delete_standard(id)
         return MessageApiResponse(message="Standard deleted", data=None)
@@ -1400,14 +1461,18 @@ async def delete(  # noqa: F811
         raise BadRequestException(message=str(e))
 
 
-@router.post("/standard/{id}/adjust-quantity", summary="Adjust standard quantity")  # type: ignore[no-redef]
+@router.post(  # type: ignore[no-redef]
+    "/standard/{id}/adjust-quantity",
+    response_model=StandardApiResponse,
+    summary="Adjust standard quantity",
+)
 async def post(  # noqa: F811
     id: UUID,
     ctx: PermissionContext = Depends(require_permission("quality:static-data:update")),
     quantity: int = Body(..., embed=True, description="Quantity change (positive or negative)"),
     service: StaticDataService = Depends(_get_service),
     user_id: UUID = Depends(_user_id),
-) -> Any:
+) -> StandardApiResponse:
     try:
         obj = await service.adjust_standard_quantity(id, quantity, user_id)
         return StandardApiResponse(data=s.StandardResponse.model_validate(obj), message="Quantity adjusted")
@@ -1507,13 +1572,17 @@ async def put(  # noqa: F811
         raise BadRequestException(message=str(e))
 
 
-@router.delete("/storage-condition/{id}", summary="Delete storage condition")  # type: ignore[no-redef]
+@router.delete(  # type: ignore[no-redef]
+    "/storage-condition/{id}",
+    response_model=MessageApiResponse,
+    summary="Delete storage condition",
+)
 async def delete(  # noqa: F811
     id: UUID,
     ctx: PermissionContext = Depends(require_permission("quality:static-data:delete")),
     service: StaticDataService = Depends(_get_service),
     user_id: UUID = Depends(_user_id),
-) -> Any:
+) -> MessageApiResponse:
     try:
         await service.delete_storage_condition(id)
         return MessageApiResponse(message="Storage condition deleted", data=None)

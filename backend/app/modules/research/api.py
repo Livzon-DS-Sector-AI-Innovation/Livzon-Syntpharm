@@ -28,8 +28,10 @@ from app.modules.research.schemas import (
     IchRecordResponse,
     IdOnlyResult,
     OperationMessage,
+    OptimizationCreateRequest,
     OptimizationMutationResult,
     OptimizationResponse,
+    OptimizationUpdateRequest,
     PilotDocumentUploadResult,
     PilotWorkflowApproveResult,
     PilotWorkflowCreate,
@@ -38,6 +40,7 @@ from app.modules.research.schemas import (
     PilotWorkflowStartResult,
     PilotWorkflowStepResponse,
     ProjectProgressItem,
+    PublishConclusionRequest,
     RdDeliverableTemplateCreate,
     RdDeliverableTemplateResponse,
     RdDeliverableTemplateUpdate,
@@ -87,10 +90,16 @@ from app.modules.research.schemas import (
     ResearchRouteResponse,
     ResearchTrackDetailResponse,
     ResearchTrackListItem,
+    RouteCreateRequest,
     RouteCreateResult,
+    RouteExperimentCreateRequest,
+    RouteExperimentUpdateRequest,
+    RouteUpdateRequest,
     RouteUpdateResult,
+    ScopeGenerateRequest,
     ScopeGenerateResponse,
     StageTransitionCheckResult,
+    StageTransitionRequest,
     StageTransitionResult,
     StatsOverviewResponse,
 )
@@ -357,62 +366,10 @@ async def edbo_optimize(
 @router.post("/edbo/generate-scope", summary="生成反应范围")
 async def edbo_generate_scope(
     current_user: RequiredUser,
+    payload: ScopeGenerateRequest,
     ctx: PermissionContext = Depends(require_permission("research:optimization:create")),
-    components: dict = Body(  # type: ignore[type-arg]
-        ...,
-        description="组件定义，支持两种格式：1) 直接值列表 {name: [v1,v2,...]} 2) 范围定义 {name: {type: 'numeric', lower: x, upper: y, data_points: n}} 或 {name: {type: 'categorical', values: [...]}}",
-    ),
-    objectives: list[str] = Body(
-        default=[],
-        description="优化目标名称列表，会作为新列添加到结果CSV中，初始值为PENDING",
-    ),
-    batch_size: int = Body(default=5, ge=1, le=100, description="通量大小，表示同时进行的实验数量"),
 ) -> DataResponse[ScopeGenerateResponse]:
-    """
-
-    生成反应范围 CSV（所有组合的笛卡尔积）
-
-
-
-    支持两种组件格式：
-
-
-
-    1. 简单值列表（直接枚举）:
-
-    ```json
-
-    {
-
-        "solvent": ["THF", "DMSO"],
-
-        "catalyst": ["Pd", "Ni"]
-
-    }
-
-    ```
-
-
-
-    2. 范围定义（数值型自动生成等间隔值）:
-
-    ```json
-
-    {
-
-        "temperature": {"type": "numeric", "lower": 30, "upper": 90, "data_points": 4},
-
-        "solvent": {"type": "categorical", "values": ["THF", "DMSO", "MeOH"]}
-
-    }
-
-    ```
-
-
-
-    数值型组件会自动处理有效数字，避免浮点精度问题。
-
-    """
+    """生成反应范围 CSV（所有组合的笛卡尔积）。"""
 
     import io
     import itertools
@@ -420,13 +377,19 @@ async def edbo_generate_scope(
 
     import pandas as pd
 
-    logger = logging.getLogger(__name__)
+    components = payload.components
+    objectives = payload.objectives
+    batch_size = payload.batch_size
 
-    logger.info(f"generate-scope called with objectives: {objectives}")
-
-    logger.info(f"generate-scope components: {components}")
-
-    logger.info(f"generate-scope batch_size: {batch_size}")
+    logger.info(
+        "generate-scope requested",
+        extra={
+            "biz_module": "research",
+            "component_count": len(components),
+            "objective_count": len(objectives),
+            "batch_size": batch_size,
+        },
+    )
 
     def count_significant_digits(num):  # type: ignore[no-untyped-def]
         """Count the number of significant digits in a number."""
@@ -634,10 +597,16 @@ async def edbo_generate_scope(
 
     # If we add PENDING columns first, EDBO+ thinks the scope already exists and refuses to run.
 
-    logger.info(f"Checking objectives: {objectives}, length: {len(objectives)}")
+    logger.info(
+        "Checking objectives for EDBO scope generation",
+        extra={"biz_module": "research", "objective_count": len(objectives)},
+    )
 
     if objectives:
-        logger.info(f"Objectives found, calling EDBO+ for initial sampling with: {objectives}")
+        logger.info(
+            "Calling EDBO+ for initial sampling",
+            extra={"biz_module": "research", "objective_count": len(objectives), "batch_size": batch_size},
+        )
 
         try:
             from app.modules.research.edbo_runner import run_edbo_optimization
@@ -665,7 +634,10 @@ async def edbo_generate_scope(
             )
 
         except Exception as e:
-            logger.error(f"EDBO+ optimization failed: {e}")
+            logger.exception(
+                "EDBO+ optimization failed",
+                extra={"biz_module": "research", "objective_count": len(objectives), "batch_size": batch_size},
+            )
 
             # Add PENDING objective columns for the fallback response
 
@@ -745,7 +717,7 @@ async def get_pilot_workflows(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[list[PilotWorkflowResponse]]:
+) -> DataResponse[list[PilotWorkflowListResponse]]:
     workflows, total = await pilot_repo.get_workflows(
         db, status=status, keyword=keyword, page=page, page_size=page_size
     )
@@ -767,7 +739,7 @@ async def get_pilot_workflows(
 
         items.append(item)
 
-    return DataResponse[list[PilotWorkflowResponse]](
+    return DataResponse[list[PilotWorkflowListResponse]](
         data=items,
         meta=PaginationMeta(page=page, page_size=page_size, total=total),
     )
@@ -1007,6 +979,10 @@ async def analyze_literature(
                 return
 
         except Exception as e:
+            logger.exception(
+                "Literature file extraction failed in SSE stream",
+                extra={"biz_module": "research", "file_name": filename},
+            )
             yield f"data: {json.dumps({'progress': 100, 'status': 'error', 'error': f'文件解析失败: {str(e)}'})}\n\n"
 
             return
@@ -1037,6 +1013,10 @@ async def analyze_literature(
             yield f"data: {json.dumps({'progress': 100, 'status': 'complete', 'data': result})}\n\n"
 
         except Exception as e:
+            logger.exception(
+                "Literature AI analysis failed in SSE stream",
+                extra={"biz_module": "research", "file_name": filename},
+            )
             yield f"data: {json.dumps({'progress': 100, 'status': 'error', 'error': f'AI 解析失败: {str(e)}'})}\n\n"
 
     return StreamingResponse(event_stream(), media_type="text/event-stream")  # type: ignore[no-untyped-call]
@@ -1215,8 +1195,8 @@ async def get_route(
 @router.post("/routes", summary="创建路线")
 async def create_route(
     current_user: RequiredUser,
+    data: RouteCreateRequest,
     ctx: PermissionContext = Depends(require_permission("research:route:create")),
-    data: dict = Body(...),  # type: ignore[type-arg]
     db: AsyncSession = Depends(get_db),
 ) -> DataResponse[RouteCreateResult]:
     import uuid as uuid_mod
@@ -1226,15 +1206,12 @@ async def create_route(
 
     route = RouteDevelopment(
         id=str(uuid_mod.uuid4()),
-        project_id=data.get("project_id", "default"),
-        route_no=data.get(
-            "route_no",
-            f"RD-{date_mod.today().year}-{str(uuid_mod.uuid4())[:6].upper()}",
-        ),
-        name=data.get("name", "新路线"),
-        source=data.get("source", "manual"),
-        source_reference=data.get("source_reference"),
-        description=data.get("description"),
+        project_id=data.project_id,
+        route_no=data.route_no or f"RD-{date_mod.today().year}-{str(uuid_mod.uuid4())[:6].upper()}",
+        name=data.name,
+        source=data.source,
+        source_reference=data.source_reference,
+        description=data.description,
         status="planning",
         current_module="research",
         created_by=current_user.id,
@@ -1251,8 +1228,8 @@ async def create_route(
 async def update_route(
     route_id: str,
     current_user: RequiredUser,
+    data: RouteUpdateRequest,
     ctx: PermissionContext = Depends(require_permission("research:route:update")),
-    data: dict = Body(...),  # type: ignore[type-arg]
     db: AsyncSession = Depends(get_db),
 ) -> DataResponse[RouteUpdateResult]:
     from sqlalchemy import select
@@ -1271,27 +1248,8 @@ async def update_route(
     if not route:
         raise NotFoundException("路线")
 
-    # Update fields
-
-    updatable = [
-        "name",
-        "source",
-        "source_reference",
-        "description",
-        "status",
-        "current_module",
-        "literature_sources",
-        "candidate_routes",
-        "selected_route_ids",
-        "experiment_plans",
-        "assessment",
-        "deliverables",
-        "end_date",
-    ]
-
-    for field in updatable:
-        if field in data:
-            setattr(route, field, data[field])
+    for field, value in data.model_dump(exclude_unset=True).items():
+        setattr(route, field, value)
 
     route.updated_by = current_user.id
 
@@ -1343,8 +1301,8 @@ async def delete_route(
 async def create_experiment(
     route_id: str,
     current_user: RequiredUser,
+    data: RouteExperimentCreateRequest,
     ctx: PermissionContext = Depends(require_permission("research:route:create")),
-    data: dict = Body(...),  # type: ignore[type-arg]
     db: AsyncSession = Depends(get_db),
 ) -> DataResponse[ExperimentCreateResult]:
     import uuid as uuid_mod
@@ -1366,21 +1324,28 @@ async def create_experiment(
 
     count = count_result.scalar_one()
 
+    exp_date = date_mod.today()
+    if data.date:
+        try:
+            exp_date = date_mod.fromisoformat(data.date)
+        except ValueError as exc:
+            raise BadRequestException(f"无效的实验日期格式: {data.date}") from exc
+
     exp = RouteExperiment(
         id=str(uuid_mod.uuid4()),
         route_id=route_id,
-        experiment_no=data.get("experiment_no", f"EXP-{count + 1:03d}"),
-        title=data.get("title", "实验记录"),
-        description=data.get("description"),
-        experiment_date=date_mod.fromisoformat(data["date"]) if data.get("date") else date_mod.today(),
-        operator=data.get("operator"),
-        status=data.get("status", "planned"),
-        reaction_temp=data.get("reaction_temp"),
-        reaction_time=data.get("reaction_time"),
-        yield_pct=data.get("yield"),
-        purity=data.get("purity"),
-        impurities=data.get("impurities"),
-        result_summary=data.get("result_summary"),
+        experiment_no=data.experiment_no or f"EXP-{count + 1:03d}",
+        title=data.title,
+        description=data.description,
+        experiment_date=exp_date,
+        operator=data.operator,
+        status=data.status,
+        reaction_temp=data.reaction_temp,
+        reaction_time=data.reaction_time,
+        yield_pct=data.yield_pct,
+        purity=data.purity,
+        impurities=data.impurities,
+        result_summary=data.result_summary,
         created_by=current_user.id,
     )
 
@@ -1395,8 +1360,8 @@ async def create_experiment(
 async def update_experiment(
     exp_id: str,
     current_user: RequiredUser,
+    data: RouteExperimentUpdateRequest,
     ctx: PermissionContext = Depends(require_permission("research:route:update")),
-    data: dict = Body(...),  # type: ignore[type-arg]
     db: AsyncSession = Depends(get_db),
 ) -> DataResponse[ExperimentUpdateResult]:
     from datetime import date as date_mod
@@ -1417,29 +1382,17 @@ async def update_experiment(
     if not exp:
         raise NotFoundException("实验记录")
 
-    updatable = [
-        "title",
-        "description",
-        "operator",
-        "status",
-        "reaction_temp",
-        "reaction_time",
-        "impurities",
-        "result_summary",
-    ]
+    updates = data.model_dump(exclude_unset=True)
+    if "date" in updates:
+        raw_date = updates.pop("date")
+        if raw_date:
+            try:
+                exp.experiment_date = date_mod.fromisoformat(raw_date)
+            except ValueError as exc:
+                raise BadRequestException(f"无效的实验日期格式: {raw_date}") from exc
 
-    for field in updatable:
-        if field in data:
-            setattr(exp, field, data[field])
-
-    if "date" in data and data["date"]:
-        exp.experiment_date = date_mod.fromisoformat(data["date"])
-
-    if "yield" in data:
-        exp.yield_pct = data["yield"]
-
-    if "purity" in data:
-        exp.purity = data["purity"]
+    for field, value in updates.items():
+        setattr(exp, field, value)
 
     exp.updated_by = current_user.id
 
@@ -1496,9 +1449,9 @@ async def get_optimizations(
 
     from app.modules.research.models import ProcessOptimization
 
-    query = select(ProcessOptimization)
+    query = select(ProcessOptimization).where(~ProcessOptimization.is_deleted)
 
-    count_query = select(func.count()).select_from(ProcessOptimization)
+    count_query = select(func.count()).select_from(ProcessOptimization).where(~ProcessOptimization.is_deleted)
 
     if project_id:
         query = query.where(ProcessOptimization.project_id == project_id)
@@ -1564,7 +1517,12 @@ async def get_optimization(
 
     from app.modules.research.models import ProcessOptimization
 
-    result = await db.execute(select(ProcessOptimization).where(ProcessOptimization.id == optimization_id))
+    result = await db.execute(
+        select(ProcessOptimization).where(
+            ProcessOptimization.id == optimization_id,
+            ~ProcessOptimization.is_deleted,
+        )
+    )
 
     opt = result.scalar_one_or_none()
 
@@ -1596,8 +1554,8 @@ async def get_optimization(
 @router.post("/optimizations", summary="创建工艺优化")
 async def create_optimization(
     current_user: RequiredUser,
+    data: OptimizationCreateRequest,
     ctx: PermissionContext = Depends(require_permission("research:optimization:create")),
-    data: dict = Body(...),  # type: ignore[type-arg]
     db: AsyncSession = Depends(get_db),
 ) -> DataResponse[OptimizationMutationResult]:
     import uuid
@@ -1607,12 +1565,12 @@ async def create_optimization(
 
     opt = ProcessOptimization(
         id=str(uuid.uuid4()),
-        optimization_no=data.get("optimization_no") or f"OPT-{uuid.uuid4().hex[:8].upper()}",
-        project_id=data.get("project_id"),
-        source_route_id=data.get("source_route_id"),
-        source_route_name=data.get("source_route_name"),
-        name=data.get("name", "新工艺优化"),
-        description=data.get("description", ""),
+        optimization_no=data.optimization_no or f"OPT-{uuid.uuid4().hex[:8].upper()}",
+        project_id=data.project_id,
+        source_route_id=data.source_route_id,
+        source_route_name=data.source_route_name,
+        name=data.name,
+        description=data.description,
         status="in_progress",
         current_module="doe",
         start_date=date.today(),
@@ -1639,26 +1597,30 @@ async def create_optimization(
 async def update_optimization(
     optimization_id: str,
     current_user: RequiredUser,
+    data: OptimizationUpdateRequest,
     ctx: PermissionContext = Depends(require_permission("research:optimization:update")),
-    data: dict = Body(...),  # type: ignore[type-arg]
     db: AsyncSession = Depends(get_db),
 ) -> DataResponse[OptimizationMutationResult]:
     from sqlalchemy import select
 
     from app.modules.research.models import ProcessOptimization
 
-    result = await db.execute(select(ProcessOptimization).where(ProcessOptimization.id == optimization_id))
+    result = await db.execute(
+        select(ProcessOptimization).where(
+            ProcessOptimization.id == optimization_id,
+            ~ProcessOptimization.is_deleted,
+        )
+    )
 
     opt = result.scalar_one_or_none()
 
     if not opt:
         raise NotFoundException("工艺优化记录")
 
-    # 更新字段
+    for key, value in data.model_dump(exclude_unset=True).items():
+        setattr(opt, key, value)
 
-    for key, value in data.items():
-        if hasattr(opt, key) and key not in ("id", "created_at"):
-            setattr(opt, key, value)
+    opt.updated_by = current_user.id
 
     await db.commit()
 
@@ -1979,7 +1941,7 @@ async def update_research_finding(  # type: ignore[no-untyped-def]
 @router.post("/tracks/{track_id}/conclusions", summary="发布新结论版本")
 async def publish_conclusion_version(
     track_id: UUID,
-    data: dict,  # type: ignore[type-arg]
+    data: PublishConclusionRequest,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:track:create")),
     db: AsyncSession = Depends(get_db),
@@ -1988,11 +1950,7 @@ async def publish_conclusion_version(
 
     user_id = current_user.id
 
-    conclusion = data.get("conclusion", "")
-
-    confidence = data.get("confidence", "preliminary")
-
-    result = await service.publish_conclusion_version(db, track_id, conclusion, confidence, user_id)
+    result = await service.publish_conclusion_version(db, track_id, data.conclusion, data.confidence, user_id)
     return DataResponse[ConclusionPublishResult](data=result)
 
 
@@ -2108,19 +2066,13 @@ async def delete_rd_project(
 async def transition_stage(
     project_id: UUID,
     current_user: RequiredUser,
+    data: StageTransitionRequest,
     ctx: PermissionContext = Depends(require_permission("research:project:submit")),
-    data: dict = Body(...),  # type: ignore[type-arg]
     db: AsyncSession = Depends(get_db),
 ) -> DataResponse[StageTransitionResult]:
-    target_stage = data.get("target_stage")
-
-    review_notes = data.get("review_notes")
-
-    if not target_stage:
-        raise BadRequestException("缺少 target_stage 参数")
     user_id = current_user.id
 
-    result = await service.transition_stage(db, project_id, target_stage, review_notes, user_id)
+    result = await service.transition_stage(db, project_id, data.target_stage, data.review_notes, user_id)
 
     if result.get("success"):
         return DataResponse[StageTransitionResult](data=result, message="阶段流转成功")

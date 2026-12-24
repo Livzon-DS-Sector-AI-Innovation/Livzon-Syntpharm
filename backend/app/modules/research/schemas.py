@@ -1126,3 +1126,124 @@ class ResearchReportJobStateApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: ResearchReportJobState
+
+
+class ScopeGenerateRequest(BaseModel):
+    """生成反应范围请求体。"""
+
+    components: dict[str, Any] = Field(
+        ...,
+        description="组件定义，支持直接值列表或数值/分类范围定义",
+    )
+    objectives: list[str] = Field(default_factory=list, description="优化目标名称列表")
+    batch_size: int = Field(default=5, ge=1, le=100, description="通量大小")
+
+
+class RouteCreateRequest(BaseModel):
+    """创建打通路线请求体。"""
+
+    project_id: str = Field(default="default", description="项目ID")
+    route_no: str | None = Field(None, description="路线编号")
+    name: str = Field(default="新路线", description="路线名称")
+    source: str = Field(default="manual", description="来源")
+    source_reference: str | None = Field(None, description="来源参考")
+    description: str | None = Field(None, description="路线描述")
+
+
+class RouteUpdateRequest(BaseModel):
+    """更新打通路线请求体。"""
+
+    name: str | None = None
+    source: str | None = None
+    source_reference: str | None = None
+    description: str | None = None
+    status: str | None = None
+    current_module: str | None = None
+    literature_sources: Any = None
+    candidate_routes: Any = None
+    selected_route_ids: Any = None
+    experiment_plans: Any = None
+    assessment: Any = None
+    deliverables: Any = None
+    end_date: Any = None
+
+
+class RouteExperimentCreateRequest(BaseModel):
+    """创建路线实验记录请求体。"""
+
+    model_config = {"populate_by_name": True}
+
+    experiment_no: str | None = None
+    title: str = "实验记录"
+    description: str | None = None
+    date: str | None = None
+    operator: str | None = None
+    status: str = "planned"
+    reaction_temp: Any = None
+    reaction_time: Any = None
+    yield_pct: Any = Field(None, alias="yield")
+    purity: Any = None
+    impurities: Any = None
+    result_summary: str | None = None
+
+
+class RouteExperimentUpdateRequest(BaseModel):
+    """更新路线实验记录请求体。"""
+
+    model_config = {"populate_by_name": True}
+
+    title: str | None = None
+    description: str | None = None
+    date: str | None = None
+    operator: str | None = None
+    status: str | None = None
+    reaction_temp: Any = None
+    reaction_time: Any = None
+    yield_pct: Any = Field(None, alias="yield")
+    purity: Any = None
+    impurities: Any = None
+    result_summary: str | None = None
+
+
+class OptimizationCreateRequest(BaseModel):
+    """创建工艺优化请求体。"""
+
+    optimization_no: str | None = None
+    project_id: str | None = None
+    source_route_id: str | None = None
+    source_route_name: str | None = None
+    name: str = "新工艺优化"
+    description: str = ""
+
+
+class OptimizationUpdateRequest(BaseModel):
+    """更新工艺优化请求体（白名单字段）。"""
+
+    project_id: str | None = None
+    source_route_id: str | None = None
+    source_route_name: str | None = None
+    name: str | None = None
+    description: str | None = None
+    status: str | None = None
+    current_module: str | None = None
+    doe_experiment: Any = None
+    impurity_study: Any = None
+    crystal_form_study: Any = None
+    quality_standard_set: Any = None
+    scale_up_study: Any = None
+    start_date: Any = None
+    end_date: Any = None
+
+
+class PublishConclusionRequest(BaseModel):
+    """发布新结论版本请求体。"""
+
+    conclusion: str = ""
+    confidence: str = "preliminary"
+
+
+class StageTransitionRequest(BaseModel):
+    """研发项目阶段流转请求体。"""
+
+    target_stage: str = Field(..., min_length=1, description="目标阶段")
+    review_notes: str | None = Field(None, description="评审备注")

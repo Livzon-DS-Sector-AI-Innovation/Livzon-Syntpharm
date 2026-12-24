@@ -9519,7 +9519,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_NoneType_"
                 }
               }
             }
@@ -9844,7 +9844,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_NoneType_"
                 }
               }
             }
@@ -10471,7 +10471,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_NoneType_"
                 }
               }
             }
@@ -10531,7 +10531,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_NoneType_"
                 }
               }
             }
@@ -11022,7 +11022,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_NoneType_"
                 }
               }
             }
@@ -14367,7 +14367,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_NoneType_"
                 }
               }
             }
@@ -14436,7 +14436,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_NoneType_"
                 }
               }
             }
@@ -14505,7 +14505,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_NoneType_"
                 }
               }
             }
@@ -14562,7 +14562,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_NoneType_"
                 }
               }
             }
@@ -16652,7 +16652,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_NoneType_"
                 }
               }
             }
@@ -17717,7 +17717,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_NoneType_"
                 }
               }
             }
@@ -18374,7 +18374,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Delete Schedule Api V1 Equipment Inspection Routes  Route Id  Schedules  Schedule Id  Delete"
+                  "$ref": "#/components/schemas/DataResponse_NoneType_"
                 }
               }
             }
@@ -51117,7 +51117,7 @@
           "\u7814\u53d1\u7ba1\u7406"
         ],
         "summary": "\u751f\u6210\u53cd\u5e94\u8303\u56f4",
-        "description": "\u751f\u6210\u53cd\u5e94\u8303\u56f4 CSV\uff08\u6240\u6709\u7ec4\u5408\u7684\u7b1b\u5361\u5c14\u79ef\uff09\n\n\n\n\u652f\u6301\u4e24\u79cd\u7ec4\u4ef6\u683c\u5f0f\uff1a\n\n\n\n1. \u7b80\u5355\u503c\u5217\u8868\uff08\u76f4\u63a5\u679a\u4e3e\uff09:\n\n```json\n\n{\n\n    \"solvent\": [\"THF\", \"DMSO\"],\n\n    \"catalyst\": [\"Pd\", \"Ni\"]\n\n}\n\n```\n\n\n\n2. \u8303\u56f4\u5b9a\u4e49\uff08\u6570\u503c\u578b\u81ea\u52a8\u751f\u6210\u7b49\u95f4\u9694\u503c\uff09:\n\n```json\n\n{\n\n    \"temperature\": {\"type\": \"numeric\", \"lower\": 30, \"upper\": 90, \"data_points\": 4},\n\n    \"solvent\": {\"type\": \"categorical\", \"values\": [\"THF\", \"DMSO\", \"MeOH\"]}\n\n}\n\n```\n\n\n\n\u6570\u503c\u578b\u7ec4\u4ef6\u4f1a\u81ea\u52a8\u5904\u7406\u6709\u6548\u6570\u5b57\uff0c\u907f\u514d\u6d6e\u70b9\u7cbe\u5ea6\u95ee\u9898\u3002",
+        "description": "\u751f\u6210\u53cd\u5e94\u8303\u56f4 CSV\uff08\u6240\u6709\u7ec4\u5408\u7684\u7b1b\u5361\u5c14\u79ef\uff09\u3002",
         "operationId": "edbo_generate_scope_api_v1_research_edbo_generate_scope_post",
         "parameters": [
           {
@@ -51142,7 +51142,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Body_edbo_generate_scope_api_v1_research_edbo_generate_scope_post"
+                "$ref": "#/components/schemas/ScopeGenerateRequest"
               }
             }
           }
@@ -51318,7 +51318,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/DataResponse_list_PilotWorkflowResponse__"
+                  "$ref": "#/components/schemas/DataResponse_list_PilotWorkflowListResponse__"
                 }
               }
             }
@@ -51914,9 +51914,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Data"
+                "$ref": "#/components/schemas/RouteCreateRequest"
               }
             }
           }
@@ -52040,9 +52038,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Data"
+                "$ref": "#/components/schemas/RouteUpdateRequest"
               }
             }
           }
@@ -52166,9 +52162,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Data"
+                "$ref": "#/components/schemas/RouteExperimentCreateRequest"
               }
             }
           }
@@ -52236,9 +52230,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Data"
+                "$ref": "#/components/schemas/RouteExperimentUpdateRequest"
               }
             }
           }
@@ -52471,9 +52463,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Data"
+                "$ref": "#/components/schemas/OptimizationCreateRequest"
               }
             }
           }
@@ -52597,9 +52587,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Data"
+                "$ref": "#/components/schemas/OptimizationUpdateRequest"
               }
             }
           }
@@ -53723,9 +53711,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Data"
+                "$ref": "#/components/schemas/PublishConclusionRequest"
               }
             }
           }
@@ -54236,9 +54222,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Data"
+                "$ref": "#/components/schemas/StageTransitionRequest"
               }
             }
           }
@@ -73722,7 +73706,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Dict Options Api V1 Quality Static Data Dict  Dict Type  Get"
+                  "$ref": "#/components/schemas/StaticDataOptionListApiResponse"
                 }
               }
             }
@@ -73773,7 +73757,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Storage Condition Options Api V1 Quality Static Data Storage Condition Options Get"
+                  "$ref": "#/components/schemas/StaticDataOptionListApiResponse"
                 }
               }
             }
@@ -73824,7 +73808,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Unit Options Api V1 Quality Static Data Unit Options Get"
+                  "$ref": "#/components/schemas/StaticDataOptionListApiResponse"
                 }
               }
             }
@@ -73900,7 +73884,7 @@
           "Static Data"
         ],
         "summary": "Batch import HPLC reference substances",
-        "description": "Import HPLC reference substances from Excel file.\n\nReturns immediately with a job id; the rows are created off the request path \u2014\n`AGENTS.md:310` forbids running an operation over 5 seconds inside a request.\nPoll `GET /jobs/{job_id}` for the counts.",
+        "description": "Import HPLC reference substances from Excel file.\n\nReturns immediately with a job id; the rows are created off the request path\n(see backend/AGENTS.md \u5f02\u6b65\u4efb\u52a1). Poll `GET /jobs/{job_id}` for the counts.",
         "operationId": "handler_api_v1_quality_static_data_hplc_reference_batch_import_post",
         "parameters": [
           {
@@ -73961,7 +73945,7 @@
           "Static Data"
         ],
         "summary": "Query a batch-import job",
-        "description": "Poll a batch import started by `batch-import`.\n\n`result` is present only once `status` is `done`; `error` only once it is\n`failed`. The job is a row, so this answers **after** a restart \u2014 unlike the\nin-memory store this replaced (`AGENTS.md:308`, \u91cd\u542f\u540e\u4e22\u5931).",
+        "description": "Poll a batch import started by `batch-import`.\n\n`result` is present only once `status` is `done`; `error` only once it is\n`failed`. The job is persisted in the database so it survives restarts\n(see backend/AGENTS.md \u5f02\u6b65\u4efb\u52a1).",
         "operationId": "get_import_job_api_v1_quality_static_data_jobs__job_id__get",
         "parameters": [
           {
@@ -74454,7 +74438,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Delete Api V1 Quality Static Data Hplc Reference  Id  Delete"
+                  "$ref": "#/components/schemas/app__shared__schemas__MessageApiResponse"
                 }
               }
             }
@@ -74524,7 +74508,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Handler Api V1 Quality Static Data Hplc Reference  Id  Adjust Quantity Post"
+                  "$ref": "#/components/schemas/HplcReferenceApiResponse"
                 }
               }
             }
@@ -74994,7 +74978,7 @@
           "Static Data"
         ],
         "summary": "Batch import chromatography columns",
-        "description": "Import chromatography columns from Excel (\u6db2\u76f8 and \u6c14\u76f8 sheets).\n\nReturns immediately with a job id; the rows are created off the request path \u2014\n`AGENTS.md:310` forbids an operation over 5 seconds inside a request. Poll\n`GET /jobs/{job_id}` for the counts.",
+        "description": "Import chromatography columns from Excel (\u6db2\u76f8 and \u6c14\u76f8 sheets).\n\nReturns immediately with a job id; the rows are created off the request path\n(see backend/AGENTS.md \u5f02\u6b65\u4efb\u52a1). Poll `GET /jobs/{job_id}` for the counts.",
         "operationId": "handler_api_v1_quality_static_data_chrom_column_batch_import_post",
         "parameters": [
           {
@@ -75216,7 +75200,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Delete Api V1 Quality Static Data Chrom Column  Id  Delete"
+                  "$ref": "#/components/schemas/app__shared__schemas__MessageApiResponse"
                 }
               }
             }
@@ -75276,7 +75260,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Handler Api V1 Quality Static Data Chrom Column  Id  Increment Usage Post"
+                  "$ref": "#/components/schemas/ChromColumnApiResponse"
                 }
               }
             }
@@ -75770,7 +75754,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Delete Api V1 Quality Static Data Medium  Id  Delete"
+                  "$ref": "#/components/schemas/app__shared__schemas__MessageApiResponse"
                 }
               }
             }
@@ -75840,7 +75824,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Post Api V1 Quality Static Data Medium  Id  Adjust Stock Post"
+                  "$ref": "#/components/schemas/MediumApiResponse"
                 }
               }
             }
@@ -76298,7 +76282,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Delete Api V1 Quality Static Data Standard  Id  Delete"
+                  "$ref": "#/components/schemas/app__shared__schemas__MessageApiResponse"
                 }
               }
             }
@@ -76368,7 +76352,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Post Api V1 Quality Static Data Standard  Id  Adjust Quantity Post"
+                  "$ref": "#/components/schemas/StandardApiResponse"
                 }
               }
             }
@@ -76739,7 +76723,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Delete Api V1 Quality Static Data Storage Condition  Id  Delete"
+                  "$ref": "#/components/schemas/app__shared__schemas__MessageApiResponse"
                 }
               }
             }
@@ -87098,7 +87082,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Handler Api V1 Quality Label Verifications Batch  Batch Number  Get"
+                  "$ref": "#/components/schemas/DataResponse_list_LabelVerificationResponse__"
                 }
               }
             }
@@ -87281,7 +87265,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Handler Api V1 Quality Label Verifications  Verification Id  Delete"
+                  "$ref": "#/components/schemas/DataResponse_NoneType_"
                 }
               }
             }
@@ -87341,7 +87325,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Handler Api V1 Quality Label Verifications Upload Video Post"
+                  "$ref": "#/components/schemas/DataResponse_VideoUploadData_"
                 }
               }
             }
@@ -87528,7 +87512,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/AsyncJobStateResponse"
+                  "$ref": "#/components/schemas/DataResponse_LabelVerificationJobState_"
                 }
               }
             }
@@ -87738,7 +87722,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Post Api V1 Quality Material Report  Post"
+                  "$ref": "#/components/schemas/DataResponse_ReportCreateData_"
                 }
               }
             }
@@ -87937,7 +87921,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Post Api V1 Quality Material Report Template  Post"
+                  "$ref": "#/components/schemas/DataResponse_TemplateResponse_"
                 }
               }
             }
@@ -88126,7 +88110,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Delete Api V1 Quality Material Report Template  Template Id  Delete"
+                  "$ref": "#/components/schemas/DataResponse_NoneType_"
                 }
               }
             }
@@ -88187,7 +88171,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Api V1 Quality Material Report Template  Template Id  Preview Get"
+                  "$ref": "#/components/schemas/DataResponse_TemplatePreviewData_"
                 }
               }
             }
@@ -88376,7 +88360,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Delete Api V1 Quality Material Report  Report Id  Delete"
+                  "$ref": "#/components/schemas/DataResponse_NoneType_"
                 }
               }
             }
@@ -88447,7 +88431,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Post Api V1 Quality Material Report  Report Id  Items Post"
+                  "$ref": "#/components/schemas/DataResponse_ReportItemsSaveData_"
                 }
               }
             }
@@ -88569,7 +88553,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Post Api V1 Quality Material Report  Report Id  Submit Post"
+                  "$ref": "#/components/schemas/DataResponse_ReportDetailResponse_"
                 }
               }
             }
@@ -88640,7 +88624,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Post Api V1 Quality Material Report  Report Id  Images Post"
+                  "$ref": "#/components/schemas/DataResponse_ReportImageUploadData_"
                 }
               }
             }
@@ -88699,7 +88683,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Get Api V1 Quality Material Report  Report Id  Images Get"
+                  "$ref": "#/components/schemas/DataResponse_list_ReportImageRecord__"
                 }
               }
             }
@@ -110588,13 +110572,15 @@
                 "type": "number"
               },
               {
-                "items": {
-                  "items": {
-                    "type": "string"
-                  },
-                  "type": "array"
-                },
+                "type": "boolean"
+              },
+              {
+                "items": {},
                 "type": "array"
+              },
+              {
+                "additionalProperties": true,
+                "type": "object"
               },
               {
                 "type": "null"
@@ -113721,6 +113707,126 @@
         "title": "AuthorizationLetterTrailItem",
         "description": "\u6388\u6743\u4e66\u7559\u75d5\u8bb0\u5f55\uff08\u751f\u6210/\u4e0b\u8f7d\uff0c\u53ea\u589e\u4e0d\u5220\uff09"
       },
+      "AutoCompareAiData": {
+        "properties": {
+          "batch_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Number"
+          },
+          "production_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Production Date"
+          },
+          "expiry_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry Date"
+          },
+          "total_barrels": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Barrels"
+          },
+          "standard_barrels": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Standard Barrels"
+          },
+          "total_weight": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Weight"
+          }
+        },
+        "type": "object",
+        "title": "AutoCompareAiData",
+        "description": "\u81ea\u52a8\u5bf9\u6bd4 AI \u63d0\u53d6\u5b57\u6bb5"
+      },
+      "AutoCompareChecks": {
+        "properties": {
+          "check_batch_number": {
+            "type": "boolean",
+            "title": "Check Batch Number",
+            "default": false
+          },
+          "check_production_date": {
+            "type": "boolean",
+            "title": "Check Production Date",
+            "default": false
+          },
+          "check_expiry_date": {
+            "type": "boolean",
+            "title": "Check Expiry Date",
+            "default": false
+          },
+          "check_standard_barrels": {
+            "type": "boolean",
+            "title": "Check Standard Barrels",
+            "default": false
+          },
+          "check_remainder_barrel": {
+            "type": "boolean",
+            "title": "Check Remainder Barrel",
+            "default": false
+          },
+          "check_total_weight": {
+            "type": "boolean",
+            "title": "Check Total Weight",
+            "default": false
+          },
+          "check_all_barrels_identified": {
+            "type": "boolean",
+            "title": "Check All Barrels Identified",
+            "default": false
+          },
+          "check_exception_handled": {
+            "type": "boolean",
+            "title": "Check Exception Handled",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "AutoCompareChecks",
+        "description": "\u81ea\u52a8\u5bf9\u6bd4 8 \u9879\u6838\u5bf9\u7ed3\u8bba"
+      },
       "AutoCompareRequest": {
         "properties": {
           "video_file_key": {
@@ -113831,6 +113937,95 @@
         ],
         "title": "AutoCompareRequest",
         "description": "\u81ea\u52a8\u5bf9\u6bd4\u8bf7\u6c42\u4f53"
+      },
+      "AutoCompareResult": {
+        "properties": {
+          "checks": {
+            "$ref": "#/components/schemas/AutoCompareChecks"
+          },
+          "result_status": {
+            "type": "string",
+            "title": "Result Status"
+          },
+          "result_summary": {
+            "type": "string",
+            "title": "Result Summary"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          },
+          "frames_count": {
+            "type": "integer",
+            "title": "Frames Count"
+          },
+          "retry_count": {
+            "type": "integer",
+            "title": "Retry Count"
+          },
+          "reasons": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reasons"
+          },
+          "ai_data": {
+            "$ref": "#/components/schemas/AutoCompareAiData"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          }
+        },
+        "type": "object",
+        "required": [
+          "checks",
+          "result_status",
+          "result_summary",
+          "confidence",
+          "frames_count",
+          "retry_count",
+          "ai_data"
+        ],
+        "title": "AutoCompareResult",
+        "description": "\u81ea\u52a8\u5bf9\u6bd4\u7ed3\u679c\u8f7d\u8377"
       },
       "AutoTriggerConfigResult": {
         "properties": {
@@ -115980,38 +116175,6 @@
           "file"
         ],
         "title": "Body_create_project_api_v1_agent_ppt_videos_post"
-      },
-      "Body_edbo_generate_scope_api_v1_research_edbo_generate_scope_post": {
-        "properties": {
-          "components": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Components",
-            "description": "\u7ec4\u4ef6\u5b9a\u4e49\uff0c\u652f\u6301\u4e24\u79cd\u683c\u5f0f\uff1a1) \u76f4\u63a5\u503c\u5217\u8868 {name: [v1,v2,...]} 2) \u8303\u56f4\u5b9a\u4e49 {name: {type: 'numeric', lower: x, upper: y, data_points: n}} \u6216 {name: {type: 'categorical', values: [...]}}"
-          },
-          "objectives": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Objectives",
-            "description": "\u4f18\u5316\u76ee\u6807\u540d\u79f0\u5217\u8868\uff0c\u4f1a\u4f5c\u4e3a\u65b0\u5217\u6dfb\u52a0\u5230\u7ed3\u679cCSV\u4e2d\uff0c\u521d\u59cb\u503c\u4e3aPENDING",
-            "default": []
-          },
-          "batch_size": {
-            "type": "integer",
-            "maximum": 100.0,
-            "minimum": 1.0,
-            "title": "Batch Size",
-            "description": "\u901a\u91cf\u5927\u5c0f\uff0c\u8868\u793a\u540c\u65f6\u8fdb\u884c\u7684\u5b9e\u9a8c\u6570\u91cf",
-            "default": 5
-          }
-        },
-        "type": "object",
-        "required": [
-          "components"
-        ],
-        "title": "Body_edbo_generate_scope_api_v1_research_edbo_generate_scope_post"
       },
       "Body_edbo_optimize_api_v1_research_edbo_optimize_post": {
         "properties": {
@@ -121511,14 +121674,12 @@
           "meta": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/PaginationMeta"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Meta"
+            ]
           }
         },
         "type": "object",
@@ -133073,6 +133234,42 @@
         "type": "object",
         "title": "DataResponse[LLMHealthResult]"
       },
+      "DataResponse_LabelVerificationJobState_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabelVerificationJobState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[LabelVerificationJobState]"
+      },
       "DataResponse_LabelVerificationResponse_": {
         "properties": {
           "code": {
@@ -135263,6 +135460,42 @@
         "type": "object",
         "title": "DataResponse[RenderAccepted]"
       },
+      "DataResponse_ReportCreateData_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportCreateData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[ReportCreateData]"
+      },
       "DataResponse_ReportDetailResponse_": {
         "properties": {
           "code": {
@@ -135298,6 +135531,78 @@
         },
         "type": "object",
         "title": "DataResponse[ReportDetailResponse]"
+      },
+      "DataResponse_ReportImageUploadData_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportImageUploadData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[ReportImageUploadData]"
+      },
+      "DataResponse_ReportItemsSaveData_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportItemsSaveData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[ReportItemsSaveData]"
       },
       "DataResponse_ReportListData_": {
         "properties": {
@@ -136883,6 +137188,42 @@
         "type": "object",
         "title": "DataResponse[TemplateListData]"
       },
+      "DataResponse_TemplatePreviewData_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TemplatePreviewData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[TemplatePreviewData]"
+      },
       "DataResponse_TemplateResponse_": {
         "properties": {
           "code": {
@@ -137478,6 +137819,42 @@
         },
         "type": "object",
         "title": "DataResponse[Union[list[LocationTree], list[LocationResponse]]]"
+      },
+      "DataResponse_VideoUploadData_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VideoUploadData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[VideoUploadData]"
       },
       "DataResponse_VoiceCatalogResponse_": {
         "properties": {
@@ -139307,7 +139684,7 @@
         "type": "object",
         "title": "DataResponse[list[PersonnelResponse]]"
       },
-      "DataResponse_list_PilotWorkflowResponse__": {
+      "DataResponse_list_PilotWorkflowListResponse__": {
         "properties": {
           "code": {
             "type": "integer",
@@ -139323,7 +139700,7 @@
             "anyOf": [
               {
                 "items": {
-                  "$ref": "#/components/schemas/PilotWorkflowResponse"
+                  "$ref": "#/components/schemas/PilotWorkflowListResponse"
                 },
                 "type": "array"
               },
@@ -139345,7 +139722,7 @@
           }
         },
         "type": "object",
-        "title": "DataResponse[list[PilotWorkflowResponse]]"
+        "title": "DataResponse[list[PilotWorkflowListResponse]]"
       },
       "DataResponse_list_PlanCellResponse__": {
         "properties": {
@@ -140346,6 +140723,46 @@
         },
         "type": "object",
         "title": "DataResponse[list[ReferenceStandardListItem]]"
+      },
+      "DataResponse_list_ReportImageRecord__": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ReportImageRecord"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[list[ReportImageRecord]]"
       },
       "DataResponse_list_ResearchProjectResponse__": {
         "properties": {
@@ -150991,7 +151408,6 @@
             "title": "Status"
           }
         },
-        "additionalProperties": true,
         "type": "object",
         "title": "EmployeeUpdate"
       },
@@ -164465,14 +164881,12 @@
           "meta": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/PaginationMeta"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Meta"
+            ]
           }
         },
         "type": "object",
@@ -165305,14 +165719,12 @@
           "meta": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/PaginationMeta"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Meta"
+            ]
           }
         },
         "type": "object",
@@ -176681,6 +177093,51 @@
         "title": "LabelVerificationCreate",
         "description": "\u521b\u5efa\u6807\u7b7e\u590d\u6838\u8bb0\u5f55"
       },
+      "LabelVerificationJobState": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AutoCompareResult"
+              },
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "status"
+        ],
+        "title": "LabelVerificationJobState",
+        "description": "\u6807\u7b7e\u590d\u6838\u5f02\u6b65\u4efb\u52a1\u72b6\u6001"
+      },
       "LabelVerificationResponse": {
         "properties": {
           "batch_number": {
@@ -181308,14 +181765,12 @@
           "meta": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/PaginationMeta"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Meta"
+            ]
           }
         },
         "type": "object",
@@ -185859,6 +186314,67 @@
         "title": "OperationType",
         "description": "\u7279\u6b8a\u4f5c\u4e1a\u7c7b\u578b\u679a\u4e3e\uff08GB 30871-2022\uff09"
       },
+      "OptimizationCreateRequest": {
+        "properties": {
+          "optimization_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Optimization No"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "source_route_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Route Id"
+          },
+          "source_route_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Route Name"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "default": "\u65b0\u5de5\u827a\u4f18\u5316"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "OptimizationCreateRequest",
+        "description": "\u521b\u5efa\u5de5\u827a\u4f18\u5316\u8bf7\u6c42\u4f53\u3002"
+      },
       "OptimizationMutationResult": {
         "properties": {
           "id": {
@@ -186052,6 +186568,111 @@
         ],
         "title": "OptimizationResponse",
         "description": "\u5de5\u827a\u4f18\u5316\u8bb0\u5f55\u3002"
+      },
+      "OptimizationUpdateRequest": {
+        "properties": {
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "source_route_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Route Id"
+          },
+          "source_route_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Route Name"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "current_module": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Module"
+          },
+          "doe_experiment": {
+            "title": "Doe Experiment"
+          },
+          "impurity_study": {
+            "title": "Impurity Study"
+          },
+          "crystal_form_study": {
+            "title": "Crystal Form Study"
+          },
+          "quality_standard_set": {
+            "title": "Quality Standard Set"
+          },
+          "scale_up_study": {
+            "title": "Scale Up Study"
+          },
+          "start_date": {
+            "title": "Start Date"
+          },
+          "end_date": {
+            "title": "End Date"
+          }
+        },
+        "type": "object",
+        "title": "OptimizationUpdateRequest",
+        "description": "\u66f4\u65b0\u5de5\u827a\u4f18\u5316\u8bf7\u6c42\u4f53\uff08\u767d\u540d\u5355\u5b57\u6bb5\uff09\u3002"
       },
       "OptionItem": {
         "properties": {
@@ -188458,6 +189079,17 @@
             "type": "string",
             "title": "Name"
           },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          },
           "employee_no": {
             "anyOf": [
               {
@@ -188833,6 +189465,62 @@
         ],
         "title": "PilotWorkflowCreate",
         "description": "\u521b\u5efa\u4e2d\u8bd5\u7814\u7a76"
+      },
+      "PilotWorkflowListResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "scale_up_ratio": {
+            "type": "number",
+            "title": "Scale Up Ratio"
+          },
+          "equipment_type": {
+            "type": "string",
+            "title": "Equipment Type"
+          },
+          "equipment_volume": {
+            "type": "number",
+            "title": "Equipment Volume"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "step_count": {
+            "type": "integer",
+            "title": "Step Count",
+            "default": 0
+          },
+          "completed_step_count": {
+            "type": "integer",
+            "title": "Completed Step Count",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "product_name",
+          "scale_up_ratio",
+          "equipment_type",
+          "equipment_volume",
+          "status",
+          "created_at"
+        ],
+        "title": "PilotWorkflowListResponse",
+        "description": "\u5de5\u4f5c\u6d41\u5217\u8868\u54cd\u5e94"
       },
       "PilotWorkflowResponse": {
         "properties": {
@@ -196338,6 +197026,23 @@
         },
         "type": "object",
         "title": "ProjectUpdateRequest"
+      },
+      "PublishConclusionRequest": {
+        "properties": {
+          "conclusion": {
+            "type": "string",
+            "title": "Conclusion",
+            "default": ""
+          },
+          "confidence": {
+            "type": "string",
+            "title": "Confidence",
+            "default": "preliminary"
+          }
+        },
+        "type": "object",
+        "title": "PublishConclusionRequest",
+        "description": "\u53d1\u5e03\u65b0\u7ed3\u8bba\u7248\u672c\u8bf7\u6c42\u4f53\u3002"
       },
       "PurchaseApprovalRecordResponse": {
         "properties": {
@@ -208508,6 +209213,25 @@
         "title": "ReportCreate",
         "description": "\u62a5\u544a\u5355\u521b\u5efa"
       },
+      "ReportCreateData": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "report_no": {
+            "type": "string",
+            "title": "Report No"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "report_no"
+        ],
+        "title": "ReportCreateData",
+        "description": "\u521b\u5efa\u62a5\u544a\u5355\u8fd4\u56de\u6570\u636e"
+      },
       "ReportDetailResponse": {
         "properties": {
           "id": {
@@ -208613,6 +209337,112 @@
         "title": "ReportDetailResponse",
         "description": "\u62a5\u544a\u5355\u8be6\u60c5\u54cd\u5e94"
       },
+      "ReportImageRecord": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "report_id": {
+            "type": "string",
+            "title": "Report Id"
+          },
+          "row_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row Index"
+          },
+          "field_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field Key"
+          },
+          "image_url": {
+            "type": "string",
+            "title": "Image Url"
+          },
+          "ai_result": {
+            "title": "Ai Result"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "report_id",
+          "image_url"
+        ],
+        "title": "ReportImageRecord",
+        "description": "\u62a5\u544a\u5355\u56fe\u7247\u8bb0\u5f55"
+      },
+      "ReportImageUploadData": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "image_url": {
+            "type": "string",
+            "title": "Image Url"
+          },
+          "ai_result": {
+            "title": "Ai Result"
+          },
+          "field_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field Key"
+          },
+          "row_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row Index"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "image_url"
+        ],
+        "title": "ReportImageUploadData",
+        "description": "\u62a5\u544a\u5355\u56fe\u7247\u4e0a\u4f20\u4e0e\u8bc6\u522b\u8fd4\u56de\u6570\u636e"
+      },
       "ReportItemData": {
         "properties": {
           "row_index": {
@@ -208643,6 +209473,36 @@
         "title": "ReportItemData",
         "description": "\u62a5\u544a\u5355\u660e\u7ec6\u6570\u636e"
       },
+      "ReportItemSaveResult": {
+        "properties": {
+          "row_index": {
+            "type": "integer",
+            "title": "Row Index"
+          },
+          "field_key": {
+            "type": "string",
+            "title": "Field Key"
+          },
+          "field_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row_index",
+          "field_key"
+        ],
+        "title": "ReportItemSaveResult",
+        "description": "\u62a5\u544a\u5355\u660e\u7ec6\u4fdd\u5b58\u9879"
+      },
       "ReportItemsBatchSave": {
         "properties": {
           "items": {
@@ -208659,6 +209519,23 @@
         ],
         "title": "ReportItemsBatchSave",
         "description": "\u6279\u91cf\u4fdd\u5b58\u660e\u7ec6\u6570\u636e"
+      },
+      "ReportItemsSaveData": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReportItemSaveResult"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "ReportItemsSaveData",
+        "description": "\u6279\u91cf\u4fdd\u5b58\u62a5\u544a\u5355\u660e\u7ec6\u8fd4\u56de\u6570\u636e"
       },
       "ReportListData": {
         "properties": {
@@ -211208,6 +212085,67 @@
         "title": "RouteCheckSubmit",
         "description": "\u7ebf\u8def\u5de1\u68c0\u63d0\u4ea4\u8bf7\u6c42"
       },
+      "RouteCreateRequest": {
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "title": "Project Id",
+            "description": "\u9879\u76eeID",
+            "default": "default"
+          },
+          "route_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route No",
+            "description": "\u8def\u7ebf\u7f16\u53f7"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "\u8def\u7ebf\u540d\u79f0",
+            "default": "\u65b0\u8def\u7ebf"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "\u6765\u6e90",
+            "default": "manual"
+          },
+          "source_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Reference",
+            "description": "\u6765\u6e90\u53c2\u8003"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description",
+            "description": "\u8def\u7ebf\u63cf\u8ff0"
+          }
+        },
+        "type": "object",
+        "title": "RouteCreateRequest",
+        "description": "\u521b\u5efa\u6253\u901a\u8def\u7ebf\u8bf7\u6c42\u4f53\u3002"
+      },
       "RouteCreateResult": {
         "properties": {
           "id": {
@@ -211266,6 +212204,181 @@
         ],
         "title": "RouteEquipmentTemplateResponse",
         "description": "\u8bbe\u5907-\u6a21\u677f\u7ed1\u5b9a\u54cd\u5e94"
+      },
+      "RouteExperimentCreateRequest": {
+        "properties": {
+          "experiment_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Experiment No"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": "\u5b9e\u9a8c\u8bb0\u5f55"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "operator": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operator"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "planned"
+          },
+          "reaction_temp": {
+            "title": "Reaction Temp"
+          },
+          "reaction_time": {
+            "title": "Reaction Time"
+          },
+          "yield": {
+            "title": "Yield"
+          },
+          "purity": {
+            "title": "Purity"
+          },
+          "impurities": {
+            "title": "Impurities"
+          },
+          "result_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Summary"
+          }
+        },
+        "type": "object",
+        "title": "RouteExperimentCreateRequest",
+        "description": "\u521b\u5efa\u8def\u7ebf\u5b9e\u9a8c\u8bb0\u5f55\u8bf7\u6c42\u4f53\u3002"
+      },
+      "RouteExperimentUpdateRequest": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "operator": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operator"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "reaction_temp": {
+            "title": "Reaction Temp"
+          },
+          "reaction_time": {
+            "title": "Reaction Time"
+          },
+          "yield": {
+            "title": "Yield"
+          },
+          "purity": {
+            "title": "Purity"
+          },
+          "impurities": {
+            "title": "Impurities"
+          },
+          "result_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Summary"
+          }
+        },
+        "type": "object",
+        "title": "RouteExperimentUpdateRequest",
+        "description": "\u66f4\u65b0\u8def\u7ebf\u5b9e\u9a8c\u8bb0\u5f55\u8bf7\u6c42\u4f53\u3002"
       },
       "RouteLocationEquipmentItem": {
         "properties": {
@@ -211441,6 +212554,100 @@
         "type": "object",
         "title": "RouteLocationsBatch",
         "description": "\u6279\u91cf\u8bbe\u7f6e\u7ebf\u8def\u5730\u70b9-\u8bbe\u5907-\u6a21\u677f\u8bf7\u6c42"
+      },
+      "RouteUpdateRequest": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "source_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Reference"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "current_module": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Module"
+          },
+          "literature_sources": {
+            "title": "Literature Sources"
+          },
+          "candidate_routes": {
+            "title": "Candidate Routes"
+          },
+          "selected_route_ids": {
+            "title": "Selected Route Ids"
+          },
+          "experiment_plans": {
+            "title": "Experiment Plans"
+          },
+          "assessment": {
+            "title": "Assessment"
+          },
+          "deliverables": {
+            "title": "Deliverables"
+          },
+          "end_date": {
+            "title": "End Date"
+          }
+        },
+        "type": "object",
+        "title": "RouteUpdateRequest",
+        "description": "\u66f4\u65b0\u6253\u901a\u8def\u7ebf\u8bf7\u6c42\u4f53\u3002"
       },
       "RouteUpdateResult": {
         "properties": {
@@ -217984,6 +219191,38 @@
           "data"
         ],
         "title": "ScheduledTasksResponse"
+      },
+      "ScopeGenerateRequest": {
+        "properties": {
+          "components": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Components",
+            "description": "\u7ec4\u4ef6\u5b9a\u4e49\uff0c\u652f\u6301\u76f4\u63a5\u503c\u5217\u8868\u6216\u6570\u503c/\u5206\u7c7b\u8303\u56f4\u5b9a\u4e49"
+          },
+          "objectives": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Objectives",
+            "description": "\u4f18\u5316\u76ee\u6807\u540d\u79f0\u5217\u8868"
+          },
+          "batch_size": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Batch Size",
+            "description": "\u901a\u91cf\u5927\u5c0f",
+            "default": 5
+          }
+        },
+        "type": "object",
+        "required": [
+          "components"
+        ],
+        "title": "ScopeGenerateRequest",
+        "description": "\u751f\u6210\u53cd\u5e94\u8303\u56f4\u8bf7\u6c42\u4f53\u3002"
       },
       "ScopeGenerateResponse": {
         "properties": {
@@ -225552,6 +226791,34 @@
         "title": "StageTransitionCheckResult",
         "description": "\u9636\u6bb5\u6d41\u8f6c\u6761\u4ef6\u68c0\u67e5\u7ed3\u679c\u3002"
       },
+      "StageTransitionRequest": {
+        "properties": {
+          "target_stage": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Target Stage",
+            "description": "\u76ee\u6807\u9636\u6bb5"
+          },
+          "review_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Notes",
+            "description": "\u8bc4\u5ba1\u5907\u6ce8"
+          }
+        },
+        "type": "object",
+        "required": [
+          "target_stage"
+        ],
+        "title": "StageTransitionRequest",
+        "description": "\u7814\u53d1\u9879\u76ee\u9636\u6bb5\u6d41\u8f6c\u8bf7\u6c42\u4f53\u3002"
+      },
       "StageTransitionResult": {
         "properties": {
           "success": {
@@ -225849,14 +227116,12 @@
           "meta": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/PaginationMeta"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Meta"
+            ]
           }
         },
         "type": "object",
@@ -226159,7 +227424,7 @@
           "national"
         ],
         "title": "StandardStatsData",
-        "description": "Counts the standards page renders.\n\nA concrete model rather than `DataApiResponse`'s `data: Any`, so the generated\nOpenAPI describes the fields the frontend actually reads (`AGENTS.md:133`)."
+        "description": "Counts the standards page renders.\n\nA concrete model rather than `DataApiResponse`'s `data: Any`, so the generated\nOpenAPI describes the fields the frontend actually reads\n(see backend/AGENTS.md API \u89c4\u8303)."
       },
       "StandardStatsResponse": {
         "properties": {
@@ -226426,6 +227691,52 @@
         "type": "object",
         "title": "StandardUpdate",
         "description": "Update Standard"
+      },
+      "StaticDataOptionItem": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "value"
+        ],
+        "title": "StaticDataOptionItem",
+        "description": "Label/value dropdown option item"
+      },
+      "StaticDataOptionListApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/StaticDataOptionItem"
+            },
+            "type": "array",
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "StaticDataOptionListApiResponse",
+        "description": "Dropdown option list response wrapper"
       },
       "StatsDeliverables": {
         "properties": {
@@ -227563,14 +228874,12 @@
           "meta": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/PaginationMeta"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Meta"
+            ]
           }
         },
         "type": "object",
@@ -230001,6 +231310,34 @@
         "title": "TemplateListItem",
         "description": "\u6a21\u677f\u5217\u8868\u9879"
       },
+      "TemplatePreviewData": {
+        "properties": {
+          "template_id": {
+            "type": "string",
+            "title": "Template Id"
+          },
+          "template_name": {
+            "type": "string",
+            "title": "Template Name"
+          },
+          "field_mapping": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Field Mapping",
+            "default": {}
+          },
+          "table_fields": {
+            "title": "Table Fields"
+          }
+        },
+        "type": "object",
+        "required": [
+          "template_id",
+          "template_name"
+        ],
+        "title": "TemplatePreviewData",
+        "description": "\u6a21\u677f\u89e3\u6790\u9884\u89c8\u6570\u636e"
+      },
       "TemplateResponse": {
         "properties": {
           "id": {
@@ -231495,7 +232832,6 @@
             "title": "Remarks"
           }
         },
-        "additionalProperties": true,
         "type": "object",
         "title": "TrainingLedgerUpdate"
       },
@@ -233698,7 +235034,6 @@
             "title": "Select Task Token"
           }
         },
-        "additionalProperties": true,
         "type": "object",
         "title": "TrainingSessionUpdate"
       },
@@ -237394,6 +238729,33 @@
         ],
         "title": "VersionItem",
         "description": "\u4e00\u4e2a\u6210\u7247\u7248\u672c\u3002"
+      },
+      "VideoUploadData": {
+        "properties": {
+          "file_key": {
+            "type": "string",
+            "title": "File Key",
+            "description": "\u89c6\u9891\u6587\u4ef6 key"
+          },
+          "file_name": {
+            "type": "string",
+            "title": "File Name",
+            "description": "\u539f\u59cb\u6587\u4ef6\u540d"
+          },
+          "file_size": {
+            "type": "integer",
+            "title": "File Size",
+            "description": "\u6587\u4ef6\u5927\u5c0f\uff08\u5b57\u8282\uff09"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file_key",
+          "file_name",
+          "file_size"
+        ],
+        "title": "VideoUploadData",
+        "description": "\u4e0a\u4f20\u6807\u7b7e\u590d\u6838\u89c6\u9891\u8fd4\u56de\u6570\u636e"
       },
       "ViolationItem": {
         "properties": {

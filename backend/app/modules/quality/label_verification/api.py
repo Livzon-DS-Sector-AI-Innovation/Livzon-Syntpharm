@@ -20,16 +20,18 @@ from app.shared.module_registry import MODULES_BY_CODE  # noqa: E402
 from app.shared.schemas import (  # noqa: E402
     AsyncJobAccepted,
     AsyncJobAcceptedResponse,
-    AsyncJobStateResponse,
     DataResponse,
     PageParams,
 )
 
 from .schemas import (  # noqa: E402
+    AutoCompareRequest,
     LabelVerificationCreate,
+    LabelVerificationJobState,
     LabelVerificationResponse,
     LabelVerificationStatistics,
     LabelVerificationUpdate,
+    VideoUploadData,
 )
 from .service import LabelVerificationService  # noqa: E402
 
@@ -118,6 +120,7 @@ async def get(  # noqa: F811
 
 @router.get(
     "/label-verifications/batch/{batch_number}",
+    response_model=DataResponse[list[LabelVerificationResponse]],
     summary="按批号查询历史记录",
 )
 async def handler(
@@ -173,6 +176,7 @@ async def handler(  # noqa: F811
 
 @router.delete(  # type: ignore[no-redef]
     "/label-verifications/{verification_id}",
+    response_model=DataResponse[None],
     summary="删除标签复核记录",
 )
 async def handler(  # noqa: F811
@@ -188,6 +192,7 @@ async def handler(  # noqa: F811
 
 @router.post(  # type: ignore[no-redef]
     "/label-verifications/upload-video",
+    response_model=DataResponse[VideoUploadData],
     summary="上传标签复核视频",
 )
 async def handler(  # noqa: F811
@@ -235,8 +240,6 @@ async def handler(  # noqa: F811
 
 
 # ─── 视频分析后台任务（抽帧 + vision LLM 耗时 >5s，改为提交任务 + 轮询） ───
-
-from pydantic import BaseModel, Field  # noqa: E402
 
 _label_job_store = JobStore()
 
@@ -305,7 +308,10 @@ async def _run_analyze_video(job_id: str, file_key: str, fps: float) -> dict[str
     try:
         result = await llm_client.chat_vision(prompt, images_to_analyze)
     except (LLMOutputError, LLMProviderError, LLMRateLimitError) as e:
-        logger.exception("LLM call failed")
+        logger.exception(
+            "LLM call failed during label verification video analysis",
+            extra={"biz_module": "quality", "job_id": job_id, "file_key": file_key, "fps": fps},
+        )
         return {
             "frames_extracted": len(frames),
             "fps_used": fps,
@@ -324,22 +330,6 @@ async def _run_analyze_video(job_id: str, file_key: str, fps: float) -> dict[str
         ai_result = {"raw_response": result, "error": "JSON 解析失败"}
 
     return {"frames_extracted": len(frames), "fps_used": fps, "ai_result": ai_result}
-
-
-class AutoCompareRequest(BaseModel):
-    """自动对比请求体"""
-
-    video_file_key: str = Field(..., description="视频文件 key")
-    batch_number: str = Field(..., description="批号")
-    product_name: str = Field("", description="产品名称")
-    production_date: str = Field("", description="生产日期")
-    expiry_date: str = Field("", description="有效期至")
-    total_barrels: int | None = Field(None, description="总桶数")
-    standard_barrels: int | None = Field(None, description="整桶数")
-    remainder_barrel: int | None = Field(None, description="零头桶数")
-    standard_weight: float | None = Field(None, description="整桶重量")
-    remainder_weight: float | None = Field(None, description="零头重量")
-    total_weight: float | None = Field(None, description="总重量")
 
 
 async def _run_auto_compare(job_id: str, payload: AutoCompareRequest) -> dict[str, Any]:
@@ -425,12 +415,12 @@ async def auto_compare_handler(  # noqa: F811
 
 @router.get(
     "/label-verifications/jobs/{job_id}",
-    response_model=AsyncJobStateResponse,
+    response_model=DataResponse[LabelVerificationJobState],
     summary="查询视频分析/对比任务状态",
 )
 async def get_label_job_status(
     job_id: str,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:label-verification:read")),
-) -> AsyncJobStateResponse:
-    return AsyncJobStateResponse(data=get_job_state_or_404(_label_job_store, job_id))
+) -> Any:
+    return build_response(data=get_job_state_or_404(_label_job_store, job_id))
