@@ -1,6 +1,6 @@
 /**
  * 业务静态数据模块 TypeScript 类型定义
- * 后端已落地实体全部通过一行别名绑定 OpenAPI Generated Types。
+ * 全部实体均通过一行别名绑定 OpenAPI Generated Types。
  */
 
 import type { components } from '@/types/generated/schema'
@@ -12,13 +12,7 @@ export type { ApiResponse } from '@/types/common'
 /** 状态：0启用 1停用 */
 export type Status0Or1 = 0 | 1
 
-export interface PageParams {
-  page?: number
-  page_size?: number
-  [key: string]: unknown
-}
-
-// ============ 已绑定后端 OpenAPI 契约的实体 ============
+// ============ 绑定后端 OpenAPI 契约的实体 ============
 
 export type StorageCondition = components['schemas']['StorageConditionResponse']
 export type ChromColumn = components['schemas']['ChromColumnResponse']
@@ -26,186 +20,6 @@ export type Medium = components['schemas']['MediumResponse']
 export type Standard = components['schemas']['StandardResponse']
 export type HplcReference = components['schemas']['HplcReferenceResponse']
 export type HplcReferenceUsage = components['schemas']['HplcReferenceUsageResponse']
-
-// ============ 历史未迁出前端标签页本地展示结构（无对应后端 OpenAPI 模型） ============
-
-export interface Unit {
-  id: number
-  unit_code: string
-  unit_name: string
-  unit_type: '质量' | '体积' | '浓度' | '微生物' | '比率'
-  base_value: number | null
-  remark: string | null
-  status: Status0Or1
-  created_by: string | null
-  created_at: string
-  updated_by: string | null
-  updated_at: string | null
-  is_deleted: boolean
-}
-
-export interface TestItem {
-  id: number
-  item_code: string
-  item_name: string
-  item_category: '理化' | '仪器分析' | '微生物'
-  unit_code: string
-  method_desc: string | null
-  sort_num: number | null
-  status: Status0Or1
-  created_by: string | null
-  created_at: string
-  updated_by: string | null
-  updated_at: string | null
-  is_deleted: boolean
-}
-
-export interface Equipment {
-  id: number
-  eq_code: string
-  eq_name: string
-  model: string
-  serial_no: string
-  manufacturer: string
-  lab_id: number
-  location: string
-  eq_category: '色谱类' | '称量类' | '灭菌类' | '微生物类'
-  cal_cycle: number
-  last_cal_date: string
-  next_cal_date: string
-  verify_status: '已完成' | '待验证' | '过期'
-  eq_status: 0 | 1 | 2 | 3
-  manager_id: number
-  attach_file: string | null
-  remark: string | null
-  created_by: string | null
-  created_at: string
-  updated_by: string | null
-  updated_at: string | null
-  is_deleted: boolean
-}
-
-export interface Reagent {
-  id: number
-  reagent_code: string
-  reagent_name: string
-  cas_no: string
-  purity: string
-  manufacturer: string
-  batch_no: string
-  spec: string
-  danger_type: string
-  storage_cond_code: string
-  expire_date: string
-  stock_num: number
-  unit_code: string
-  min_stock: number
-  store_location: string
-  attach_file: string | null
-  status: Status0Or1
-  remark: string | null
-  created_by: string | null
-  created_at: string
-  updated_by: string | null
-  updated_at: string | null
-  is_deleted: boolean
-}
-
-export interface StandardMaterial {
-  id: number
-  std_code: string
-  std_name: string
-  cas_no: string | null
-  manufacturer: string
-  batch_no: string
-  cert_no: string
-  purity: number
-  init_stock: number
-  remain_stock: number
-  unit_code: string
-  storage_cond_code: string
-  expire_date: string
-  store_location: string
-  std_type: '法定' | '工作' | '自制'
-  recal_cycle: number | null
-  min_stock: number
-  attach_file: string | null
-  status: 0 | 1 | 2
-  remark: string | null
-  created_by: string | null
-  created_at: string
-  updated_by: string | null
-  updated_at: string | null
-  is_deleted: boolean
-}
-
-export interface MaterialStandard {
-  id: number
-  material_code: string
-  material_name: string
-  material_type: '原料' | '辅料' | '包材' | '中间体'
-  spec: string
-  supplier_id: number | null
-  standard_source: '中国药典' | 'USP' | '内控'
-  standard_no: string
-  version: string
-  storage_cond_code: string
-  status: 0 | 1 | 2 | 3
-  draft_user: number
-  audit_user: number | null
-  audit_time: string | null
-  effective_date: string | null
-  attach_file: string | null
-  remark: string | null
-  created_by: string | null
-  created_at: string
-  updated_by: string | null
-  updated_at: string | null
-  is_deleted: boolean
-}
-
-export interface StaticDataProductStandard {
-  id: number
-  product_code: string
-  product_name: string
-  spec: string
-  dosage_form: string
-  standard_source: '中国药典' | 'USP' | '内控'
-  standard_no: string
-  version: string
-  storage_cond_code: string
-  status: 0 | 1 | 2 | 3
-  draft_user: number
-  audit_user: number | null
-  audit_time: string | null
-  effective_date: string | null
-  attach_file: string | null
-  remark: string | null
-  created_by: string | null
-  created_at: string
-  updated_by: string | null
-  updated_at: string | null
-  is_deleted: boolean
-}
-
-export interface WarningsResponse {
-  equipment_cal: Array<Record<string, unknown>>
-  medium_expire: Array<Record<string, unknown>>
-  reagent_expire: Array<Record<string, unknown>>
-  std_mat_expire: Array<Record<string, unknown>>
-  std_mat_low_stock: Array<Record<string, unknown>>
-  chrom_column_usage: Array<Record<string, unknown>>
-  total: number
-}
-
-export interface UploadResponse {
-  file_id: string
-  original_name: string
-  stored_name: string
-  url: string
-  size: number
-  content_type: string
-}
 
 // ============ 字典选项常量 ============
 

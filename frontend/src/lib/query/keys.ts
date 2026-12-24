@@ -67,6 +67,12 @@ export const queryKeys = {
   // 质量 · 静态数据（标准品 / 培养基 / 液相对照品 / 色谱柱 / 贮存条件 / 总览）
   staticDataList: (tabKey?: string, ...params: unknown[]): QueryKey =>
     tabKey === undefined ? ['static-data-list'] : ['static-data-list', tabKey, ...params],
+  staticDataDict: (moduleType: string): QueryKey => ['static-data-dict', moduleType],
+  staticDataRecord: (moduleType: string, id: string | null): QueryKey => [
+    'static-data-record',
+    moduleType,
+    id,
+  ],
   standardList: (...params: unknown[]): QueryKey =>
     params.length > 0 ? ['standard-list', ...params] : ['standard-list'],
   standardStats: ['standard-stats'] as QueryKey,

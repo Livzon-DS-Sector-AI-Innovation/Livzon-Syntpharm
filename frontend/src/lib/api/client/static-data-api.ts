@@ -9,21 +9,16 @@
 /**
  * 业务静态数据模块 — 客户端直连 API 客户端
  * 列表查询走客户端 fetchApi，避免 Server Action 在 Next.js 服务端的网络隔离问题
- * 新建/编辑/删除/上传等写操作通过 Server Action（需要 auth context）
+ * 新建/编辑/删除/批量导入提交等写操作通过 Server Action（需要 auth context）
  */
 
 import {
   submitChromColumnBatchImport,
   submitHplcReferenceBatchImport,
 } from '@/actions/static-data'
-import {
-  apiGet,
-  fetchApi,
-  fetchBlob,
-} from '@/lib/api/client'
+import { apiGet, fetchApi, fetchBlob } from '@/lib/api/client'
 import { saveBlob } from '@/lib/utils/download'
 import type { components, operations } from '@/types/generated/schema'
-import type { PageParams } from '@/types/static-data'
 
 const API_BASE = '/api/v1'
 const PREFIX = '/quality/static-data'
@@ -65,21 +60,6 @@ export async function getStorageCondition(id: string | number) {
   return fetchApi<components['schemas']['StorageConditionApiResponse']>(
     `${API_BASE}${PREFIX}/storage-condition/${id}`,
   )
-}
-
-// ========== 计量单位 ==========
-export async function listUnit(params: PageParams) {
-  return fetchApi(`${API_BASE}${PREFIX}/unit?${buildQuery(params)}`)
-}
-
-// ========== 检验项目 ==========
-export async function listTestItem(params: PageParams) {
-  return fetchApi(`${API_BASE}${PREFIX}/test-item?${buildQuery(params)}`)
-}
-
-// ========== 检测设备 ==========
-export async function listEquipment(params: PageParams) {
-  return fetchApi(`${API_BASE}${PREFIX}/equipment?${buildQuery(params)}`)
 }
 
 // ========== 色谱柱 ==========
@@ -182,26 +162,6 @@ export async function getStandard(id: string | number) {
   return fetchApi<components['schemas']['StandardApiResponse']>(
     `${API_BASE}${PREFIX}/standard/${id}`,
   )
-}
-
-// ========== 试剂 ==========
-export async function listReagent(params: PageParams) {
-  return fetchApi(`${API_BASE}${PREFIX}/reagent?${buildQuery(params)}`)
-}
-
-// ========== 标准物质 ==========
-export async function listStandardMaterial(params: PageParams) {
-  return fetchApi(`${API_BASE}${PREFIX}/standard-material?${buildQuery(params)}`)
-}
-
-// ========== 物料质量标准 ==========
-export async function listMaterialStandard(params: PageParams) {
-  return fetchApi(`${API_BASE}${PREFIX}/material-standard?${buildQuery(params)}`)
-}
-
-// ========== 产品质量标准 ==========
-export async function listProductStandard(params: PageParams) {
-  return fetchApi(`${API_BASE}${PREFIX}/product-standard?${buildQuery(params)}`)
 }
 
 // ========== 液相色谱对照品 ==========
