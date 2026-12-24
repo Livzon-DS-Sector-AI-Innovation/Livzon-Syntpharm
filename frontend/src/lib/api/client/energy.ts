@@ -16,6 +16,7 @@ import type {
   PaginatedResponse
 } from '@/types/energy'
 import { apiGet, apiFetchPaginated, fetchApi } from '@/lib/api/client'
+import { unwrapResponse } from '@/lib/api/envelope'
 
 const API_BASE = '/api/v1'
 
@@ -117,7 +118,7 @@ export async function createTarget(
     method: 'POST',
     body: JSON.stringify(data),
   })
-  return result.data
+  return unwrapResponse(result)
 }
 
 export async function updateTarget(
@@ -128,7 +129,7 @@ export async function updateTarget(
     method: 'PUT',
     body: JSON.stringify(data),
   })
-  return result.data
+  return unwrapResponse(result)
 }
 
 export async function getTarget(
@@ -136,8 +137,7 @@ export async function getTarget(
   targetMonth: string
 ): Promise<UnitConsumptionTarget | null> {
   try {
-    const result = await fetchApi<{ code: number; data: UnitConsumptionTarget | null; message?: string }>(`${API_BASE}/energy/targets/${workshopId}/${targetMonth}`)
-    return result.data
+    return await apiGet<UnitConsumptionTarget | null>(`${API_BASE}/energy/targets/${workshopId}/${targetMonth}`)
   } catch {
     return null
   }
@@ -161,15 +161,12 @@ export async function submitEnergyAnalysisJob(
       body: JSON.stringify(data),
     },
   )
-  return result.data.job_id
+  return unwrapResponse(result).job_id
 }
 
 export type EnergyAiJobState = components['schemas']['EnergyAiJobState']
 
 /** 轮询 AI 能耗分析任务状态。 */
 export async function fetchEnergyAiJob(jobId: string): Promise<EnergyAiJobState> {
-  const result = await fetchApi<{ code: number; data: EnergyAiJobState; message?: string }>(
-    `${API_BASE}/energy/ai-analysis-v2/jobs/${jobId}`,
-  )
-  return result.data
+  return apiGet<EnergyAiJobState>(`${API_BASE}/energy/ai-analysis-v2/jobs/${jobId}`)
 }

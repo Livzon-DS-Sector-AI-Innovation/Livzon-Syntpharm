@@ -15,6 +15,7 @@ import {
 import {SyncOutlined, CloudSyncOutlined, ExclamationCircleOutlined} from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { fetchSyncStatus } from '@/lib/api/client/hr'
+import { unwrapResponse } from '@/lib/api/envelope'
 import { syncFromFeishuAction as syncFromFeishu } from '@/actions/hr'
 
 interface SyncStatus {
@@ -35,10 +36,11 @@ export default function FeishuSyncPanel({ onSynced }: { onSynced?: () => void })
     queryKey: ['hr-sync-status'],
     queryFn: async () => {
       const res = await fetchSyncStatus()
-      return res.data
+      const data = unwrapResponse(res)
+      return data
         ? {
-            ...res.data,
-            last_sync_at: res.data.last_sync_at ?? null,
+            ...data,
+            last_sync_at: data.last_sync_at ?? null,
           }
         : null
     },

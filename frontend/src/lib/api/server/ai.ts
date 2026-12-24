@@ -1,39 +1,27 @@
-import { apiFetch, apiFetchRaw, getApiBaseUrl, unwrapResponse } from '@/lib/api/server/base'
+import { apiFetch, apiFetchData, apiFetchRaw } from '@/lib/api/server/base'
 import type { components } from '@/types/generated/schema'
 
 export type ExamJobState = components['schemas']['AsyncJobState']
 
 /** 提交 AI 出题后台任务，返回 job_id（结果轮询 fetchExamJob）。 */
 export async function submitExamJob(formData: FormData): Promise<string> {
-  const res = await fetch(`${getApiBaseUrl()}/api/v1/hr/ai-exam/generate`, {
+  const data = await apiFetchData<{ job_id?: string }>('/api/v1/hr/ai-exam/generate', {
     method: 'POST',
     body: formData,
-    cache: 'no-store',
   })
-  if (!res.ok) {
-    const text = await res.text()
-    throw new Error(`出题失败: ${res.status} ${text}`)
-  }
-  const json = (await res.json()) as { data?: { job_id?: string } }
-  if (!json.data?.job_id) {
+  if (!data?.job_id) {
     throw new Error('出题任务提交失败：响应缺少 job_id')
   }
-  return json.data.job_id
+  return data.job_id
 }
 
 /** 轮询出题任务状态；任务不存在（服务重启）时抛错。 */
 export async function fetchExamJob(jobId: string): Promise<ExamJobState> {
-  const res = await fetch(`${getApiBaseUrl()}/api/v1/hr/jobs/${jobId}`, {
-    cache: 'no-store',
-  })
-  if (!res.ok) {
-    throw new Error(`查询出题任务失败: ${res.status}`)
-  }
-  const json = (await res.json()) as { data?: ExamJobState }
-  if (!json.data) {
+  const data = await apiFetchData<ExamJobState>(`/api/v1/hr/jobs/${jobId}`)
+  if (!data) {
     throw new Error('查询出题任务失败：响应缺少 data')
   }
-  return json.data
+  return data
 }
 
 export async function exportExam(data: unknown): Promise<Response> {
@@ -44,17 +32,10 @@ export async function exportExam(data: unknown): Promise<Response> {
 }
 
 export async function parseExperimentRecord(formData: FormData): Promise<unknown> {
-  const res = await fetch(`${getApiBaseUrl()}/api/v1/ai/parse-experiment`, {
+  return apiFetchData<unknown>('/api/v1/ai/parse-experiment', {
     method: 'POST',
     body: formData,
-    cache: 'no-store',
   })
-  if (!res.ok) {
-    const errorText = await res.text()
-    throw new Error(`解析失败: ${res.status} ${errorText}`)
-  }
-  const result = await res.json()
-  return unwrapResponse(result)
 }
 
 export async function parseProcessParameters(content: string, type: 'lab_confirmation' | 'scale_up'): Promise<unknown> {

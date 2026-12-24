@@ -30,9 +30,10 @@ import {
   RobotOutlined,
 } from '@ant-design/icons'
 import { singleCheck } from '@/actions/sop-ai'
+import { PageHeader } from '@/components/ui'
 import { CheckTaskResponse, RiskLevel } from '@/types/sop-ai'
 
-const { Title, Text, Paragraph } = Typography
+const { Title, Text } = Typography
 
 type SopAiPreviewPageProps = Record<string, never>
 
@@ -92,15 +93,12 @@ export default function SopAiPreviewPage(_props: SopAiPreviewPageProps) {
   }
 
   return (
-    <div className="sop-ai-preview-page">
+    <div className="sop-ai-preview-page space-y-4">
+      <PageHeader
+        title="单文件预审"
+        subtitle="上传 SOP 文件进行 AI 辅助预审，检测重复、冲突和合规问题"
+      />
       <Card>
-        <Title level={4}>单文件预审</Title>
-        <Paragraph type="secondary">
-          上传 SOP 文件进行 AI 辅助预审，检测重复、冲突和合规问题
-        </Paragraph>
-
-        <Divider />
-
         <Form
           form={form}
           layout="vertical"

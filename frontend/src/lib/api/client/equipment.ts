@@ -12,6 +12,7 @@ import {
   MaterialRecord, ClaimTimeoutConfig, Maintainer, WorkOrderImage,
 } from '@/types/equipment/generated-bridge'
 import { apiGet, apiFetchPaginated, fetchApi } from '@/lib/api/client'
+import { unwrapResponse } from '@/lib/api/envelope'
 
 const API_BASE = '/api/v1'
 
@@ -326,5 +327,5 @@ export async function syncEquipmentExcel(
   if (!res.ok) throw new Error(`服务器响应错误: ${res.status}`)
   const json = (await res.json()) as components['schemas']['EquipmentSyncResponse']
   if (json.code !== 200) throw new Error(json.message || '同步业务逻辑失败')
-  return json.data
+  return unwrapResponse(json)
 }

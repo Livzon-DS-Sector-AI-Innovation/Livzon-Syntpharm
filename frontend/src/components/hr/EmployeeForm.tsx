@@ -16,6 +16,7 @@ import dayjs from 'dayjs'
 import { Employee, EmployeeCreateInput, EmployeeUpdateInput, Department } from '@/types/hr'
 import { createEmployee, updateEmployee } from '@/actions/hr'
 import { fetchDepartments } from '@/lib/api/client/hr'
+import { unwrapResponse } from '@/lib/api/envelope'
 
 interface EmployeeFormProps {
   open: boolean
@@ -35,7 +36,7 @@ export default function EmployeeForm({ open, employee, onClose, onSuccess }: Emp
   useEffect(() => {
     if (open) {
       fetchDepartments({ page_size: 100 })
-        .then((res) => setDepartments(res.data ?? []))
+        .then((res) => setDepartments(unwrapResponse(res) ?? []))
         .catch(() => setDepartments([]))
 
       if (employee) {

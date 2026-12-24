@@ -11,6 +11,7 @@ import {
   InspectionRouteSchedule,
 } from '@/types/inspection'
 import { apiGet, apiFetchPaginated, fetchApi } from '@/lib/api/client'
+import { unwrapResponse } from '@/lib/api/envelope'
 
 const API_BASE = '/api/v1'
 const INSPECTION_BASE = `${API_BASE}/equipment/inspection`
@@ -103,7 +104,7 @@ export async function setRouteLocations(routeId: string, data: RouteLocationsBat
     method: 'POST',
     body: JSON.stringify(data),
   })
-  return json.data
+  return unwrapResponse(json)
 }
 
 // ==================== 路线定时任务 ====================

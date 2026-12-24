@@ -25,6 +25,7 @@ import {
 import type { ChapterAsset } from '@/types/dossier-writer'
 import type { AIPreviewResult, AIFieldResult, PageSplitInfo } from '@/types/dossier-writer'
 import { fetchAssetCategories, fetchSelectedAssets } from '@/lib/api/client/dossier-writer'
+import { unwrapResponse } from '@/lib/api/envelope'
 import { aiConfirmAndFill, aiPreviewJob, aiPreviewSubmit, splitPreview, splitConfirmAndInsert } from '@/actions/dossier-writer'
 import { testLLMConnection } from '@/actions/settings'
 
@@ -73,10 +74,8 @@ export function AiFillPanel({ chapterId, chapterCode, assets: _assets, refreshKe
     queryFn: async () => {
       try {
         const res = await testLLMConnection()
-        const ok = res && typeof res === 'object' && 'data' in res
-          ? (res.data as { status: string }).status === 'ok'
-          : false
-        return ok
+        const payload = unwrapResponse<{ status?: string } | null>(res)
+        return payload?.status === 'ok'
       } catch {
         return false
       }

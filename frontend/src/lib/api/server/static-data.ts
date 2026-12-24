@@ -1,26 +1,16 @@
-import { apiFetch, getApiBaseUrl } from '@/lib/api/server/base'
+import { apiFetch, apiFetchRaw, getApiBaseUrl } from '@/lib/api/server/base'
 
 const PREFIX = '/quality/static-data'
 
 async function uploadFetch<T = unknown>(url: string, formData: FormData): Promise<T> {
-  const fullUrl = url.startsWith('http') ? url : `${getApiBaseUrl()}${url}`
-  const response = await fetch(fullUrl, {
+  return apiFetch<T>(url, {
     method: 'POST',
     body: formData,
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    const data = await response.json().catch(() => ({}))
-    throw new Error(data.message || `HTTP ${response.status}`)
-  }
-  return response.json()
 }
 
 async function blobFetch(url: string): Promise<Blob> {
-  const fullUrl = url.startsWith('http') ? url : `${getApiBaseUrl()}${url}`
-  const response = await fetch(fullUrl, {
-    cache: 'no-store',
-  })
+  const response = await apiFetchRaw(url)
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
   return response.blob()
 }

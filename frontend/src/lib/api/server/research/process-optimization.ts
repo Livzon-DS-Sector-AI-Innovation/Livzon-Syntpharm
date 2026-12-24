@@ -1,5 +1,6 @@
-import { apiFetch, getApiBaseUrl } from '@/lib/api/server/base'
+import { apiFetchPaginated, getApiBaseUrl } from '@/lib/api/server/base'
 import type { operations } from '@/types/generated/schema'
+import type { ProcessOptimization } from '@/types/research'
 
 type OptimizationFilters = NonNullable<
   operations['get_optimizations_api_v1_research_optimizations_get']['parameters']['query']
@@ -12,5 +13,7 @@ export async function fetchOptimizations(filters: OptimizationFilters = {}) {
   if (filters.page) params.set('page', String(filters.page))
   if (filters.page_size) params.set('page_size', String(filters.page_size))
   const qs = params.toString()
-  return apiFetch(`${getApiBaseUrl()}/api/v1/research/optimizations${qs ? `?${qs}` : ''}`)
+  return apiFetchPaginated<ProcessOptimization>(
+    `${getApiBaseUrl()}/api/v1/research/optimizations${qs ? `?${qs}` : ''}`,
+  )
 }

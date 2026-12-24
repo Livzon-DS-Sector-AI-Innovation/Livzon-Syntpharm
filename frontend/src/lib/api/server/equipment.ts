@@ -1,5 +1,15 @@
-import { apiFetch, apiFetchRaw, getApiBaseUrl, } from '@/lib/api/server/base'
+import { apiFetch, apiFetchData, apiFetchPaginated, apiFetchRaw, getApiBaseUrl } from '@/lib/api/server/base'
 import type { components } from '@/types/generated/schema'
+import type {
+  CalibrationPlanFilters,
+  CalibrationRecordFilters,
+  DepartmentOption,
+  InspectionTemplate,
+  InspectionTemplateFilters,
+  MaintenancePlanFilters,
+  SparePartFilters,
+  WorkOrderFilters,
+} from '@/types/equipment/generated-bridge'
 import { buildEquipmentQuery, type EquipmentListQuery, type EquipmentStatsQuery } from '@/lib/api/equipment-query'
 
 
@@ -525,8 +535,11 @@ export async function deleteInspectionRouteApi(id: string, headers?: Record<stri
 }
 
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 历史遗留未类型化函数：改具体类型需连带改调用方，单独一轮处理
-export async function setRouteLocationsApi(routeId: string, locations: any[], headers?: Record<string, string>) {
+export async function setRouteLocationsApi(
+  routeId: string,
+  locations: components['schemas']['RouteLocationsBatch']['locations'],
+  headers?: Record<string, string>,
+) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/inspection/routes/${routeId}/locations`, {
     method: 'POST',
     body: JSON.stringify({ locations }),
@@ -632,25 +645,25 @@ export async function fetchEquipmentStatistics(filters: EquipmentStatsQuery = {}
   return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/equipments/statistics${qs ? `?${qs}` : ''}`)
 }
 
-export async function fetchDepartments() {
-  const res = await apiFetch(`${getApiBaseUrl()}/api/v1/equipment/departments`)
-  return res.data || []
+export async function fetchDepartments(): Promise<DepartmentOption[]> {
+  const data = await apiFetchData<DepartmentOption[]>(`${getApiBaseUrl()}/api/v1/equipment/departments`)
+  return data || []
 }
 
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 历史遗留未类型化函数：改具体类型需连带改调用方，单独一轮处理
-export async function fetchInspectionTemplates(filters: any = {}) {
+export async function fetchInspectionTemplates(filters: InspectionTemplateFilters = {}) {
   const params = new URLSearchParams()
-  if (filters.equipment_id) params.append('equipment_id', filters.equipment_id)
+  if (filters.equipment_category_id) params.append('equipment_category_id', filters.equipment_category_id)
+  if (filters.is_active !== undefined) params.append('is_active', String(filters.is_active))
+  if (filters.keyword) params.append('keyword', filters.keyword)
   if (filters.page) params.append('page', filters.page.toString())
   if (filters.page_size) params.append('page_size', filters.page_size.toString())
   const qs = params.toString()
-  return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/inspection/templates${qs ? `?${qs}` : ''}`)
+  return apiFetchPaginated<InspectionTemplate>(`${getApiBaseUrl()}/api/v1/equipment/maintenance/inspection-templates/${qs ? `?${qs}` : ''}`)
 }
 
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 历史遗留未类型化函数：改具体类型需连带改调用方，单独一轮处理
-export async function fetchWorkOrders(filters: any = {}) {
+export async function fetchWorkOrders(filters: WorkOrderFilters & { keyword?: string } = {}) {
   const params = new URLSearchParams()
   if (filters.status) params.append('status', filters.status)
   if (filters.equipment_id) params.append('equipment_id', filters.equipment_id)
@@ -675,8 +688,7 @@ export async function fetchFailureCodes(type: string) {
 }
 
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 历史遗留未类型化函数：改具体类型需连带改调用方，单独一轮处理
-export async function fetchCalibrationPlans(filters: any = {}) {
+export async function fetchCalibrationPlans(filters: CalibrationPlanFilters = {}) {
   const params = new URLSearchParams()
   if (filters.equipment_id) params.append('equipment_id', filters.equipment_id)
   if (filters.status) params.append('status', filters.status)
@@ -687,8 +699,7 @@ export async function fetchCalibrationPlans(filters: any = {}) {
 }
 
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 历史遗留未类型化函数：改具体类型需连带改调用方，单独一轮处理
-export async function fetchCalibrationRecords(filters: any = {}) {
+export async function fetchCalibrationRecords(filters: CalibrationRecordFilters = {}) {
   const params = new URLSearchParams()
   if (filters.equipment_id) params.append('equipment_id', filters.equipment_id)
   if (filters.plan_id) params.append('plan_id', filters.plan_id)
@@ -699,8 +710,7 @@ export async function fetchCalibrationRecords(filters: any = {}) {
 }
 
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 历史遗留未类型化函数：改具体类型需连带改调用方，单独一轮处理
-export async function fetchMaintenancePlans(filters: any = {}) {
+export async function fetchMaintenancePlans(filters: MaintenancePlanFilters = {}) {
   const params = new URLSearchParams()
   if (filters.equipment_id) params.append('equipment_id', filters.equipment_id)
   if (filters.status) params.append('status', filters.status)
@@ -718,8 +728,7 @@ export async function fetchOverdueMaintenancePlans(days?: number) {
 }
 
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 历史遗留未类型化函数：改具体类型需连带改调用方，单独一轮处理
-export async function fetchSpareParts(filters: any = {}) {
+export async function fetchSpareParts(filters: SparePartFilters = {}) {
   const params = new URLSearchParams()
   if (filters.category) params.append('category', filters.category)
   if (filters.keyword) params.append('keyword', filters.keyword)

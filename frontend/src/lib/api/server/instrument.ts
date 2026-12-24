@@ -1,4 +1,4 @@
-import { apiFetch, getApiBaseUrl, unwrapResponse } from '@/lib/api/server/base'
+import { apiFetch, apiFetchData } from '@/lib/api/server/base'
 import type {
   Instrument,
   InstrumentListResponse,
@@ -37,22 +37,22 @@ export async function getInstruments(params: InstrumentFilter = {}) {
   if (params.status) searchParams.set('status', params.status)
   if (params.is_overdue !== undefined) searchParams.set('is_overdue', String(params.is_overdue))
   const queryString = searchParams.toString()
-  return apiFetch<InstrumentListResponse>(`/api/v1/quality/instrument${queryString ? `?${queryString}` : ''}`)
+  return apiFetchData<InstrumentListResponse>(`/api/v1/quality/instrument${queryString ? `?${queryString}` : ''}`)
 }
 
 export async function getInstrument(id: string) {
-  return apiFetch<Instrument>(`/api/v1/quality/instrument/${id}`)
+  return apiFetchData<Instrument>(`/api/v1/quality/instrument/${id}`)
 }
 
 export async function createInstrument(data: InstrumentCreate) {
-  return apiFetch<Instrument>('/api/v1/quality/instrument', {
+  return apiFetchData<Instrument>('/api/v1/quality/instrument', {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
 
 export async function updateInstrument(id: string, data: InstrumentUpdate) {
-  return apiFetch<Instrument>(`/api/v1/quality/instrument/${id}`, {
+  return apiFetchData<Instrument>(`/api/v1/quality/instrument/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
   })
@@ -65,36 +65,36 @@ export async function deleteInstrument(id: string) {
 }
 
 export async function deactivateInstrument(id: string, reason: string) {
-  return apiFetch<Instrument>(
+  return apiFetchData<Instrument>(
     `/api/v1/quality/instrument/${id}/deactivate?reason=${encodeURIComponent(reason)}`,
     { method: 'POST' }
   )
 }
 
 export async function getUpcomingCalibrations(days: number = 30) {
-  return apiFetch<UpcomingCalibrationPlanItem[]>(`/api/v1/quality/instrument/upcoming?days=${days}`)
+  return apiFetchData<UpcomingCalibrationPlanItem[]>(`/api/v1/quality/instrument/upcoming?days=${days}`)
 }
 
 export async function getCalibrationRules(instrumentId?: string) {
   const endpoint = instrumentId
     ? `/api/v1/quality/instrument/rules?instrument_id=${instrumentId}`
     : '/api/v1/quality/instrument/rules'
-  return apiFetch<CalibrationRule[]>(endpoint)
+  return apiFetchData<CalibrationRule[]>(endpoint)
 }
 
 export async function getCalibrationRule(id: string) {
-  return apiFetch<CalibrationRule>(`/api/v1/quality/instrument/rules/${id}`)
+  return apiFetchData<CalibrationRule>(`/api/v1/quality/instrument/rules/${id}`)
 }
 
 export async function createCalibrationRule(data: CalibrationRuleCreate) {
-  return apiFetch<CalibrationRule>('/api/v1/quality/instrument/rules', {
+  return apiFetchData<CalibrationRule>('/api/v1/quality/instrument/rules', {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
 
 export async function updateCalibrationRule(id: string, data: CalibrationRuleUpdate) {
-  return apiFetch<CalibrationRule>(`/api/v1/quality/instrument/rules/${id}`, {
+  return apiFetchData<CalibrationRule>(`/api/v1/quality/instrument/rules/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
   })
@@ -119,22 +119,22 @@ export async function getCalibrationRecords(params: CalibrationRecordFilter = {}
   if (params.start_date) searchParams.set('start_date', params.start_date)
   if (params.end_date) searchParams.set('end_date', params.end_date)
   const queryString = searchParams.toString()
-  return apiFetch<CalibrationRecordListResponse>(`/api/v1/quality/instrument/records${queryString ? `?${queryString}` : ''}`)
+  return apiFetchData<CalibrationRecordListResponse>(`/api/v1/quality/instrument/records${queryString ? `?${queryString}` : ''}`)
 }
 
 export async function getCalibrationRecord(id: string) {
-  return apiFetch<CalibrationRecord>(`/api/v1/quality/instrument/records/${id}`)
+  return apiFetchData<CalibrationRecord>(`/api/v1/quality/instrument/records/${id}`)
 }
 
 export async function createCalibrationRecord(data: CalibrationRecordCreate) {
-  return apiFetch<CalibrationRecord>('/api/v1/quality/instrument/records', {
+  return apiFetchData<CalibrationRecord>('/api/v1/quality/instrument/records', {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
 
 export async function updateCalibrationRecord(id: string, data: CalibrationRecordUpdate) {
-  return apiFetch<CalibrationRecord>(`/api/v1/quality/instrument/records/${id}`, {
+  return apiFetchData<CalibrationRecord>(`/api/v1/quality/instrument/records/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
   })
@@ -147,53 +147,46 @@ export async function deleteCalibrationRecord(id: string) {
 }
 
 export async function submitCalibrationRecord(id: string) {
-  return apiFetch<CalibrationRecord>(`/api/v1/quality/instrument/records/${id}/submit`, {
+  return apiFetchData<CalibrationRecord>(`/api/v1/quality/instrument/records/${id}/submit`, {
     method: 'POST',
   })
 }
 
 export async function approveCalibrationRecordByAdmin(id: string) {
-  return apiFetch<CalibrationRecord>(`/api/v1/quality/instrument/records/${id}/approve?approved=true&approval_type=admin`, {
+  return apiFetchData<CalibrationRecord>(`/api/v1/quality/instrument/records/${id}/approve?approved=true&approval_type=admin`, {
     method: 'POST',
   })
 }
 
 export async function approveCalibrationRecordByQA(id: string) {
-  return apiFetch<CalibrationRecord>(`/api/v1/quality/instrument/records/${id}/approve?approved=true&approval_type=qa`, {
+  return apiFetchData<CalibrationRecord>(`/api/v1/quality/instrument/records/${id}/approve?approved=true&approval_type=qa`, {
     method: 'POST',
   })
 }
 
 export async function rejectCalibrationRecord(id: string, comments: string) {
-  return apiFetch<CalibrationRecord>(
+  return apiFetchData<CalibrationRecord>(
     `/api/v1/quality/instrument/records/${id}/approve?approved=false&comments=${encodeURIComponent(comments)}&approval_type=admin`,
     { method: 'POST' }
   )
 }
 
+
 export async function recognizeInstrumentLabel(file: File): Promise<AIRecognizedInstrumentInfo> {
   const formData = new FormData()
   formData.append('file', file)
-  const url = `${getApiBaseUrl()}/api/v1/quality/instrument/recognize`
-  const response = await fetch(url, {
+  return apiFetchData<AIRecognizedInstrumentInfo>('/api/v1/quality/instrument/recognize', {
     method: 'POST',
     body: formData,
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    const errorBody = await response.text().catch(() => '')
-    throw new Error(`请求失败: ${response.status} ${errorBody}`)
-  }
-  const result = await response.json()
-  return unwrapResponse(result)
 }
 
 export async function getUpcomingCalibrationRecords(days: number = 30): Promise<UpcomingCalibrationResponse> {
-  return apiFetch<UpcomingCalibrationResponse>(`/api/v1/quality/instrument/record/upcoming?days=${days}`)
+  return apiFetchData<UpcomingCalibrationResponse>(`/api/v1/quality/instrument/record/upcoming?days=${days}`)
 }
 
 export async function getRecordsForReminder(days: number = 30): Promise<RecordsForReminderResponse> {
-  return apiFetch<RecordsForReminderResponse>(`/api/v1/quality/instrument/record/for-reminder?days=${days}`)
+  return apiFetchData<RecordsForReminderResponse>(`/api/v1/quality/instrument/record/for-reminder?days=${days}`)
 }
 
 export async function sendCalibrationReminder(
@@ -206,25 +199,25 @@ export async function sendCalibrationReminder(
     config_id: configId,
     days: String(days),
   })
-  const result = await apiFetch<ReminderResponse>(`/api/v1/quality/instrument/record/remind?${params}`, {
+  const result = await apiFetchData<ReminderResponse>(`/api/v1/quality/instrument/record/remind?${params}`, {
     method: 'POST',
   })
   return result
 }
 
 export async function getReminderConfigs(): Promise<ReminderConfigListResponse> {
-  return apiFetch<ReminderConfigListResponse>('/api/v1/quality/instrument/reminder-config')
+  return apiFetchData<ReminderConfigListResponse>('/api/v1/quality/instrument/reminder-config')
 }
 
 export async function createReminderConfig(data: ReminderConfigCreate): Promise<ReminderConfig> {
-  return apiFetch<ReminderConfig>('/api/v1/quality/instrument/reminder-config', {
+  return apiFetchData<ReminderConfig>('/api/v1/quality/instrument/reminder-config', {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
 
 export async function updateReminderConfig(id: string, data: ReminderConfigUpdate): Promise<ReminderConfig> {
-  return apiFetch<ReminderConfig>(`/api/v1/quality/instrument/reminder-config/${id}`, {
+  return apiFetchData<ReminderConfig>(`/api/v1/quality/instrument/reminder-config/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
   })
@@ -237,13 +230,13 @@ export async function deleteReminderConfig(id: string): Promise<void> {
 }
 
 export async function autoTriggerReminders(): Promise<AutoTriggerResponse> {
-  return apiFetch<AutoTriggerResponse>('/api/v1/quality/instrument/reminder/auto-trigger', {
+  return apiFetchData<AutoTriggerResponse>('/api/v1/quality/instrument/reminder/auto-trigger', {
     method: 'POST',
   })
 }
 
 export async function resolveFeishuUser(mobile?: string, email?: string): Promise<string | null> {
-  const result = await apiFetch<FeishuResolveUserData>('/api/v1/quality/instrument/feishu-contacts/resolve-user', {
+  const result = await apiFetchData<FeishuResolveUserData>('/api/v1/quality/instrument/feishu-contacts/resolve-user', {
     method: 'POST',
     body: JSON.stringify({ mobile, email }),
   })

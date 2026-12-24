@@ -164,7 +164,7 @@ export interface MaterialStandard {
   is_deleted: boolean
 }
 
-export interface ProductStandard {
+export interface StaticDataProductStandard {
   id: number
   product_code: string
   product_name: string

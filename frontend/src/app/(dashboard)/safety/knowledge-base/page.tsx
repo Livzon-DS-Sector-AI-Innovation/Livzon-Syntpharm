@@ -7,6 +7,7 @@ import {
   useState,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
 } from 'react'
 import { useQuery,
@@ -35,6 +36,7 @@ import KnowledgeImportModal from '@/components/safety/KnowledgeImportModal'
 import { useKnowledgeStore } from '@/stores/safety'
 import type { SafetyKnowledgeArticle } from '@/types/safety'
 import { filterByMenuKey } from '@/components/safety'
+import { PageHeader } from '@/components/ui'
 
 export default function KnowledgeBasePage() {
   // ── Antd App hook ──────────────────────────────────
@@ -52,7 +54,6 @@ export default function KnowledgeBasePage() {
   const [searchText, setSearchText] = useState('')
   const [statusFilter, setStatusFilter] = useState<string | undefined>()
   const [categoryFilter] = useState<string | undefined>()
-  const [loadError, setLoadError] = useState<string | null>(null)
   const [selectedMenuKey, setSelectedMenuKey] = useState<string | null>(null)
   const [menuCounts, _setMenuCounts] = useState<Map<string, number>>(new Map())
   const [importOpen, setImportOpen] = useState(false)
@@ -109,13 +110,16 @@ export default function KnowledgeBasePage() {
 
 
   const handleSearch = () => {
-    setQueryParams({ page: 1 })
-    refetch()
+    if ((queryParams.page || 1) === 1) {
+      void refetch()
+    } else {
+      setQueryParams({ page: 1 })
+    }
   }
 
   const _queryClient = useQueryClient()
 
-  const { data: knowledgeData, isLoading, refetch } = useQuery({
+  const { data: knowledgeData, isLoading, error: queryError, refetch } = useQuery({
     queryKey: ['safety-knowledge', { queryParams, statusFilter, categoryFilter, searchText }],
     queryFn: async () => {
       const pageSize = queryParams.page_size || 200
@@ -129,19 +133,17 @@ export default function KnowledgeBasePage() {
       if (response.code === 200) {
         return { data: response.data as SafetyKnowledgeArticle[], total: response.meta?.total || 0 }
       }
-      return { data: [], total: 0 }
+      throw new Error(response.message || '加载失败')
     },
   })
 
+  const loadError = queryError ? formatError(queryError, '加载失败') : null
+
   // Client-side filtering
-  const items = (() => {
+  const items = useMemo(() => {
     const data = knowledgeData?.data || []
-    let filtered = data
-    if (selectedMenuKey) {
-      filtered = filterByMenuKey(filtered, selectedMenuKey)
-    }
-    return filtered
-  })()
+    return selectedMenuKey ? filterByMenuKey(data, selectedMenuKey) : data
+  }, [knowledgeData?.data, selectedMenuKey])
 
   const loading = isLoading
 
@@ -208,30 +210,12 @@ export default function KnowledgeBasePage() {
       {/* ── Right Content ── */}
       <div style={{ flex: 1, overflowY: 'auto', padding: 24, minWidth: 0 }}>
         {/* ── Header ── */}
-        <div style={{ marginBottom: 24 }}>
-        <h2
-          style={{
-            fontSize: 22,
-            fontWeight: 600,
-            color: '#1a1a1a',
-            margin: 0,
-            marginBottom: 4,
-            lineHeight: 1.3,
-          }}
-        >
-          文档处理中枢
-        </h2>
-        <p
-          style={{
-            fontSize: 14,
-            color: '#787671',
-            margin: 0,
-            lineHeight: 1.5,
-          }}
-        >
-          法规标准 · 知识卡片 · Agent 注入 · 智能检索
-        </p>
-      </div>
+        <PageHeader
+          title="文档处理中枢"
+          subtitle="法规标准 · 知识卡片 · Agent 注入 · 智能检索"
+          variant="plain"
+          className="mb-6"
+        />
 
       {/* ── 持久化错误诊断 ── */}
       {loadError && (
@@ -255,7 +239,7 @@ export default function KnowledgeBasePage() {
           <br />
           <button
             type="button"
-            onClick={() => { setLoadError(null); refetch(); }}
+            onClick={() => { void refetch() }}
             style={{
               marginTop: 8,
               cursor: 'pointer',

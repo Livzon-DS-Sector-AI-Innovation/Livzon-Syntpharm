@@ -92,6 +92,32 @@ export const queryKeys = {
   materialBalance: (...params: unknown[]): QueryKey =>
     params.length > 0 ? ['material-balance', ...params] : ['material-balance'],
 
+  // 生产 · 计划矩阵（M1）
+  planHead: (planId: string): QueryKey => ['plan-head', planId],
+  planMatrix: (planId: string, view = 'natural_month'): QueryKey => ['plan-matrix', planId, view],
+  planValidation: (planId: string): QueryKey => ['plan-validation', planId],
+  planStepSummary: (planId: string, view = 'natural_month'): QueryKey => ['plan-step-summary', planId, view],
+  planAchievement: (planId: string, view = 'natural_month'): QueryKey => ['plan-achievement', planId, view],
+  planLines: (planId: string): QueryKey => ['plan-lines', planId],
+  planEvents: (lineId: string): QueryKey => ['plan-events', lineId],
+  planOutsource: (lineId: string): QueryKey => ['plan-outsource', lineId],
+  planChanges: (planId: string): QueryKey => ['plan-changes', planId],
+  // 生产 · 销售计划（M2）
+  salesPlans: (...filters: unknown[]): QueryKey =>
+    filters.length > 0 ? ['sales-plans', ...filters] : ['sales-plans'],
+  salesPlanHead: (planId: string): QueryKey => ['sales-plan-head', planId],
+  salesVersions: (planId: string): QueryKey => ['sales-versions', planId],
+  salesStockSnapshots: (planMonth?: string): QueryKey => ['sales-stock-snapshots', planMonth ?? null],
+  salesLines: (planId: string): QueryKey => ['sales-lines', planId],
+  salesSummaries: (planId: string): QueryKey => ['sales-summaries', planId],
+  salesValidation: (planId: string): QueryKey => ['sales-validation', planId],
+  salesPendingDeliveries: (planId?: string): QueryKey => ['sales-pending-deliveries', planId ?? null],
+  salesOverdueDeliveries: (planId?: string): QueryKey => ['sales-overdue-deliveries', planId ?? null],
+  salesDeliveryChanges: (lineId: string): QueryKey => ['sales-delivery-changes', lineId],
+  // 生产 · 销售衔接（M3）
+  salesGaps: (planId: string): QueryKey => ['sales-gaps', planId],
+  salesAnalytics: (planMonth: string): QueryKey => ['sales-analytics', planMonth],
+
   // 生产 · 产品产量 / 标签复核
   annualReview: (year: number): QueryKey => ['annual-review', year],
   productOutputAllProducts: ['product-output-all-products'] as QueryKey,
@@ -177,6 +203,15 @@ export const queryKeys = {
   safetyScheduledTaskFeishuChats: ['safety-scheduled-task-feishu-chats'] as QueryKey,
   safetyPptGenerationJob: (jobId: string | null): QueryKey => ['safety-ppt-generation-job', jobId],
   knowledgeArticle: ['knowledge-article'] as QueryKey,
+  // 生产计划主数据（M0，模块配置 → 计划主数据页签）
+  planMasterWorkshops: ['plan-master-workshops'] as QueryKey,
+  planMasterSteps: ['plan-master-steps'] as QueryKey,
+  planMasterWorkshopSteps: ['plan-master-workshop-steps'] as QueryKey,
+  planMasterStepLinks: ['plan-master-step-links'] as QueryKey,
+  planMasterProducts: ['plan-master-products'] as QueryKey,
+  planMasterCustomers: ['plan-master-customers'] as QueryKey,
+  planMasterSalespeople: ['plan-master-salespeople'] as QueryKey,
+  planMasterBatchSizes: ['plan-master-batch-sizes'] as QueryKey,
   // 质量管理 · 持续工艺验证（CPV）与质量检验台账（QC）
   cppBatches: (productId: string, batchNo: string, startDate: string, endDate: string, page: number): QueryKey =>
     ['cpp-batches', productId, batchNo, startDate, endDate, page],

@@ -1,18 +1,19 @@
-// Writes do not belong in this file. `AGENTS.md:413` defines `lib/api/client/` as
-// 浏览器只读 API（GET/list/search/detail）and `:443` requires writes to go through a
+// Writes do not belong in this file. `frontend/AGENTS.md`「目录结构」defines `lib/api/client/` as
+// 浏览器只读 API（GET/list/search/detail）and「写操作必须用 Server Actions」requires writes to go through a
 // Server Action — so this file keeps reads only. The writes of the same names live in
 // `@/actions/static-data`.
 //
-// The contract types moved with them: `AGENTS.md:519` requires API types to come from
+// The contract types moved with them: `frontend/AGENTS.md`「类型系统」requires API types to come from
 // `@/types/generated/schema`, and the hand-written request interfaces in
 // `@/types/static-data` were only ever used by the writers removed here.
 /**
  * 业务静态数据模块 — 客户端直连 API 客户端
- * 列表查询走客户端 fetch，避免 Server Action 在 Next.js 服务端的网络隔离问题
+ * 列表查询走客户端 fetchApi，避免 Server Action 在 Next.js 服务端的网络隔离问题
  * 新建/编辑/删除/上传等写操作仍通过 Server Action（需要 auth context）
  */
 
-// The job handle is the generated contract's shape (`AGENTS.md:519`).
+import { apiGet, fetchApi } from '@/lib/api/client'
+import { unwrapResponse } from '@/lib/api/envelope'
 import type { components } from '@/types/generated/schema'
 
 const API_BASE = '/api/v1'
@@ -20,13 +21,7 @@ const PREFIX = '/quality/static-data'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function api<T = any>(path: string, options: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers: { 'Content-Type': 'application/json', ...options.headers },
-  })
-  const data = await res.json()
-  if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`)
-  return data as T
+  return fetchApi<T>(`${API_BASE}${path}`, options)
 }
 
 // ========== 贮存条件 ==========
@@ -128,7 +123,7 @@ export async function downloadChromColumnTemplate() {
   window.URL.revokeObjectURL(url)
 }
 
-// Derived from the generated contract rather than hand-written (`AGENTS.md:519`).
+// Derived from the generated contract rather than hand-written (`frontend/AGENTS.md`「类型系统」).
 // The endpoint's body is `BatchImportJobData`: `job_id`, a plain-`string` `status`,
 // a free-form `result` and a nullable `error`.
 export type ImportJobHandle = components['schemas']['BatchImportJobData']
@@ -141,11 +136,7 @@ async function waitForImportJob(jobId: string, timeoutMs = 300_000): Promise<Imp
   const started = Date.now()
 
   for (;;) {
-    const res = await fetch(`${API_BASE}${PREFIX}/jobs/${jobId}`)
-    const body = await res.json()
-    if (!res.ok) throw new Error(body.message || `HTTP ${res.status}`)
-
-    const data = body.data as ImportJobHandle
+    const data = await apiGet<ImportJobHandle>(`${API_BASE}${PREFIX}/jobs/${jobId}`)
     // `status` is a plain string in the contract, so narrow it here — that is the one
     // place the generated type is deliberately looser than this code needs.
     if (data.status === 'done') return (data.result as ImportJobResult | null) ?? { success: 0, failed: 0 }
@@ -162,12 +153,12 @@ async function startImport(path: string, file: File): Promise<ImportJobResult> {
   const formData = new FormData()
   formData.append('file', file)
   const res = await fetch(`${API_BASE}${PREFIX}${path}`, { method: 'POST', body: formData })
-  const data = await res.json()
-  if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`)
+  const body = await res.json()
+  if (!res.ok) throw new Error(body.message || `HTTP ${res.status}`)
 
   // The import is off the request path now, so the work is not finished when this
   // returns — poll the job rather than reading counts off this response.
-  return waitForImportJob((data.data as ImportJobHandle).job_id)
+  return waitForImportJob(unwrapResponse<ImportJobHandle>(body).job_id)
 }
 
 export async function batchImportChromColumn(file: File): Promise<ImportJobResult> {

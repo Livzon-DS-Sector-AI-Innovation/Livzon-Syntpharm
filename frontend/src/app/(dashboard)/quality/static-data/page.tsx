@@ -36,6 +36,7 @@ import {
   UploadOutlined,
   DownloadOutlined,
 } from '@ant-design/icons'
+import { unwrapPaginated } from '@/lib/api/envelope'
 import { useRouter } from 'next/navigation'
 import {
   StorageCondition,
@@ -47,7 +48,7 @@ import {
   Reagent,
   StandardMaterial,
   MaterialStandard,
-  ProductStandard,
+  StaticDataProductStandard,
   HplcReference,
   EQ_STATUS_OPTIONS,
   STANDARD_STATUS_OPTIONS,
@@ -126,9 +127,12 @@ function ListPanel({ tabKey, columns, rowKey, deleteFn, clientListFn, searchForm
     queryKey: ['static-data-list', tabKey, page, pageSize, searchValues],
     queryFn: async () => {
       const params = { page, page_size: pageSize, ...searchValues }
-      const res = await clientListFn(params) as { data?: unknown[]; meta?: { total?: number } } | unknown[] | null
-      const items = (!Array.isArray(res) && res?.data ? res.data : (Array.isArray(res) ? res : [])) as AnyObject[]
-      const totalVal = (!Array.isArray(res) ? res?.meta?.total : undefined) ?? (Array.isArray(res) ? res.length : 0)
+      const res = (await clientListFn(params)) as {
+        code: number
+        data?: AnyObject[]
+        meta?: { page?: number; page_size?: number; total?: number }
+      }
+      const { items, total: totalVal } = unwrapPaginated<AnyObject>(res)
       return { items, total: totalVal }
     },
   })
@@ -406,7 +410,7 @@ const matStdColumns: ColumnsType<MaterialStandard> = [
   { title: '生效日期', dataIndex: 'effect_date', width: 110 },
 ]
 
-const prodStdColumns: ColumnsType<ProductStandard> = [
+const prodStdColumns: ColumnsType<StaticDataProductStandard> = [
   { title: '产品编码', dataIndex: 'product_code', width: 120 },
   { title: '产品名称', dataIndex: 'product_name', width: 150 },
   { title: '商品名', dataIndex: 'trade_name', width: 120 },

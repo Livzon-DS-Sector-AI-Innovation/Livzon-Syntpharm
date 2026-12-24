@@ -37,14 +37,23 @@ import {
 
 const API_BASE = '/api/v1'
 
+type QueryOf<Op extends keyof operations> = {
+  [K in keyof NonNullable<operations[Op]['parameters']['query']>]: Exclude<
+    NonNullable<operations[Op]['parameters']['query']>[K],
+    null
+  >
+}
+
+export type EmployeeListQuery = QueryOf<'list_employees_api_v1_hr_employees_get'>
+export type DepartmentListQuery = QueryOf<'list_departments_api_v1_hr_departments_get'>
+export type OnboardingRecordListQuery = QueryOf<'list_onboarding_records_api_v1_hr_onboarding_records_get'>
+export type DepartureRecordListQuery = QueryOf<'list_departure_records_api_v1_hr_departure_records_get'>
+export type TrainingLedgerListQuery = QueryOf<'list_training_ledgers_api_v1_hr_training_ledgers_get'>
+export type AnnualTrainingPlanListQuery = QueryOf<'list_annual_training_plans_api_v1_hr_annual_training_plans_get'>
+export type EmployeeProfileListQuery = QueryOf<'list_employee_profiles_api_v1_hr_people_get'>
+
 export async function fetchEmployees(
-  params?: {
-    department?: string
-    status?: string
-    keyword?: string
-    page?: number
-    page_size?: number
-  }
+  params?: EmployeeListQuery,
 ): Promise<EmployeeListResponse> {
   const searchParams = new URLSearchParams()
   if (params?.department) searchParams.set('department', params.department)
@@ -66,11 +75,7 @@ export async function fetchEmployeeByNumber(employeeNumber: string): Promise<Emp
   })
 }
 
-export async function searchEmployees(params?: {
-  keyword?: string
-  page?: number
-  page_size?: number
-}): Promise<Employee[]> {
+export async function searchEmployees(params?: Pick<EmployeeListQuery, 'keyword' | 'page' | 'page_size'>): Promise<Employee[]> {
   const searchParams = new URLSearchParams()
   if (params?.keyword) searchParams.set('keyword', params.keyword)
   searchParams.set('page', String(params?.page || 1))
@@ -82,11 +87,7 @@ export async function searchEmployees(params?: {
 }
 
 export async function fetchDepartments(
-  params?: {
-    keyword?: string
-    page?: number
-    page_size?: number
-  }
+  params?: DepartmentListQuery,
 ): Promise<DepartmentListResponse> {
   const searchParams = new URLSearchParams()
   if (params?.keyword) searchParams.set('keyword', params.keyword)
@@ -97,12 +98,7 @@ export async function fetchDepartments(
 }
 
 export async function fetchOnboardingRecords(
-  params?: {
-    department?: string
-    keyword?: string
-    page?: number
-    page_size?: number
-  }
+  params?: OnboardingRecordListQuery,
 ): Promise<{ items: OnboardingRecord[]; total: number }> {
   const searchParams = new URLSearchParams()
   if (params?.department) searchParams.set('department', params.department)
@@ -118,12 +114,7 @@ export async function fetchOnboardingRecords(
 }
 
 export async function fetchDepartureRecords(
-  params?: {
-    department?: string
-    keyword?: string
-    page?: number
-    page_size?: number
-  }
+  params?: DepartureRecordListQuery,
 ): Promise<{ items: DepartureRecord[]; total: number }> {
   const searchParams = new URLSearchParams()
   if (params?.department) searchParams.set('department', params.department)
@@ -332,13 +323,7 @@ export async function fetchOnboardingEvaluationByEmployeeId(
 // ─── TrainingLedger APIs ───
 
 export async function fetchTrainingLedgers(
-  params?: {
-    employee_number?: string
-    date_from?: string
-    date_to?: string
-    page?: number
-    page_size?: number
-  }
+  params?: TrainingLedgerListQuery,
 ): Promise<TrainingLedgerListResponse> {
   const searchParams = new URLSearchParams()
   if (params?.employee_number) searchParams.set('employee_number', params.employee_number)
@@ -378,12 +363,7 @@ export async function exportTrainingLedger(employeeNumber: string): Promise<void
 // ─── AnnualTrainingPlan APIs ───
 
 export async function fetchAnnualTrainingPlans(
-  params?: {
-    year?: number
-    department?: string
-    page?: number
-    page_size?: number
-  }
+  params?: AnnualTrainingPlanListQuery,
 ): Promise<AnnualTrainingPlanListResponse> {
   const searchParams = new URLSearchParams()
   if (params?.year) searchParams.set('year', String(params.year))
@@ -400,6 +380,24 @@ export async function fetchAnnualTrainingPlanById(id: string): Promise<TrainingP
 
 export async function fetchPlanItems(id: string): Promise<AnnualTrainingPlanItemListResponse> {
   return fetchApi<AnnualTrainingPlanItemListResponse>(`${API_BASE}/hr/annual-training-plans/${id}/items`, { cache: 'no-store' })
+}
+
+export async function exportAnnualTrainingPlan(planId: string): Promise<void> {
+  const res = await fetch(`${API_BASE}/hr/annual-training-plans/${planId}/export`, { cache: 'no-store' })
+  if (!res.ok) throw new Error('导出失败')
+  const blob = await res.blob()
+  const url = window.URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  const contentDisposition = res.headers.get('content-disposition')
+  const rawName =
+    contentDisposition?.match(/filename\*=utf-8''(.+)/i)?.[1] ||
+    contentDisposition?.match(/filename="(.+)"/)?.[1]
+  a.download = rawName ? decodeURIComponent(rawName) : '年度培训计划.xlsx'
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  window.URL.revokeObjectURL(url)
 }
 
 // ─── 招聘候选人 ───
@@ -468,8 +466,14 @@ export async function fetchTrainingSessionSelectTasks(sessionId: string): Promis
 
 // ─── Training Team & Specialist APIs ───
 
-export async function fetchTrainingTeams(_factory?: string): Promise<GenericDataListResponse> {
-  return fetchApi<GenericDataListResponse>(`${API_BASE}/hr/training-teams`, { cache: 'no-store' })
+export async function fetchTrainingTeams(factory?: string): Promise<GenericDataListResponse> {
+  const sp = new URLSearchParams()
+  if (factory) sp.set('factory', factory)
+  const qs = sp.toString()
+  return fetchApi<GenericDataListResponse>(
+    `${API_BASE}/hr/training-teams${qs ? `?${qs}` : ''}`,
+    { cache: 'no-store' },
+  )
 }
 
 export async function fetchTrainingSpecialists(_factory?: string): Promise<GenericDataListResponse> {
@@ -478,13 +482,9 @@ export async function fetchTrainingSpecialists(_factory?: string): Promise<Gener
 
 // ── 员工档案（飞书通讯录只读镜像，ticket #198）──
 
-export async function fetchEmployeeProfiles(params?: {
-  department_id?: string
-  status?: string
-  keyword?: string
-  page?: number
-  page_size?: number
-}): Promise<EmployeeProfilesPage> {
+export async function fetchEmployeeProfiles(
+  params?: EmployeeProfileListQuery,
+): Promise<EmployeeProfilesPage> {
   const searchParams = new URLSearchParams()
   if (params?.department_id) searchParams.set('department_id', params.department_id)
   if (params?.status) searchParams.set('status', params.status)

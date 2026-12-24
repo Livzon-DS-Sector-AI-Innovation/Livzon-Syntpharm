@@ -5,6 +5,7 @@ import { formatError } from '@/lib/errors'
 import {useState} from 'react'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { toPageResult } from '@/lib/api/page'
+import { unwrapResponse } from '@/lib/api/envelope'
 import {
   Table,
   Button,
@@ -157,16 +158,17 @@ export default function FQCPage() {
   const handleEdit = async (record: FQCInspectionListItem) => {
     try {
       const response = await getFQCInspection(record.id)
-      if (response.code === 200 || response.code === 0) {
-        setEditingRecord(response.data!)
+      const detail = unwrapResponse<FQCInspection | undefined>(response)
+      if ((response.code === 200 || response.code === 0) && detail) {
+        setEditingRecord(detail)
         setModalTitle('编辑FQC检验单')
         createForm.setFieldsValue({
-          ...response.data,
-          manufacturing_date: response.data?.manufacturing_date ? dayjs(response.data.manufacturing_date) : null,
-          expiry_date: response.data?.expiry_date ? dayjs(response.data.expiry_date) : null,
-          inspection_date: response.data?.inspection_date ? dayjs(response.data.inspection_date) : null,
+          ...detail,
+          manufacturing_date: detail.manufacturing_date ? dayjs(detail.manufacturing_date) : null,
+          expiry_date: detail.expiry_date ? dayjs(detail.expiry_date) : null,
+          inspection_date: detail.inspection_date ? dayjs(detail.inspection_date) : null,
         })
-        setItems(response.data?.items?.map((item: FQCInspectionItem, index: number) => ({
+        setItems(detail.items?.map((item: FQCInspectionItem, index: number) => ({
           item_no: index + 1,
           inspection_category: item.inspection_category,
           inspection_item: item.inspection_item,
@@ -194,8 +196,9 @@ export default function FQCPage() {
   const handleView = async (record: FQCInspectionListItem) => {
     try {
       const response = await getFQCInspection(record.id)
-      if (response.code === 200 || response.code === 0) {
-        setViewRecord(response.data!)
+      const detail = unwrapResponse<FQCInspection | undefined>(response)
+      if ((response.code === 200 || response.code === 0) && detail) {
+        setViewRecord(detail)
         setViewModalVisible(true)
       } else {
         message.error(formatError({ message: response.message }, '获取数据失败'))
@@ -224,7 +227,8 @@ export default function FQCPage() {
   const handleSubmit = async (id: string) => {
     try {
       const response = await submitFQCInspectionForApproval(id)
-      if (response.code === 200 || response.code === 0 || response.data?.status) {
+      const payload = unwrapResponse<{ status?: string } | undefined>(response)
+      if (response.code === 200 || response.code === 0 || payload?.status) {
         message.success('提交成功')
         void inspectionsQuery.refetch()
       } else {
@@ -241,7 +245,8 @@ export default function FQCPage() {
       const response = await approveFQCInspection(id, {
         approval_status: approved ? 'approved' : 'rejected',
       })
-      if (response.code === 200 || response.code === 0 || response.data?.status) {
+      const payload = unwrapResponse<{ status?: string } | undefined>(response)
+      if (response.code === 200 || response.code === 0 || payload?.status) {
         message.success(approved ? '审批通过' : '已驳回')
         void inspectionsQuery.refetch()
       } else {
@@ -339,14 +344,15 @@ export default function FQCPage() {
 
       setSubmitLoading(true)
 
-      let response: { code?: number; message?: string; data?: { inspection_no?: string; id?: string } }
+      let response: { code: number; message?: string; data?: { inspection_no?: string; id?: string } }
       if (editingRecord) {
         response = await updateFQCInspection(editingRecord.id, submitData) as typeof response
       } else {
         response = await createFQCInspection(submitData) as typeof response
       }
 
-      if (response.code === 200 || response.code === 0 || response.data?.inspection_no) {
+      const payload = unwrapResponse<{ inspection_no?: string; id?: string } | undefined>(response)
+      if (response.code === 200 || response.code === 0 || payload?.inspection_no) {
         message.success(editingRecord ? '更新成功' : '创建成功')
         setCreateModalVisible(false)
         void inspectionsQuery.refetch()
