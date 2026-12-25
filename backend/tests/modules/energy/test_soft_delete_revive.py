@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """D-46：三条导入链路命中软删行时必须复活，而不是静默留在不可见状态。
 
 唯一约束 uq_energy_monthly_record / uq_energy_daily_data_date_type_category 都不含
@@ -11,6 +10,8 @@ from __future__ import annotations
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from types import SimpleNamespace
+from typing import Any
+from uuid import UUID
 
 import pytest
 
@@ -23,6 +24,7 @@ from app.modules.energy.models import (
     EnergyMonthlyRecord,
     EnergyWorkshop,
 )
+from app.modules.energy.workshop_names import WORKSHOP_ALIASES
 
 RECORD_DATE = date(2026, 10, 1)
 RECORD_DATE_MS = 1790812800000  # 2026-10-01 00:00 UTC
@@ -32,7 +34,7 @@ RECORD_DATE_MS = 1790812800000  # 2026-10-01 00:00 UTC
 def cross_import(monkeypatch):
     monkeypatch.setattr(bci, "FeishuClient", lambda *a, **k: SimpleNamespace())
     imp = bci.EnergyBitableCrossImport(app_token="test-token")
-    imp._alias_map = dict(bci.WORKSHOP_ALIASES)
+    imp._alias_map = dict(WORKSHOP_ALIASES)
     return imp
 
 
@@ -49,7 +51,7 @@ async def _workshop(db_session, name: str = "测试复活车间") -> EnergyWorks
     return ws
 
 
-def _monthly_payload(ws_id, value: int) -> dict:
+def _monthly_payload(ws_id: UUID, value: int) -> dict[str, Any]:
     return {
         "workshop_id": ws_id,
         "energy_type": "electricity",
@@ -101,7 +103,7 @@ async def test_batch_upsert_inserts_when_no_row_exists(db_session):
     assert created[0].is_deleted is False
 
 
-def _cross_records(value: int) -> list[dict]:
+def _cross_records(value: int) -> list[dict[str, Any]]:
     """最小月度交叉表：只有 环保中心 的一行电用量。"""
     return [
         {"fields": {"各车间电用量明细": "日期", "列1": "2026-10-01"}},
@@ -143,7 +145,7 @@ async def test_cross_import_revives_soft_deleted_monthly_record(cross_import, db
     assert deleted.value == Decimal(1234)
 
 
-def _daily_record(total: int) -> dict:
+def _daily_record(total: int) -> dict[str, Any]:
     return {"record_id": "rec1", "fields": {"时间": RECORD_DATE_MS, "类别": "全厂电表", "总数": total, "警戒线": 10}}
 
 

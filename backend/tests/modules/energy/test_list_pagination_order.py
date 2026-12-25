@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """分页列表的排序必须是全序，否则同一行会在第 1 页和第 2 页重复出现。
 
 月度列表原先只按 `record_date DESC` 排：交叉表一次写入几十条，record_date 完全并列，
@@ -12,6 +11,7 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime
 from decimal import Decimal
+from typing import Any, cast
 from uuid import UUID
 
 from app.modules.energy import repository as repo
@@ -57,9 +57,13 @@ async def test_list_monthly_records_orders_tied_dates_deterministically(db_sessi
     await _monthly(db_session, 3, WS_B, "electricity")
     await _monthly(db_session, 4, WS_A, "electricity")
 
-    kwargs = {"start_date": SENTINEL_DAY, "end_date": SENTINEL_DAY}
-    page_1, total = await repo.list_monthly_records(db_session, page=1, page_size=2, **kwargs)
-    page_2, _ = await repo.list_monthly_records(db_session, page=2, page_size=2, **kwargs)
+    sentinel_day = cast(Any, SENTINEL_DAY)
+    page_1, total = await repo.list_monthly_records(
+        db_session, page=1, page_size=2, start_date=sentinel_day, end_date=sentinel_day
+    )
+    page_2, _ = await repo.list_monthly_records(
+        db_session, page=2, page_size=2, start_date=sentinel_day, end_date=sentinel_day
+    )
 
     assert total == 4
     assert [(r.workshop_id, r.energy_type) for r in page_1 + page_2] == [

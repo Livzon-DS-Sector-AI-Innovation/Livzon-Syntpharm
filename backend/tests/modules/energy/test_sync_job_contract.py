@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """D-48 契约护栏：异步导入任务的状态必须是**有类型**的响应。
 
 `SyncJobApiResponse.data` 曾经是 `dict[str, Any]`，OpenAPI 只能生成裸 `object`，
@@ -10,6 +9,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from typing import Any, cast
 from uuid import uuid4
 
 import pytest
@@ -52,9 +52,9 @@ def no_spawn(monkeypatch):
 
 async def test_job_response_schema_is_typed():
     """`data` 必须解析到 SyncJobStatus，绝不能退回无字段的裸 object。"""
-    from app.main import app
+    from app.main import app as fastapi_app
 
-    spec = app.openapi()
+    spec = cast(Any, fastapi_app).openapi()
     schemas = spec["components"]["schemas"]
     data_schema = schemas["SyncJobApiResponse"]["properties"]["data"]
 
@@ -166,7 +166,7 @@ async def test_import_year_aggregates_month_counts(monkeypatch):
     monkeypatch.setattr(importer, "list_tables", fake_tables)
     monkeypatch.setattr(importer, "import_month", fake_import_month)
 
-    result = await importer.import_year(None, 2026)
+    result = await importer.import_year(cast(Any, None), 2026)
 
     assert result["months_imported"] == 2
     assert result["total_created"] == 4

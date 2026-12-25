@@ -1,15 +1,16 @@
-# mypy: ignore-errors
 """交叉表导入器的车间别名与软删除行为。"""
 
 from __future__ import annotations
 
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 from sqlalchemy import func, select
 
 from app.modules.energy import bitable_cross_import as bci
 from app.modules.energy.models import EnergyWorkshop
+from app.modules.energy.workshop_names import MAPPING_TABLE_NAME, WORKSHOP_ALIASES
 
 
 async def _active_count(db, name: str) -> int:
@@ -26,7 +27,7 @@ async def _active_count(db, name: str) -> int:
 def cross_import(monkeypatch):
     monkeypatch.setattr(bci, "FeishuClient", lambda *a, **k: SimpleNamespace())
     imp = bci.EnergyBitableCrossImport(app_token="test-token")
-    imp._alias_map = dict(bci.WORKSHOP_ALIASES)
+    imp._alias_map = dict(WORKSHOP_ALIASES)
     return imp
 
 
@@ -112,7 +113,7 @@ async def test_environment_center_water_and_electricity_labels_resolve_to_one_en
     assert await _active_total(db_session) - before <= 1
 
 
-def _cross_records() -> list[dict]:
+def _cross_records() -> list[dict[str, Any]]:
     """最小可用的月度交叉表：电 section + 汽 section，气数据挂在汽 section 尾部。"""
     return [
         {"fields": {"各车间电用量明细": "日期", "列1": "2026-10-01"}},
@@ -161,7 +162,7 @@ async def test_rto_electricity_and_gas_labels_resolve_to_one_entity(cross_import
 
 async def test_mapping_sheet_overrides_builtin_constant(cross_import, monkeypatch):
     async def fake_tables():
-        return [{"name": bci.MAPPING_TABLE_NAME, "table_id": "tbl-map"}]
+        return [{"name": MAPPING_TABLE_NAME, "table_id": "tbl-map"}]
 
     async def fake_records(table_id):
         assert table_id == "tbl-map"
@@ -189,14 +190,14 @@ async def test_missing_mapping_sheet_falls_back_to_constant(cross_import, monkey
     monkeypatch.setattr(cross_import, "list_records", fail_records)
     cross_import._alias_map = None
 
-    assert await cross_import._get_alias_map() == dict(bci.WORKSHOP_ALIASES)
+    assert await cross_import._get_alias_map() == dict(WORKSHOP_ALIASES)
 
 
 async def test_mapping_sheet_record_failure_falls_back_to_constant(cross_import, monkeypatch):
     """映射表存在但记录读不出来时，导入仍应按内置别名继续，不能整批失败。"""
 
     async def fake_tables():
-        return [{"name": bci.MAPPING_TABLE_NAME, "table_id": "tbl-map"}]
+        return [{"name": MAPPING_TABLE_NAME, "table_id": "tbl-map"}]
 
     async def fail_records(table_id):
         raise RuntimeError("bitable unavailable")
@@ -205,4 +206,4 @@ async def test_mapping_sheet_record_failure_falls_back_to_constant(cross_import,
     monkeypatch.setattr(cross_import, "list_records", fail_records)
     cross_import._alias_map = None
 
-    assert await cross_import._get_alias_map() == dict(bci.WORKSHOP_ALIASES)
+    assert await cross_import._get_alias_map() == dict(WORKSHOP_ALIASES)

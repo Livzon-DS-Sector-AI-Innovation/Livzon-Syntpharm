@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """Instrument reminder config: the stored Feishu secret is encrypted at rest.
 
 The second of two columns holding this vendor's secret in plaintext. The reagent
@@ -40,7 +39,7 @@ def encryption_key(monkeypatch: pytest.MonkeyPatch) -> str:
     return key
 
 
-def _payload() -> dict:
+def _payload() -> dict[str, str]:
     return {
         "name": "仪器校准提醒测试",
         "feishu_app_id": "cli_instrument_app",

@@ -1,10 +1,10 @@
-# mypy: ignore-errors
 """生产计划矩阵（M1）接口测试：TC-PP-01..16 逐条映射（开发计划 §10）。"""
 
 from __future__ import annotations
 
 import uuid
 from datetime import date
+from typing import Any, cast
 
 from httpx import AsyncClient
 
@@ -17,7 +17,7 @@ def _uid() -> str:
     return uuid.uuid4().hex[:8]
 
 
-async def _create_product(client: AsyncClient) -> dict:
+async def _create_product(client: AsyncClient) -> dict[str, Any]:
     resp = await client.post(
         f"{PREFIX}/product-catalog",
         json={
@@ -29,11 +29,11 @@ async def _create_product(client: AsyncClient) -> dict:
         },
     )
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
-async def _create_workshop(client: AsyncClient, **overrides) -> dict:
-    payload: dict = {
+async def _create_workshop(client: AsyncClient, **overrides: Any) -> dict[str, Any]:
+    payload: dict[str, Any] = {
         "code": f"WS{_uid()[:5]}",
         "name": f"合成车间-{_uid()}",
         "block": "non_cephalosporin",
@@ -42,7 +42,7 @@ async def _create_workshop(client: AsyncClient, **overrides) -> dict:
     payload.update(overrides)
     resp = await client.post(f"{PREFIX}/plan-workshops", json=payload)
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
 async def _create_step(
@@ -50,9 +50,9 @@ async def _create_step(
     product_id: str,
     *,
     yield_rate: str | None = "0.8500",
-    **overrides,
-) -> dict:
-    payload: dict = {
+    **overrides: Any,
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {
         "code": f"S-{_uid()}",
         "name": f"工序-{_uid()}",
         "product_id": product_id,
@@ -62,7 +62,7 @@ async def _create_step(
     payload.update(overrides)
     resp = await client.post(f"{PREFIX}/plan-steps", json=payload)
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
 async def _create_batch_size(
@@ -74,7 +74,7 @@ async def _create_batch_size(
     daily_batch_limit: int = 3,
     effective_from: str = "2026-01-01",
     status: str = "approved",
-) -> dict:
+) -> dict[str, Any]:
     resp = await client.post(
         f"{PREFIX}/batch-sizes",
         json={
@@ -87,7 +87,7 @@ async def _create_batch_size(
         },
     )
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
 async def _create_plan(
@@ -96,8 +96,8 @@ async def _create_plan(
     start: date = MONTH_START,
     end: date = MONTH_END,
     plan_month: str | None = None,
-) -> dict:
-    payload: dict = {
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {
         "plan_no": f"PLAN-{_uid()}",
         "plan_name": "12月生产计划",
         "period_start": start.isoformat(),
@@ -108,7 +108,7 @@ async def _create_plan(
         payload["plan_month"] = plan_month
     resp = await client.post(f"{PREFIX}/plans", json=payload)
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
 async def _add_line(
@@ -117,9 +117,9 @@ async def _add_line(
     workshop_id: str,
     step_id: str,
     batch_size_id: str,
-    **overrides,
-) -> dict:
-    payload = {
+    **overrides: Any,
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {
         "workshop_id": workshop_id,
         "step_id": step_id,
         "batch_size_id": batch_size_id,
@@ -128,29 +128,31 @@ async def _add_line(
     payload.update(overrides)
     resp = await client.post(f"{PREFIX}/plans/{plan_id}/lines", json=payload)
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
-async def _set_cells(client: AsyncClient, line_id: str, counts: dict[str, int], *, expect: int = 200) -> dict:
+async def _set_cells(client: AsyncClient, line_id: str, counts: dict[str, int], *, expect: int = 200) -> dict[str, Any]:
     payload = {"cells": [{"plan_date": day, "batch_count": count} for day, count in counts.items()]}
     resp = await client.put(f"{PREFIX}/lines/{line_id}/cells", json=payload)
     assert resp.status_code == expect, resp.text
-    return resp.json()
+    return cast(dict[str, Any], resp.json())
 
 
-async def _matrix(client: AsyncClient, plan_id: str, view: str = "natural_month") -> dict:
+async def _matrix(client: AsyncClient, plan_id: str, view: str = "natural_month") -> dict[str, Any]:
     resp = await client.get(f"{PREFIX}/plans/{plan_id}/matrix", params={"view": view})
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
-async def _validation(client: AsyncClient, plan_id: str) -> dict:
+async def _validation(client: AsyncClient, plan_id: str) -> dict[str, Any]:
     resp = await client.get(f"{PREFIX}/plans/{plan_id}/validation")
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
-async def _basic_plan(client: AsyncClient, **kwargs) -> tuple[dict, dict, dict, dict]:
+async def _basic_plan(
+    client: AsyncClient, **kwargs: Any
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], dict[str, Any]]:
     product = await _create_product(client)
     workshop = await _create_workshop(client)
     step = await _create_step(client, product["id"])

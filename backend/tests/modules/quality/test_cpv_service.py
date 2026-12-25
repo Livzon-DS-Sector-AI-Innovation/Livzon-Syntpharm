@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """CPV 产品、参数、批次宽表与统计聚合的服务层测试。"""
 
 from __future__ import annotations

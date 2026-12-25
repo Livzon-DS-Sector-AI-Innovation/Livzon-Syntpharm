@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """单条授权（POST /permission/grants）的 #279 口径：
 
 - 重复授予同一角色按幂等返回已有授权，不再抛 403「该用户已持有此角色」；
@@ -7,7 +6,7 @@
 """
 
 import uuid
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -15,6 +14,7 @@ from app.platform.permission import api as permission_api
 from app.platform.permission.api import create_grant
 from app.platform.permission.models import Role
 from app.platform.permission.public_api import PermissionContext
+from app.platform.permission.schemas import GrantCreate
 from app.platform.permission.service.delegation import ModuleScope
 
 
@@ -183,9 +183,9 @@ async def test_duplicate_grant_returns_existing_without_insert(monkeypatch: pyte
     holder = _patch(monkeypatch, role=role, existing=existing)
 
     resp = await create_grant(
-        permission_api.GrantCreate(user_id=target.id, role_id=role.id),
+        GrantCreate(user_id=target.id, role_id=role.id),
         ctx=_ctx(operator),
-        db=StubSession(target=target),
+        db=cast(Any, StubSession(target=target)),
     )
 
     assert resp.data.id == existing.id
@@ -208,9 +208,9 @@ async def test_module_owner_skips_platform_guards(monkeypatch: pytest.MonkeyPatc
     holder = _patch(monkeypatch, role=role, platform_admin=False, scope=scope)
 
     resp = await create_grant(
-        permission_api.GrantCreate(user_id=target.id, role_id=role.id),
+        GrantCreate(user_id=target.id, role_id=role.id),
         ctx=_ctx(operator),
-        db=StubSession(target=target),
+        db=cast(Any, StubSession(target=target)),
     )
 
     assert holder["platform_guard_calls"] == []
@@ -227,9 +227,9 @@ async def test_platform_admin_still_runs_platform_guards(monkeypatch: pytest.Mon
     holder = _patch(monkeypatch, role=role, platform_admin=True)
 
     await create_grant(
-        permission_api.GrantCreate(user_id=target.id, role_id=role.id),
+        GrantCreate(user_id=target.id, role_id=role.id),
         ctx=_ctx(operator),
-        db=StubSession(target=target),
+        db=cast(Any, StubSession(target=target)),
     )
 
     assert holder["platform_guard_calls"] == ["target", "role"]

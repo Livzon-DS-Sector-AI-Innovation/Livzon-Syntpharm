@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """PPT 页图出图前的字体自检（`agent.render.verify_font_environment`）。
 
 背景：镜像里忘了装 Liberation/Carlito 时，Arial/Times New Roman 会被 fontconfig 判给更宽的
@@ -7,6 +6,8 @@ DejaVu，页图表现为「文字提前折行、上下两段压在一起」。�
 """
 
 from __future__ import annotations
+
+import shutil
 
 import pytest
 
@@ -74,6 +75,6 @@ def test_verify_raises_render_error_with_actionable_message() -> None:
 
 def test_fc_match_family_returns_empty_without_binary(monkeypatch: pytest.MonkeyPatch) -> None:
     """镜像里没有 fontconfig 时不能崩，交给上层当「无匹配」处理。"""
-    monkeypatch.setattr(render.shutil, "which", lambda _name: None)
+    monkeypatch.setattr(shutil, "which", lambda _name: None)
 
     assert render._fc_match_family("Arial") == ""

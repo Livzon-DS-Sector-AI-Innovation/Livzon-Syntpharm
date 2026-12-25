@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """审计日志过期清理函数单元测试。"""
 
 from __future__ import annotations
@@ -8,7 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from app.platform.audit.cleanup import cleanup_expired_audit_logs
 
 
-def _select_result(ids: list):
+def _select_result(ids: list[str]) -> MagicMock:
     """构造 execute 返回的 select 结果 mock：scalars().all() -> ids。"""
     result = MagicMock()
     result.scalars.return_value.all.return_value = ids
