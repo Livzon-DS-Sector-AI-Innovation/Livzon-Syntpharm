@@ -251,7 +251,8 @@ async def _sync_materials_from_equation(
                 name=name,
                 molecular_formula=(item.get("formula") or None),
                 smiles=(smiles[:1000] if smiles else None),
-                notes=(f"SMILES: {smiles}" if smiles else None),
+                # 备注留空给人工填写：结构式已存在 smiles 字段（表格「结构」列渲染），
+                # 再往备注里写一份 SMILES 只会占掉业务人员的备注位置
                 sort_order=order,
                 created_by=user_id,
                 updated_by=user_id,

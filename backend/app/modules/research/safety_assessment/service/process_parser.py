@@ -36,8 +36,6 @@ MAX_NAME_CHARS = 200
 
 #: 模型输出的键 → 物料角色
 ROLE_BY_KEY: dict[str, str] = {"solvents": "solvent", "catalysts": "catalyst", "reagents": "reagent"}
-#: 键 → 中文名（用于日志与前端提示）
-LABEL_BY_KEY: dict[str, str] = {"solvents": "溶剂", "catalysts": "催化剂", "reagents": "试剂"}
 
 #: 明显不是化学物质的占位词，模型偶尔会吐出来
 _NOISE = {"无", "无。", "不适用", "n/a", "na", "none", "null", "-", "—", "未知", "未提及"}
@@ -176,7 +174,7 @@ async def extract_and_store(
                     role=role,
                     name=name,
                     sort_order=order,
-                    notes=f"由工艺描述自动提取（{LABEL_BY_KEY[key]}）",
+                    # 备注留空给人工填写；角色已由 role 字段表达，不再把来源写进备注
                     created_by=user_id,
                     updated_by=user_id,
                 )
