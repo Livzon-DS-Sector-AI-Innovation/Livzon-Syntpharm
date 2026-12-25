@@ -177,6 +177,8 @@ def _to_read(row: SaSdsFile) -> schemas.SdsFileRead:
         is_explosive=physical.get("is_explosive"),
         flash_point=physical.get("flash_point"),
         boiling_point=physical.get("boiling_point"),
+        lel=physical.get("lel"),
+        uel=physical.get("uel"),
         error=parsed.get("error") or row.parse_error,
         created_at=row.created_at,
     )

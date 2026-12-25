@@ -169,6 +169,8 @@ export interface SaMaterialRead {
   structure: string | null
   /** 命中该物料的法规清单名称 */
   regulatory_lists: string[]
+  /** 人工备注（系统不再自动写入 SMILES 等痕迹） */
+  notes: string | null
   /** 该 CAS 是否已有 SDS 文件 */
   has_sds: boolean
   notes: string | null
@@ -467,6 +469,8 @@ export interface SaSdsFile {
   is_explosive: boolean | null
   flash_point: string | null
   boiling_point: string | null
+  lel: string | null
+  uel: string | null
   error: string | null
   created_at: string
 }

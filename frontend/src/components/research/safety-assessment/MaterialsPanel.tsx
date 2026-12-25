@@ -34,6 +34,7 @@ import {
   uploadSaFileAction,
 } from '@/actions/research/safety-assessment'
 import { fetchReactionSnapshot } from '@/lib/api/client/research/safety-assessment'
+import styles from './materials-panel.module.css'
 import {
   SA_MATERIAL_ROLE_LABELS,
   SA_MATERIAL_ROLE_OPTIONS,
@@ -83,11 +84,25 @@ function toInput(values: MaterialFormValues): SaMaterialInput {
   }
 }
 
+/** 温度类原文：纯数字补「°C」；SDS 原文（如「64.7 °C at 760 mmHg」「无数据资料」）原样保留 */
+function temperatureText(value: string | null | undefined): string | null {
+  const text = (value ?? '').trim()
+  if (!text) return null
+  return /^-?\d+(\.\d+)?$/.test(text) ? `${text} °C` : text
+}
+
+/** 浓度类原文：纯数字补「%」；「无数据资料」这类文字保留，避免拼出「无数据资料%」 */
+function percentText(value: string | null | undefined): string | null {
+  const text = (value ?? '').trim()
+  if (!text) return null
+  return /^-?\d+(\.\d+)?$/.test(text) ? `${text}%` : text
+}
+
 /**
  * 物料清单（对应原系统 `ReactionMaterials.vue`）。
  *
- * 本期只做手工维护；SDS 解析在「文件」页签完成，CAS 查询暂未接入，
- * 届时这张表会多出「危害分类 / SDS」两列。
+ * 闪点 / 沸点 / 爆炸极限读自该 CAS 已解析完成的 SDS（首屏随页面一起取回，
+ * 不在表格里逐行发请求）；没有 SDS 或还没解析完时，列里写明原因而不是留空。
  */
 export function MaterialsPanel({
   reactionId,
@@ -290,6 +305,7 @@ export function MaterialsPanel({
 
   const [sdsTarget, setSdsTarget] = useState<SaMaterialRead | null>(null)
   const [structurePreview, setStructurePreview] = useState<{ name: string; uri: string } | null>(null)
+  const [notesTarget, setNotesTarget] = useState<{ name: string; notes: string } | null>(null)
 
   /** 该物料（按 CAS）已有的 SDS 文件 */
   const sdsOfTarget = sdsTarget
@@ -344,6 +360,24 @@ export function MaterialsPanel({
     form.setFieldsValue(values)
   }, [open, form])
 
+  /** 危害列用的 SDS：按 CAS 匹配，且只认「已解析完成」的那条 */
+  function hazardSdsOf(row: SaMaterialRead): SaSdsFile | null {
+    const cas = (row.cas_number || '').trim()
+    if (!cas) return null
+    return sdsFiles.find((item) => (item.cas_number || '').trim() === cas && item.status === 'done') ?? null
+  }
+
+  /** 危害列取不到值时写明原因，不留空白（否则看不出是漏填还是没数据） */
+  function hazardFallback(row: SaMaterialRead): string {
+    const cas = (row.cas_number || '').trim()
+    if (!cas) return '缺 CAS 号'
+    const anySds = sdsFiles.find((item) => (item.cas_number || '').trim() === cas)
+    if (!anySds) return '未上传 SDS'
+    if (anySds.status === 'failed') return 'SDS 解析失败'
+    if (anySds.status !== 'done') return 'SDS 解析中'
+    return '—'
+  }
+
   const columns: ColumnsType<SaMaterialRead> = [
     {
       title: '结构',
@@ -396,6 +430,39 @@ export function MaterialsPanel({
       render: (value: string | null) => value || <span style={{ color: 'var(--text-quaternary)' }}>—</span>,
     },
     {
+      title: '闪点',
+      key: 'flash_point',
+      width: 110,
+      render: (_, row) => {
+        const value = temperatureText(hazardSdsOf(row)?.flash_point)
+        return value || <span style={{ color: 'var(--text-quaternary)' }}>{hazardFallback(row)}</span>
+      },
+    },
+    {
+      title: '沸点',
+      key: 'boiling_point',
+      width: 110,
+      render: (_, row) => {
+        const value = temperatureText(hazardSdsOf(row)?.boiling_point)
+        return value || <span style={{ color: 'var(--text-quaternary)' }}>{hazardFallback(row)}</span>
+      },
+    },
+    {
+      title: '爆炸极限',
+      key: 'explosive_limit',
+      width: 130,
+      render: (_, row) => {
+        const sds = hazardSdsOf(row)
+        const lel = percentText(sds?.lel)
+        const uel = percentText(sds?.uel)
+        if (!lel && !uel) {
+          return <span style={{ color: 'var(--text-quaternary)' }}>{hazardFallback(row)}</span>
+        }
+        // 只有单边时标明是下限还是上限，避免看成范围
+        return <span style={{ fontSize: 12 }}>{lel && uel ? `${lel} ~ ${uel}` : lel ? `下限 ${lel}` : `上限 ${uel}`}</span>
+      },
+    },
+    {
       title: '法规清单',
       dataIndex: 'regulatory_lists',
       width: 220,
@@ -442,11 +509,19 @@ export function MaterialsPanel({
       },
     },
     {
-      title: '系数',
-      dataIndex: 'equivalents',
-      width: 70,
-      align: 'right',
-      render: (value: number | null) => (value == null ? '1' : value),
+      title: '备注',
+      dataIndex: 'notes',
+      width: 180,
+      ellipsis: true,
+      // 备注常是多行长文，且这一列在表格最右侧、常被固定的操作列压住半截：
+      // 列内只给一行摘要，点击弹窗看全文（弹窗标题带物料名，避免认错行）
+      render: (value: string | null, row) => {
+        const text = (value ?? '').trim()
+        if (!text) {
+          return <span style={{ color: 'var(--text-quaternary)' }}>—</span>
+        }
+        return <Typography.Link onClick={() => setNotesTarget({ name: row.name, notes: text })}>{text}</Typography.Link>
+      },
     },
     {
       title: '操作',
@@ -513,7 +588,8 @@ export function MaterialsPanel({
         <div style={{ color: 'var(--text-tertiary)', fontSize: 12 }}>
           共 {rows.length} 条物料
           {missingCasCount > 0 ? `（其中 ${missingCasCount} 条缺 CAS 号）` : '（CAS 号已全部填写）'}
-          。SDS 可在「文件」页签上传并解析。
+          。闪点 / 沸点 / 爆炸极限取自该物质已解析的 SDS，SDS 可在「文件」页签上传并解析。
+          {' '}表格列较多，可左右滚动查看（Shift + 滚轮，或拖动表格底部滚动条），备注在最右侧。
         </div>
         <Space size={8}>
           {canUpdate && (
@@ -560,11 +636,12 @@ export function MaterialsPanel({
         <Table<SaMaterialRead>
           rowKey="id"
           size="middle"
+          className={styles.table}
           columns={columns}
           dataSource={rows}
           pagination={false}
           loading={pending}
-          scroll={{ x: 1000 }}
+          scroll={{ x: 1800 }}
         />
       )}
 
@@ -746,6 +823,9 @@ export function MaterialsPanel({
               <Switch />
             </Form.Item>
           </Space>
+          <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12, marginTop: -8, marginBottom: 12 }}>
+            当量 = 相对「限制性底物」的摩尔当量；溶剂、催化剂通常按体积（V）计，不填当量。
+          </Typography.Text>
           <Form.Item
             name="smiles"
             label="SMILES（可选）"
@@ -774,6 +854,20 @@ export function MaterialsPanel({
             style={{ width: '100%', height: 'auto', display: 'block' }}
           />
         )}
+      </Modal>
+
+      <Modal
+        open={notesTarget !== null}
+        title={notesTarget ? `${notesTarget.name} · 备注` : '备注'}
+        footer={null}
+        onCancel={() => setNotesTarget(null)}
+        width={560}
+        destroyOnHidden
+      >
+        {/* pre-wrap：保留人工录入的换行与缩进，长串不撑破弹窗 */}
+        <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontSize: 13, lineHeight: 1.7 }}>
+          {notesTarget?.notes}
+        </div>
       </Modal>
 
       <Modal

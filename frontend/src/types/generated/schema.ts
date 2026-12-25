@@ -65258,6 +65258,16 @@ export interface components {
             flash_point?: string | null;
             /** Boiling Point */
             boiling_point?: string | null;
+            /**
+             * Lel
+             * @description 爆炸下限（SDS 原文，单位 %）
+             */
+            lel?: string | null;
+            /**
+             * Uel
+             * @description 爆炸上限（SDS 原文，单位 %）
+             */
+            uel?: string | null;
             /** Error */
             error?: string | null;
             /**

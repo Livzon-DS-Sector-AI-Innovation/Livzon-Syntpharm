@@ -756,6 +756,8 @@ class SdsFileRead(BaseModel):
     is_explosive: bool | None = None
     flash_point: str | None = None
     boiling_point: str | None = None
+    lel: str | None = Field(default=None, description="爆炸下限（SDS 原文，单位 %）")
+    uel: str | None = Field(default=None, description="爆炸上限（SDS 原文，单位 %）")
     error: str | None = None
     created_at: datetime
 
