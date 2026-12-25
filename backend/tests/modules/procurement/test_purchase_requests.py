@@ -1,8 +1,8 @@
-# mypy: ignore-errors
 import uuid
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from io import BytesIO
+from typing import Any
 
 import pytest
 from openpyxl import load_workbook
@@ -25,10 +25,14 @@ class FakeDb:
         return None
 
 
+def _fake_db() -> Any:
+    return FakeDb()
+
+
 class FakePurchaseRequestRepository:
-    requests = {}
-    items = {}
-    approvals = {}
+    requests: dict[uuid.UUID, Any] = {}
+    items: dict[uuid.UUID, list[Any]] = {}
+    approvals: dict[uuid.UUID, list[Any]] = {}
 
     def __init__(self, session) -> None:
         self.session = session
@@ -199,9 +203,9 @@ def _create_payload_for(
 
 
 async def _approve_request(request_id: uuid.UUID) -> None:
-    await procurement_service.submit_purchase_request(FakeDb(), request_id)
+    await procurement_service.submit_purchase_request(_fake_db(), request_id)
     await procurement_service.approve_purchase_request(
-        FakeDb(),
+        _fake_db(),
         request_id,
         PurchaseApprovalRequest(
             approval_role=PurchaseApprovalRole.department_head,
@@ -211,7 +215,7 @@ async def _approve_request(request_id: uuid.UUID) -> None:
         ),
     )
     await procurement_service.approve_purchase_request(
-        FakeDb(),
+        _fake_db(),
         request_id,
         PurchaseApprovalRequest(
             approval_role=PurchaseApprovalRole.responsible_leader,
@@ -224,7 +228,7 @@ async def _approve_request(request_id: uuid.UUID) -> None:
 
 async def test_purchase_request_amount_and_two_step_approval_flow() -> None:
     created = await procurement_service.create_purchase_request(
-        FakeDb(),
+        _fake_db(),
         _create_payload(),
     )
 
@@ -234,13 +238,13 @@ async def test_purchase_request_amount_and_two_step_approval_flow() -> None:
     assert created.items[0].total_amount == Decimal("120.01")
 
     submitted = await procurement_service.submit_purchase_request(
-        FakeDb(),
+        _fake_db(),
         created.id,
     )
     assert submitted.status == PurchaseRequestStatus.pending_department_head
 
     department_approved = await procurement_service.approve_purchase_request(
-        FakeDb(),
+        _fake_db(),
         created.id,
         PurchaseApprovalRequest(
             approval_role=PurchaseApprovalRole.department_head,
@@ -253,7 +257,7 @@ async def test_purchase_request_amount_and_two_step_approval_flow() -> None:
     assert department_approved.approvals[0].approval_role == (PurchaseApprovalRole.department_head)
 
     leader_approved = await procurement_service.approve_purchase_request(
-        FakeDb(),
+        _fake_db(),
         created.id,
         PurchaseApprovalRequest(
             approval_role=PurchaseApprovalRole.responsible_leader,
@@ -268,13 +272,13 @@ async def test_purchase_request_amount_and_two_step_approval_flow() -> None:
 
 async def test_purchase_request_reject_persists_approval_record() -> None:
     created = await procurement_service.create_purchase_request(
-        FakeDb(),
+        _fake_db(),
         _create_payload(),
     )
-    await procurement_service.submit_purchase_request(FakeDb(), created.id)
+    await procurement_service.submit_purchase_request(_fake_db(), created.id)
 
     rejected = await procurement_service.reject_purchase_request(
-        FakeDb(),
+        _fake_db(),
         created.id,
         PurchaseApprovalRequest(
             approval_role=PurchaseApprovalRole.department_head,
@@ -292,12 +296,12 @@ async def test_purchase_request_reject_persists_approval_record() -> None:
 
 async def test_purchase_request_role_approval_views() -> None:
     created = await procurement_service.create_purchase_request(
-        FakeDb(),
+        _fake_db(),
         _create_payload(),
     )
-    await procurement_service.submit_purchase_request(FakeDb(), created.id)
+    await procurement_service.submit_purchase_request(_fake_db(), created.id)
     await procurement_service.approve_purchase_request(
-        FakeDb(),
+        _fake_db(),
         created.id,
         PurchaseApprovalRequest(
             approval_role=PurchaseApprovalRole.department_head,
@@ -311,7 +315,7 @@ async def test_purchase_request_role_approval_views() -> None:
         department_completed,
         department_completed_total,
     ) = await procurement_service.list_purchase_requests(
-        FakeDb(),
+        _fake_db(),
         category=PurchaseRequestCategory.hardware.value,
         approval_role=PurchaseApprovalRole.department_head,
         approval_view=PurchaseApprovalView.completed,
@@ -320,7 +324,7 @@ async def test_purchase_request_role_approval_views() -> None:
         leader_pending,
         leader_pending_total,
     ) = await procurement_service.list_purchase_requests(
-        FakeDb(),
+        _fake_db(),
         category=PurchaseRequestCategory.hardware.value,
         approval_role=PurchaseApprovalRole.responsible_leader,
         approval_view=PurchaseApprovalView.pending,
@@ -335,12 +339,12 @@ async def test_purchase_request_role_approval_views() -> None:
 
 async def test_purchase_request_role_rejected_view() -> None:
     created = await procurement_service.create_purchase_request(
-        FakeDb(),
+        _fake_db(),
         _create_payload(),
     )
-    await procurement_service.submit_purchase_request(FakeDb(), created.id)
+    await procurement_service.submit_purchase_request(_fake_db(), created.id)
     await procurement_service.reject_purchase_request(
-        FakeDb(),
+        _fake_db(),
         created.id,
         PurchaseApprovalRequest(
             approval_role=PurchaseApprovalRole.department_head,
@@ -354,7 +358,7 @@ async def test_purchase_request_role_rejected_view() -> None:
         department_rejected,
         department_rejected_total,
     ) = await procurement_service.list_purchase_requests(
-        FakeDb(),
+        _fake_db(),
         category=PurchaseRequestCategory.hardware.value,
         approval_role=PurchaseApprovalRole.department_head,
         approval_view=PurchaseApprovalView.rejected,
@@ -363,7 +367,7 @@ async def test_purchase_request_role_rejected_view() -> None:
         leader_rejected,
         leader_rejected_total,
     ) = await procurement_service.list_purchase_requests(
-        FakeDb(),
+        _fake_db(),
         category=PurchaseRequestCategory.hardware.value,
         approval_role=PurchaseApprovalRole.responsible_leader,
         approval_view=PurchaseApprovalView.rejected,
@@ -378,28 +382,28 @@ async def test_purchase_request_role_rejected_view() -> None:
 
 async def test_purchase_order_lines_include_only_approved_requests_in_month() -> None:
     approved = await procurement_service.create_purchase_request(
-        FakeDb(),
+        _fake_db(),
         _create_payload_for(product_name="当月已通过"),
     )
     await _approve_request(approved.id)
 
     draft = await procurement_service.create_purchase_request(
-        FakeDb(),
+        _fake_db(),
         _create_payload_for(product_name="当月草稿"),
     )
     before_month = await procurement_service.create_purchase_request(
-        FakeDb(),
+        _fake_db(),
         _create_payload_for(request_date=date(2026, 5, 31), product_name="上月"),
     )
     after_month = await procurement_service.create_purchase_request(
-        FakeDb(),
+        _fake_db(),
         _create_payload_for(request_date=date(2026, 7, 1), product_name="下月"),
     )
     await _approve_request(before_month.id)
     await _approve_request(after_month.id)
 
     lines, total = await procurement_service.list_purchase_order_lines(
-        FakeDb(),
+        _fake_db(),
         year=2026,
         month=6,
     )
@@ -412,14 +416,14 @@ async def test_purchase_order_lines_include_only_approved_requests_in_month() ->
 
 async def test_purchase_order_lines_filter_category_and_paginate() -> None:
     hardware = await procurement_service.create_purchase_request(
-        FakeDb(),
+        _fake_db(),
         _create_payload_for(
             category=PurchaseRequestCategory.hardware,
             product_name="五金材料",
         ),
     )
     office = await procurement_service.create_purchase_request(
-        FakeDb(),
+        _fake_db(),
         _create_payload_for(
             category=PurchaseRequestCategory.office,
             product_name="办公用品",
@@ -429,14 +433,14 @@ async def test_purchase_order_lines_filter_category_and_paginate() -> None:
     await _approve_request(office.id)
 
     all_lines, all_total = await procurement_service.list_purchase_order_lines(
-        FakeDb(),
+        _fake_db(),
         year=2026,
         month=6,
         page=1,
         page_size=1,
     )
     office_lines, office_total = await procurement_service.list_purchase_order_lines(
-        FakeDb(),
+        _fake_db(),
         category=PurchaseRequestCategory.office.value,
         year=2026,
         month=6,
@@ -451,7 +455,7 @@ async def test_purchase_order_lines_filter_category_and_paginate() -> None:
 
 async def test_purchase_order_xlsx_export_uses_reference_layout() -> None:
     created = await procurement_service.create_purchase_request(
-        FakeDb(),
+        _fake_db(),
         _create_payload_for(
             category=PurchaseRequestCategory.hardware,
             request_department="102一车间",
@@ -459,7 +463,7 @@ async def test_purchase_order_xlsx_export_uses_reference_layout() -> None:
         ),
     )
     other_department = await procurement_service.create_purchase_request(
-        FakeDb(),
+        _fake_db(),
         _create_payload_for(
             category=PurchaseRequestCategory.hardware,
             request_department="103车间",
@@ -470,7 +474,7 @@ async def test_purchase_order_xlsx_export_uses_reference_layout() -> None:
     await _approve_request(other_department.id)
 
     xlsx_bytes = await procurement_service.export_purchase_order_lines_xlsx(
-        FakeDb(),
+        _fake_db(),
         category=PurchaseRequestCategory.hardware.value,
         year=2026,
         month=6,

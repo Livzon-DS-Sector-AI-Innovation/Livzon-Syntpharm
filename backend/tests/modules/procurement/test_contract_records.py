@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 from __future__ import annotations
 
 import uuid
@@ -6,6 +5,7 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from io import BytesIO
 from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 
@@ -142,7 +142,7 @@ async def test_generate_and_store_contract_persists_record_and_local_file(
         content_type,
         record,
     ) = await procurement_service.generate_and_store_contract(
-        FakeDb(),
+        cast(Any, FakeDb()),
         _payload(),
     )
 
@@ -175,11 +175,11 @@ async def test_list_contract_records_searches_title_number_and_seller() -> None:
     )
 
     title_records, title_total = await procurement_service.list_contract_records(
-        FakeDb(),
+        cast(Any, FakeDb()),
         keyword="原材料",
     )
     seller_records, seller_total = await procurement_service.list_contract_records(
-        FakeDb(),
+        cast(Any, FakeDb()),
         keyword="乙供应商",
     )
 
@@ -202,7 +202,7 @@ async def test_get_contract_record_file_reads_local_file(tmp_path, monkeypatch) 
     await FakeContractRecordRepository(FakeDb()).create(record)
 
     data, content_type, filename = await procurement_service.get_contract_record_file(
-        FakeDb(),
+        cast(Any, FakeDb()),
         record.id,
     )
 
