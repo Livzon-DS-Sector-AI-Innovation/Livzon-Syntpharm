@@ -25,12 +25,15 @@ type DepartmentListQuery = NonNullable<
 type EmployeeProfilesQuery = NonNullable<
   NonNullable<operations['list_employee_profiles_api_v1_hr_people_get']['parameters']>['query']
 >
+type TrainingSessionListQuery = NonNullable<
+  NonNullable<operations['list_training_sessions_api_v1_hr_training_sessions_get']['parameters']>['query']
+>
 
-async function apiFetchFormData(url: string, body: FormData): Promise<unknown> {
+async function postFormData(url: string, body: FormData): Promise<unknown> {
   return apiFetch(url, { method: 'POST', body })
 }
 
-async function apiFetchBlob(url: string, options?: RequestInit): Promise<Blob> {
+async function fetchBinaryBlob(url: string, options?: RequestInit): Promise<Blob> {
   // apiFetchRaw 会带上 Authorization 头；裸 fetch 会绕过服务端鉴权。
   const res = await apiFetchRaw(url, options)
   return res.blob()
@@ -72,7 +75,7 @@ export async function deleteEmployeeApi(id: string): Promise<Schemas['app__share
 }
 
 export async function uploadEmployeesApi(formData: FormData) {
-  return apiFetchFormData(`${getApiBaseUrl()}/api/v1/hr/employees/upload`, formData)
+  return postFormData(`${getApiBaseUrl()}/api/v1/hr/employees/upload`, formData)
 }
 
 export async function syncFromFeishuApi(): Promise<Schemas['AsyncJobAcceptedResponse']> {
@@ -305,7 +308,7 @@ export async function generateTrainingSignInSheetApi(
   data: Schemas['TrainingSignInSheetInput'],
   factory: 'old' | 'new' = 'old',
 ): Promise<Blob> {
-  return apiFetchBlob(`${getApiBaseUrl()}/api/v1/hr/training-sign-in-sheet?factory=${factory}`, {
+  return fetchBinaryBlob(`${getApiBaseUrl()}/api/v1/hr/training-sign-in-sheet?factory=${factory}`, {
     method: 'POST',
     body: JSON.stringify(data),
   })
@@ -315,7 +318,7 @@ export async function generateTrainingNotificationApi(
   data: Schemas['TrainingNotificationInput'],
   factory: 'old' | 'new' = 'old',
 ): Promise<Blob> {
-  return apiFetchBlob(`${getApiBaseUrl()}/api/v1/hr/training-notification?factory=${factory}`, {
+  return fetchBinaryBlob(`${getApiBaseUrl()}/api/v1/hr/training-notification?factory=${factory}`, {
     method: 'POST',
     body: JSON.stringify(data),
   })
@@ -325,7 +328,7 @@ export async function generateTrainingEvaluationApi(
   data: Schemas['TrainingEvaluationInput'],
   factory: 'old' | 'new' = 'old',
 ): Promise<Blob> {
-  return apiFetchBlob(`${getApiBaseUrl()}/api/v1/hr/training-evaluation?factory=${factory}`, {
+  return fetchBinaryBlob(`${getApiBaseUrl()}/api/v1/hr/training-evaluation?factory=${factory}`, {
     method: 'POST',
     body: JSON.stringify(data),
   })
@@ -335,44 +338,35 @@ export async function generateOnboardingEvaluationApi(
   data: Schemas['OnboardingEvaluationInput'],
   factory: 'old' | 'new' = 'old',
 ): Promise<Blob> {
-  return apiFetchBlob(`${getApiBaseUrl()}/api/v1/hr/onboarding-evaluation?factory=${factory}`, {
+  return fetchBinaryBlob(`${getApiBaseUrl()}/api/v1/hr/onboarding-evaluation?factory=${factory}`, {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
 
 export async function createOnboardingTrainingRecordApi(employeeNumber: string, data: unknown) {
-  return apiFetchBlob(`${getApiBaseUrl()}/api/v1/hr/employees/${employeeNumber}/onboarding-training-record`, {
+  return fetchBinaryBlob(`${getApiBaseUrl()}/api/v1/hr/employees/${employeeNumber}/onboarding-training-record`, {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
 
 export async function uploadAnnualTrainingPlanApi(formData: FormData) {
-  return apiFetchFormData(`${getApiBaseUrl()}/api/v1/hr/annual-training-plans/upload`, formData)
+  return postFormData(`${getApiBaseUrl()}/api/v1/hr/annual-training-plans/upload`, formData)
 }
 
 export async function uploadTrainersApi(formData: FormData) {
-  return apiFetchFormData(`${getApiBaseUrl()}/api/v1/hr/trainers/upload`, formData)
+  return postFormData(`${getApiBaseUrl()}/api/v1/hr/trainers/upload`, formData)
 }
 
 export async function uploadSopCatalogApi(formData: FormData) {
-  return apiFetchFormData(`${getApiBaseUrl()}/api/v1/hr/sop-catalog/upload`, formData)
+  return postFormData(`${getApiBaseUrl()}/api/v1/hr/sop-catalog/upload`, formData)
 }
 
-export async function fetchTrainingSessionsApi(params?: {
-  department?: string
-  keyword?: string
-  status?: string
-  date_from?: string
-  date_to?: string
-  page?: number
-  page_size?: number
-}) {
+export async function fetchTrainingSessionsApi(params?: TrainingSessionListQuery) {
   const searchParams = new URLSearchParams()
   if (params?.department) searchParams.set('department', String(params.department))
   if (params?.keyword) searchParams.set('keyword', String(params.keyword))
-  if (params?.status) searchParams.set('status', String(params.status))
   if (params?.date_from) searchParams.set('date_from', String(params.date_from))
   if (params?.date_to) searchParams.set('date_to', String(params.date_to))
   searchParams.set('page', String(params?.page || 1))
@@ -433,19 +427,12 @@ export async function fetchTrainingSelectTasks(sessionId?: string) {
   return apiFetch(url)
 }
 
-export async function fetchTrainingSelectTask(token: string) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/hr/training-select-tasks/${token}`)
-}
-
-export async function fetchSopCatalog(params?: Record<string, unknown>) {
-  const sp = new URLSearchParams()
-  if (params?.department) sp.set('department', String(params.department))
-  if (params?.category) sp.set('category', String(params.category))
-  if (params?.keyword) sp.set('keyword', String(params.keyword))
-  if (params?.page) sp.set('page', String(params.page))
-  if (params?.page_size) sp.set('page_size', String(params.page_size))
-  const qs = sp.toString()
-  return apiFetch(`${getApiBaseUrl()}/api/v1/hr/sop-catalog${qs ? `?${qs}` : ''}`)
+export async function fetchTrainingSelectTask(
+  token: string,
+): Promise<Schemas['DataResponse_TrainingSelectTask_']> {
+  return apiFetch<Schemas['DataResponse_TrainingSelectTask_']>(
+    `${getApiBaseUrl()}/api/v1/hr/training-select-tasks/${token}`,
+  )
 }
 
 export async function sendTrainingSelectTaskApi(data: Schemas['TrainingSelectTaskCreate']) {
@@ -467,7 +454,7 @@ export async function generatePrejobTrainingPlanApi(
   factory: string,
   body: Schemas['PrejobTemplateItem'][] | null,
 ): Promise<Blob> {
-  return apiFetchBlob(
+  return fetchBinaryBlob(
     `${getApiBaseUrl()}/api/v1/hr/employees/${employeeId}/prejob-training-plan?factory=${factory}`,
     {
       method: 'POST',

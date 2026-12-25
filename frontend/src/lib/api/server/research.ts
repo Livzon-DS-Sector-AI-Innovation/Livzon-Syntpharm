@@ -1,51 +1,55 @@
-import { apiFetch, getApiBaseUrl } from '@/lib/api/server/base'
+import { apiFetch, apiFetchData, getApiBaseUrl } from '@/lib/api/server/base'
 import type { OptimizationCreate, OptimizationUpdate, ProcessOptimization, RouteCreate, RouteUpdate, RouteDevelopment } from '@/types/research'
-import type { components } from '@/types/generated/schema'
+import type { components, operations } from '@/types/generated/schema'
 
-type RdExperimentLogCreate = Omit<components['schemas']['RdExperimentLogCreate'], 'project_id'>
-type RdExperimentLogUpdate = components['schemas']['RdExperimentLogUpdate']
-type RdReportCreate = Omit<components['schemas']['RdReportCreate'], 'project_id'>
-type RdReportUpdate = components['schemas']['RdReportUpdate']
-type RdPilotStudyCreate = Omit<components['schemas']['RdPilotStudyCreate'], 'project_id'>
+type RdStageDeliverableCreateInput = Partial<components['schemas']['RdStageDeliverableCreate']> &
+  Pick<components['schemas']['RdStageDeliverableCreate'], 'project_id' | 'stage' | 'deliverable_type' | 'title'>
+type RdStageDeliverableUpdate = components['schemas']['RdStageDeliverableUpdate']
+type RdPilotStudyCreateInput = Partial<components['schemas']['RdPilotStudyCreate']> &
+  Pick<components['schemas']['RdPilotStudyCreate'], 'project_id'>
 type RdPilotStudyUpdate = components['schemas']['RdPilotStudyUpdate']
-type RdProcessValidationCreate = Omit<components['schemas']['RdProcessValidationCreate'], 'project_id'>
+type RdProcessValidationCreateInput = Partial<components['schemas']['RdProcessValidationCreate']> &
+  Pick<components['schemas']['RdProcessValidationCreate'], 'project_id'>
 type RdProcessValidationUpdate = components['schemas']['RdProcessValidationUpdate']
-type RdRegistrationFilingCreate = Omit<components['schemas']['RdRegistrationFilingCreate'], 'project_id'>
+type RdRegistrationFilingCreateInput = Partial<components['schemas']['RdRegistrationFilingCreate']> &
+  Pick<components['schemas']['RdRegistrationFilingCreate'], 'project_id'>
 type RdRegistrationFilingUpdate = components['schemas']['RdRegistrationFilingUpdate']
+type RdReportGenerateRequest = components['schemas']['RdReportGenerateRequest']
+type ScopeGenerateRequest = components['schemas']['ScopeGenerateRequest']
+type ResearchProjectsQuery = NonNullable<
+  operations['get_projects_api_v1_research_projects_get']['parameters']['query']
+>
+type ResearchRoutesQuery = NonNullable<
+  operations['get_routes_api_v1_research_routes_get']['parameters']['query']
+>
+type PilotWorkflowsQuery = NonNullable<
+  operations['get_pilot_workflows_api_v1_research_pilot_workflow_get']['parameters']['query']
+>
+type ProjectExperimentLogCreate = Omit<components['schemas']['RdExperimentLogCreate'], 'project_id'>
+type RdExperimentLogUpdate = components['schemas']['RdExperimentLogUpdate']
+type ProjectReportCreate = Omit<components['schemas']['RdReportCreate'], 'project_id'>
+type RdReportUpdate = components['schemas']['RdReportUpdate']
+type ProjectPilotStudyCreate = Omit<components['schemas']['RdPilotStudyCreate'], 'project_id'>
+type ProjectProcessValidationCreate = Omit<components['schemas']['RdProcessValidationCreate'], 'project_id'>
+type ProjectRegistrationFilingCreate = Omit<components['schemas']['RdRegistrationFilingCreate'], 'project_id'>
 
-async function uploadFetch<T>(url: string, formData: FormData): Promise<T> {
-  const result = await apiFetch<{ data?: T } & T>(url, {
+async function postFormData<T>(url: string, formData: FormData): Promise<T> {
+  return apiFetchData<T>(url, {
     method: 'POST',
     body: formData,
   })
-  return (result && typeof result === 'object' && 'data' in result && result.data !== undefined
-    ? result.data
-    : result) as T
 }
 
 // ===== deliverables.ts =====
 
-export async function createDeliverable(data: {
-  project_id: string
-  stage: string
-  deliverable_type: string
-  title: string
-  status?: string
-  version?: string
-  content?: string
-}) {
+export async function createDeliverable(data: RdStageDeliverableCreateInput) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/rd-stage-deliverables`, {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
 
-export async function updateDeliverable(id: string, data: {
-  title?: string
-  status?: string
-  version?: string
-  content?: string
-}) {
+export async function updateDeliverable(id: string, data: RdStageDeliverableUpdate) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/rd-stage-deliverables/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
@@ -59,40 +63,22 @@ export async function deleteDeliverable(id: string) {
 }
 
 export async function uploadDeliverableFile(deliverableId: string, formData: FormData) {
-  return uploadFetch(`${getApiBaseUrl()}/api/v1/research/rd-stage-deliverables/${deliverableId}/upload`, formData)
+  return postFormData<components['schemas']['DeliverableUploadResult']>(
+    `${getApiBaseUrl()}/api/v1/research/rd-stage-deliverables/${deliverableId}/upload`,
+    formData,
+  )
 }
 
 // ===== modules.ts - Pilot Studies =====
 
-export async function createPilotStudyDirect(data: {
-  project_id: string
-  batch_no?: string
-  batch_size?: number
-  status?: string
-  material_balance?: Record<string, unknown>
-  equipment_selection?: Record<string, unknown>
-  engineering_calc?: Record<string, unknown>
-  ehs_assessment?: Record<string, unknown>
-  scale_up_effect?: Record<string, unknown>
-  notes?: string
-}) {
+export async function createPilotStudyDirect(data: RdPilotStudyCreateInput) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/rd-pilot-studies`, {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
 
-export async function updatePilotStudyDirect(id: string, data: {
-  batch_no?: string
-  batch_size?: number
-  status?: string
-  material_balance?: Record<string, unknown>
-  equipment_selection?: Record<string, unknown>
-  engineering_calc?: Record<string, unknown>
-  ehs_assessment?: Record<string, unknown>
-  scale_up_effect?: Record<string, unknown>
-  notes?: string
-}) {
+export async function updatePilotStudyDirect(id: string, data: RdPilotStudyUpdate) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/rd-pilot-studies/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
@@ -107,29 +93,14 @@ export async function deletePilotStudyDirect(id: string) {
 
 // ===== modules.ts - Process Validations =====
 
-export async function createValidationDirect(data: {
-  project_id: string
-  status?: string
-  validation_protocol?: Record<string, unknown>
-  validation_batches?: Record<string, unknown>
-  statistical_analysis?: Record<string, unknown>
-  validation_conclusion?: string
-  notes?: string
-}) {
+export async function createValidationDirect(data: RdProcessValidationCreateInput) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/rd-process-validations`, {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
 
-export async function updateValidationDirect(id: string, data: {
-  status?: string
-  validation_protocol?: Record<string, unknown>
-  validation_batches?: Record<string, unknown>
-  statistical_analysis?: Record<string, unknown>
-  validation_conclusion?: string
-  notes?: string
-}) {
+export async function updateValidationDirect(id: string, data: RdProcessValidationUpdate) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/rd-process-validations/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
@@ -144,27 +115,14 @@ export async function deleteValidationDirect(id: string) {
 
 // ===== modules.ts - Registration Filings =====
 
-export async function createFilingDirect(data: {
-  project_id: string
-  status?: string
-  ctd_structure?: Record<string, unknown>
-  filing_progress?: Record<string, unknown>
-  supplementary_docs?: Record<string, unknown>
-  notes?: string
-}) {
+export async function createFilingDirect(data: RdRegistrationFilingCreateInput) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/rd-registration-filings`, {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
 
-export async function updateFilingDirect(id: string, data: {
-  status?: string
-  ctd_structure?: Record<string, unknown>
-  filing_progress?: Record<string, unknown>
-  supplementary_docs?: Record<string, unknown>
-  notes?: string
-}) {
+export async function updateFilingDirect(id: string, data: RdRegistrationFilingUpdate) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/rd-registration-filings/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
@@ -350,7 +308,7 @@ export async function doTransition(projectId: string, targetStage: string, revie
 
 // ===== rd-project.ts - Pilot Studies (nested) =====
 
-export async function createProjectPilotStudy(projectId: string, data: RdPilotStudyCreate) {
+export async function createProjectPilotStudy(projectId: string, data: ProjectPilotStudyCreate) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/projects/${projectId}/pilot-studies`, {
     method: 'POST',
     body: JSON.stringify(data),
@@ -366,7 +324,7 @@ export async function updateProjectPilotStudy(id: string, data: RdPilotStudyUpda
 
 // ===== rd-project.ts - Process Validations (nested) =====
 
-export async function createProjectValidation(projectId: string, data: RdProcessValidationCreate) {
+export async function createProjectValidation(projectId: string, data: ProjectProcessValidationCreate) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/projects/${projectId}/process-validations`, {
     method: 'POST',
     body: JSON.stringify(data),
@@ -382,7 +340,7 @@ export async function updateProjectValidation(id: string, data: RdProcessValidat
 
 // ===== rd-project.ts - Registration Filings (nested) =====
 
-export async function createProjectFiling(projectId: string, data: RdRegistrationFilingCreate) {
+export async function createProjectFiling(projectId: string, data: ProjectRegistrationFilingCreate) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/projects/${projectId}/registration-filings`, {
     method: 'POST',
     body: JSON.stringify(data),
@@ -398,7 +356,7 @@ export async function updateProjectFiling(id: string, data: RdRegistrationFiling
 
 // ===== rd-project.ts - Experiment Logs =====
 
-export async function createExperimentLog(projectId: string, data: RdExperimentLogCreate) {
+export async function createExperimentLog(projectId: string, data: ProjectExperimentLogCreate) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/projects/${projectId}/experiment-logs`, {
     method: 'POST',
     body: JSON.stringify(data),
@@ -414,7 +372,7 @@ export async function updateExperimentLog(id: string, data: RdExperimentLogUpdat
 
 // ===== rd-project.ts - Reports =====
 
-export async function createReport(projectId: string, data: RdReportCreate) {
+export async function createReport(projectId: string, data: ProjectReportCreate) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/projects/${projectId}/reports`, {
     method: 'POST',
     body: JSON.stringify(data),
@@ -502,12 +460,7 @@ export async function publishConclusionVersion(
 
 // ===== rd-project.ts - AI Report Generation =====
 
-export async function submitReportJob(data: {
-  project_id: string
-  deliverable_type: string
-  template_id?: string
-  additional_context?: string
-}) {
+export async function submitReportJob(data: RdReportGenerateRequest) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/generate-report`, {
     method: 'POST',
     body: JSON.stringify(data),
@@ -562,7 +515,10 @@ export async function approvePilotWorkflowStep(workflowId: string) {
 }
 
 export async function uploadPilotWorkflowDocument(workflowId: string, formData: FormData) {
-  return uploadFetch(`${getApiBaseUrl()}/api/v1/research/pilot/workflow/${workflowId}/upload`, formData)
+  return postFormData<components['schemas']['PilotDocumentUploadResult']>(
+    `${getApiBaseUrl()}/api/v1/research/pilot/workflow/${workflowId}/upload`,
+    formData,
+  )
 }
 
 export async function deletePilotWorkflow(workflowId: string) {
@@ -573,7 +529,7 @@ export async function deletePilotWorkflow(workflowId: string) {
 
 // ===== research.ts - Fetch functions =====
 
-export async function fetchResearchProjects(params: Record<string, unknown> = {}) {
+export async function fetchResearchProjects(params: ResearchProjectsQuery = {}) {
   const searchParams = new URLSearchParams()
   if (params.keyword) searchParams.set('keyword', String(params.keyword))
   if (params.status) searchParams.set('status', String(params.status))
@@ -582,7 +538,7 @@ export async function fetchResearchProjects(params: Record<string, unknown> = {}
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/projects?${searchParams.toString()}`)
 }
 
-export async function fetchRoutes(params: Record<string, unknown> = {}) {
+export async function fetchRoutes(params: ResearchRoutesQuery = {}) {
   const searchParams = new URLSearchParams()
   if (params.project_id) searchParams.set('project_id', String(params.project_id))
   if (params.status) searchParams.set('status', String(params.status))
@@ -592,7 +548,7 @@ export async function fetchRoutes(params: Record<string, unknown> = {}) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/routes?${searchParams.toString()}`)
 }
 
-export async function fetchPilotWorkflows(params: Record<string, unknown> = {}) {
+export async function fetchPilotWorkflows(params: PilotWorkflowsQuery = {}) {
   const searchParams = new URLSearchParams()
   if (params.status) searchParams.set('status', String(params.status))
   if (params.keyword) searchParams.set('keyword', String(params.keyword))
@@ -612,7 +568,10 @@ export async function fetchResearchProject(projectId: string) {
 // ===== research.ts - ICH =====
 
 export async function analyzeICHFile(formData: FormData) {
-  return uploadFetch(`${getApiBaseUrl()}/api/v1/research/ich/analyze?use_llm=true`, formData)
+  return postFormData<components['schemas']['AsyncJobAccepted']>(
+    `${getApiBaseUrl()}/api/v1/research/ich/analyze?use_llm=true`,
+    formData,
+  )
 }
 
 export async function deleteICHRecord(recordId: string) {
@@ -624,14 +583,13 @@ export async function deleteICHRecord(recordId: string) {
 // ===== research.ts - EDBO =====
 
 export async function runEDBOOptimize(formData: FormData) {
-  return uploadFetch(`${getApiBaseUrl()}/api/v1/research/edbo/optimize`, formData)
+  return postFormData<components['schemas']['AsyncJobAccepted']>(
+    `${getApiBaseUrl()}/api/v1/research/edbo/optimize`,
+    formData,
+  )
 }
 
-export async function generateReactionScope(data: {
-  components: Record<string, (string | number)[]>
-  objectives: string[]
-  batch_size: number
-}) {
+export async function generateReactionScope(data: ScopeGenerateRequest) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/edbo/generate-scope`, {
     method: 'POST',
     body: JSON.stringify(data),
@@ -641,5 +599,5 @@ export async function generateReactionScope(data: {
 // ===== research.ts - Literature =====
 
 export async function analyzeLiterature(formData: FormData) {
-  return uploadFetch(`${getApiBaseUrl()}/api/v1/research/literature/analyze`, formData)
+  return postFormData<unknown>(`${getApiBaseUrl()}/api/v1/research/literature/analyze`, formData)
 }

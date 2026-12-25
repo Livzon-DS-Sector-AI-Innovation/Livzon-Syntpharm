@@ -1,4 +1,4 @@
-import type { operations } from '@/types/generated/schema'
+import type { components, operations } from '@/types/generated/schema'
 import type {
   InvoiceRecognitionRecordListResponse,
   InvoiceRecognitionResponse,
@@ -11,13 +11,21 @@ import type {
   PurchaseApprovalRequest,
   ContractGenerateRequest,
   ContractRecordListResponse,
-  ContractRecordResponse,
   SupplierListResponse,
 } from '@/types/procurement'
 import type { ContractGenerateActionResult } from '@/types/procurement'
 import { apiFetch, apiFetchRaw, unwrapResponse } from './base'
 import { formatError } from '@/lib/errors'
 
+type ProcurementModuleInfo =
+  operations['read_module_api_v1_procurement__get']['responses']['200']['content']['application/json; charset=utf-8']
+type ContractRecordQuery = NonNullable<
+  operations['list_contract_generation_records_api_v1_procurement_contracts_get']['parameters']['query']
+>
+type SupplierRecordQuery = NonNullable<
+  operations['list_supplier_records_api_v1_procurement_suppliers_get']['parameters']['query']
+>
+type ContractRecordApiResponse = components['schemas']['ContractRecordApiResponse']
 type InvoiceRecognitionRecordQuery =
   operations['list_invoice_records_api_v1_procurement_invoices_recognition_records_get']['parameters']['query']
 type PurchaseRequestQuery =
@@ -25,7 +33,7 @@ type PurchaseRequestQuery =
 type PurchaseOrderQuery =
   operations['list_purchase_order_records_api_v1_procurement_purchase_orders_get']['parameters']['query']
 
-export async function fetchModuleInfo(): Promise<{ code: string; name: string; description: string }> {
+export async function fetchModuleInfo(): Promise<ProcurementModuleInfo> {
   return apiFetch('/api/v1/procurement')
 }
 
@@ -104,13 +112,10 @@ function parseDownloadFilename(contentDisposition: string | null) {
 }
 
 export async function fetchContractRecords(
-  params: { keyword?: string; supplier_name?: string; material_name?: string; purchase_category?: string; page?: number; page_size?: number } = {}
+  params: ContractRecordQuery = {}
 ): Promise<ContractRecordListResponse> {
   const searchParams = new URLSearchParams()
   if (params.keyword) searchParams.set('keyword', params.keyword)
-  if (params.supplier_name) searchParams.set('supplier_name', params.supplier_name)
-  if (params.material_name) searchParams.set('material_name', params.material_name)
-  if (params.purchase_category) searchParams.set('purchase_category', params.purchase_category)
   if (params.page) searchParams.set('page', String(params.page))
   if (params.page_size) searchParams.set('page_size', String(params.page_size))
   const qs = searchParams.toString()
@@ -119,9 +124,8 @@ export async function fetchContractRecords(
   )
 }
 
-export async function fetchContractRecord(id: string): Promise<{ data: ContractRecordResponse }> {
-  const response = await apiFetch(`/api/v1/procurement/contracts/${id}`)
-  return { data: unwrapResponse(response) }
+export async function fetchContractRecord(id: string): Promise<ContractRecordApiResponse> {
+  return apiFetch<ContractRecordApiResponse>(`/api/v1/procurement/contracts/${id}`)
 }
 
 export async function fetchContractFile(id: string, filename: string): Promise<{ blob: Blob; filename: string }> {
@@ -131,7 +135,7 @@ export async function fetchContractFile(id: string, filename: string): Promise<{
 }
 
 export async function fetchSuppliers(
-  params: { keyword?: string; supplier_name?: string; material_name?: string; purchase_category?: string; page?: number; page_size?: number } = {}
+  params: SupplierRecordQuery = {}
 ): Promise<SupplierListResponse> {
   const searchParams = new URLSearchParams()
   if (params.keyword) searchParams.set('keyword', params.keyword)

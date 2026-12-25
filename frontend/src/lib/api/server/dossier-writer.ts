@@ -1,18 +1,15 @@
-import { apiFetch, unwrapResponse, getApiBaseUrl } from '@/lib/api/server/base'
+import { apiFetch, apiFetchData, getApiBaseUrl } from '@/lib/api/server/base'
+import type { components } from '@/types/generated/schema'
 import type {
   ProductDossierCreate,
   ProductDossierUpdate,
   AIConfirmRequest,
 } from '@/types/dossier-writer'
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- apiFetchFormData is used by 15 call sites; changing return type from any to unknown would require updating all call sites
-async function apiFetchFormData(url: string, body: FormData): Promise<any> {
-  const result = await apiFetch(url, {
-    method: 'POST',
-    body,
-  })
-  return unwrapResponse(result)
-}
+type TemplateUploadData = components['schemas']['TemplateUploadData']
+type AssetUploadBatchData = components['schemas']['AssetUploadBatchData']
+type SplitConfirmSplits = components['schemas']['SplitConfirmRequest']['splits']
+type AssetCategoryUpdateData = components['schemas']['AssetCategoryUpdateData']
 
 export async function createProductDossierApi(data: ProductDossierCreate) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/registration/dossier-writer/products`, {
@@ -34,8 +31,14 @@ export async function deleteProductDossierApi(id: string) {
   })
 }
 
-export async function uploadTemplatesApi(dossierId: string, formData: FormData) {
-  return apiFetchFormData(`${getApiBaseUrl()}/api/v1/registration/dossier-writer/products/${dossierId}/templates`, formData)
+export async function uploadTemplatesApi(dossierId: string, formData: FormData): Promise<TemplateUploadData> {
+  return apiFetchData<TemplateUploadData>(
+    `${getApiBaseUrl()}/api/v1/registration/dossier-writer/products/${dossierId}/templates`,
+    {
+      method: 'POST',
+      body: formData,
+    },
+  )
 }
 
 export async function parseTemplatesApi(dossierId: string) {
@@ -44,8 +47,14 @@ export async function parseTemplatesApi(dossierId: string) {
   })
 }
 
-export async function uploadChapterAssetApi(chapterId: string, formData: FormData) {
-  return apiFetchFormData(`${getApiBaseUrl()}/api/v1/registration/dossier-writer/chapters/${chapterId}/assets`, formData)
+export async function uploadChapterAssetApi(chapterId: string, formData: FormData): Promise<AssetUploadBatchData> {
+  return apiFetchData<AssetUploadBatchData>(
+    `${getApiBaseUrl()}/api/v1/registration/dossier-writer/chapters/${chapterId}/assets`,
+    {
+      method: 'POST',
+      body: formData,
+    },
+  )
 }
 
 export async function deleteChapterAssetApi(assetId: string) {
@@ -99,12 +108,7 @@ export async function splitPreviewApi(assetId: string, availableAppendixSlots: s
 
 export async function splitConfirmAndInsertApi(
   chapterId: string,
-  splits: Array<{
-    split_id: string
-    appendix_slot: string
-    asset_id: string
-    page_number: number
-  }>
+  splits: SplitConfirmSplits,
 ) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/registration/dossier-writer/chapters/${chapterId}/split-confirm`, {
     method: 'POST',
@@ -112,10 +116,15 @@ export async function splitConfirmAndInsertApi(
   })
 }
 
-export async function updateAssetCategoryApi(assetId: string, categoryId: string | null) {
-  const result = await apiFetch(`${getApiBaseUrl()}/api/v1/registration/dossier-writer/assets/${assetId}`, {
-    method: 'PATCH',
-    body: JSON.stringify({ category_id: categoryId }),
-  })
-  return unwrapResponse(result) as { id: string; category_id: string | null }
+export async function updateAssetCategoryApi(
+  assetId: string,
+  categoryId: string | null,
+): Promise<AssetCategoryUpdateData> {
+  return apiFetchData<AssetCategoryUpdateData>(
+    `${getApiBaseUrl()}/api/v1/registration/dossier-writer/assets/${assetId}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ category_id: categoryId }),
+    },
+  )
 }

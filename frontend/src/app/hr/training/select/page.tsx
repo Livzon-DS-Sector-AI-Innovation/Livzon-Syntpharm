@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic'
 
 import { BoundaryResult } from '@/components/common/BoundaryResult'
 import TrainingSelectClient from '@/components/hr/TrainingSelectClient'
+import { unwrapResponse } from '@/lib/api/envelope'
 import { isPermissionDeniedError } from '@/lib/api/errors'
 import { fetchTrainingSelectTask } from '@/lib/api/server/hr'
 import { AppError, formatError } from '@/lib/errors'
@@ -19,6 +20,7 @@ export default async function TrainingSelectPage({
   if (!token) {
     return (
       <div className="flex items-center justify-center min-h-screen">
+        <h1 className="sr-only">选择受训人员</h1>
         <p className="text-[var(--color-text-secondary)]">缺少任务令牌，请从飞书消息中点击链接进入。</p>
       </div>
     )
@@ -27,12 +29,13 @@ export default async function TrainingSelectPage({
   let taskData: TrainingSelectTask | null = null
   try {
     const res = await fetchTrainingSelectTask(token)
-    taskData = (res?.data as TrainingSelectTask | null) ?? null
+    taskData = unwrapResponse(res) ?? null
   } catch (err: unknown) {
     // 鉴权/权限错误如实呈现，不得吞掉后伪装成「任务已过期或不存在」
     if (err instanceof AppError && err.status === 401) {
       return (
         <div className="flex items-center justify-center min-h-screen px-4">
+          <h1 className="sr-only">选择受训人员</h1>
           <BoundaryResult
             kind="unauthorized"
             title="请先登录"
@@ -45,6 +48,7 @@ export default async function TrainingSelectPage({
     if (isPermissionDeniedError(err) || (err instanceof AppError && err.status === 403)) {
       return (
         <div className="flex items-center justify-center min-h-screen px-4">
+          <h1 className="sr-only">选择受训人员</h1>
           <BoundaryResult
             kind="forbidden"
             title="无权访问该培训任务"
@@ -57,6 +61,7 @@ export default async function TrainingSelectPage({
     if (err instanceof AppError && err.status !== 404) {
       return (
         <div className="flex items-center justify-center min-h-screen px-4">
+          <h1 className="sr-only">选择受训人员</h1>
           <BoundaryResult
             kind="error"
             subTitle={formatError(err, '加载培训选择任务失败，请稍后重试。')}
@@ -72,6 +77,7 @@ export default async function TrainingSelectPage({
   if (!taskData) {
     return (
       <div className="flex items-center justify-center min-h-screen">
+        <h1 className="sr-only">选择受训人员</h1>
         <p className="text-[var(--color-text-secondary)]">任务已过期或不存在，请重新发送选择任务。</p>
       </div>
     )

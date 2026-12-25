@@ -34,6 +34,6 @@
 
 ## 影响与约束
 
-- **不改变 OpenAPI 响应契约**：鉴权依赖收口不改动业务响应 schema，前端生成类型无需变更，由 CI 类型同步检查守护。
+- **不改变业务模块响应契约**：鉴权依赖收口不改动各业务模块响应 schema（平台层 `/api/v1/system/modules` 同步补齐标准响应信封 `BusinessModuleListResponse` 并经脚本重生成 OpenAPI 与前端类型），由 CI 类型同步检查守护。
 - **范围边界**：本决策仅覆盖 HTTP 挂载路由的认证（登录态）；登录后的细粒度授权归属权限体系；未挂载的遗留路由、WebSocket 与 ASGI 挂载（`/uploads`、`/mcp`）不在本决策约束范围内。
 - **文档同步**：`backend/AGENTS.md`「认证与权限」、`backend/docs/development-guide.md`「认证与权限使用」及 `GLOSSARY.md` 与本 ADR 保持一致。
