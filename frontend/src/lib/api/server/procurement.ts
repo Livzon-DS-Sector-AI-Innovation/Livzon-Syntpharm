@@ -1,4 +1,4 @@
-import type { operations } from '@/types/generated/schema'
+import type { components, operations } from '@/types/generated/schema'
 import type {
   InvoiceRecognitionRecordListResponse,
   InvoiceRecognitionResponse,
@@ -11,12 +11,24 @@ import type {
   PurchaseApprovalRequest,
   ContractGenerateRequest,
   ContractRecordListResponse,
-  ContractRecordResponse,
   SupplierListResponse,
 } from '@/types/procurement'
 import type { ContractGenerateActionResult } from '@/types/procurement'
-import { apiFetch, apiFetchRaw, unwrapResponse, getApiBaseUrl } from './base'
+import { apiFetch, apiFetchRaw, unwrapResponse } from './base'
+import { formatError } from '@/lib/errors'
 
+type ProcurementModuleInfo =
+  operations['read_module_api_v1_procurement__get']['responses']['200']['content']['application/json; charset=utf-8']
+type ContractRecordQuery = NonNullable<
+  operations['list_contract_generation_records_api_v1_procurement_contracts_get']['parameters']['query']
+>
+type SupplierRecordQuery = NonNullable<
+  operations['list_supplier_records_api_v1_procurement_suppliers_get']['parameters']['query']
+>
+type ContractRecordApiResponse = components['schemas']['ContractRecordApiResponse']
+type InvoiceRecognitionRecordDeleteRequest =
+  components['schemas']['InvoiceRecognitionRecordDeleteRequest']
+type SupplierImportResponse = components['schemas']['SupplierImportResponse']
 type InvoiceRecognitionRecordQuery =
   operations['list_invoice_records_api_v1_procurement_invoices_recognition_records_get']['parameters']['query']
 type PurchaseRequestQuery =
@@ -24,7 +36,7 @@ type PurchaseRequestQuery =
 type PurchaseOrderQuery =
   operations['list_purchase_order_records_api_v1_procurement_purchase_orders_get']['parameters']['query']
 
-export async function fetchModuleInfo(): Promise<{ code: string; name: string; description: string }> {
+export async function fetchModuleInfo(): Promise<ProcurementModuleInfo> {
   return apiFetch('/api/v1/procurement')
 }
 
@@ -103,13 +115,10 @@ function parseDownloadFilename(contentDisposition: string | null) {
 }
 
 export async function fetchContractRecords(
-  params: { keyword?: string; supplier_name?: string; material_name?: string; purchase_category?: string; page?: number; page_size?: number } = {}
+  params: ContractRecordQuery = {}
 ): Promise<ContractRecordListResponse> {
   const searchParams = new URLSearchParams()
   if (params.keyword) searchParams.set('keyword', params.keyword)
-  if (params.supplier_name) searchParams.set('supplier_name', params.supplier_name)
-  if (params.material_name) searchParams.set('material_name', params.material_name)
-  if (params.purchase_category) searchParams.set('purchase_category', params.purchase_category)
   if (params.page) searchParams.set('page', String(params.page))
   if (params.page_size) searchParams.set('page_size', String(params.page_size))
   const qs = searchParams.toString()
@@ -118,9 +127,8 @@ export async function fetchContractRecords(
   )
 }
 
-export async function fetchContractRecord(id: string): Promise<{ data: ContractRecordResponse }> {
-  const response = await apiFetch(`/api/v1/procurement/contracts/${id}`)
-  return { data: unwrapResponse(response) }
+export async function fetchContractRecord(id: string): Promise<ContractRecordApiResponse> {
+  return apiFetch<ContractRecordApiResponse>(`/api/v1/procurement/contracts/${id}`)
 }
 
 export async function fetchContractFile(id: string, filename: string): Promise<{ blob: Blob; filename: string }> {
@@ -130,7 +138,7 @@ export async function fetchContractFile(id: string, filename: string): Promise<{
 }
 
 export async function fetchSuppliers(
-  params: { keyword?: string; supplier_name?: string; material_name?: string; purchase_category?: string; page?: number; page_size?: number } = {}
+  params: SupplierRecordQuery = {}
 ): Promise<SupplierListResponse> {
   const searchParams = new URLSearchParams()
   if (params.keyword) searchParams.set('keyword', params.keyword)
@@ -149,15 +157,11 @@ export async function recognizeInvoicePdf(
   headers: HeadersInit,
   formData: FormData
 ): Promise<InvoiceRecognitionResponse> {
-  const url = `${getApiBaseUrl().replace(/\/$/, '')}/api/v1/procurement/invoices/recognize`
-  const response = await fetch(url, {
+  const json = await apiFetch('/api/v1/procurement/invoices/recognize', {
     method: 'POST',
     headers,
     body: formData,
-    cache: 'no-store',
   })
-  const json = await response.json()
-  if (!response.ok) throw new Error(json?.message || json?.detail || '发票识别失败')
   return unwrapResponse(json)
 }
 
@@ -175,10 +179,11 @@ export async function deleteInvoiceRecognitionRecords(
   headers: HeadersInit,
   recordIds: string[]
 ): Promise<InvoiceRecognitionRecordDeleteResponse> {
+  const body: InvoiceRecognitionRecordDeleteRequest = { ids: recordIds }
   return apiFetch('/api/v1/procurement/invoices/recognition-records/batch-delete', {
     method: 'POST',
     headers,
-    body: JSON.stringify({ ids: recordIds }),
+    body: JSON.stringify(body),
   })
 }
 
@@ -212,7 +217,6 @@ export async function submitPurchaseRequest(
   return apiFetch(`/api/v1/procurement/purchase-requests/${requestId}/submit`, {
     method: 'POST',
     headers,
-    body: JSON.stringify({}),
   })
 }
 
@@ -244,22 +248,15 @@ export async function generateProcurementContract(
   headers: HeadersInit,
   payload: ContractGenerateRequest
 ): Promise<ContractGenerateActionResult> {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/procurement/contracts/generate`, {
-    method: 'POST',
-    headers: { ...headers, 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-    cache: 'no-store',
-  })
-
-  if (!response.ok) {
-    let message = '合同生成失败'
-    try {
-      const errorBody = await response.json()
-      message = errorBody.detail || errorBody.message || message
-    } catch {
-      message = `${message}: ${response.status} ${response.statusText}`
-    }
-    return { ok: false, message }
+  let response: Response
+  try {
+    response = await apiFetchRaw('/api/v1/procurement/contracts/generate', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+    })
+  } catch (err: unknown) {
+    return { ok: false, message: formatError(err, '合同生成失败') }
   }
 
   const contentType =
@@ -280,17 +277,10 @@ export async function generateProcurementContract(
 export async function importSupplierTable(
   headers: HeadersInit,
   formData: FormData
-): Promise<unknown> {
-  const url = `${getApiBaseUrl().replace(/\/$/, '')}/api/v1/procurement/suppliers/import`
-  const response = await fetch(url, {
+): Promise<SupplierImportResponse> {
+  return apiFetch<SupplierImportResponse>('/api/v1/procurement/suppliers/import', {
     method: 'POST',
     headers,
     body: formData,
-    cache: 'no-store',
   })
-  const body = await response.json().catch(() => null)
-  if (!response.ok || !body) {
-    throw new Error(body?.message || '供应商清单导入失败')
-  }
-  return body
 }

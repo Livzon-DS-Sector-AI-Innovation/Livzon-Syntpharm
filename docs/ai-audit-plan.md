@@ -380,36 +380,30 @@ Full audit
 
 **认证与权限:**
 
-认证来源：`Authorization: Bearer <jwt>` header 或 `auth_token` cookie（飞书 SSO）。
+认证来源：`Authorization: Bearer <jwt>` header 或 `auth_token` cookie（飞书 SSO / 本地登录）。
 
-**依赖注入** — 从 `app.core.deps` 导入。新增业务接口必须显式选择以下三者之一：
+**唯一规则** — 从 `app.core.deps` 导入。所有挂载的业务与系统路由一律强制登录，必须声明 `current_user: RequiredUser` 或内部依赖 `require_current_user` 的权限依赖（如 `require_permission(...)`），未登录一律返回 401：
 
 ```python
-from app.core.deps import RequiredUser, OptionalUser
+from app.core.deps import RequiredUser
 ```
 
-| 选项 | 参数声明 | 类型 | 未登录行为 | 使用场景 |
-|---|---|---|---|---|
-| `RequiredUser` | `current_user: RequiredUser` | `User` | 返回 401 | **默认**。所有业务 API 必须使用 |
-| `OptionalUser` | `current_user: OptionalUser` | `User \| None` | 返回 `None`（端点可判断） | 少数场景：AI 工具、公开参考数据等允许未登录访问的接口 |
-| public（不注入） | 不声明 `current_user` 参数 | — | 不解析用户 | 仅 SSO 认证流程、飞书 webhook 回调、E2E 测试 |
+- **禁止 `OptionalUser` / `CurrentUser` 作为路由注解**：已停止导出并禁用，仅保留底层原语 `get_current_user` 供 `require_current_user` 复用及测试覆写
+- **禁止 allowlist / 免登录装饰器机制**：不得新增免鉴权白名单或路由标记，由运行期派生路由表测试 `backend/tests/integration/test_route_auth_coverage.py` 在 CI 中强制校验依赖链与真实无 token 401 响应（决策见 `docs/adr/0015-all-routes-require-login.md`）
 
-`OptionalUser` 与 public 的区别：`OptionalUser` 仍然会解析 JWT/cookie，端点可以拿到用户信息做条件逻辑。public 完全不解析，适合无需用户上下文的端点。
-
-**默认规则：**
-- 所有业务 API 默认需要登录，使用 `RequiredUser`
-- 新增业务接口时必须从 `RequiredUser` / `OptionalUser` / public（不声明参数）中显式选择
-- 未声明的业务接口按 `RequiredUser` 处理
-
-**公开接口（无需登录）：**
+**固定豁免接口（物理上无法携带用户 token，写死在派生测试并自证存在）：**
 
 | 端点 | 原因 | 认证方式 |
 |---|---|---|
+| `GET /health`、`/health/live`、`/health/ready` | 容器存活与就绪探针 | 无 |
 | `GET /api/v1/identity/auth/login` | 飞书 SSO 登录入口 | 无 |
 | `GET /api/v1/identity/auth/callback` | 飞书 SSO 回调 | 无 |
 | `GET /api/v1/identity/auth/logout` | 登出 | 无 |
-| `POST /api/v1/identity/auth/test-login` | E2E 测试专用 | `APP_ENV` 环境变量守卫 |
-| `POST /api/v1/hr/webhook/feishu-approval` | 飞书审批回调 | 飞书验证 token + 签名 |
+| `POST /api/v1/identity/auth/local/login` | 本地账号密码登录 | 账号密码校验 |
+| `GET /api/v1/identity/auth/h5/config` | 飞书网页应用免登配置 | 无（仅返回可公开 App ID） |
+| `POST /api/v1/identity/auth/h5/login` | 飞书网页应用免登登录 | 飞书一次性预授权 code |
+| `POST /api/v1/identity/auth/test-login` | E2E 测试专用 | `APP_ENV` 与密钥守卫 |
+| `POST /api/v1/hr/webhook/feishu-approval` | 飞书审批回调 | 飞书验证 token + HMAC 签名 |
 
 **Feishu Webhook 处理：**
 
@@ -442,8 +436,8 @@ from app.core.deps import RequiredUser, OptionalUser
 3. Are all responses using the standard response format from `app/core/response.py`?
 4. Are business logic errors using `app/core/exceptions.py` (not generic HTTPException)?
 5. Do DELETE operations use soft delete (`is_deleted` flag) instead of physical deletion?
-6. Does each endpoint explicitly declare its auth requirement (`RequiredUser`, `OptionalUser`, or public)?
-7. Are any business API endpoints using `OptionalUser` or public when they should use `RequiredUser`?
+6. Does every non-exempt route depend on `RequiredUser` / `require_current_user` (with no `OptionalUser` / `CurrentUser` route annotations or allowlist decorators)?
+7. Are any unauthenticated routes added outside the fixed exempt set enforced by `backend/tests/integration/test_route_auth_coverage.py`?
 8. Do Feishu webhook endpoints verify the request using `_verify_feishu_callback_signature()` from `app/platform/identity/service.py`?
 9. Are Feishu webhook endpoints free of `RequiredUser`, `get_current_user`, and missing token verification?
 10. Do webhook handlers return the challenge response for Feishu URL verification?

@@ -1,6 +1,6 @@
 import type { components, operations } from '@/types/generated/schema'
 import type { PaginatedResponse } from '@/types/common'
-import { apiGet, apiGetWithMeta, fetchApi } from '../client'
+import { apiGet, apiGetWithMeta, fetchApi, fetchBlob } from '../client'
 
 import {
   Employee,
@@ -10,21 +10,11 @@ import {
   OnboardingRecord,
   DepartureRecord,
   SyncStatusResponse,
-  TrainingPlanListResponse,
   TrainingPlanResponse,
-  TrainingPlanSopListResponse,
-  TrainingPlanSopResponse,
-  TrainingRecordListResponse,
-  TrainingRecordResponse,
-  TrainingAssessmentListResponse,
-  TrainingAssessmentResponse,
-  TrainingApprovalListResponse,
-  TrainingApprovalResponse,
   TrainingLedgerListResponse,
   TrainingLedgerPageListResponse,
   AnnualTrainingPlanListResponse,
   AnnualTrainingPlanItemListResponse,
-  SopCatalogListResponse,
   PrejobTemplateResponse,
   CandidateListParams,
   CandidateListResponse,
@@ -161,112 +151,16 @@ export async function fetchSyncStatus(): Promise<SyncStatusResponse> {
   return fetchApi<SyncStatusResponse>(`${API_BASE}/hr/employees/sync-status`, { cache: 'no-store' })
 }
 
-export async function fetchTrainingPlans(
-  params?: {
-    keyword?: string
-    page?: number
-    page_size?: number
-  }
-): Promise<TrainingPlanListResponse> {
-  const searchParams = new URLSearchParams()
-  if (params?.keyword) searchParams.set('keyword', params.keyword)
-  searchParams.set('page', String(params?.page || 1))
-  searchParams.set('page_size', String(params?.page_size || 20))
-
-  return fetchApi<TrainingPlanListResponse>(`${API_BASE}/hr/training-plans?${searchParams.toString()}`, { cache: 'no-store' })
+function triggerBlobDownload(blob: Blob, filename: string): void {
+  const url = window.URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  window.URL.revokeObjectURL(url)
 }
-
-export async function fetchTrainingPlanById(id: string): Promise<TrainingPlanResponse> {
-  return fetchApi<TrainingPlanResponse>(`${API_BASE}/hr/training-plans/${id}`, { cache: 'no-store' })
-}
-
-export async function fetchTrainingPlanSops(
-  params?: {
-    plan_id?: string
-    keyword?: string
-    page?: number
-    page_size?: number
-  }
-): Promise<TrainingPlanSopListResponse> {
-  const searchParams = new URLSearchParams()
-  if (params?.plan_id) searchParams.set('plan_id', params.plan_id)
-  if (params?.keyword) searchParams.set('keyword', params.keyword)
-  searchParams.set('page', String(params?.page || 1))
-  searchParams.set('page_size', String(params?.page_size || 20))
-
-  return fetchApi<TrainingPlanSopListResponse>(`${API_BASE}/hr/training-plan-sops?${searchParams.toString()}`, { cache: 'no-store' })
-}
-
-export async function fetchTrainingPlanSopById(id: string): Promise<TrainingPlanSopResponse> {
-  return fetchApi<TrainingPlanSopResponse>(`${API_BASE}/hr/training-plan-sops/${id}`, { cache: 'no-store' })
-}
-
-export async function fetchTrainingRecords(
-  params?: {
-    plan_id?: string
-    employee_id?: string
-    keyword?: string
-    page?: number
-    page_size?: number
-  }
-): Promise<TrainingRecordListResponse> {
-  const searchParams = new URLSearchParams()
-  if (params?.plan_id) searchParams.set('plan_id', params.plan_id)
-  if (params?.employee_id) searchParams.set('employee_id', params.employee_id)
-  if (params?.keyword) searchParams.set('keyword', params.keyword)
-  searchParams.set('page', String(params?.page || 1))
-  searchParams.set('page_size', String(params?.page_size || 20))
-
-  return fetchApi<TrainingRecordListResponse>(`${API_BASE}/hr/training-records?${searchParams.toString()}`, { cache: 'no-store' })
-}
-
-export async function fetchTrainingRecordById(id: string): Promise<TrainingRecordResponse> {
-  return fetchApi<TrainingRecordResponse>(`${API_BASE}/hr/training-records/${id}`, { cache: 'no-store' })
-}
-
-export async function fetchTrainingAssessments(
-  params?: {
-    record_id?: string
-    keyword?: string
-    page?: number
-    page_size?: number
-  }
-): Promise<TrainingAssessmentListResponse> {
-  const searchParams = new URLSearchParams()
-  if (params?.record_id) searchParams.set('record_id', params.record_id)
-  if (params?.keyword) searchParams.set('keyword', params.keyword)
-  searchParams.set('page', String(params?.page || 1))
-  searchParams.set('page_size', String(params?.page_size || 20))
-
-  return fetchApi<TrainingAssessmentListResponse>(`${API_BASE}/hr/training-assessments?${searchParams.toString()}`, { cache: 'no-store' })
-}
-
-export async function fetchTrainingAssessmentById(id: string): Promise<TrainingAssessmentResponse> {
-  return fetchApi<TrainingAssessmentResponse>(`${API_BASE}/hr/training-assessments/${id}`, { cache: 'no-store' })
-}
-
-export async function fetchTrainingApprovals(
-  params?: {
-    record_id?: string
-    keyword?: string
-    page?: number
-    page_size?: number
-  }
-): Promise<TrainingApprovalListResponse> {
-  const searchParams = new URLSearchParams()
-  if (params?.record_id) searchParams.set('record_id', params.record_id)
-  if (params?.keyword) searchParams.set('keyword', params.keyword)
-  searchParams.set('page', String(params?.page || 1))
-  searchParams.set('page_size', String(params?.page_size || 20))
-
-  return fetchApi<TrainingApprovalListResponse>(`${API_BASE}/hr/training-approvals?${searchParams.toString()}`, { cache: 'no-store' })
-}
-
-export async function fetchTrainingApprovalById(id: string): Promise<TrainingApprovalResponse> {
-  return fetchApi<TrainingApprovalResponse>(`${API_BASE}/hr/training-approvals/${id}`, { cache: 'no-store' })
-}
-
-export { fetchTrainingPlanSops as fetchTrainingSops }
 
 export type HrJobState = components['schemas']['HrJobState']
 
@@ -281,60 +175,33 @@ export async function fetchOnboardingTrainingRecord(
   employeeId: string,
   employeeName: string
 ): Promise<void> {
-  const res = await fetch(
+  const blob = await fetchBlob(
     `${API_BASE}/hr/employees/${employeeId}/onboarding-training-record`,
-    { cache: 'no-store' }
+    { cache: 'no-store' },
   )
-  if (!res.ok) throw new Error('生成培训记录失败')
-  const blob = await res.blob()
-  const url = window.URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `7.3新员工入职培训记录_${employeeName}.docx`
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
-  window.URL.revokeObjectURL(url)
+  triggerBlobDownload(blob, `7.3新员工入职培训记录_${employeeName}.docx`)
 }
 
 export async function fetchPrejobTrainingPlan(
   employeeId: string,
   employeeName: string
 ): Promise<void> {
-  const res = await fetch(
+  const blob = await fetchBlob(
     `${API_BASE}/hr/employees/${employeeId}/prejob-training-plan`,
-    { cache: 'no-store' }
+    { cache: 'no-store' },
   )
-  if (!res.ok) throw new Error('生成岗前培训计划失败')
-  const blob = await res.blob()
-  const url = window.URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `7.4岗前培训计划_${employeeName}.xlsx`
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
-  window.URL.revokeObjectURL(url)
+  triggerBlobDownload(blob, `7.4岗前培训计划_${employeeName}.xlsx`)
 }
 
 export async function fetchOnboardingEvaluationByEmployeeId(
   employeeId: string,
   employeeName: string
 ): Promise<void> {
-  const res = await fetch(
+  const blob = await fetchBlob(
     `${API_BASE}/hr/employees/${employeeId}/onboarding-evaluation`,
-    { cache: 'no-store' }
+    { cache: 'no-store' },
   )
-  if (!res.ok) throw new Error('生成员工上岗评估表失败')
-  const blob = await res.blob()
-  const url = window.URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `员工上岗评估表_${employeeName}.xlsx`
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
-  window.URL.revokeObjectURL(url)
+  triggerBlobDownload(blob, `员工上岗评估表_${employeeName}.xlsx`)
 }
 
 // ─── TrainingLedger APIs ───
@@ -359,22 +226,11 @@ export async function fetchTrainingLedgerPages(): Promise<TrainingLedgerPageList
 }
 
 export async function exportTrainingLedger(employeeNumber: string): Promise<void> {
-  const res = await fetch(
+  const blob = await fetchBlob(
     `${API_BASE}/hr/training-ledgers/export?employee_number=${encodeURIComponent(employeeNumber)}`,
-    { cache: 'no-store' }
+    { cache: 'no-store' },
   )
-  if (!res.ok) throw new Error('导出培训台账失败')
-  const blob = await res.blob()
-  const url = window.URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  const disposition = res.headers.get('content-disposition')
-  const filenameMatch = disposition?.match(/filename\*=utf-8''(.+)/)
-  a.download = filenameMatch ? decodeURIComponent(filenameMatch[1]) : '培训台账.xlsx'
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
-  window.URL.revokeObjectURL(url)
+  triggerBlobDownload(blob, `培训台账_${employeeNumber}.xlsx`)
 }
 
 // ─── AnnualTrainingPlan APIs ───
@@ -400,21 +256,8 @@ export async function fetchPlanItems(id: string): Promise<AnnualTrainingPlanItem
 }
 
 export async function exportAnnualTrainingPlan(planId: string): Promise<void> {
-  const res = await fetch(`${API_BASE}/hr/annual-training-plans/${planId}/export`, { cache: 'no-store' })
-  if (!res.ok) throw new Error('导出失败')
-  const blob = await res.blob()
-  const url = window.URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  const contentDisposition = res.headers.get('content-disposition')
-  const rawName =
-    contentDisposition?.match(/filename\*=utf-8''(.+)/i)?.[1] ||
-    contentDisposition?.match(/filename="(.+)"/)?.[1]
-  a.download = rawName ? decodeURIComponent(rawName) : '年度培训计划.xlsx'
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
-  window.URL.revokeObjectURL(url)
+  const blob = await fetchBlob(`${API_BASE}/hr/annual-training-plans/${planId}/export`, { cache: 'no-store' })
+  triggerBlobDownload(blob, `年度培训计划_${planId}.xlsx`)
 }
 
 // ─── 招聘候选人 ───
@@ -430,20 +273,6 @@ export async function fetchCandidates(params?: CandidateListParams): Promise<Can
   searchParams.set('page_size', String(params?.page_size || 20))
 
   return fetchApi<CandidateListResponse>(`${API_BASE}/hr/candidates?${searchParams.toString()}`, { cache: 'no-store' })
-}
-
-// ─── SOP Catalog APIs ───
-
-export async function fetchSopCatalog(params?: {
-  department?: string; category?: string; keyword?: string; page?: number; page_size?: number
-}): Promise<SopCatalogListResponse> {
-  const sp = new URLSearchParams()
-  if (params?.department) sp.set('department', params.department)
-  if (params?.category) sp.set('category', params.category)
-  if (params?.keyword) sp.set('keyword', params.keyword)
-  sp.set('page', String(params?.page || 1))
-  sp.set('page_size', String(params?.page_size || 50))
-  return fetchApi<SopCatalogListResponse>(`${API_BASE}/hr/sop-catalog?${sp.toString()}`, { cache: 'no-store' })
 }
 
 export async function fetchCandidateById(id: string): Promise<CandidateResponse> {

@@ -11,7 +11,7 @@ async def test_sop_ai_config_authenticated(auth_client: AsyncClient) -> None:
     assert response.status_code == 200
 
 
-async def test_sop_ai_config_anonymous(auth_client: AsyncClient) -> None:
-    """GET /api/v1/quality/sop-ai/config returns 200 — Phase 1 auth not enforced."""
-    response = await auth_client.get("/api/v1/quality/sop-ai/config")
-    assert response.status_code == 200
+async def test_sop_ai_config_anonymous(anonymous_client: AsyncClient) -> None:
+    """GET /api/v1/quality/sop-ai/config returns 401 without authentication."""
+    response = await anonymous_client.get("/api/v1/quality/sop-ai/config")
+    assert response.status_code == 401
