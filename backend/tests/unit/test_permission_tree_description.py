@@ -105,7 +105,7 @@ def test_tree_structure_aligns_with_sidebar_menu() -> None:
     quality = by_code["quality"]
     deviation_menu = next(node for node in quality["children"] if node["code"] == "deviation-mgmt")
     assert deviation_menu["type"] == "menu"
-    assert deviation_menu["title"] == "质量事件平台"
+    assert deviation_menu["title"] == "智能QA"
     child_keys = [node["code"] for node in deviation_menu["children"]]
     assert "deviation-ledger" in child_keys
     assert "deviation-new" in child_keys

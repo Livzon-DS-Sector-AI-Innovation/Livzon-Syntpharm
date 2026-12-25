@@ -203,13 +203,13 @@ export const moduleMenus: ModuleMenu[] = [
           { key: "ai-log", label: "AI日志", path: "/quality/ai-log" },
         ],
       },
-      // ── 质量事件平台（父节点本身可点击进入看盘） ──
+      // ── 智能QA（父节点本身可点击进入看盘） ──
       {
         key: "deviation-mgmt",
-        label: "质量事件平台",
+        label: "智能QA",
         path: "/quality/deviation",
         children: [
-          { key: "deviation-ledger", label: "质量事件台账", path: "/quality/deviation/ledger" },
+          { key: "deviation-ledger", label: "质量事项", path: "/quality/deviation/ledger" },
           { key: "deviation-new", label: "新建偏差", path: "/quality/deviation/new" },
         ],
       },

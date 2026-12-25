@@ -329,7 +329,7 @@ def _deviation_item(
         source="deviation",
         module_key=MODULE_QUALITY,
         module_label=_MODULE_LABEL,
-        doc_type_label="质量事件台账",
+        doc_type_label="质量事项",
         title=row.title,
         doc_no=row.final_code or row.code,
         status=row.status,
