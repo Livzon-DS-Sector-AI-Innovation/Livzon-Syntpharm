@@ -1,6 +1,7 @@
 """Quality request and response schemas live here."""
 
 from datetime import date, datetime
+from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -106,3 +107,76 @@ class LabelVerificationStatistics(BaseModel):
     this_week_count: int = Field(..., description="本周复核次数")
     this_month_count: int = Field(..., description="本月复核次数")
     by_batch: dict[str, int] = Field(default_factory=dict, description="按批号统计")
+
+
+class VideoUploadData(BaseModel):
+    """上传标签复核视频返回数据"""
+
+    file_key: str = Field(..., description="视频文件 key")
+    file_name: str = Field(..., description="原始文件名")
+    file_size: int = Field(..., description="文件大小（字节）")
+
+
+class AutoCompareRequest(BaseModel):
+    """自动对比请求体"""
+
+    video_file_key: str = Field(..., description="视频文件 key")
+    batch_number: str = Field(..., description="批号")
+    product_name: str = Field("", description="产品名称")
+    production_date: str = Field("", description="生产日期")
+    expiry_date: str = Field("", description="有效期至")
+    total_barrels: int | None = Field(None, description="总桶数")
+    standard_barrels: int | None = Field(None, description="整桶数")
+    remainder_barrel: int | None = Field(None, description="零头桶数")
+    standard_weight: float | None = Field(None, description="整桶重量")
+    remainder_weight: float | None = Field(None, description="零头重量")
+    total_weight: float | None = Field(None, description="总重量")
+
+
+class AutoCompareChecks(BaseModel):
+    """自动对比 8 项核对结论"""
+
+    check_batch_number: bool = False
+    check_production_date: bool = False
+    check_expiry_date: bool = False
+    check_standard_barrels: bool = False
+    check_remainder_barrel: bool = False
+    check_total_weight: bool = False
+    check_all_barrels_identified: bool = False
+    check_exception_handled: bool = False
+
+
+class AutoCompareAiData(BaseModel):
+    """自动对比 AI 提取字段"""
+
+    batch_number: str | None = None
+    production_date: str | None = None
+    expiry_date: str | None = None
+    total_barrels: int | None = None
+    standard_barrels: int | None = None
+    total_weight: float | None = None
+
+
+class AutoCompareResult(BaseModel):
+    """自动对比结果载荷"""
+
+    checks: AutoCompareChecks
+    result_status: str
+    result_summary: str
+    confidence: float
+    frames_count: int
+    retry_count: int
+    reasons: dict[str, str] | None = None
+    ai_data: AutoCompareAiData
+    notes: str | None = None
+    summary: str | None = None
+    details: str | None = None
+
+
+class LabelVerificationJobState(BaseModel):
+    """标签复核异步任务状态"""
+
+    job_id: str
+    status: str
+    result: AutoCompareResult | dict[str, Any] | None = None
+    error: str | None = None

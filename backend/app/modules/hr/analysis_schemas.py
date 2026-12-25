@@ -35,3 +35,9 @@ class TurnoverAnalysisResponse(BaseModel):
     metrics: TurnoverMetrics
     ai_summary: str
     ai_suggestions: list[AiSuggestion]
+
+
+class TurnoverAnalysisApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: TurnoverAnalysisResponse

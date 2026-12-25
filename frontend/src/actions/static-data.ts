@@ -1,12 +1,11 @@
 'use server'
 
-import type {
-  ApiResponse,
-  PageParams,
-  WarningsResponse,
-  UploadResponse,
-} from '@/types/static-data'
+import { revalidatePath } from 'next/cache'
+import type { components, operations } from '@/types/generated/schema'
+import { unwrapResponse } from '@/lib/api/envelope'
 import {
+  batchImportChromColumn as batchImportChromColumnServer,
+  batchImportHplcReference as batchImportHplcReferenceServer,
   getDictEquipmentCategory as getDictEquipmentCategoryServer,
   getDictEquipmentStatus as getDictEquipmentStatusServer,
   getDictVerifyStatus as getDictVerifyStatusServer,
@@ -21,6 +20,7 @@ import {
   getDictTestItemCategory as getDictTestItemCategoryServer,
   getDictUnitType as getDictUnitTypeServer,
   getDictLab as getDictLabServer,
+  getUnitOptions as getUnitOptionsServer,
   listStorageCondition as listStorageConditionServer,
   getStorageConditionOptions as getStorageConditionOptionsServer,
   getStorageCondition as getStorageConditionServer,
@@ -28,23 +28,6 @@ import {
   updateStorageCondition as updateStorageConditionServer,
   deleteStorageCondition as deleteStorageConditionServer,
   toggleStorageConditionStatus as toggleStorageConditionStatusServer,
-  listUnit as listUnitServer,
-  getUnitOptions as getUnitOptionsServer,
-  getUnit as getUnitServer,
-  createUnit as createUnitServer,
-  updateUnit as updateUnitServer,
-  deleteUnit as deleteUnitServer,
-  listTestItem as listTestItemServer,
-  getTestItemOptions as getTestItemOptionsServer,
-  getTestItem as getTestItemServer,
-  createTestItem as createTestItemServer,
-  updateTestItem as updateTestItemServer,
-  deleteTestItem as deleteTestItemServer,
-  listEquipment as listEquipmentServer,
-  getEquipment as getEquipmentServer,
-  createEquipment as createEquipmentServer,
-  updateEquipment as updateEquipmentServer,
-  deleteEquipment as deleteEquipmentServer,
   listChromColumn as listChromColumnServer,
   getChromColumn as getChromColumnServer,
   createChromColumn as createChromColumnServer,
@@ -60,36 +43,30 @@ import {
   adjustStandardQuantity as adjustStandardQuantityServer,
   adjustHplcReferenceQuantity as adjustHplcReferenceQuantityServer,
   consumeHplcReference as consumeHplcReferenceServer,
-  listReagent as listReagentServer,
-  getReagent as getReagentServer,
-  createReagent as createReagentServer,
-  updateReagent as updateReagentServer,
-  deleteReagent as deleteReagentServer,
   createStandard as createStandardServer,
   updateStandard as updateStandardServer,
   deleteStandard as deleteStandardServer,
-  listStandardMaterial as listStandardMaterialServer,
-  getStandardMaterial as getStandardMaterialServer,
-  createStandardMaterial as createStandardMaterialServer,
-  updateStandardMaterial as updateStandardMaterialServer,
-  deleteStandardMaterial as deleteStandardMaterialServer,
-  listMaterialStandard as listMaterialStandardServer,
-  getMaterialStandard as getMaterialStandardServer,
-  createMaterialStandard as createMaterialStandardServer,
-  updateMaterialStandard as updateMaterialStandardServer,
-  deleteMaterialStandard as deleteMaterialStandardServer,
-  listProductStandard as listProductStandardServer,
-  getProductStandard as getProductStandardServer,
-  createProductStandard as createProductStandardServer,
-  updateProductStandard as updateProductStandardServer,
-  deleteProductStandard as deleteProductStandardServer,
   getHplcReference as getHplcReferenceServer,
   createHplcReference as createHplcReferenceServer,
   updateHplcReference as updateHplcReferenceServer,
   deleteHplcReference as deleteHplcReferenceServer,
-  getWarnings as getWarningsServer,
-  uploadFile as uploadFileServer,
 } from '@/lib/api/server/static-data'
+
+type StorageConditionListQuery = NonNullable<
+  operations['get_api_v1_quality_static_data_storage_condition_get']['parameters']['query']
+>
+type ChromColumnListQuery = NonNullable<
+  operations['get_api_v1_quality_static_data_chrom_column_get']['parameters']['query']
+>
+type MediumListQuery = NonNullable<
+  operations['get_api_v1_quality_static_data_medium_get']['parameters']['query']
+>
+type HplcReferenceUseBody =
+  components['schemas']['Body_post_api_v1_quality_static_data_hplc_reference__id__use_post']
+
+function revalidateStaticData() {
+  revalidatePath('/quality/static-data')
+}
 
 // ========== 字典接口 ==========
 
@@ -135,256 +112,182 @@ export async function getDictUnitType() {
 export async function getDictLab() {
   return getDictLabServer()
 }
+export async function getUnitOptions() {
+  return getUnitOptionsServer()
+}
 
 // ========== 贮存条件字典 ==========
 
-export async function listStorageCondition(params: PageParams & { cond_code?: string; cond_name?: string; status?: number }) {
-  return listStorageConditionServer(params as Record<string, unknown>)
+export async function listStorageCondition(params: StorageConditionListQuery) {
+  return listStorageConditionServer(params)
 }
 export async function getStorageConditionOptions() {
   return getStorageConditionOptionsServer()
 }
-export async function getStorageCondition(id: number) {
+export async function getStorageCondition(id: string | number) {
   return getStorageConditionServer(id)
 }
-export async function createStorageCondition(data: Record<string, unknown>) {
-  return createStorageConditionServer(data)
+export async function createStorageCondition(data: components['schemas']['StorageConditionCreate']) {
+  const res = await createStorageConditionServer(data)
+  revalidateStaticData()
+  return res
 }
-export async function updateStorageCondition(id: number, data: Record<string, unknown>) {
-  return updateStorageConditionServer(id, data)
+export async function updateStorageCondition(
+  id: string | number,
+  data: components['schemas']['StorageConditionUpdate'],
+) {
+  const res = await updateStorageConditionServer(id, data)
+  revalidateStaticData()
+  return res
 }
-export async function deleteStorageCondition(id: number) {
-  return deleteStorageConditionServer(id)
+export async function deleteStorageCondition(id: string | number) {
+  const res = await deleteStorageConditionServer(id)
+  revalidateStaticData()
+  return res
 }
-export async function toggleStorageConditionStatus(id: number) {
-  return toggleStorageConditionStatusServer(id)
-}
-
-// ========== 计量单位字典 ==========
-
-export async function listUnit(params: PageParams & { unit_code?: string; unit_name?: string; unit_type?: string; status?: number }) {
-  return listUnitServer(params as Record<string, unknown>)
-}
-export async function getUnitOptions() {
-  return getUnitOptionsServer()
-}
-export async function getUnit(id: number) {
-  return getUnitServer(id)
-}
-export async function createUnit(data: Record<string, unknown>) {
-  return createUnitServer(data)
-}
-export async function updateUnit(id: number, data: Record<string, unknown>) {
-  return updateUnitServer(id, data)
-}
-export async function deleteUnit(id: number) {
-  return deleteUnitServer(id)
+export async function toggleStorageConditionStatus(id: string | number) {
+  const res = await toggleStorageConditionStatusServer(id)
+  revalidateStaticData()
+  return res
 }
 
-// ========== 检验项目字典 ==========
+// ========== 色谱柱 ==========
 
-export async function listTestItem(params: PageParams & { item_code?: string; item_name?: string; item_category?: string; status?: number }) {
-  return listTestItemServer(params as Record<string, unknown>)
+export async function listChromColumn(params: ChromColumnListQuery) {
+  return listChromColumnServer(params)
 }
-export async function getTestItemOptions() {
-  return getTestItemOptionsServer()
-}
-export async function getTestItem(id: number) {
-  return getTestItemServer(id)
-}
-export async function createTestItem(data: Record<string, unknown>) {
-  return createTestItemServer(data)
-}
-export async function updateTestItem(id: number, data: Record<string, unknown>) {
-  return updateTestItemServer(id, data)
-}
-export async function deleteTestItem(id: number) {
-  return deleteTestItemServer(id)
-}
-
-// ========== 检测设备台账 ==========
-
-export async function listEquipment(params: PageParams & { eq_code?: string; eq_name?: string; eq_category?: string; eq_status?: number; verify_status?: string }) {
-  return listEquipmentServer(params as Record<string, unknown>)
-}
-export async function getEquipment(id: number) {
-  return getEquipmentServer(id)
-}
-export async function createEquipment(data: Record<string, unknown>) {
-  return createEquipmentServer(data)
-}
-export async function updateEquipment(id: number, data: Record<string, unknown>) {
-  return updateEquipmentServer(id, data)
-}
-export async function deleteEquipment(id: number) {
-  return deleteEquipmentServer(id)
-}
-
-// ========== 色谱柱管理 ==========
-
-export async function listChromColumn(params: PageParams & { col_code?: string; col_type?: string; col_status?: number }) {
-  return listChromColumnServer(params as Record<string, unknown>)
-}
-export async function getChromColumn(id: number) {
+export async function getChromColumn(id: string | number) {
   return getChromColumnServer(id)
 }
-export async function createChromColumn(data: Record<string, unknown>) {
-  return createChromColumnServer(data)
+export async function createChromColumn(data: components['schemas']['ChromColumnCreate']) {
+  const res = await createChromColumnServer(data)
+  revalidateStaticData()
+  return res
 }
-export async function updateChromColumn(id: number, data: Record<string, unknown>) {
-  return updateChromColumnServer(id, data)
+export async function updateChromColumn(
+  id: string | number,
+  data: components['schemas']['ChromColumnUpdate'],
+) {
+  const res = await updateChromColumnServer(id, data)
+  revalidateStaticData()
+  return res
 }
-export async function deleteChromColumn(id: number) {
-  return deleteChromColumnServer(id)
+export async function deleteChromColumn(id: string | number) {
+  const res = await deleteChromColumnServer(id)
+  revalidateStaticData()
+  return res
 }
-export async function incrementChromColumnUsage(id: number) {
-  return incrementChromColumnUsageServer(id)
+export async function incrementChromColumnUsage(id: string | number, increment = 1) {
+  const res = await incrementChromColumnUsageServer(id, increment)
+  revalidateStaticData()
+  return res
 }
 
-// ========== 培养基管理 ==========
+// ========== 培养基 ==========
 
-export async function listMedium(params: PageParams & { medium_code?: string; medium_name?: string; medium_type?: string; status?: number }) {
-  return listMediumServer(params as Record<string, unknown>)
+export async function listMedium(params: MediumListQuery) {
+  return listMediumServer(params)
 }
-export async function getMedium(id: number) {
+export async function getMedium(id: string | number) {
   return getMediumServer(id)
 }
-export async function createMedium(data: Record<string, unknown>) {
-  return createMediumServer(data)
+export async function createMedium(data: components['schemas']['MediumCreate']) {
+  const res = await createMediumServer(data)
+  revalidateStaticData()
+  return res
 }
-export async function updateMedium(id: number, data: Record<string, unknown>) {
-  return updateMediumServer(id, data)
+export async function updateMedium(id: string | number, data: components['schemas']['MediumUpdate']) {
+  const res = await updateMediumServer(id, data)
+  revalidateStaticData()
+  return res
 }
-export async function deleteMedium(id: number) {
-  return deleteMediumServer(id)
+export async function deleteMedium(id: string | number) {
+  const res = await deleteMediumServer(id)
+  revalidateStaticData()
+  return res
 }
-
-// ========== 试剂管理 ==========
-
-export async function listReagent(params: PageParams & { reagent_code?: string; reagent_name?: string; danger_type?: string; status?: number }) {
-  return listReagentServer(params as Record<string, unknown>)
-}
-export async function getReagent(id: number) {
-  return getReagentServer(id)
-}
-export async function createReagent(data: Record<string, unknown>) {
-  return createReagentServer(data)
-}
-export async function updateReagent(id: number, data: Record<string, unknown>) {
-  return updateReagentServer(id, data)
-}
-export async function deleteReagent(id: number) {
-  return deleteReagentServer(id)
+export async function adjustMediumStock(id: string | number, quantity: number) {
+  const res = await adjustMediumStockServer(id, quantity)
+  revalidateStaticData()
+  return res
 }
 
-// ========== 标准物质管理 ==========
+// ========== 标准品 ==========
 
-export async function listStandardMaterial(params: PageParams & { std_code?: string; std_name?: string; std_type?: string; status?: number }) {
-  return listStandardMaterialServer(params as Record<string, unknown>)
+export async function createStandard(data: components['schemas']['StandardCreate']) {
+  const res = await createStandardServer(data)
+  revalidateStaticData()
+  return res
 }
-export async function getStandardMaterial(id: number) {
-  return getStandardMaterialServer(id)
+export async function updateStandard(
+  id: string | number,
+  data: components['schemas']['StandardUpdate'],
+) {
+  const res = await updateStandardServer(id, data)
+  revalidateStaticData()
+  return res
 }
-export async function createStandardMaterial(data: Record<string, unknown>) {
-  return createStandardMaterialServer(data)
+export async function deleteStandard(id: string | number) {
+  const res = await deleteStandardServer(id)
+  revalidateStaticData()
+  return res
 }
-export async function updateStandardMaterial(id: number, data: Record<string, unknown>) {
-  return updateStandardMaterialServer(id, data)
-}
-export async function deleteStandardMaterial(id: number) {
-  return deleteStandardMaterialServer(id)
-}
-
-// Adjustments — writes that the browser client used to perform directly.
-export async function adjustMediumStock(id: number, quantity: number) {
-  return adjustMediumStockServer(id, quantity)
-}
-export async function adjustStandardQuantity(id: number, quantity: number) {
-  return adjustStandardQuantityServer(id, quantity)
-}
-export async function adjustHplcReferenceQuantity(id: number, quantity_change: number) {
-  return adjustHplcReferenceQuantityServer(id, quantity_change)
-}
-export async function consumeHplcReference(id: number, data: Record<string, unknown>) {
-  return consumeHplcReferenceServer(id, data)
-}
-
-// ========== 质量标准（standard）==========
-// Distinct from `standard-material` / `material-standard` below. The browser client
-// (`lib/api/client/static-data-api.ts`) had these writes and called them directly from
-// client components; `AGENTS.md:443` requires writes to go through an action, and
-// `:413` reserves `lib/api/client/` for reads.
-export async function createStandard(data: Record<string, unknown>) {
-  return createStandardServer(data)
-}
-export async function updateStandard(id: number, data: Record<string, unknown>) {
-  return updateStandardServer(id, data)
-}
-export async function deleteStandard(id: number) {
-  return deleteStandardServer(id)
-}
-
-// ========== 物料质量标准 ==========
-
-export async function listMaterialStandard(params: PageParams & { material_code?: string; material_name?: string; material_type?: string; status?: number }) {
-  return listMaterialStandardServer(params as Record<string, unknown>)
-}
-export async function getMaterialStandard(id: number) {
-  return getMaterialStandardServer(id)
-}
-export async function createMaterialStandard(data: Record<string, unknown>) {
-  return createMaterialStandardServer(data)
-}
-export async function updateMaterialStandard(id: number, data: Record<string, unknown>) {
-  return updateMaterialStandardServer(id, data)
-}
-export async function deleteMaterialStandard(id: number) {
-  return deleteMaterialStandardServer(id)
-}
-
-// ========== 产品质量标准 ==========
-
-export async function listProductStandard(params: PageParams & { product_code?: string; product_name?: string; status?: number }) {
-  return listProductStandardServer(params as Record<string, unknown>)
-}
-export async function getProductStandard(id: number) {
-  return getProductStandardServer(id)
-}
-export async function createProductStandard(data: Record<string, unknown>) {
-  return createProductStandardServer(data)
-}
-export async function updateProductStandard(id: number, data: Record<string, unknown>) {
-  return updateProductStandardServer(id, data)
-}
-export async function deleteProductStandard(id: number) {
-  return deleteProductStandardServer(id)
+export async function adjustStandardQuantity(id: string | number, quantity: number) {
+  const res = await adjustStandardQuantityServer(id, quantity)
+  revalidateStaticData()
+  return res
 }
 
 // ========== 液相色谱对照品 ==========
 
-export async function getHplcReference(id: number) {
+export async function getHplcReference(id: string | number) {
   return getHplcReferenceServer(id)
 }
-export async function createHplcReference(data: Record<string, unknown>) {
-  return createHplcReferenceServer(data)
+export async function createHplcReference(data: components['schemas']['HplcReferenceCreate']) {
+  const res = await createHplcReferenceServer(data)
+  revalidateStaticData()
+  return res
 }
-export async function updateHplcReference(id: number, data: Record<string, unknown>) {
-  return updateHplcReferenceServer(id, data)
+export async function updateHplcReference(
+  id: string | number,
+  data: components['schemas']['HplcReferenceUpdate'],
+) {
+  const res = await updateHplcReferenceServer(id, data)
+  revalidateStaticData()
+  return res
 }
-export async function deleteHplcReference(id: number) {
-  return deleteHplcReferenceServer(id)
+export async function deleteHplcReference(id: string | number) {
+  const res = await deleteHplcReferenceServer(id)
+  revalidateStaticData()
+  return res
+}
+export async function adjustHplcReferenceQuantity(id: string | number, quantity_change: number) {
+  const res = await adjustHplcReferenceQuantityServer(id, quantity_change)
+  revalidateStaticData()
+  return res
+}
+export async function consumeHplcReference(id: string | number, data: HplcReferenceUseBody) {
+  const res = await consumeHplcReferenceServer(id, data)
+  revalidateStaticData()
+  return res
 }
 
-// ========== 预警 ==========
+// ========== 批量导入（Server Action 提交异步任务，由客户端轮询进度） ==========
 
-export async function getWarnings(days = 30): Promise<ApiResponse<WarningsResponse>> {
-  return getWarningsServer(days)
+export async function submitChromColumnBatchImport(
+  formData: FormData,
+): Promise<components['schemas']['BatchImportJobData']> {
+  const payload = unwrapResponse(await batchImportChromColumnServer(formData))
+  revalidateStaticData()
+  if (!payload?.job_id) throw new Error('导入任务提交失败：未返回 job_id')
+  return payload
 }
 
-// ========== 文件上传 ==========
-
-export async function uploadFile(file: File): Promise<ApiResponse<UploadResponse>> {
-  const formData = new FormData()
-  formData.append('file', file)
-  return (await uploadFileServer(formData)) as ApiResponse<UploadResponse>
+export async function submitHplcReferenceBatchImport(
+  formData: FormData,
+): Promise<components['schemas']['BatchImportJobData']> {
+  const payload = unwrapResponse(await batchImportHplcReferenceServer(formData))
+  revalidateStaticData()
+  if (!payload?.job_id) throw new Error('导入任务提交失败：未返回 job_id')
+  return payload
 }

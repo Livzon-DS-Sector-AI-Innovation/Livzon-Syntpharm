@@ -12,12 +12,12 @@ from typing import Any
 from urllib.parse import quote
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Path, Query, UploadFile
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import async_session_factory, get_db
-from app.core.deps import PermissionContext, RequiredUser, require_permission
+from app.core.deps import PermissionContext, RequiredUser, require_any_permission, require_permission
 from app.core.exceptions import NotFoundException
 from app.core.job_models import JOB_DONE, JOB_FAILED
 from app.core.job_repository import JobRepository
@@ -40,11 +40,13 @@ from .deviation_ledger_schemas import (
     BatchResultData,
     BatchStatusRequest,
     CompleteAiAnalysisRequest,
+    CountersignCreateRequest,
     CrossDeptApproveRequest,
     CrossDeptInvestigationRequest,
     CrossDeptRejectRequest,
     DeleteResultApiResponse,
     DeleteResultData,
+    EarlyCloseRequest,
     FinalCodeRequest,
     InvestigationDraftRequest,
     InvestigationRequest,
@@ -53,18 +55,20 @@ from .deviation_ledger_schemas import (
     LedgerDetailApiResponse,
     LedgerListApiResponse,
     LedgerListData,
+    LedgerManageUpdateRequest,
     LedgerOptionsApiResponse,
     LedgerStatisticsApiResponse,
     LedgerUpdateRequest,
     OptionListData,
     ReportSaveRequest,
     ResubmitRequest,
+    ReviewOpinionUpdateRequest,
     ReviewRequest,
     status_options,
 )
 from .deviation_ledger_service import DeviationLedgerService
 
-router = APIRouter(prefix="/deviation/ledger", tags=["质量管理 - 偏差台账"])
+router = APIRouter(prefix="/deviation/ledger", tags=["质量管理 - 质量事件台账"])
 
 _READ = "quality:deviation:read"
 _CREATE = "quality:deviation:create"
@@ -87,18 +91,20 @@ async def list_ledger(
     department: str | None = Query(None, description="发生部门"),
     title: str | None = Query(None, max_length=200, description="偏差名称（模糊匹配）"),
     reason_category: str | None = Query(None, description="原因分类"),
+    source: str | None = Query(None, description="偏差来源"),
     start_date: date | None = Query(None, description="发现日期起"),
     end_date: date | None = Query(None, description="发现日期止"),
     page: int = Query(1, ge=1, description="页码"),
     page_size: int = Query(10, ge=1, le=100, description="每页数量"),
 ) -> ApiResponse:
-    """按偏差名称 / 原因分类 / 状态 / 发生部门筛选，按发现日期倒序。"""
+    """按偏差名称 / 原因分类 / 来源 / 状态 / 发生部门 / 发现日期区间组合筛选，按发现日期倒序。"""
     service = DeviationLedgerService(db)
     items, total = await service.list_items(
         status=status,
         department=department,
         title=title,
         reason_category=reason_category,
+        source=source,
         start_date=start_date,
         end_date=end_date,
         page=page,
@@ -118,7 +124,7 @@ async def ledger_statistics(
     ctx: PermissionContext = Depends(require_permission(_READ)),
     db: AsyncSession = Depends(get_db),
 ) -> ApiResponse:
-    """统计卡 + 部门分布 + 状态分布 + 环节分布（不含 CAPA 看盘）。"""
+    """统计卡 + 当日审核次数 + 部门分布 + 状态分布 + 环节分布 + 最近动态（不含 CAPA 看盘）。"""
     service = DeviationLedgerService(db)
     return build_response(data=await service.statistics())
 
@@ -540,6 +546,50 @@ async def review_ledger(
     return build_response(data=detail, message=message)
 
 
+@router.post("/{ledger_id}/countersigns", response_model=LedgerDetailApiResponse, summary="发起加签")
+async def add_ledger_countersign(
+    ledger_id: UUID,
+    payload: CountersignCreateRequest,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_any_permission(_APPROVE, _SUBMIT)),
+    db: AsyncSession = Depends(get_db),
+) -> ApiResponse:
+    """为当前节点（调查或审核节点，跨部门按部门行）增加加签人；原审核人与加签人全部通过后节点才流转。"""
+    service = DeviationLedgerService(db)
+    detail = await service.add_countersign_reviewers(
+        ledger_id,
+        payload,
+        actor_id=current_user.id,
+        actor_name=current_user.name or "-",
+        actor_is_superuser=_is_superuser(ctx),
+    )
+    return build_response(data=detail, message="已发起加签")
+
+
+@router.post(
+    "/{ledger_id}/countersigns/{round_id}/withdraw",
+    response_model=LedgerDetailApiResponse,
+    summary="撤回加签",
+)
+async def withdraw_ledger_countersign(
+    ledger_id: UUID,
+    round_id: UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_any_permission(_APPROVE, _SUBMIT)),
+    db: AsyncSession = Depends(get_db),
+) -> ApiResponse:
+    """加签发起人撤回尚未处理的加签，节点恢复原审核流程。"""
+    service = DeviationLedgerService(db)
+    detail = await service.withdraw_countersign_reviewers(
+        ledger_id,
+        round_id,
+        actor_id=current_user.id,
+        actor_name=current_user.name or "-",
+        actor_is_superuser=_is_superuser(ctx),
+    )
+    return build_response(data=detail, message="已撤回加签")
+
+
 @router.post(
     "/{ledger_id}/cross-dept-review",
     response_model=LedgerDetailApiResponse,
@@ -633,6 +683,33 @@ async def resubmit_ledger(
     return build_response(data=detail, message="已重新提交")
 
 
+@router.patch(
+    "/{ledger_id}/review-opinions/{opinion_index}",
+    response_model=LedgerDetailApiResponse,
+    summary="编辑审核意见",
+)
+async def update_review_opinion(
+    ledger_id: UUID,
+    opinion_index: int = Path(..., ge=0, description="审核意见在列表中的下标（详情 review_opinions 顺序）"),
+    *,
+    payload: ReviewOpinionUpdateRequest,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_READ)),
+    db: AsyncSession = Depends(get_db),
+) -> ApiResponse:
+    """仅作者本人或超管可编辑正文；环节、结论、作者与时间不变。"""
+    service = DeviationLedgerService(db)
+    detail = await service.update_review_opinion(
+        ledger_id,
+        opinion_index,
+        payload,
+        actor_id=current_user.id,
+        actor_name=current_user.name or "-",
+        actor_is_superuser=_is_superuser(ctx),
+    )
+    return build_response(data=detail, message="审核意见已更新")
+
+
 @router.post("/{ledger_id}/final-code", response_model=LedgerDetailApiResponse, summary="输入最终编号")
 async def submit_final_code(
     ledger_id: UUID,
@@ -651,6 +728,46 @@ async def submit_final_code(
         actor_is_superuser=_is_superuser(ctx),
     )
     return build_response(data=detail, message="偏差已关闭")
+
+
+@router.post("/{ledger_id}/early-close", response_model=LedgerDetailApiResponse, summary="提前关闭偏差")
+async def early_close_ledger(
+    ledger_id: UUID,
+    payload: EarlyCloseRequest,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_UPDATE)),
+    db: AsyncSession = Depends(get_db),
+) -> ApiResponse:
+    """提前关闭未结束的偏差：仅质量模块负责人/模块代表或超级管理员，原因必填。"""
+    service = DeviationLedgerService(db)
+    detail = await service.early_close(
+        ledger_id,
+        payload,
+        actor_id=current_user.id,
+        actor_name=current_user.name or "-",
+        actor_is_superuser=_is_superuser(ctx),
+    )
+    return build_response(data=detail, message="偏差已提前关闭")
+
+
+@router.patch("/{ledger_id}/manage", response_model=LedgerDetailApiResponse, summary="管理编辑偏差")
+async def manage_update_ledger(
+    ledger_id: UUID,
+    payload: LedgerManageUpdateRequest,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission(_UPDATE)),
+    db: AsyncSession = Depends(get_db),
+) -> ApiResponse:
+    """管理编辑：仅质量模块负责人/模块代表或超级管理员，可改状态、原因分类、偏差分级与来源。"""
+    service = DeviationLedgerService(db)
+    detail = await service.manage_update(
+        ledger_id,
+        payload,
+        actor_id=current_user.id,
+        actor_name=current_user.name or "-",
+        actor_is_superuser=_is_superuser(ctx),
+    )
+    return build_response(data=detail, message="管理编辑已保存")
 
 
 @router.put("/{ledger_id}/report", response_model=LedgerDetailApiResponse, summary="保存调查报告")
@@ -680,9 +797,12 @@ async def upload_attachment(
     ctx: PermissionContext = Depends(require_permission(_UPDATE)),
     db: AsyncSession = Depends(get_db),
     file: UploadFile = File(..., description="附件文件"),
-    attachment_kind: str = Form("report", description="附件类别 report（调查报告）/ evidence（佐证材料）"),
+    attachment_kind: str = Form(
+        "report",
+        description="附件类别 report（调查报告）/ evidence（佐证材料）/ description_image（偏差描述图片）",
+    ),
 ) -> ApiResponse:
-    """单个附件上限 20MB；调查报告必须先有已保存的 AI 分析。"""
+    """单个附件上限 20MB；调查报告必须先有已保存的 AI 分析；偏差描述图片仅图片、最多 9 张、单张 ≤10MB。"""
     service = DeviationLedgerService(db)
     detail = await service.add_attachment(
         ledger_id,

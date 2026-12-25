@@ -92,7 +92,7 @@ export function MaterialConsumeDrawer({ workOrderId, spareParts, onRefresh }: Ma
                       <Select
                         placeholder="选择备件" showSearch optionFilterProp="label"
                         options={spareParts.map((sp) => ({
-                          label: `${sp.code} - ${sp.name} (库存: ${sp.current_qty}${sp.unit})`,
+                          label: `${sp.code} - ${sp.name} (${sp.unit})`,
                           value: sp.id,
                         }))}
                       />

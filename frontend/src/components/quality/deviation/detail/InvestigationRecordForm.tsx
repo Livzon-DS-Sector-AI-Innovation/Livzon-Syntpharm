@@ -195,6 +195,8 @@ export function InvestigationRecordForm({
   const referencedIds = useMemo(() => attachmentIds ?? [], [attachmentIds])
   const viaAttachment = referencedIds.length > 0
   const attachments = ledger.attachments ?? []
+  // 偏差描述图片不属于调查文档，避免出现在调查报告/佐证材料选择里
+  const docAttachments = attachments.filter((item) => item.kind !== 'description_image')
   const canDeleteAttachment = ledger.can_delete_attachment === true
   // 草稿回填只做一次（同一草稿版本），避免宿主刷新后覆盖用户正在编辑的内容
   const restoredDraftRef = useRef<string | null>(null)
@@ -614,7 +616,7 @@ export function InvestigationRecordForm({
           mode="multiple"
           allowClear
           placeholder="选择已上传的调查报告"
-          options={attachments.map((item) => ({ value: item.file_id, label: item.file_name }))}
+          options={docAttachments.map((item) => ({ value: item.file_id, label: item.file_name }))}
           optionFilterProp="label"
           notFoundContent="暂无台账文档"
         />

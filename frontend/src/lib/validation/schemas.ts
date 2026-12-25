@@ -70,12 +70,12 @@ export const RdProjectCreateSchema = z.object({
   target_filing_date: DateStringSchema.optional(),
 })
 
-export type RdProjectCreate = z.infer<typeof RdProjectCreateSchema>
+export type RdProjectCreateFormInput = z.infer<typeof RdProjectCreateSchema>
 
 /** 研发项目更新 */
 export const RdProjectUpdateSchema = RdProjectCreateSchema.partial()
 
-export type RdProjectUpdate = z.infer<typeof RdProjectUpdateSchema>
+export type RdProjectUpdateFormInput = z.infer<typeof RdProjectUpdateSchema>
 
 /** 里程碑创建 */
 export const RdMilestoneCreateSchema = z.object({
@@ -88,7 +88,7 @@ export const RdMilestoneCreateSchema = z.object({
   decision_rationale: z.string().optional(),
 })
 
-export type RdMilestoneCreate = z.infer<typeof RdMilestoneCreateSchema>
+export type RdMilestoneCreateFormInput = z.infer<typeof RdMilestoneCreateSchema>
 
 /** 阶段记录创建 */
 export const RdStageRecordCreateSchema = z.object({
@@ -101,7 +101,7 @@ export const RdStageRecordCreateSchema = z.object({
   deliverables: z.record(z.string(), z.unknown()).optional(),
 })
 
-export type RdStageRecordCreate = z.infer<typeof RdStageRecordCreateSchema>
+export type RdStageRecordCreateFormInput = z.infer<typeof RdStageRecordCreateSchema>
 
 /** 研究轨道创建 */
 export const RdResearchTrackCreateSchema = z.object({
@@ -114,7 +114,7 @@ export const RdResearchTrackCreateSchema = z.object({
   owner_id: UUIDSchema.optional(),
 })
 
-export type RdResearchTrackCreate = z.infer<typeof RdResearchTrackCreateSchema>
+export type RdResearchTrackCreateFormInput = z.infer<typeof RdResearchTrackCreateSchema>
 
 /** 研究结果创建 */
 export const RdResearchFindingCreateSchema = z.object({
@@ -128,7 +128,7 @@ export const RdResearchFindingCreateSchema = z.object({
   operator: z.string().optional(),
 })
 
-export type RdResearchFindingCreate = z.infer<typeof RdResearchFindingCreateSchema>
+export type RdResearchFindingCreateFormInput = z.infer<typeof RdResearchFindingCreateSchema>
 
 /** 立项申请创建 */
 export const RdInitiationCreateSchema = z.object({
@@ -142,7 +142,7 @@ export const RdInitiationCreateSchema = z.object({
   expected_outcomes: z.string().optional(),
 })
 
-export type RdInitiationCreate = z.infer<typeof RdInitiationCreateSchema>
+export type RdInitiationCreateFormInput = z.infer<typeof RdInitiationCreateSchema>
 
 /** 交付物模板创建 */
 export const RdDeliverableTemplateCreateSchema = z.object({
@@ -155,7 +155,7 @@ export const RdDeliverableTemplateCreateSchema = z.object({
   is_active: z.boolean(),
 })
 
-export type RdDeliverableTemplateCreate = z.infer<typeof RdDeliverableTemplateCreateSchema>
+export type RdDeliverableTemplateCreateFormInput = z.infer<typeof RdDeliverableTemplateCreateSchema>
 
 /** 阶段交付物创建 */
 export const RdStageDeliverableCreateSchema = z.object({
@@ -167,7 +167,7 @@ export const RdStageDeliverableCreateSchema = z.object({
   status: z.enum(['draft', 'in_progress', 'completed', 'approved']),
 })
 
-export type RdStageDeliverableCreate = z.infer<typeof RdStageDeliverableCreateSchema>
+export type RdStageDeliverableCreateFormInput = z.infer<typeof RdStageDeliverableCreateSchema>
 
 // ============================================
 // 工具函数

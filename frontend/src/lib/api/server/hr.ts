@@ -289,11 +289,16 @@ export async function createTrainingLedgerPageApi(
   })
 }
 
-export async function sendTrainingNotificationApi(data: Schemas['TrainingNotifyInput']) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/hr/training-notifications/send`, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  })
+export async function sendTrainingNotificationApi(
+  data: Schemas['TrainingNotifyInput'],
+): Promise<Schemas['AsyncJobAcceptedResponse']> {
+  return apiFetch<Schemas['AsyncJobAcceptedResponse']>(
+    `${getApiBaseUrl()}/api/v1/hr/training-notifications/send`,
+    {
+      method: 'POST',
+      body: JSON.stringify(data),
+    },
+  )
 }
 
 export async function generateTrainingSignInSheetApi(

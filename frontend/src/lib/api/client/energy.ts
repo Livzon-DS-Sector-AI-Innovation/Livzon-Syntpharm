@@ -1,5 +1,6 @@
-import type { 
-  EnergyOverviewData, 
+import type { components, operations } from '@/types/generated/schema'
+import type {
+  EnergyOverviewData,
   CollectLogDetail,
   EnergyPlatform,
   AlertRule,
@@ -8,13 +9,16 @@ import type {
   EnergyWorkshop,
   MonthlySummary,
   SyncJobStatus,
-  RuleQueryParams,
-  RecordQueryParams,
-  MonthlyRecordQueryParams,
-  WorkshopQueryParams,
-  PaginatedResponse
+  PaginatedResponse,
 } from '@/types/energy'
-import { apiGet, apiFetchPaginated, fetchApi } from '@/lib/api/client'
+import { apiGet, apiFetchPaginated } from '@/lib/api/client'
+
+type EnergyOverviewQuery = operations['get_energy_overview_api_v1_energy_overview_get']['parameters']['query']
+type AlertRuleListQuery = operations['list_alert_rules_api_v1_energy_alerts_rules_get']['parameters']['query']
+type AlertRecordListQuery = operations['list_alert_records_api_v1_energy_alerts_records_get']['parameters']['query']
+type MonthlyRecordListQuery = operations['list_monthly_records_api_v1_energy_monthly_get']['parameters']['query']
+type WorkshopListQuery = operations['list_workshops_api_v1_energy_workshops_get']['parameters']['query']
+type MonthlySummaryQuery = operations['get_monthly_summary_api_v1_energy_monthly_summary_get']['parameters']['query']
 
 const API_BASE = '/api/v1'
 
@@ -32,12 +36,10 @@ function buildQueryString(params?: Record<string, unknown>): string {
   return qs ? `?${qs}` : ''
 }
 
-export async function fetchEnergyOverviewClient(params: {
-  energy_type?: string
-  start_time: string
-  end_time: string
-}): Promise<EnergyOverviewData> {
-  const query = buildQueryString(params)
+export async function fetchEnergyOverviewClient(
+  params: EnergyOverviewQuery,
+): Promise<EnergyOverviewData> {
+  const query = buildQueryString(params as Record<string, unknown>)
   return apiGet<EnergyOverviewData>(`${API_BASE}/energy/overview${query}`)
 }
 
@@ -53,7 +55,7 @@ export async function fetchPlatformsClient(): Promise<EnergyPlatform[]> {
 //  预警规则
 // ═══════════════════════════════════════════════════════════
 
-export async function fetchAlertRules(params?: RuleQueryParams): Promise<PaginatedResponse<AlertRule>> {
+export async function fetchAlertRules(params?: AlertRuleListQuery): Promise<PaginatedResponse<AlertRule>> {
   const query = buildQueryString(params as Record<string, unknown>)
   return apiFetchPaginated<AlertRule>(`${API_BASE}/energy/alerts/rules${query}`)
 }
@@ -62,7 +64,7 @@ export async function fetchAlertRules(params?: RuleQueryParams): Promise<Paginat
 //  预警记录
 // ═══════════════════════════════════════════════════════════
 
-export async function fetchAlertRecords(params?: RecordQueryParams): Promise<PaginatedResponse<AlertRecord>> {
+export async function fetchAlertRecords(params?: AlertRecordListQuery): Promise<PaginatedResponse<AlertRecord>> {
   const query = buildQueryString(params as Record<string, unknown>)
   return apiFetchPaginated<AlertRecord>(`${API_BASE}/energy/alerts/records${query}`)
 }
@@ -71,22 +73,22 @@ export async function fetchAlertRecords(params?: RecordQueryParams): Promise<Pag
 //  月度记录
 // ═══════════════════════════════════════════════════════════
 
-export async function fetchMonthlyRecordsClient(params?: MonthlyRecordQueryParams): Promise<PaginatedResponse<EnergyMonthlyRecord>> {
+export async function fetchMonthlyRecordsClient(params?: MonthlyRecordListQuery): Promise<PaginatedResponse<EnergyMonthlyRecord>> {
   const query = buildQueryString(params as Record<string, unknown>)
   return apiFetchPaginated<EnergyMonthlyRecord>(`${API_BASE}/energy/monthly${query}`)
 }
 
-export async function fetchWorkshopsClient(params?: WorkshopQueryParams): Promise<EnergyWorkshop[]> {
+export async function fetchWorkshopsClient(params?: WorkshopListQuery): Promise<EnergyWorkshop[]> {
   const query = buildQueryString(params as Record<string, unknown>)
   return apiGet<EnergyWorkshop[]>(`${API_BASE}/energy/workshops${query}`)
 }
 
-export async function fetchWorkshopsPageClient(params?: WorkshopQueryParams): Promise<PaginatedResponse<EnergyWorkshop>> {
+export async function fetchWorkshopsPageClient(params?: WorkshopListQuery): Promise<PaginatedResponse<EnergyWorkshop>> {
   const query = buildQueryString(params as Record<string, unknown>)
   return apiFetchPaginated<EnergyWorkshop>(`${API_BASE}/energy/workshops${query}`)
 }
 
-export async function fetchMonthlySummaryClient(params?: MonthlyRecordQueryParams): Promise<MonthlySummary> {
+export async function fetchMonthlySummaryClient(params?: MonthlySummaryQuery): Promise<MonthlySummary> {
   const query = buildQueryString(params as Record<string, unknown>)
   return apiGet<MonthlySummary>(`${API_BASE}/energy/monthly/summary${query}`)
 }
@@ -103,49 +105,28 @@ export async function fetchSyncJobClient(jobId: string): Promise<SyncJobStatus> 
   return apiGet<SyncJobStatus>(`${API_BASE}/energy/jobs/${jobId}`)
 }
 
+/** 轮询飞书表格月度能耗导入后台任务状态。 */
+export async function fetchMonthlyFeishuImportJobClient(
+  jobId: string,
+): Promise<components['schemas']['FeishuImportJobState']> {
+  return apiGet<components['schemas']['FeishuImportJobState']>(
+    `${API_BASE}/energy/monthly/import-jobs/${jobId}`,
+    { cache: 'no-store' },
+  )
+}
+
 // ═══════════════════════════════════════════════════════════
 //  单耗目标管理
 // ═══════════════════════════════════════════════════════════
 
-export interface UnitConsumptionTarget {
-  id: string
-  workshop_id: string
-  workshop_name?: string
-  target_month: string
-  target_unit_consumption: number
-  created_at: string
-}
-
-export async function createTarget(data: {
-  workshop_id: string
-  target_month: string
-  target_unit_consumption: number
-}): Promise<UnitConsumptionTarget> {
-  const result = await fetchApi<{ code: number; data: UnitConsumptionTarget; message?: string }>(`${API_BASE}/energy/targets`, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  })
-  return result.data
-}
-
-export async function updateTarget(
-  targetId: string,
-  data: { target_unit_consumption: number }
-): Promise<UnitConsumptionTarget> {
-  const result = await fetchApi<{ code: number; data: UnitConsumptionTarget; message?: string }>(`${API_BASE}/energy/targets/${targetId}`, {
-    method: 'PUT',
-    body: JSON.stringify(data),
-  })
-  return result.data
-}
+export type UnitConsumptionTarget = components['schemas']['UnitConsumptionTargetResponse']
 
 export async function getTarget(
   workshopId: string,
   targetMonth: string
 ): Promise<UnitConsumptionTarget | null> {
   try {
-    const result = await fetchApi<{ code: number; data: UnitConsumptionTarget | null; message?: string }>(`${API_BASE}/energy/targets/${workshopId}/${targetMonth}`)
-    return result.data
+    return await apiGet<UnitConsumptionTarget | null>(`${API_BASE}/energy/targets/${workshopId}/${targetMonth}`)
   } catch {
     return null
   }
@@ -155,54 +136,12 @@ export async function getTarget(
 //  AI 分析（V2 - 支持单耗）
 // ═══════════════════════════════════════════════════════════
 
-export interface AISuggestion {
-  status: string
-  summary: string
-  detailed_analysis: string
-  recommendations: string[]
-  confidence_level: 'high' | 'medium' | 'low'
-}
+export type AISuggestion = components['schemas']['AISuggestion']
+export type AIAnalysisResult = components['schemas']['AIAnalysisResponse']
 
-export interface AIAnalysisResult {
-  workshop_id: string
-  workshop_name: string
-  analysis_month: string
-  total_energy_kwh: number
-  production_items: { product_name: string; quantity: number; unit: string }[]
-  actual_unit_consumption: number
-  target_unit_consumption: number | null
-  deviation_rate: number | null
-  deviation_status: 'normal' | 'warning' | 'critical' | 'unknown'
-  ai_suggestion: AISuggestion | null
-}
-
-/** 提交 AI 能耗分析后台任务，返回 job_id（结果轮询 fetchEnergyAiJob）。 */
-export async function submitEnergyAnalysisJob(data: {
-  workshop_id: string
-  analysis_month: string
-  production_items: { product_name: string; quantity: number; unit: string }[]
-  include_ai_suggestion?: boolean
-}): Promise<string> {
-  const result = await fetchApi<{ code: number; data: { job_id: string }; message?: string }>(
-    `${API_BASE}/energy/ai-analysis-v2`,
-    {
-      method: 'POST',
-      body: JSON.stringify(data),
-    },
-  )
-  return result.data.job_id
-}
-
-export interface EnergyAiJobState {
-  status: 'running' | 'done' | 'failed'
-  result: AIAnalysisResult | null
-  error: string | null
-}
+export type EnergyAiJobState = components['schemas']['EnergyAiJobState']
 
 /** 轮询 AI 能耗分析任务状态。 */
 export async function fetchEnergyAiJob(jobId: string): Promise<EnergyAiJobState> {
-  const result = await fetchApi<{ code: number; data: EnergyAiJobState; message?: string }>(
-    `${API_BASE}/energy/ai-analysis-v2/jobs/${jobId}`,
-  )
-  return result.data
+  return apiGet<EnergyAiJobState>(`${API_BASE}/energy/ai-analysis-v2/jobs/${jobId}`)
 }

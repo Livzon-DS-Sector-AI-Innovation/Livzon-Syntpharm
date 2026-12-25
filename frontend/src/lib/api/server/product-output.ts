@@ -130,10 +130,10 @@ export async function fetchAnnualReview(year: number, headers: Record<string, st
   )
 }
 
-export async function fetchExportAnnualReview(year: number, headers: Record<string, string>) {
-  return apiFetchRaw(
+export async function submitAnnualReviewExport(year: number, headers: Record<string, string>) {
+  return apiFetch<S['AsyncJobAcceptedResponse']>(
     `${getApiBaseUrl()}${PATHS.outputs}/annual-review/export?year=${year}`,
-    { headers },
+    { method: 'POST', headers },
   )
 }
 
@@ -190,7 +190,10 @@ export async function getSyncConfig(productId: string, headers: Record<string, s
   )
 }
 
-export async function createSyncConfig(data: Record<string, unknown>, headers: Record<string, string>) {
+export async function createSyncConfig(
+  data: S['ProductSyncConfigCreate'],
+  headers: Record<string, string>,
+) {
   return apiFetch<S['DataResponse_ProductSyncConfigResponse_']>(
     `${getApiBaseUrl()}${PATHS.syncConfig}`,
     {
@@ -203,7 +206,7 @@ export async function createSyncConfig(data: Record<string, unknown>, headers: R
 
 export async function updateSyncConfig(
   configId: string,
-  data: Record<string, unknown>,
+  data: S['ProductSyncConfigUpdate'],
   headers: Record<string, string>,
 ) {
   return apiFetch<S['DataResponse_ProductSyncConfigResponse_']>(

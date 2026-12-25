@@ -725,8 +725,17 @@ class TrainingSpecialistRepository:
     async def _func_l1141(self, department: str, employee_number: str, employee_name: str, factory: str) -> Any:
         from app.modules.hr.models import TrainingSpecialist
 
-        existing = await self.get_by_dept_factory(department, factory)
+        # 查询时不带 is_deleted 过滤：该表在 (department, factory) 上有全表唯一索引，
+        # 命中已软删除记录时原地复活，避免重建触发唯一索引冲突。
+        result = await self.session.execute(
+            select(TrainingSpecialist).where(
+                TrainingSpecialist.department == department,
+                TrainingSpecialist.factory == factory,
+            )
+        )
+        existing = result.scalar_one_or_none()
         if existing:
+            existing.is_deleted = False
             existing.employee_number = employee_number
             existing.employee_name = employee_name
             await self.session.flush()
@@ -745,8 +754,8 @@ class TrainingSpecialistRepository:
         from app.modules.hr.models import TrainingSpecialist
 
         obj = await self.session.get(TrainingSpecialist, specialist_id)
-        if obj:
-            await self.session.delete(obj)
+        if obj and not obj.is_deleted:
+            obj.is_deleted = True
             await self.session.flush()
 
 
@@ -803,7 +812,7 @@ class TrainingTeamRepository:
     async def delete(self, team_id: UUID) -> None:
         obj = await self.get_by_id(team_id)
         if obj:
-            await self.session.delete(obj)
+            obj.is_deleted = True
             await self.session.flush()
 
 

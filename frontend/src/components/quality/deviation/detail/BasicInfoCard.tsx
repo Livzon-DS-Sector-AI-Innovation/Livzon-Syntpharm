@@ -31,6 +31,7 @@ import type {
   DeviationLedgerUpdateInput,
 } from '@/types/quality'
 import { SectionCard } from './SectionCard'
+import { DescriptionImagesField } from './DescriptionImagesField'
 
 interface BasicInfoCardProps {
   ledger: DeviationLedgerDetail
@@ -140,7 +141,10 @@ export function BasicInfoCard({
   if (!showCrossDeptEditor) {
     return (
       <SectionCard section="basic-info" ledger={ledger}>
-        <ReadOnlyBasicInfo ledger={ledger} />
+        <div className="flex flex-col gap-3">
+          <ReadOnlyBasicInfo ledger={ledger} />
+          <DescriptionImagesField ledger={ledger} editable={false} onUpdated={onUpdated} />
+        </div>
       </SectionCard>
     )
   }
@@ -210,6 +214,10 @@ export function BasicInfoCard({
           <Input.TextArea rows={4} maxLength={4000} showCount />
         </Form.Item>
 
+        <Form.Item label="偏差描述图片">
+          <DescriptionImagesField ledger={ledger} editable={editable} onUpdated={onUpdated} />
+        </Form.Item>
+
         <Form.Item name="handler_ids" label="调查人" normalize={toPersonIds}>
           <PersonMultiSelect
             placeholder="搜索姓名选择调查人，可多选"
@@ -220,7 +228,10 @@ export function BasicInfoCard({
         </Form.Item>
           </>
         ) : (
-          <ReadOnlyBasicInfo ledger={ledger} bare />
+          <>
+            <ReadOnlyBasicInfo ledger={ledger} bare />
+            <DescriptionImagesField ledger={ledger} editable={false} onUpdated={onUpdated} />
+          </>
         )}
 
         <div className={canEditCrossDeptOnly ? 'rounded-lg bg-[var(--color-surface-soft)] p-4' : undefined}>

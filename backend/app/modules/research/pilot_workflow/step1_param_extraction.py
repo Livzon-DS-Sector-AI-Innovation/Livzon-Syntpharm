@@ -2,13 +2,26 @@
 
 import json
 import logging
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 
+from app.core import storage
 from app.modules.research.llm_service import call_llm
 from app.modules.research.models import PilotWorkflow
 
 logger = logging.getLogger(__name__)
+
+
+def _read_document_bytes(document_path: str) -> bytes | None:
+    """优先从对象存储读取工艺文档字节，历史记录回退至只读本地路径。"""
+    stored = storage.get_object("research", document_path)
+    if stored is not None:
+        return stored[0]
+    path = Path(document_path)
+    if path.exists():
+        return path.read_bytes()
+    return None
 
 
 def _read_document_text(document_path: str | None) -> str:
@@ -16,23 +29,26 @@ def _read_document_text(document_path: str | None) -> str:
     if not document_path:
         return ""
 
-    path = Path(document_path)
-    if not path.exists():
+    raw_bytes = _read_document_bytes(document_path)
+    if raw_bytes is None:
         return ""
 
-    suffix = path.suffix.lower()
+    suffix = Path(document_path).suffix.lower()
 
     if suffix == ".txt":
-        return path.read_text(encoding="utf-8")
+        return raw_bytes.decode("utf-8", errors="replace")
 
     if suffix == ".docx":
         try:
             from docx import Document
 
-            doc = Document(str(path))
+            doc = Document(BytesIO(raw_bytes))
             return "\n".join(p.text for p in doc.paragraphs)
-        except Exception as e:
-            logger.warning(f"Failed to read docx: {e}")
+        except Exception:
+            logger.exception(
+                "读取工艺 docx 文档失败",
+                extra={"biz_module": "research", "document_path": document_path},
+            )
             return ""
 
     if suffix == ".pdf":
@@ -40,14 +56,17 @@ def _read_document_text(document_path: str | None) -> str:
             import pdfplumber
 
             text_parts = []
-            with pdfplumber.open(str(path)) as pdf:
+            with pdfplumber.open(BytesIO(raw_bytes)) as pdf:
                 for page in pdf.pages:
                     text = page.extract_text()
                     if text:
                         text_parts.append(text)
             return "\n".join(text_parts)
-        except Exception as e:
-            logger.warning(f"Failed to read pdf: {e}")
+        except Exception:
+            logger.exception(
+                "读取工艺 pdf 文档失败",
+                extra={"biz_module": "research", "document_path": document_path},
+            )
             return ""
 
     return ""

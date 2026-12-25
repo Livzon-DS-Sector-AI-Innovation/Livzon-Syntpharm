@@ -19,7 +19,9 @@ from sqlalchemy.orm.attributes import flag_modified
 from app.core.database import async_session_factory, get_db
 from app.core.deps import PermissionContext, RequiredUser, require_permission
 from app.core.exceptions import AppException, BadRequestException, NotFoundException, UnauthorizedException
+from app.core.job_repository import JobRepository
 from app.core.job_store import get_job_state_or_404, start_job
+from app.core.jobs import submit_job
 from app.core.redis import cache_get, cache_set
 from app.core.response import build_response, paginated_response
 from app.core.secrets import decrypt_secret, encrypt_secret, mask_secret
@@ -54,6 +56,8 @@ from app.modules.hr.schemas import (
     EmployeeFeishuSyncResult,
     EmployeeResponse,
     EmployeeUpdate,
+    HrJobState,
+    HrJobStateApiResponse,
     HrSystemSettingsApiResponse,
     HrSystemSettingsData,
     HrSystemSettingsSaveResponse,
@@ -71,6 +75,8 @@ from app.modules.hr.schemas import (
     TrainingLedgerUpdate,
     TrainingNotificationInput,
     TrainingNotifyInput,
+    TrainingNotifyJobState,
+    TrainingNotifyJobStateApiResponse,
     TrainingNotifyResult,
     TrainingSelectTask,
     TrainingSelectTaskCreate,
@@ -120,7 +126,6 @@ from app.shared.module_registry import MODULES_BY_CODE
 from app.shared.schemas import (
     AsyncJobAccepted,
     AsyncJobAcceptedResponse,
-    AsyncJobStateResponse,
     DataResponse,
     MessageApiResponse,
     PageParams,
@@ -655,10 +660,11 @@ async def export_onboarding_evaluation_by_employee(  # type: ignore[no-untyped-d
     except FileNotFoundError as e:
         raise BadRequestException(str(e))
     except Exception as e:
-        import traceback
-
-        detail = traceback.format_exc()
-        raise AppException(status_code=500, message=f"生成文档失败: {str(e)}\n{detail}")
+        logger.exception(
+            "生成员工上岗评估表失败",
+            extra={"biz_module": "hr", "employee_id": str(employee_id), "factory": factory},
+        )
+        raise AppException(status_code=500, message="生成文档失败，请稍后重试") from e
 
     def _iterfile():  # type: ignore[no-untyped-def]
         buffer.seek(0)
@@ -744,21 +750,66 @@ async def export_training_sign_in_sheet(  # type: ignore[no-untyped-def]
     )
 
 
+_TRAINING_NOTIFY_JOB_NAME = "hr.training-notify"
+
+
 @router.post(
     "/training-notifications/send",
-    response_model=DataResponse[TrainingNotifyResult],
-    summary="发送培训通知到飞书",
+    status_code=202,
+    response_model=AsyncJobAcceptedResponse,
+    summary="发送培训通知到飞书（异步任务）",
 )
-async def send_training_notification(  # type: ignore[no-untyped-def]
+async def send_training_notification(
     payload: TrainingNotifyInput,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("hr:training-notifications:create")),
-    service: EmployeeService = Depends(get_employee_service),
-):
-    """根据填写的培训信息，向受训人员发送飞书单聊消息。"""
-    result = await service.notify_training(payload)
-    msg = f"发送完成：成功 {result['sent']} 人，失败 {result['failed']} 人"
-    return build_response(data=result, message=msg)
+) -> AsyncJobAcceptedResponse:
+    """提交飞书培训通知批量发送后台任务（轮询 GET /training-notifications/jobs/{job_id}）。"""
+    notify_payload = payload.model_copy()
+
+    async def _run(_job_id: UUID) -> dict[str, Any]:
+        async with async_session_factory() as job_db:
+            job_service = get_employee_service(job_db)
+            result = await job_service.notify_training(notify_payload)
+            return TrainingNotifyResult.model_validate(result).model_dump()
+
+    job_id = await submit_job(_TRAINING_NOTIFY_JOB_NAME, _run)
+    return AsyncJobAcceptedResponse(
+        message="培训通知发送任务已提交",
+        data=AsyncJobAccepted(job_id=str(job_id)),
+    )
+
+
+@router.get(
+    "/training-notifications/jobs/{job_id}",
+    response_model=TrainingNotifyJobStateApiResponse,
+    summary="查询培训通知发送任务状态",
+)
+async def get_training_notification_job(
+    job_id: str,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("hr:training-notifications:create")),
+    db: AsyncSession = Depends(get_db),
+) -> TrainingNotifyJobStateApiResponse:
+    try:
+        parsed_id = UUID(job_id)
+    except ValueError as exc:
+        raise NotFoundException("通知任务") from exc
+
+    job = await JobRepository(db).get(parsed_id)
+    if job is None or job.name != _TRAINING_NOTIFY_JOB_NAME:
+        raise NotFoundException("通知任务")
+
+    return TrainingNotifyJobStateApiResponse(
+        data=TrainingNotifyJobState.model_validate(
+            {
+                "job_id": str(job.id),
+                "status": job.state,
+                "result": job.result,
+                "error": job.error,
+            }
+        )
+    )
 
 
 # ─── Training Select Task APIs ───
@@ -856,7 +907,11 @@ async def send_training_select_task(  # type: ignore[no-untyped-def]
         im = FeishuIM()
         await im.send_text_message(open_id, msg_content)
     except Exception as e:
-        raise AppException(status_code=500, message=f"发送飞书消息失败: {str(e)}")
+        logger.exception(
+            "发送飞书培训选择任务消息失败",
+            extra={"biz_module": "hr", "department": payload.department, "token": token},
+        )
+        raise AppException(status_code=500, message="发送飞书消息失败，请稍后重试") from e
 
     return build_response(
         data={"token": token, "url": f"/hr/training/select?token={token}"},
@@ -1840,13 +1895,14 @@ async def list_candidates(  # type: ignore[no-untyped-def]
     )
 
 
-@router.get("/jobs/{job_id}", response_model=AsyncJobStateResponse, summary="查询 HR 后台任务状态")
+@router.get("/jobs/{job_id}", response_model=HrJobStateApiResponse, summary="查询 HR 后台任务状态")
 async def get_hr_job_status(
     job_id: str,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("hr:candidates:read")),
-) -> AsyncJobStateResponse:
-    return AsyncJobStateResponse(data=get_job_state_or_404(hr_job_store, job_id))
+) -> HrJobStateApiResponse:
+    state = get_job_state_or_404(hr_job_store, job_id)
+    return HrJobStateApiResponse(data=HrJobState.model_validate(state.model_dump()))
 
 
 @router.post("/candidates/parse-preview", response_model=AsyncJobAcceptedResponse, summary="预览简历AI解析结果")

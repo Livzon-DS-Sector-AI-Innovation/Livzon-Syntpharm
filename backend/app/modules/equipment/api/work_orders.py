@@ -24,7 +24,7 @@ from app.modules.equipment.schemas import (
     WorkOrderUpdate,
     WorkOrderVerify,
 )
-from app.shared.schemas import ApiResponse
+from app.shared.schemas import ApiResponse, DataResponse
 
 
 def _to_response(wo: WorkOrder) -> WorkOrderResponse:
@@ -63,7 +63,7 @@ def _to_response(wo: WorkOrder) -> WorkOrderResponse:
 router = APIRouter()
 
 
-@router.post("/", summary="创建工单（报修）")
+@router.post("/", summary="创建工单（报修）", response_model=DataResponse[WorkOrderResponse])
 async def create_work_order(
     data: WorkOrderCreate,
     current_user: RequiredUser,
@@ -75,7 +75,7 @@ async def create_work_order(
     return build_response(data=_to_response(wo))
 
 
-@router.put("/{work_order_id}", summary="更新工单")
+@router.put("/{work_order_id}", summary="更新工单", response_model=DataResponse[WorkOrderResponse])
 async def update_work_order(
     work_order_id: uuid.UUID,
     data: WorkOrderUpdate,
@@ -86,7 +86,7 @@ async def update_work_order(
     return build_response(data=_to_response(wo))
 
 
-@router.get("/", summary="工单列表")
+@router.get("/", summary="工单列表", response_model=DataResponse[list[WorkOrderResponse]])
 async def list_work_orders(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("equipment:work-order:read")),
@@ -115,7 +115,7 @@ async def list_work_orders(
     )
 
 
-@router.get("/statistics", summary="工单统计")
+@router.get("/statistics", summary="工单统计", response_model=DataResponse[WorkOrderStatistics])
 async def get_work_order_statistics(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("equipment:work-order:read")),
@@ -125,7 +125,7 @@ async def get_work_order_statistics(
     return build_response(data=WorkOrderStatistics.model_validate(stats))
 
 
-@router.get("/{work_order_id}", summary="工单详情")
+@router.get("/{work_order_id}", summary="工单详情", response_model=DataResponse[WorkOrderResponse])
 async def get_work_order(
     work_order_id: uuid.UUID,
     current_user: RequiredUser,
@@ -135,7 +135,7 @@ async def get_work_order(
     return build_response(data=_to_response(wo))
 
 
-@router.put("/{work_order_id}/assign", summary="指派维修人")
+@router.put("/{work_order_id}/assign", summary="指派维修人", response_model=DataResponse[WorkOrderResponse])
 async def assign_work_order(
     work_order_id: uuid.UUID,
     data: WorkOrderAssign,
@@ -147,7 +147,7 @@ async def assign_work_order(
     return build_response(data=_to_response(wo))
 
 
-@router.put("/{work_order_id}/start", summary="开始维修")
+@router.put("/{work_order_id}/start", summary="开始维修", response_model=DataResponse[WorkOrderResponse])
 async def start_work_order(
     work_order_id: uuid.UUID,
     current_user: RequiredUser,
@@ -157,7 +157,7 @@ async def start_work_order(
     return build_response(data=_to_response(wo))
 
 
-@router.put("/{work_order_id}/complete", summary="提交完成")
+@router.put("/{work_order_id}/complete", summary="提交完成", response_model=DataResponse[WorkOrderResponse])
 async def complete_work_order(
     work_order_id: uuid.UUID,
     data: WorkOrderComplete,
@@ -169,7 +169,7 @@ async def complete_work_order(
     return build_response(data=_to_response(wo))
 
 
-@router.put("/{work_order_id}/verify", summary="验收")
+@router.put("/{work_order_id}/verify", summary="验收", response_model=DataResponse[WorkOrderResponse])
 async def verify_work_order(
     work_order_id: uuid.UUID,
     data: WorkOrderVerify,
@@ -181,7 +181,7 @@ async def verify_work_order(
     return build_response(data=_to_response(wo))
 
 
-@router.put("/{work_order_id}/close", summary="关闭工单")
+@router.put("/{work_order_id}/close", summary="关闭工单", response_model=DataResponse[WorkOrderResponse])
 async def close_work_order(
     work_order_id: uuid.UUID,
     current_user: RequiredUser,
@@ -192,7 +192,7 @@ async def close_work_order(
     return build_response(data=_to_response(wo))
 
 
-@router.post("/{work_order_id}/materials", summary="领料")
+@router.post("/{work_order_id}/materials", summary="领料", response_model=DataResponse[list[MaterialConsumeResponse]])
 async def consume_materials(
     work_order_id: uuid.UUID,
     data: MaterialConsumeRequest,
@@ -204,7 +204,11 @@ async def consume_materials(
     return build_response(data=[MaterialConsumeResponse.model_validate(t) for t in transactions])
 
 
-@router.get("/{work_order_id}/materials", summary="工单领料记录")
+@router.get(
+    "/{work_order_id}/materials",
+    summary="工单领料记录",
+    response_model=DataResponse[list[MaterialConsumeResponse]],
+)
 async def get_material_consumptions(
     work_order_id: uuid.UUID,
     current_user: RequiredUser,

@@ -13,7 +13,7 @@ import { fetchDirectoryDepartments, type DirectoryDepartmentNode } from '@/lib/a
  */
 export const DIRECTORY_DEPARTMENTS_QUERY_KEY = ['hr-directory-departments'] as const
 
-export interface DepartmentOption {
+export interface SafetyDepartmentOption {
   value: string
   label: string
 }
@@ -30,7 +30,7 @@ function collectNames(nodes: DirectoryDepartmentNode[], out: string[], seen: Set
 }
 
 export function useDepartmentOptions(extra: Array<string | null | undefined> = []): {
-  options: DepartmentOption[]
+  options: SafetyDepartmentOption[]
   isLoading: boolean
 } {
   const { data: nodes = [], isLoading } = useQuery<DirectoryDepartmentNode[]>({

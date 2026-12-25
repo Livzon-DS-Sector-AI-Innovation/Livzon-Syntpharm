@@ -40,7 +40,7 @@ async def post(
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """创建FQC检验单"""
     try:
-        user_id = current_user.id
+        user_id = current_user.id if current_user else None
         inspection = await service.create_inspection(data, user_id)
         return FQCInspectionApiResponse(
             message="创建成功",
@@ -119,7 +119,7 @@ async def put(
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """更新FQC检验单"""
     try:
-        user_id = current_user.id
+        user_id = current_user.id if current_user else None
         inspection = await service.update_inspection(inspection_id, data, user_id)
         return FQCInspectionApiResponse(
             message="更新成功",
@@ -138,7 +138,7 @@ async def delete(
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """删除FQC检验单"""
     try:
-        user_id = current_user.id
+        user_id = current_user.id if current_user else None
         await service.delete_inspection(inspection_id, user_id)
         return FQCInspectionApiResponse(code=200, message="操作成功", data=None)
     except ValueError as e:
@@ -154,7 +154,7 @@ async def post(  # noqa: F811
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """提交FQC检验单审批"""
     try:
-        user_id = current_user.id
+        user_id = current_user.id if current_user else None
         inspection = await service.submit_for_approval(inspection_id, user_id)
         return FQCInspectionApiResponse(
             message="提交成功",
@@ -174,8 +174,8 @@ async def post(  # noqa: F811
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """审批FQC检验单"""
     try:
-        user_id = current_user.id
-        user_name = current_user.name
+        user_id = current_user.id if current_user else None
+        user_name = current_user.name if current_user else ""
         approver_role = "approver"
         inspection = await service.approve_inspection(inspection_id, data, user_id, user_name, approver_role)
         return FQCInspectionApiResponse(
@@ -210,7 +210,7 @@ async def post(  # noqa: F811
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """申请复检"""
     try:
-        user_id = current_user.id
+        user_id = current_user.id if current_user else None
         inspection = await service.apply_reinspection(inspection_id, reason, user_id)
         return FQCInspectionApiResponse(
             message="复检申请成功",
@@ -230,7 +230,7 @@ async def post(  # noqa: F811
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """放行成品"""
     try:
-        user_id = current_user.id
+        user_id = current_user.id if current_user else None
         inspection = await service.release_inspection(inspection_id, release_reason, user_id)
         return FQCInspectionApiResponse(
             message="放行成功",
@@ -250,7 +250,7 @@ async def post(  # noqa: F811
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """锁定批次"""
     try:
-        user_id = current_user.id
+        user_id = current_user.id if current_user else None
         inspection = await service.lock_batch(inspection_id, reason, user_id)
         return FQCInspectionApiResponse(
             message="批次已锁定",
@@ -269,7 +269,7 @@ async def post(  # noqa: F811
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """解锁批次"""
     try:
-        user_id = current_user.id
+        user_id = current_user.id if current_user else None
         inspection = await service.unlock_batch(inspection_id, user_id)
         return FQCInspectionApiResponse(
             message="批次已解锁",

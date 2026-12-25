@@ -1,35 +1,43 @@
 """研发项目 API 路由."""
 
+import asyncio
 import logging
 import os
 import uuid
+from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 from uuid import UUID
 
 from fastapi import Body, Depends, File, Query, UploadFile
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import storage
 from app.core.config import get_settings
 from app.core.database import async_session_factory, get_db
 from app.core.deps import PermissionContext, RequiredUser, require_permission
 from app.core.exceptions import AppException, BadRequestException, NotFoundException
+from app.core.job_repository import JobRepository
 from app.core.job_store import JobStore, get_job_state_or_404, start_job
+from app.core.jobs import submit_job
 from app.core.response import DataResponse
 from app.modules.research import service
 from app.modules.research.schemas import (
     ConclusionPublishResult,
     ConclusionVersionItem,
     DeliverableUploadResult,
-    EDBOOptimizeApiResponse,
+    EDBOOptimizeResponse,
     ExperimentCreateResult,
     ExperimentUpdateResult,
     IchRecordResponse,
     IdOnlyResult,
     OperationMessage,
+    OptimizationCreateRequest,
     OptimizationMutationResult,
     OptimizationResponse,
+    OptimizationUpdateRequest,
     PilotDocumentUploadResult,
     PilotWorkflowApproveResult,
     PilotWorkflowCreate,
@@ -38,6 +46,7 @@ from app.modules.research.schemas import (
     PilotWorkflowStartResult,
     PilotWorkflowStepResponse,
     ProjectProgressItem,
+    PublishConclusionRequest,
     RdDeliverableTemplateCreate,
     RdDeliverableTemplateResponse,
     RdDeliverableTemplateUpdate,
@@ -79,22 +88,36 @@ from app.modules.research.schemas import (
     RdStageRecordResponse,
     RdStageRecordUpdate,
     RdTrackConclusionVersionCreate,
+    ResearchEdboJobState,
+    ResearchEdboJobStateApiResponse,
+    ResearchIchJobState,
+    ResearchIchJobStateApiResponse,
+    ResearchPilotJobState,
+    ResearchPilotJobStateApiResponse,
     ResearchProjectCreate,
     ResearchProjectResponse,
     ResearchProjectUpdate,
+    ResearchReportJobState,
+    ResearchReportJobStateApiResponse,
     ResearchRouteResponse,
     ResearchTrackDetailResponse,
     ResearchTrackListItem,
+    RouteCreateRequest,
     RouteCreateResult,
+    RouteExperimentCreateRequest,
+    RouteExperimentUpdateRequest,
+    RouteUpdateRequest,
     RouteUpdateResult,
+    ScopeGenerateRequest,
     ScopeGenerateResponse,
     StageTransitionCheckResult,
+    StageTransitionRequest,
     StageTransitionResult,
     StatsOverviewResponse,
 )
 from app.shared.module_api import create_module_router
 from app.shared.module_registry import MODULES_BY_CODE
-from app.shared.schemas import AsyncJobAccepted, AsyncJobAcceptedResponse, AsyncJobStateResponse, PaginationMeta
+from app.shared.schemas import AsyncJobAccepted, AsyncJobAcceptedResponse, PaginationMeta
 
 logger = logging.getLogger(__name__)
 
@@ -193,39 +216,90 @@ async def delete_project(
     return DataResponse[OperationMessage](data={"message": "项目已删除"})
 
 
-@router.post("/ich/q3c/analyze", summary="ICH Q3C 溶剂残留分析")
+_ICH_JOB_NAMES = frozenset({"research.ich-q3c-analyze", "research.ich-combined-analyze"})
+_EDBO_JOB_NAMES = frozenset({"research.edbo-optimize", "research.edbo-generate-scope"})
+_PILOT_JOB_NAMES = frozenset({"research.pilot-workflow-start", "research.pilot-workflow-approve"})
+
+
+@router.post(
+    "/ich/q3c/analyze",
+    status_code=202,
+    response_model=AsyncJobAcceptedResponse,
+    summary="ICH Q3C 溶剂残留分析（异步任务）",
+)
 async def analyze_ich_q3c(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:ich:create")),
     file: UploadFile = File(...),
     route: str = Query("oral", description="给药途径"),
-    db: AsyncSession = Depends(get_db),
-) -> DataResponse[IchRecordResponse]:
+) -> AsyncJobAcceptedResponse:
     file_content = await file.read()
-
     filename = file.filename or "unknown"
 
-    result = await service.analyze_ich_q3c(db, file_content, filename, route)
+    async def _run(_job_id: UUID) -> dict[str, Any]:
+        async with async_session_factory() as job_db:
+            result = await service.analyze_ich_q3c(job_db, file_content, filename, route)
+            return IchRecordResponse.model_validate(result).model_dump(mode="json")
 
-    return DataResponse[IchRecordResponse](data=result)
+    job_id = await submit_job("research.ich-q3c-analyze", _run)
+    return AsyncJobAcceptedResponse(data=AsyncJobAccepted(job_id=str(job_id)))
 
 
-@router.post("/ich/analyze", summary="ICH Q3C/Q3D 联合分析")
+@router.post(
+    "/ich/analyze",
+    status_code=202,
+    response_model=AsyncJobAcceptedResponse,
+    summary="ICH Q3C/Q3D 联合分析（异步任务）",
+)
 async def analyze_ich_combined(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:ich:create")),
     file: UploadFile = File(...),
     route: str = Query("oral", description="给药途径"),
     use_llm: bool = Query(False, description="是否使用 LLM 增强"),
-    db: AsyncSession = Depends(get_db),
-) -> DataResponse[IchRecordResponse]:
+) -> AsyncJobAcceptedResponse:
     file_content = await file.read()
-
     filename = file.filename or "unknown"
 
-    result = await service.analyze_ich_combined(db, file_content, filename, route, use_llm)
+    async def _run(_job_id: UUID) -> dict[str, Any]:
+        async with async_session_factory() as job_db:
+            result = await service.analyze_ich_combined(job_db, file_content, filename, route, use_llm)
+            return IchRecordResponse.model_validate(result).model_dump(mode="json")
 
-    return DataResponse[IchRecordResponse](data=result)
+    job_id = await submit_job("research.ich-combined-analyze", _run)
+    return AsyncJobAcceptedResponse(data=AsyncJobAccepted(job_id=str(job_id)))
+
+
+@router.get(
+    "/ich/jobs/{job_id}",
+    response_model=ResearchIchJobStateApiResponse,
+    summary="查询 ICH 分析后台任务状态",
+)
+async def get_ich_job_status(
+    job_id: str,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("research:ich:read")),
+    db: AsyncSession = Depends(get_db),
+) -> ResearchIchJobStateApiResponse:
+    try:
+        parsed_id = UUID(job_id)
+    except ValueError as exc:
+        raise NotFoundException("ICH 分析任务") from exc
+
+    job = await JobRepository(db).get(parsed_id)
+    if job is None or job.name not in _ICH_JOB_NAMES:
+        raise NotFoundException("ICH 分析任务")
+
+    return ResearchIchJobStateApiResponse(
+        data=ResearchIchJobState.model_validate(
+            {
+                "job_id": str(job.id),
+                "status": job.state,
+                "result": job.result,
+                "error": job.error,
+            }
+        )
+    )
 
 
 @router.get("/ich/records", summary="获取 ICH Q3C/Q3D 杂质识别记录列表")
@@ -291,7 +365,12 @@ async def delete_ich_record(
     return DataResponse[OperationMessage](data={"message": "记录已删除"})
 
 
-@router.post("/edbo/optimize", summary="EDBO+ 贝叶斯优化", response_model=EDBOOptimizeApiResponse)
+@router.post(
+    "/edbo/optimize",
+    status_code=202,
+    response_model=AsyncJobAcceptedResponse,
+    summary="EDBO+ 贝叶斯优化（异步任务）",
+)
 async def edbo_optimize(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:optimization:create")),
@@ -300,26 +379,9 @@ async def edbo_optimize(
     objective_modes: str = Body("max", description="目标方向，逗号分隔（max/min）"),
     batch_size: int = Body(5, ge=1, le=100, description="建议实验数量"),
     save_prediction: bool = Body(False, description="是否保存预测文件"),
-) -> EDBOOptimizeApiResponse:
-    """
-
-    使用 EDBO+ 进行贝叶斯反应优化。
-
-
-
-    上传 CSV 文件（反应范围），指定目标列和优化方向，返回建议的实验列表。
-
-    如果 save_prediction=True，还会返回预测文件（包含所有实验的模型预测结果）。
-
-    """
-
-    from app.modules.research.edbo_runner import run_edbo_optimization
-    from app.modules.research.schemas import EDBOOptimizeResponse
-
-    # Parse comma-separated strings
-
+) -> AsyncJobAcceptedResponse:
+    """使用 EDBO+ 进行贝叶斯反应优化（异步任务，轮询 GET /edbo/jobs/{job_id}）。"""
     obj_list = [o.strip() for o in objectives.split(",") if o.strip()]
-
     mode_list = [m.strip() for m in objective_modes.split(",") if m.strip()]
 
     if len(obj_list) != len(mode_list):
@@ -327,17 +389,14 @@ async def edbo_optimize(
             f"objectives ({len(obj_list)}) and objective_modes ({len(mode_list)}) must have the same length"
         )
 
-    # Read CSV content
-
     try:
         csv_content = (await file.read()).decode("utf-8")
-
     except UnicodeDecodeError:
         raise BadRequestException("文件编码错误：请使用 UTF-8 编码的 CSV 文件")
 
-    # Run EDBO+ optimization
+    async def _run(_job_id: UUID) -> dict[str, Any]:
+        from app.modules.research.edbo_runner import run_edbo_optimization
 
-    try:
         result = await run_edbo_optimization(
             csv_content=csv_content,
             objectives=obj_list,
@@ -345,72 +404,56 @@ async def edbo_optimize(
             batch_size=batch_size,
             save_prediction=save_prediction,
         )
+        return EDBOOptimizeResponse(**result).model_dump(mode="json")
 
-    except RuntimeError as e:
-        raise BadRequestException(str(e))
-
-    return EDBOOptimizeApiResponse(data=EDBOOptimizeResponse(**result))
+    job_id = await submit_job("research.edbo-optimize", _run)
+    return AsyncJobAcceptedResponse(data=AsyncJobAccepted(job_id=str(job_id)))
 
 
-@router.post("/edbo/generate-scope", summary="生成反应范围")
+@router.get(
+    "/edbo/jobs/{job_id}",
+    response_model=ResearchEdboJobStateApiResponse,
+    summary="查询 EDBO 优化/范围生成后台任务状态",
+)
+async def get_edbo_job_status(
+    job_id: str,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("research:optimization:read")),
+    db: AsyncSession = Depends(get_db),
+) -> ResearchEdboJobStateApiResponse:
+    try:
+        parsed_id = UUID(job_id)
+    except ValueError as exc:
+        raise NotFoundException("EDBO 任务") from exc
+
+    job = await JobRepository(db).get(parsed_id)
+    if job is None or job.name not in _EDBO_JOB_NAMES:
+        raise NotFoundException("EDBO 任务")
+
+    return ResearchEdboJobStateApiResponse(
+        data=ResearchEdboJobState.model_validate(
+            {
+                "job_id": str(job.id),
+                "status": job.state,
+                "result": job.result,
+                "error": job.error,
+            }
+        )
+    )
+
+
+@router.post(
+    "/edbo/generate-scope",
+    status_code=202,
+    response_model=AsyncJobAcceptedResponse,
+    summary="生成反应范围（异步任务）",
+)
 async def edbo_generate_scope(
     current_user: RequiredUser,
+    payload: ScopeGenerateRequest,
     ctx: PermissionContext = Depends(require_permission("research:optimization:create")),
-    components: dict = Body(  # type: ignore[type-arg]
-        ...,
-        description="组件定义，支持两种格式：1) 直接值列表 {name: [v1,v2,...]} 2) 范围定义 {name: {type: 'numeric', lower: x, upper: y, data_points: n}} 或 {name: {type: 'categorical', values: [...]}}",
-    ),
-    objectives: list[str] = Body(
-        default=[],
-        description="优化目标名称列表，会作为新列添加到结果CSV中，初始值为PENDING",
-    ),
-    batch_size: int = Body(default=5, ge=1, le=100, description="通量大小，表示同时进行的实验数量"),
-) -> DataResponse[ScopeGenerateResponse]:
-    """
-
-    生成反应范围 CSV（所有组合的笛卡尔积）
-
-
-
-    支持两种组件格式：
-
-
-
-    1. 简单值列表（直接枚举）:
-
-    ```json
-
-    {
-
-        "solvent": ["THF", "DMSO"],
-
-        "catalyst": ["Pd", "Ni"]
-
-    }
-
-    ```
-
-
-
-    2. 范围定义（数值型自动生成等间隔值）:
-
-    ```json
-
-    {
-
-        "temperature": {"type": "numeric", "lower": 30, "upper": 90, "data_points": 4},
-
-        "solvent": {"type": "categorical", "values": ["THF", "DMSO", "MeOH"]}
-
-    }
-
-    ```
-
-
-
-    数值型组件会自动处理有效数字，避免浮点精度问题。
-
-    """
+) -> AsyncJobAcceptedResponse:
+    """生成反应范围 CSV（所有组合的笛卡尔积）。"""
 
     import io
     import itertools
@@ -418,13 +461,19 @@ async def edbo_generate_scope(
 
     import pandas as pd
 
-    logger = logging.getLogger(__name__)
+    components = payload.components
+    objectives = payload.objectives
+    batch_size = payload.batch_size
 
-    logger.info(f"generate-scope called with objectives: {objectives}")
-
-    logger.info(f"generate-scope components: {components}")
-
-    logger.info(f"generate-scope batch_size: {batch_size}")
+    logger.info(
+        "generate-scope requested",
+        extra={
+            "biz_module": "research",
+            "component_count": len(components),
+            "objective_count": len(objectives),
+            "batch_size": batch_size,
+        },
+    )
 
     def count_significant_digits(num):  # type: ignore[no-untyped-def]
         """Count the number of significant digits in a number."""
@@ -632,70 +681,63 @@ async def edbo_generate_scope(
 
     # If we add PENDING columns first, EDBO+ thinks the scope already exists and refuses to run.
 
-    logger.info(f"Checking objectives: {objectives}, length: {len(objectives)}")
-
-    if objectives:
-        logger.info(f"Objectives found, calling EDBO+ for initial sampling with: {objectives}")
-
-        try:
-            from app.modules.research.edbo_runner import run_edbo_optimization
-
-            objective_modes = ["max"] * len(objectives)
-
-            result = await run_edbo_optimization(
-                csv_content=scope_csv,
-                objectives=objectives,
-                objective_modes=objective_modes,
-                batch_size=batch_size,
-                save_prediction=False,
-            )
-
-            result_csv = result.get("csv_data", scope_csv)
-
-            return DataResponse[ScopeGenerateResponse](
-                data={
-                    "csv_data": result_csv,
-                    "row_count": len(scope),
-                    "columns": keys + objectives + ["priority"],
-                    "recommended_experiments": result_csv,
-                    "optimization_completed": True,
-                }
-            )
-
-        except Exception as e:
-            logger.error(f"EDBO+ optimization failed: {e}")
-
-            # Add PENDING objective columns for the fallback response
-
-            for obj in objectives:
-                df_scope[obj] = "PENDING"
-
-            csv_buffer = io.StringIO()
-
-            df_scope.to_csv(csv_buffer, index=False)
-
-            csv_buffer.seek(0)
-
-            scope_csv_with_pending = csv_buffer.getvalue()
-
-            return DataResponse[ScopeGenerateResponse](
-                data={
-                    "csv_data": scope_csv_with_pending,
-                    "row_count": len(scope),
-                    "columns": keys + objectives,
-                    "optimization_completed": False,
-                    "optimization_error": str(e),
-                }
-            )
-
-    return DataResponse[ScopeGenerateResponse](
-        data={
-            "csv_data": scope_csv,
-            "row_count": len(scope),
-            "columns": keys,
-            "optimization_completed": False,
-        }
+    logger.info(
+        "Checking objectives for EDBO scope generation",
+        extra={"biz_module": "research", "objective_count": len(objectives)},
     )
+
+    async def _run_scope(_job_id: UUID) -> dict[str, Any]:
+        if objectives:
+            logger.info(
+                "Calling EDBO+ for initial sampling",
+                extra={"biz_module": "research", "objective_count": len(objectives), "batch_size": batch_size},
+            )
+            try:
+                from app.modules.research.edbo_runner import run_edbo_optimization
+
+                objective_modes = ["max"] * len(objectives)
+                result = await run_edbo_optimization(
+                    csv_content=scope_csv,
+                    objectives=objectives,
+                    objective_modes=objective_modes,
+                    batch_size=batch_size,
+                    save_prediction=False,
+                )
+                result_csv = result.get("csv_data", scope_csv)
+                return ScopeGenerateResponse(
+                    csv_data=result_csv,
+                    row_count=len(scope),
+                    columns=keys + objectives + ["priority"],
+                    recommended_experiments=result_csv,
+                    optimization_completed=True,
+                ).model_dump(mode="json")
+            except Exception as e:
+                logger.exception(
+                    "EDBO+ optimization failed",
+                    extra={"biz_module": "research", "objective_count": len(objectives), "batch_size": batch_size},
+                )
+                for obj in objectives:
+                    df_scope[obj] = "PENDING"
+                fallback_buffer = io.StringIO()
+                df_scope.to_csv(fallback_buffer, index=False)
+                fallback_buffer.seek(0)
+                return ScopeGenerateResponse(
+                    csv_data=fallback_buffer.getvalue(),
+                    row_count=len(scope),
+                    columns=keys + objectives,
+                    optimization_completed=False,
+                    optimization_error=str(e),
+                ).model_dump(mode="json")
+
+        return ScopeGenerateResponse(
+            csv_data=scope_csv,
+            row_count=len(scope),
+            columns=keys,
+            optimization_completed=False,
+        ).model_dump(mode="json")
+
+    job_id = await submit_job("research.edbo-generate-scope", _run_scope)
+    return AsyncJobAcceptedResponse(data=AsyncJobAccepted(job_id=str(job_id)))
 
 
 # ===== Pilot Workflow API =====
@@ -743,7 +785,7 @@ async def get_pilot_workflows(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[list[PilotWorkflowResponse]]:
+) -> DataResponse[list[PilotWorkflowListResponse]]:
     workflows, total = await pilot_repo.get_workflows(
         db, status=status, keyword=keyword, page=page, page_size=page_size
     )
@@ -765,7 +807,7 @@ async def get_pilot_workflows(
 
         items.append(item)
 
-    return DataResponse[list[PilotWorkflowResponse]](
+    return DataResponse[list[PilotWorkflowListResponse]](
         data=items,
         meta=PaginationMeta(page=page, page_size=page_size, total=total),
     )
@@ -792,13 +834,18 @@ async def get_pilot_workflow_detail(
     return DataResponse[PilotWorkflowResponse](data=response_data)
 
 
-@router.post("/pilot/workflow/{workflow_id}/start", summary="启动工作流执行")
+@router.post(
+    "/pilot/workflow/{workflow_id}/start",
+    status_code=202,
+    response_model=AsyncJobAcceptedResponse,
+    summary="启动工作流执行（异步任务）",
+)
 async def start_pilot_workflow(
     workflow_id: uuid_module.UUID,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:pilot-workflow:submit")),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[PilotWorkflowStartResult]:
+) -> AsyncJobAcceptedResponse:
     workflow = await pilot_repo.get_workflow_by_id(db, workflow_id)
 
     if not workflow:
@@ -807,25 +854,70 @@ async def start_pilot_workflow(
     if workflow.status != "pending":
         raise BadRequestException(f"工作流状态为 {workflow.status}，无法启动")
 
-    # 异步启动工作流
+    async def _run(_job_id: UUID) -> dict[str, Any]:
+        await start_workflow_engine(workflow_id)
+        return PilotWorkflowStartResult(message="工作流已启动", workflow_id=str(workflow_id)).model_dump(mode="json")
 
-    await start_workflow_engine(workflow_id)
+    job_id = await submit_job("research.pilot-workflow-start", _run)
+    return AsyncJobAcceptedResponse(data=AsyncJobAccepted(job_id=str(job_id)))
 
-    return DataResponse[PilotWorkflowStartResult](data={"message": "工作流已启动", "workflow_id": str(workflow_id)})
 
-
-@router.post("/pilot/workflow/{workflow_id}/approve", summary="确认当前步骤并执行下一步")
+@router.post(
+    "/pilot/workflow/{workflow_id}/approve",
+    status_code=202,
+    response_model=AsyncJobAcceptedResponse,
+    summary="确认当前步骤并执行下一步（异步任务）",
+)
 async def approve_pilot_workflow_step(
     workflow_id: uuid_module.UUID,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:pilot-workflow:approve")),
-) -> DataResponse[PilotWorkflowApproveResult]:
-    result = await approve_step_engine(workflow_id)
+    db: AsyncSession = Depends(get_db),
+) -> AsyncJobAcceptedResponse:
+    workflow = await pilot_repo.get_workflow_by_id(db, workflow_id)
+    if not workflow:
+        raise NotFoundException("工作流")
 
-    if "error" in result:
-        raise BadRequestException(result["error"])
+    async def _run(_job_id: UUID) -> dict[str, Any]:
+        result = await approve_step_engine(workflow_id)
+        if "error" in result:
+            raise RuntimeError(str(result["error"]))
+        return PilotWorkflowApproveResult.model_validate(result).model_dump(mode="json")
 
-    return DataResponse[PilotWorkflowApproveResult](data=result)
+    job_id = await submit_job("research.pilot-workflow-approve", _run)
+    return AsyncJobAcceptedResponse(data=AsyncJobAccepted(job_id=str(job_id)))
+
+
+@router.get(
+    "/pilot/jobs/{job_id}",
+    response_model=ResearchPilotJobStateApiResponse,
+    summary="查询中试工作流异步任务状态",
+)
+async def get_pilot_job_status(
+    job_id: str,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("research:pilot-workflow:read")),
+    db: AsyncSession = Depends(get_db),
+) -> ResearchPilotJobStateApiResponse:
+    try:
+        parsed_id = UUID(job_id)
+    except ValueError as exc:
+        raise NotFoundException("中试工作流任务") from exc
+
+    job = await JobRepository(db).get(parsed_id)
+    if job is None or job.name not in _PILOT_JOB_NAMES:
+        raise NotFoundException("中试工作流任务")
+
+    return ResearchPilotJobStateApiResponse(
+        data=ResearchPilotJobState.model_validate(
+            {
+                "job_id": str(job.id),
+                "status": job.state,
+                "result": job.result,
+                "error": job.error,
+            }
+        )
+    )
 
 
 @router.get("/pilot/workflow/{workflow_id}/steps/{step_id}", summary="获取步骤详情")
@@ -860,29 +952,28 @@ async def upload_pilot_document(
     if workflow.status != "pending":
         raise BadRequestException("只有 pending 状态的工作流可以上传文档")
 
-    # 保存文件
+    if not storage.is_enabled():
+        raise AppException(status_code=503, message="对象存储服务未启用，无法上传文档")
 
-    upload_dir = "storage/pilot_workflow"
-
-    os.makedirs(upload_dir, exist_ok=True)
-
-    file_path = os.path.join(upload_dir, f"{workflow_id}_{file.filename}")
-
+    safe_name = Path(file.filename or "document").name
+    object_key = f"pilot_workflow/{workflow_id}_{safe_name}"
     content = await file.read()
+    await asyncio.to_thread(
+        storage.upload_object,
+        "research",
+        object_key,
+        content,
+        len(content),
+        file.content_type or "application/octet-stream",
+    )
 
-    with open(file_path, "wb") as f:
-        f.write(content)
-
-    # 更新工作流
-
-    workflow.input_document_path = file_path
-
+    workflow.input_document_path = object_key
     await db.flush()
 
     return DataResponse[PilotDocumentUploadResult](
         data={
-            "file_path": file_path,
-            "filename": file.filename,
+            "file_path": object_key,
+            "filename": safe_name,
             "file_size": len(content),
         }
     )
@@ -1005,6 +1096,10 @@ async def analyze_literature(
                 return
 
         except Exception as e:
+            logger.exception(
+                "Literature file extraction failed in SSE stream",
+                extra={"biz_module": "research", "file_name": filename},
+            )
             yield f"data: {json.dumps({'progress': 100, 'status': 'error', 'error': f'文件解析失败: {str(e)}'})}\n\n"
 
             return
@@ -1035,6 +1130,10 @@ async def analyze_literature(
             yield f"data: {json.dumps({'progress': 100, 'status': 'complete', 'data': result})}\n\n"
 
         except Exception as e:
+            logger.exception(
+                "Literature AI analysis failed in SSE stream",
+                extra={"biz_module": "research", "file_name": filename},
+            )
             yield f"data: {json.dumps({'progress': 100, 'status': 'error', 'error': f'AI 解析失败: {str(e)}'})}\n\n"
 
     return StreamingResponse(event_stream(), media_type="text/event-stream")  # type: ignore[no-untyped-call]
@@ -1213,8 +1312,8 @@ async def get_route(
 @router.post("/routes", summary="创建路线")
 async def create_route(
     current_user: RequiredUser,
+    data: RouteCreateRequest,
     ctx: PermissionContext = Depends(require_permission("research:route:create")),
-    data: dict = Body(...),  # type: ignore[type-arg]
     db: AsyncSession = Depends(get_db),
 ) -> DataResponse[RouteCreateResult]:
     import uuid as uuid_mod
@@ -1224,15 +1323,12 @@ async def create_route(
 
     route = RouteDevelopment(
         id=str(uuid_mod.uuid4()),
-        project_id=data.get("project_id", "default"),
-        route_no=data.get(
-            "route_no",
-            f"RD-{date_mod.today().year}-{str(uuid_mod.uuid4())[:6].upper()}",
-        ),
-        name=data.get("name", "新路线"),
-        source=data.get("source", "manual"),
-        source_reference=data.get("source_reference"),
-        description=data.get("description"),
+        project_id=data.project_id,
+        route_no=data.route_no or f"RD-{date_mod.today().year}-{str(uuid_mod.uuid4())[:6].upper()}",
+        name=data.name,
+        source=data.source,
+        source_reference=data.source_reference,
+        description=data.description,
         status="planning",
         current_module="research",
         created_by=current_user.id,
@@ -1249,8 +1345,8 @@ async def create_route(
 async def update_route(
     route_id: str,
     current_user: RequiredUser,
+    data: RouteUpdateRequest,
     ctx: PermissionContext = Depends(require_permission("research:route:update")),
-    data: dict = Body(...),  # type: ignore[type-arg]
     db: AsyncSession = Depends(get_db),
 ) -> DataResponse[RouteUpdateResult]:
     from sqlalchemy import select
@@ -1269,27 +1365,8 @@ async def update_route(
     if not route:
         raise NotFoundException("路线")
 
-    # Update fields
-
-    updatable = [
-        "name",
-        "source",
-        "source_reference",
-        "description",
-        "status",
-        "current_module",
-        "literature_sources",
-        "candidate_routes",
-        "selected_route_ids",
-        "experiment_plans",
-        "assessment",
-        "deliverables",
-        "end_date",
-    ]
-
-    for field in updatable:
-        if field in data:
-            setattr(route, field, data[field])
+    for field, value in data.model_dump(exclude_unset=True).items():
+        setattr(route, field, value)
 
     route.updated_by = current_user.id
 
@@ -1341,8 +1418,8 @@ async def delete_route(
 async def create_experiment(
     route_id: str,
     current_user: RequiredUser,
+    data: RouteExperimentCreateRequest,
     ctx: PermissionContext = Depends(require_permission("research:route:create")),
-    data: dict = Body(...),  # type: ignore[type-arg]
     db: AsyncSession = Depends(get_db),
 ) -> DataResponse[ExperimentCreateResult]:
     import uuid as uuid_mod
@@ -1364,21 +1441,28 @@ async def create_experiment(
 
     count = count_result.scalar_one()
 
+    exp_date = date_mod.today()
+    if data.date:
+        try:
+            exp_date = date_mod.fromisoformat(data.date)
+        except ValueError as exc:
+            raise BadRequestException(f"无效的实验日期格式: {data.date}") from exc
+
     exp = RouteExperiment(
         id=str(uuid_mod.uuid4()),
         route_id=route_id,
-        experiment_no=data.get("experiment_no", f"EXP-{count + 1:03d}"),
-        title=data.get("title", "实验记录"),
-        description=data.get("description"),
-        experiment_date=date_mod.fromisoformat(data["date"]) if data.get("date") else date_mod.today(),
-        operator=data.get("operator"),
-        status=data.get("status", "planned"),
-        reaction_temp=data.get("reaction_temp"),
-        reaction_time=data.get("reaction_time"),
-        yield_pct=data.get("yield"),
-        purity=data.get("purity"),
-        impurities=data.get("impurities"),
-        result_summary=data.get("result_summary"),
+        experiment_no=data.experiment_no or f"EXP-{count + 1:03d}",
+        title=data.title,
+        description=data.description,
+        experiment_date=exp_date,
+        operator=data.operator,
+        status=data.status,
+        reaction_temp=data.reaction_temp,
+        reaction_time=data.reaction_time,
+        yield_pct=data.yield_pct,
+        purity=data.purity,
+        impurities=data.impurities,
+        result_summary=data.result_summary,
         created_by=current_user.id,
     )
 
@@ -1393,8 +1477,8 @@ async def create_experiment(
 async def update_experiment(
     exp_id: str,
     current_user: RequiredUser,
+    data: RouteExperimentUpdateRequest,
     ctx: PermissionContext = Depends(require_permission("research:route:update")),
-    data: dict = Body(...),  # type: ignore[type-arg]
     db: AsyncSession = Depends(get_db),
 ) -> DataResponse[ExperimentUpdateResult]:
     from datetime import date as date_mod
@@ -1415,29 +1499,17 @@ async def update_experiment(
     if not exp:
         raise NotFoundException("实验记录")
 
-    updatable = [
-        "title",
-        "description",
-        "operator",
-        "status",
-        "reaction_temp",
-        "reaction_time",
-        "impurities",
-        "result_summary",
-    ]
+    updates = data.model_dump(exclude_unset=True)
+    if "date" in updates:
+        raw_date = updates.pop("date")
+        if raw_date:
+            try:
+                exp.experiment_date = date_mod.fromisoformat(raw_date)
+            except ValueError as exc:
+                raise BadRequestException(f"无效的实验日期格式: {raw_date}") from exc
 
-    for field in updatable:
-        if field in data:
-            setattr(exp, field, data[field])
-
-    if "date" in data and data["date"]:
-        exp.experiment_date = date_mod.fromisoformat(data["date"])
-
-    if "yield" in data:
-        exp.yield_pct = data["yield"]
-
-    if "purity" in data:
-        exp.purity = data["purity"]
+    for field, value in updates.items():
+        setattr(exp, field, value)
 
     exp.updated_by = current_user.id
 
@@ -1494,9 +1566,9 @@ async def get_optimizations(
 
     from app.modules.research.models import ProcessOptimization
 
-    query = select(ProcessOptimization)
+    query = select(ProcessOptimization).where(~ProcessOptimization.is_deleted)
 
-    count_query = select(func.count()).select_from(ProcessOptimization)
+    count_query = select(func.count()).select_from(ProcessOptimization).where(~ProcessOptimization.is_deleted)
 
     if project_id:
         query = query.where(ProcessOptimization.project_id == project_id)
@@ -1562,7 +1634,12 @@ async def get_optimization(
 
     from app.modules.research.models import ProcessOptimization
 
-    result = await db.execute(select(ProcessOptimization).where(ProcessOptimization.id == optimization_id))
+    result = await db.execute(
+        select(ProcessOptimization).where(
+            ProcessOptimization.id == optimization_id,
+            ~ProcessOptimization.is_deleted,
+        )
+    )
 
     opt = result.scalar_one_or_none()
 
@@ -1594,8 +1671,8 @@ async def get_optimization(
 @router.post("/optimizations", summary="创建工艺优化")
 async def create_optimization(
     current_user: RequiredUser,
+    data: OptimizationCreateRequest,
     ctx: PermissionContext = Depends(require_permission("research:optimization:create")),
-    data: dict = Body(...),  # type: ignore[type-arg]
     db: AsyncSession = Depends(get_db),
 ) -> DataResponse[OptimizationMutationResult]:
     import uuid
@@ -1605,12 +1682,12 @@ async def create_optimization(
 
     opt = ProcessOptimization(
         id=str(uuid.uuid4()),
-        optimization_no=data.get("optimization_no") or f"OPT-{uuid.uuid4().hex[:8].upper()}",
-        project_id=data.get("project_id"),
-        source_route_id=data.get("source_route_id"),
-        source_route_name=data.get("source_route_name"),
-        name=data.get("name", "新工艺优化"),
-        description=data.get("description", ""),
+        optimization_no=data.optimization_no or f"OPT-{uuid.uuid4().hex[:8].upper()}",
+        project_id=data.project_id,
+        source_route_id=data.source_route_id,
+        source_route_name=data.source_route_name,
+        name=data.name,
+        description=data.description,
         status="in_progress",
         current_module="doe",
         start_date=date.today(),
@@ -1637,26 +1714,30 @@ async def create_optimization(
 async def update_optimization(
     optimization_id: str,
     current_user: RequiredUser,
+    data: OptimizationUpdateRequest,
     ctx: PermissionContext = Depends(require_permission("research:optimization:update")),
-    data: dict = Body(...),  # type: ignore[type-arg]
     db: AsyncSession = Depends(get_db),
 ) -> DataResponse[OptimizationMutationResult]:
     from sqlalchemy import select
 
     from app.modules.research.models import ProcessOptimization
 
-    result = await db.execute(select(ProcessOptimization).where(ProcessOptimization.id == optimization_id))
+    result = await db.execute(
+        select(ProcessOptimization).where(
+            ProcessOptimization.id == optimization_id,
+            ~ProcessOptimization.is_deleted,
+        )
+    )
 
     opt = result.scalar_one_or_none()
 
     if not opt:
         raise NotFoundException("工艺优化记录")
 
-    # 更新字段
+    for key, value in data.model_dump(exclude_unset=True).items():
+        setattr(opt, key, value)
 
-    for key, value in data.items():
-        if hasattr(opt, key) and key not in ("id", "created_at"):
-            setattr(opt, key, value)
+    opt.updated_by = current_user.id
 
     await db.commit()
 
@@ -1711,50 +1792,52 @@ async def delete_optimization(
 
 @router.post(
     "/projects/{project_id}/milestones",
-    response_model=RdMilestoneResponse,
     summary="创建里程碑",
 )
-async def create_milestone(  # type: ignore[no-untyped-def]
+async def create_milestone(
     project_id: UUID,
     data: RdMilestoneCreate,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:project:create")),
     db: AsyncSession = Depends(get_db),
-):
+) -> DataResponse[RdMilestoneResponse]:
     user_id = current_user.id
 
-    return await service.create_milestone(db, project_id, data, user_id)
+    item = await service.create_milestone(db, project_id, data, user_id)
+    return DataResponse[RdMilestoneResponse](data=RdMilestoneResponse.model_validate(item, from_attributes=True))
 
 
 @router.get(
     "/projects/{project_id}/milestones",
-    response_model=list[RdMilestoneResponse],
     summary="获取里程碑列表",
 )
-async def get_milestones(  # type: ignore[no-untyped-def]
+async def get_milestones(
     current_user: RequiredUser,
     project_id: UUID,
     db: AsyncSession = Depends(get_db),
     ctx: PermissionContext = Depends(require_permission("research:project:read")),
-):
-    return await service.get_milestones(db, project_id)
+) -> DataResponse[list[RdMilestoneResponse]]:
+    items = await service.get_milestones(db, project_id)
+    return DataResponse[list[RdMilestoneResponse]](
+        data=[RdMilestoneResponse.model_validate(item, from_attributes=True) for item in items]
+    )
 
 
 @router.put(
     "/projects/milestones/{milestone_id}",
-    response_model=RdMilestoneResponse,
     summary="更新里程碑",
 )
-async def update_milestone(  # type: ignore[no-untyped-def]
+async def update_milestone(
     milestone_id: UUID,
     data: RdMilestoneUpdate,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:project:update")),
     db: AsyncSession = Depends(get_db),
-):
+) -> DataResponse[RdMilestoneResponse]:
     user_id = current_user.id
 
-    return await service.update_milestone(db, milestone_id, data, user_id)
+    item = await service.update_milestone(db, milestone_id, data, user_id)
+    return DataResponse[RdMilestoneResponse](data=RdMilestoneResponse.model_validate(item, from_attributes=True))
 
 
 # ===== Stage Record Endpoints =====
@@ -1762,50 +1845,52 @@ async def update_milestone(  # type: ignore[no-untyped-def]
 
 @router.post(
     "/projects/{project_id}/stages",
-    response_model=RdStageRecordResponse,
     summary="创建阶段记录",
 )
-async def create_stage_record(  # type: ignore[no-untyped-def]
+async def create_stage_record(
     project_id: UUID,
     data: RdStageRecordCreate,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:project:create")),
     db: AsyncSession = Depends(get_db),
-):
+) -> DataResponse[RdStageRecordResponse]:
     user_id = current_user.id
 
-    return await service.create_stage_record(db, project_id, data, user_id)
+    item = await service.create_stage_record(db, project_id, data, user_id)
+    return DataResponse[RdStageRecordResponse](data=RdStageRecordResponse.model_validate(item, from_attributes=True))
 
 
 @router.get(
     "/projects/{project_id}/stages",
-    response_model=list[RdStageRecordResponse],
     summary="获取阶段记录列表",
 )
-async def get_stage_records(  # type: ignore[no-untyped-def]
+async def get_stage_records(
     current_user: RequiredUser,
     project_id: UUID,
     db: AsyncSession = Depends(get_db),
     ctx: PermissionContext = Depends(require_permission("research:project:read")),
-):
-    return await service.get_stage_records(db, project_id)
+) -> DataResponse[list[RdStageRecordResponse]]:
+    items = await service.get_stage_records(db, project_id)
+    return DataResponse[list[RdStageRecordResponse]](
+        data=[RdStageRecordResponse.model_validate(item, from_attributes=True) for item in items]
+    )
 
 
 @router.put(
     "/projects/stages/{record_id}",
-    response_model=RdStageRecordResponse,
     summary="更新阶段记录",
 )
-async def update_stage_record(  # type: ignore[no-untyped-def]
+async def update_stage_record(
     record_id: UUID,
     data: RdStageRecordUpdate,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:project:update")),
     db: AsyncSession = Depends(get_db),
-):
+) -> DataResponse[RdStageRecordResponse]:
     user_id = current_user.id
 
-    return await service.update_stage_record(db, record_id, data, user_id)
+    item = await service.update_stage_record(db, record_id, data, user_id)
+    return DataResponse[RdStageRecordResponse](data=RdStageRecordResponse.model_validate(item, from_attributes=True))
 
 
 # ===== Research Track Endpoints =====
@@ -1813,19 +1898,21 @@ async def update_stage_record(  # type: ignore[no-untyped-def]
 
 @router.post(
     "/projects/{project_id}/tracks",
-    response_model=RdResearchTrackResponse,
     summary="创建研究项",
 )
-async def create_research_track(  # type: ignore[no-untyped-def]
+async def create_research_track(
     project_id: UUID,
     data: RdResearchTrackCreate,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:project:create")),
     db: AsyncSession = Depends(get_db),
-):
+) -> DataResponse[RdResearchTrackResponse]:
     user_id = current_user.id
 
-    return await service.create_research_track(db, project_id, data, user_id)
+    item = await service.create_research_track(db, project_id, data, user_id)
+    return DataResponse[RdResearchTrackResponse](
+        data=RdResearchTrackResponse.model_validate(item, from_attributes=True)
+    )
 
 
 @router.get("/tracks", summary="获取所有研究项列表")
@@ -1891,33 +1978,37 @@ async def get_all_research_tracks(
 
 @router.get(
     "/projects/{project_id}/tracks",
-    response_model=list[RdResearchTrackResponse],
     summary="获取研究项列表",
 )
-async def get_research_tracks(  # type: ignore[no-untyped-def]
+async def get_research_tracks(
     current_user: RequiredUser,
     project_id: UUID,
     db: AsyncSession = Depends(get_db),
     ctx: PermissionContext = Depends(require_permission("research:project:read")),
-):
-    return await service.get_research_tracks(db, project_id)
+) -> DataResponse[list[RdResearchTrackResponse]]:
+    items = await service.get_research_tracks(db, project_id)
+    return DataResponse[list[RdResearchTrackResponse]](
+        data=[RdResearchTrackResponse.model_validate(item, from_attributes=True) for item in items]
+    )
 
 
 @router.put(
     "/projects/tracks/{track_id}",
-    response_model=RdResearchTrackResponse,
     summary="更新研究项",
 )
-async def update_research_track(  # type: ignore[no-untyped-def]
+async def update_research_track(
     track_id: UUID,
     data: RdResearchTrackUpdate,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:track:update")),
     db: AsyncSession = Depends(get_db),
-):
+) -> DataResponse[RdResearchTrackResponse]:
     user_id = current_user.id
 
-    return await service.update_research_track(db, track_id, data, user_id)
+    item = await service.update_research_track(db, track_id, data, user_id)
+    return DataResponse[RdResearchTrackResponse](
+        data=RdResearchTrackResponse.model_validate(item, from_attributes=True)
+    )
 
 
 # ===== Research Finding Endpoints =====
@@ -1925,50 +2016,56 @@ async def update_research_track(  # type: ignore[no-untyped-def]
 
 @router.post(
     "/tracks/{track_id}/findings",
-    response_model=RdResearchFindingResponse,
     summary="创建研究发现",
 )
-async def create_research_finding(  # type: ignore[no-untyped-def]
+async def create_research_finding(
     track_id: UUID,
     data: RdResearchFindingCreate,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:track:create")),
     db: AsyncSession = Depends(get_db),
-):
+) -> DataResponse[RdResearchFindingResponse]:
     user_id = current_user.id
 
-    return await service.create_research_finding(db, track_id, data, user_id)
+    item = await service.create_research_finding(db, track_id, data, user_id)
+    return DataResponse[RdResearchFindingResponse](
+        data=RdResearchFindingResponse.model_validate(item, from_attributes=True)
+    )
 
 
 @router.get(
     "/tracks/{track_id}/findings",
-    response_model=list[RdResearchFindingResponse],
     summary="获取研究发现列表",
 )
-async def get_research_findings(  # type: ignore[no-untyped-def]
+async def get_research_findings(
     current_user: RequiredUser,
     track_id: UUID,
     db: AsyncSession = Depends(get_db),
     ctx: PermissionContext = Depends(require_permission("research:track:read")),
-):
-    return await service.get_research_findings(db, track_id)
+) -> DataResponse[list[RdResearchFindingResponse]]:
+    items = await service.get_research_findings(db, track_id)
+    return DataResponse[list[RdResearchFindingResponse]](
+        data=[RdResearchFindingResponse.model_validate(item, from_attributes=True) for item in items]
+    )
 
 
 @router.put(
     "/findings/{finding_id}",
-    response_model=RdResearchFindingResponse,
     summary="更新研究发现",
 )
-async def update_research_finding(  # type: ignore[no-untyped-def]
+async def update_research_finding(
     finding_id: UUID,
     data: RdResearchFindingUpdate,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:track:update")),
     db: AsyncSession = Depends(get_db),
-):
+) -> DataResponse[RdResearchFindingResponse]:
     user_id = current_user.id
 
-    return await service.update_research_finding(db, finding_id, data, user_id)
+    item = await service.update_research_finding(db, finding_id, data, user_id)
+    return DataResponse[RdResearchFindingResponse](
+        data=RdResearchFindingResponse.model_validate(item, from_attributes=True)
+    )
 
 
 # ===== Conclusion Version Endpoints =====
@@ -1977,7 +2074,7 @@ async def update_research_finding(  # type: ignore[no-untyped-def]
 @router.post("/tracks/{track_id}/conclusions", summary="发布新结论版本")
 async def publish_conclusion_version(
     track_id: UUID,
-    data: dict,  # type: ignore[type-arg]
+    data: PublishConclusionRequest,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:track:create")),
     db: AsyncSession = Depends(get_db),
@@ -1986,11 +2083,7 @@ async def publish_conclusion_version(
 
     user_id = current_user.id
 
-    conclusion = data.get("conclusion", "")
-
-    confidence = data.get("confidence", "preliminary")
-
-    result = await service.publish_conclusion_version(db, track_id, conclusion, confidence, user_id)
+    result = await service.publish_conclusion_version(db, track_id, data.conclusion, data.confidence, user_id)
     return DataResponse[ConclusionPublishResult](data=result)
 
 
@@ -2106,19 +2199,13 @@ async def delete_rd_project(
 async def transition_stage(
     project_id: UUID,
     current_user: RequiredUser,
+    data: StageTransitionRequest,
     ctx: PermissionContext = Depends(require_permission("research:project:submit")),
-    data: dict = Body(...),  # type: ignore[type-arg]
     db: AsyncSession = Depends(get_db),
 ) -> DataResponse[StageTransitionResult]:
-    target_stage = data.get("target_stage")
-
-    review_notes = data.get("review_notes")
-
-    if not target_stage:
-        raise BadRequestException("缺少 target_stage 参数")
     user_id = current_user.id
 
-    result = await service.transition_stage(db, project_id, target_stage, review_notes, user_id)
+    result = await service.transition_stage(db, project_id, data.target_stage, data.review_notes, user_id)
 
     if result.get("success"):
         return DataResponse[StageTransitionResult](data=result, message="阶段流转成功")
@@ -2299,7 +2386,6 @@ async def update_filing(
 
 @router.post(
     "/rd-stage-deliverables",
-    response_model=RdStageDeliverableResponse,
     summary="创建阶段交付物",
 )
 async def create_rd_stage_deliverable_api(
@@ -2307,17 +2393,18 @@ async def create_rd_stage_deliverable_api(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:stage-deliverable:create")),
     db: AsyncSession = Depends(get_db),
-) -> RdStageDeliverableResponse:
+) -> DataResponse[RdStageDeliverableResponse]:
     user_id = current_user.id
 
     deliverable = await service.create_rd_stage_deliverable(db, data, user_id)
 
-    return RdStageDeliverableResponse.model_validate(deliverable.__dict__)
+    return DataResponse[RdStageDeliverableResponse](
+        data=RdStageDeliverableResponse.model_validate(deliverable.__dict__)
+    )
 
 
 @router.get(
     "/rd-stage-deliverables/{deliverable_id}",
-    response_model=RdStageDeliverableResponse,
     summary="获取阶段交付物",
 )
 async def get_rd_stage_deliverable_api(
@@ -2325,10 +2412,12 @@ async def get_rd_stage_deliverable_api(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:stage-deliverable:read")),
     db: AsyncSession = Depends(get_db),
-) -> RdStageDeliverableResponse:
+) -> DataResponse[RdStageDeliverableResponse]:
     deliverable = await service.get_rd_stage_deliverable(db, deliverable_id)
 
-    return RdStageDeliverableResponse.model_validate(deliverable.__dict__)
+    return DataResponse[RdStageDeliverableResponse](
+        data=RdStageDeliverableResponse.model_validate(deliverable.__dict__)
+    )
 
 
 @router.get(
@@ -2358,7 +2447,6 @@ async def list_rd_stage_deliverables_api(
 
 @router.put(
     "/rd-stage-deliverables/{deliverable_id}",
-    response_model=RdStageDeliverableResponse,
     summary="更新阶段交付物",
 )
 async def update_rd_stage_deliverable_api(
@@ -2367,12 +2455,14 @@ async def update_rd_stage_deliverable_api(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:stage-deliverable:update")),
     db: AsyncSession = Depends(get_db),
-) -> RdStageDeliverableResponse:
+) -> DataResponse[RdStageDeliverableResponse]:
     user_id = current_user.id
 
     deliverable = await service.update_rd_stage_deliverable(db, deliverable_id, data, user_id)
 
-    return RdStageDeliverableResponse.model_validate(deliverable.__dict__)
+    return DataResponse[RdStageDeliverableResponse](
+        data=RdStageDeliverableResponse.model_validate(deliverable.__dict__)
+    )
 
 
 @router.delete(
@@ -2403,26 +2493,23 @@ async def upload_deliverable_file(
     file: UploadFile = File(...),
     db: AsyncSession = Depends(get_db),
 ) -> DataResponse[DeliverableUploadResult]:
-    """上传交付物附件文件（本地存储）"""
-
-    UPLOAD_DIR = _deliverable_upload_dir()  # noqa: N806
-
-    os.makedirs(UPLOAD_DIR, exist_ok=True)
+    """上传交付物附件文件至对象存储"""
+    if not storage.is_enabled():
+        raise AppException(status_code=503, message="对象存储服务未启用，无法上传附件")
 
     content = await file.read()
-
     file_size = len(content)
+    filename = Path(file.filename or "unknown").name
+    object_key = f"deliverables/{deliverable_id}_{filename}"
 
-    filename = file.filename or "unknown"
-
-    # 保存文件到本地
-
-    file_path = os.path.join(UPLOAD_DIR, f"{deliverable_id}_{filename}")
-
-    with open(file_path, "wb") as f:
-        f.write(content)
-
-    # 更新交付物记录
+    await asyncio.to_thread(
+        storage.upload_object,
+        "research",
+        object_key,
+        content,
+        file_size,
+        file.content_type or "application/octet-stream",
+    )
 
     file_url = f"/api/v1/research/rd-stage-deliverables/{deliverable_id}/download"
 
@@ -2447,16 +2534,26 @@ async def download_deliverable_file(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:stage-deliverable:read")),
     db: AsyncSession = Depends(get_db),
-) -> FileResponse:
-    """下载交付物附件文件（本地存储）"""
-
+) -> Response:
+    """下载交付物附件文件（优先对象存储，兼容历史本地附件只读回退）"""
     deliverable = await service.get_rd_stage_deliverable(db, deliverable_id)
 
     if not deliverable.file_name:
-        raise AppException(status_code=404, message="未找到附件文件")
+        raise NotFoundException("附件文件")
 
-    file_name = f"{deliverable_id}_{deliverable.file_name}"
+    safe_name = Path(deliverable.file_name).name
+    object_key = f"deliverables/{deliverable_id}_{safe_name}"
+    stored = await asyncio.to_thread(storage.get_object, "research", object_key)
+    if stored is not None:
+        data_bytes, content_type = stored
+        encoded = quote(safe_name)
+        return Response(
+            content=data_bytes,
+            media_type=content_type or "application/octet-stream",
+            headers={"Content-Disposition": f"attachment; filename*=UTF-8''{encoded}"},
+        )
 
+    file_name = f"{deliverable_id}_{safe_name}"
     file_path = os.path.join(_deliverable_upload_dir(), file_name)
 
     if not os.path.exists(file_path):
@@ -2470,7 +2567,7 @@ async def download_deliverable_file(
     if not os.path.exists(file_path):
         raise NotFoundException("文件")
 
-    return FileResponse(file_path, filename=deliverable.file_name, media_type="application/octet-stream")
+    return FileResponse(file_path, filename=safe_name, media_type="application/octet-stream")
 
 
 # ===== 中试研究 API =====
@@ -3545,12 +3642,13 @@ async def generate_report(
 
 @router.get(
     "/jobs/{job_id}",
-    response_model=AsyncJobStateResponse,
+    response_model=ResearchReportJobStateApiResponse,
     summary="查询 AI 报告生成任务状态",
 )
 async def get_research_job_status(
     job_id: str,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("research:report:read")),
-) -> AsyncJobStateResponse:
-    return AsyncJobStateResponse(data=get_job_state_or_404(_research_job_store, job_id))
+) -> ResearchReportJobStateApiResponse:
+    state = get_job_state_or_404(_research_job_store, job_id)
+    return ResearchReportJobStateApiResponse(data=ResearchReportJobState.model_validate(state.model_dump()))

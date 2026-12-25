@@ -308,34 +308,6 @@ const productionRoutes: RouteCase[] = [
     expectFetch: 'server-action',
   },
   {
-    path: '/production/process',
-    module: 'production',
-    kind: 'normal',
-    expected: heading('工艺规程'),
-    topLevelHeading: '工艺规程',
-    expectData: antdTableData,
-    expectFetch: 'server-action',
-  },
-  {
-    path: '/production/records',
-    module: 'production',
-    kind: 'normal',
-    expected: heading('生产记录'),
-    topLevelHeading: '生产记录',
-    // 记录表要选批次后才有数据：允许走到空态（「请先选择批次」），但必须在打开时就发出取数请求（批次下拉）
-    expectData: antdTableData,
-    expectFetch: 'server-action',
-  },
-  {
-    path: '/production/balance',
-    module: 'production',
-    kind: 'normal',
-    expected: heading('物料平衡'),
-    topLevelHeading: '物料平衡',
-    // 无表格：只断言打开即取批次列表
-    expectFetch: 'server-action',
-  },
-  {
     path: '/production/product-output',
     module: 'production',
     kind: 'normal',
@@ -545,8 +517,8 @@ const procurementRoutes: RouteCase[] = [
 
 const qualityRoutes: RouteCase[] = [
   { path: '/quality', module: 'quality', kind: 'normal', expected: heading('质量管理中心') },
-  { path: '/quality/deviation', module: 'quality', kind: 'normal', expected: heading('偏差管理') },
-  { path: '/quality/deviation/ledger', module: 'quality', kind: 'normal', expected: heading('偏差台账') },
+  { path: '/quality/deviation', module: 'quality', kind: 'normal', expected: heading('质量事件平台') },
+  { path: '/quality/deviation/ledger', module: 'quality', kind: 'normal', expected: heading('质量事件台账') },
   { path: '/quality/deviation/new', module: 'quality', kind: 'normal', expected: heading('新建偏差') },
   { path: '/quality/calculator', module: 'quality', kind: 'normal', expected: heading('计算器') },
   // CPV 列表页改为「持续工艺确认」语义标题（sr-only h1），页面标题不再含 CPV 字样

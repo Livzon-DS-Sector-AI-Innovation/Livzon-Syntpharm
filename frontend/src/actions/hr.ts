@@ -447,8 +447,11 @@ export async function createTrainingLedgerPage(data: components['schemas']['Trai
 
 import type { TrainingNotifyData } from '@/types/hr'
 
-export async function sendTrainingNotification(data: TrainingNotifyData) {
-  return sendTrainingNotificationApi(data)
+export async function sendTrainingNotification(
+  data: TrainingNotifyData,
+): Promise<components['schemas']['AsyncJobAccepted']> {
+  const res = await sendTrainingNotificationApi(data)
+  return unwrapResponse(res)
 }
 
 // ─── Document Generation Actions (moved from client API) ───

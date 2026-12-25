@@ -50,6 +50,7 @@ export function toCrossDeptRowsPayload(rows: CrossDeptReviewerRowValue[]): Devia
     can_approve: false,
     can_reject: false,
     can_investigate: false,
+    can_add_sign: false,
   }))
 }
 

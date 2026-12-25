@@ -11,9 +11,12 @@ from app.modules.hr import router as hr_router
 from app.modules.hr.ai_exam import router as ai_exam_router
 from app.modules.procurement import router as procurement_router
 from app.modules.production import router as production_router
+from app.modules.production.master_data import master_data_router
+from app.modules.production.plan.api import router as plan_router
 from app.modules.production.product import output_router as product_output_router
 from app.modules.production.product import product_router as workshop_product_router
 from app.modules.production.product.sync_config_api import router as product_sync_config_router
+from app.modules.production.sales_plan.api import router as sales_plan_router
 from app.modules.quality import (
     capa_router,
     cpv_router,
@@ -106,7 +109,7 @@ api_router.include_router(ipqc_router, prefix="/quality", tags=["质量管理 - 
 api_router.include_router(fqc_router, prefix="/quality", tags=["质量管理 - FQC"])
 api_router.include_router(stability_router, prefix="/quality", tags=["质量管理 - 稳定性"])
 # 偏差台账（原「偏差管理」的流程 / 自动化 / 报告入口已随改造下线）
-api_router.include_router(deviation_ledger_router, prefix="/quality", tags=["质量管理 - 偏差台账"])
+api_router.include_router(deviation_ledger_router, prefix="/quality", tags=["质量管理 - 质量事件台账"])
 api_router.include_router(deviation_config_router, prefix="/quality", tags=["质量管理 - 偏差配置"])
 api_router.include_router(quality_reagent_router, prefix="/quality", tags=["质量管理 - 试剂"])
 api_router.include_router(doc_check_router, prefix="/quality", tags=["质量管理 - 文件检查"])
@@ -122,6 +125,22 @@ api_router.include_router(sop_ai_router, prefix="/quality/sop-ai", tags=["SOP AI
 api_router.include_router(ai_logs_router, prefix="/quality/ai", tags=["质量管理 - AI 交互日志"])
 api_router.include_router(label_verification_router, prefix="/quality", tags=["质量管理 - 标签复核"])
 api_router.include_router(material_report_router, tags=["质量管理 - 原料报告单"])
+api_router.include_router(
+    master_data_router,
+    prefix="/production",
+    tags=["生产管理 - 计划主数据"],
+)
+
+api_router.include_router(
+    plan_router,
+    prefix="/production",
+    tags=["生产管理 - 生产计划"],
+)
+api_router.include_router(
+    sales_plan_router,
+    prefix="/production",
+    tags=["生产管理 - 销售计划"],
+)
 api_router.include_router(
     workshop_product_router,
     prefix="/production",

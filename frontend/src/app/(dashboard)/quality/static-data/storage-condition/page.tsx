@@ -3,7 +3,10 @@ import { useAppError } from '@/components/common/AppErrorProvider'
 
 import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
+import { PageHeader } from '@/components/ui'
+import { queryKeys } from '@/lib/query/keys'
+import { useListRefresh } from '@/hooks/useListRefresh'
 import {
   Table,
   Button,
@@ -28,7 +31,6 @@ import {
   DeleteOutlined,
   ReloadOutlined,
   FilterOutlined,
-  DatabaseOutlined,
   FireOutlined,
   CheckCircleOutlined,
   StopOutlined,
@@ -36,9 +38,7 @@ import {
   CloudOutlined,
 } from '@ant-design/icons'
 import { StorageCondition, Status0Or1 } from '@/types/static-data'
-// Reads stay on the browser client (`AGENTS.md:413`); writes go through the action
-// (`:443`). The action and the client function have the same name, so the write
-// imports come from `@/actions/static-data`.
+// 读请求走 lib/api/client，写操作走 Server Actions（frontend/AGENTS.md「API 调用分层」）
 import { listStorageCondition } from '@/lib/api/client/static-data-api'
 import {
   createStorageCondition,
@@ -66,10 +66,10 @@ export default function StorageConditionPage() {
   const [editingRecord, setEditingRecord] = useState<StorageCondition | null>(null)
   const [isNew, setIsNew] = useState(false)
   const [form] = Form.useForm()
-  const queryClient = useQueryClient()
+  const refreshList = useListRefresh()
 
-  const { data: queryResult, isLoading: loading, refetch } = useQuery({
-    queryKey: ['storage-condition-list', page, pageSize, searchText, statusFilter],
+  const { data: queryResult, isLoading: loading } = useQuery({
+    queryKey: queryKeys.storageConditionList(page, pageSize, searchText, statusFilter),
     queryFn: async () => {
       const params: Record<string, unknown> = { page, page_size: pageSize }
       if (searchText) {
@@ -88,7 +88,7 @@ export default function StorageConditionPage() {
   const total = queryResult?.total || 0
 
   const { data: statsData = { all: 0, enabled: 0, disabled: 0, withTemp: 0 } } = useQuery({
-    queryKey: ['storage-condition-stats'],
+    queryKey: queryKeys.storageConditionStats,
     queryFn: async () => {
       const [allRes, enabledRes, disabledRes] = await Promise.all([
         listStorageCondition({ page: 1, page_size: 1 }),
@@ -161,8 +161,7 @@ export default function StorageConditionPage() {
         message.success('更新成功')
       }
       setDrawerOpen(false)
-      queryClient.invalidateQueries({ queryKey: ['storage-condition-list'] })
-      queryClient.invalidateQueries({ queryKey: ['storage-condition-stats'] })
+      await refreshList([queryKeys.storageConditionList(), queryKeys.storageConditionStats])
     } catch (e: unknown) {
       if (e && typeof e === "object" && "errorFields" in e) return // 表单校验错误
       message.error((e as Error)?.message || '操作失败')
@@ -171,12 +170,11 @@ export default function StorageConditionPage() {
     }
   }
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (id: string) => {
     try {
       await deleteStorageCondition(id)
       message.success('删除成功')
-      queryClient.invalidateQueries({ queryKey: ['storage-condition-list'] })
-      queryClient.invalidateQueries({ queryKey: ['storage-condition-stats'] })
+      await refreshList([queryKeys.storageConditionList(), queryKeys.storageConditionStats])
     } catch (e: unknown) {
       message.error((formatError(e, '删除失败')))
     }
@@ -187,8 +185,7 @@ export default function StorageConditionPage() {
       const newStatus: Status0Or1 = record.status === 0 ? 1 : 0
       await updateStorageCondition(record.id, { status: newStatus })
       message.success(newStatus === 0 ? '已启用' : '已停用')
-      queryClient.invalidateQueries({ queryKey: ['storage-condition-list'] })
-      queryClient.invalidateQueries({ queryKey: ['storage-condition-stats'] })
+      await refreshList([queryKeys.storageConditionList(), queryKeys.storageConditionStats])
     } catch (e: unknown) {
       message.error(formatError(e, '操作失败'))
     }
@@ -298,17 +295,11 @@ export default function StorageConditionPage() {
 
   return (
     <div className="sc-page">
-      <div className="sc-header">
-        <div className="sc-header-left">
-          <div className="sc-title">
-            <DatabaseOutlined className="sc-title-icon" />
-            <div>
-              <h1>贮存条件管理</h1>
-              <p>维护物料、试剂、样品等贮存环境条件字典</p>
-            </div>
-          </div>
-        </div>
-        <div className="sc-header-right">
+      <PageHeader
+        title="贮存条件管理"
+        subtitle="维护物料、试剂、样品等贮存环境条件字典"
+        className="mb-4"
+        actions={
           <Button
             type="primary"
             icon={<PlusOutlined />}
@@ -318,8 +309,8 @@ export default function StorageConditionPage() {
           >
             新建贮存条件
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       {/* 统计卡片 */}
       <div className="sc-stats">
@@ -394,7 +385,7 @@ export default function StorageConditionPage() {
             value={viewMode}
             onChange={(value) => setViewMode(value as 'card' | 'table')}
           />
-          <Button icon={<ReloadOutlined />} onClick={() => { refetch(); queryClient.invalidateQueries({ queryKey: ['storage-condition-stats'] }) }}>
+          <Button icon={<ReloadOutlined />} onClick={() => { void refreshList([queryKeys.storageConditionList(), queryKeys.storageConditionStats]) }}>
             刷新
           </Button>
         </div>

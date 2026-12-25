@@ -18,6 +18,7 @@ import { FieldHint, OverrideReasonField, StatusBadge } from '@/components/ui'
 import { approveDeviationCrossDeptRow, rejectDeviationCrossDeptRow } from '@/actions/quality'
 import type { DeviationAttachment, DeviationCrossDeptReviewer, DeviationLedgerDetail } from '@/types/quality'
 import { AttachmentPreviewDrawer } from './AttachmentPreviewDrawer'
+import { CountersignControls } from './CountersignControls'
 import { InvestigationRecordForm } from './InvestigationRecordForm'
 import { SectionCard } from './SectionCard'
 import { isSectionVisible } from './detailSections'
@@ -228,6 +229,13 @@ export function CrossDeptReviewCard({ ledger, onUpdated }: CrossDeptReviewCardPr
                   )}
                 </Space>
               </div>
+              <CountersignControls
+                ledger={ledger}
+                onUpdated={onUpdated}
+                step="cross_dept_head_review"
+                department={row.department}
+                canAddSign={row.can_add_sign === true}
+              />
               {investigating && !approved && (
                 <InvestigationRecordForm
                   key={`${row.department}-${rowDraft?.updated_at ?? 'new'}`}

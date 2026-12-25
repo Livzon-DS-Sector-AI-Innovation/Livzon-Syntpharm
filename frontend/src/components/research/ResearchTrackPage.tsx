@@ -3,8 +3,9 @@
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
 import { useState } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
+import { queryKeys } from '@/lib/query/keys'
+import { useListRefresh } from '@/hooks/useListRefresh'
 import {
   Card,
   Table,
@@ -35,7 +36,8 @@ import {
 } from '@/types/research/rd-project'
 import dayjs from 'dayjs'
 import { createTrack, updateTrack, createFinding, updateFinding } from '@/actions/research/rd-project'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
+import PersonSelect from '@/components/common/PersonSelect'
 import { PERM } from '@/lib/permissions/codes'
 
 
@@ -119,7 +121,7 @@ const typeColorMap: Record<string, string> = {
 
 export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
   const { message: msgApi, modal: _modal } = useAppError()
-  const queryClient = useQueryClient()
+  const refreshList = useListRefresh()
   
   // Track detail
   const [selectedTrackId, setSelectedTrackId] = useState<string | null>(null)
@@ -133,13 +135,15 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
   const [findingDrawerOpen, setFindingDrawerOpen] = useState(false)
   const [editingFinding, setEditingFinding] = useState<RdResearchFinding | null>(null)
   const [findingForm] = Form.useForm()
+  const [findingOperatorId, setFindingOperatorId] = useState<string | null>(null)
+  const [findingOperatorName, setFindingOperatorName] = useState<string | null>(null)
   
   // Conclusion version modal
   const [conclusionModalOpen, setConclusionModalOpen] = useState(false)
   const [conclusionForm] = Form.useForm()
 
   const { data: tracks = [], isLoading: loading } = useQuery({
-    queryKey: ['research-tracks', projectId, trackTypeFilter],
+    queryKey: queryKeys.researchTracks(projectId, trackTypeFilter),
     queryFn: async () => {
       const data = await fetchTracks(projectId)
       const filtered = trackTypeFilter ? data.filter(t => t.type === trackTypeFilter) : data
@@ -149,7 +153,7 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
   })
 
   const { data: selectedTrack = null } = useQuery({
-    queryKey: ['track-detail', selectedTrackId],
+    queryKey: queryKeys.researchTrackDetail(selectedTrackId),
     queryFn: async () => {
       if (!selectedTrackId) return null
       return await fetchTrackDetail(selectedTrackId)
@@ -195,10 +199,11 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
         msgApi.success('创建成功')
       }
       setTrackDrawerOpen(false)
-      queryClient.invalidateQueries({ queryKey: ['research-tracks', projectId] })
+      const keysToRefresh = [queryKeys.researchTracks(projectId)]
       if (selectedTrack && editingTrack?.id === selectedTrack.id) {
-        loadTrackDetail(selectedTrack.id)
+        keysToRefresh.push(queryKeys.researchTrackDetail(selectedTrack.id))
       }
+      await refreshList(keysToRefresh)
     } catch (e: unknown) {
       if (e && typeof e === "object" && "errorFields" in e) return
       msgApi.error(formatError(e, '保存失败'))
@@ -210,7 +215,7 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
       await deleteTrack(id)
       msgApi.success('删除成功')
       if (selectedTrack?.id === id) setSelectedTrackId(null)
-      queryClient.invalidateQueries({ queryKey: ['research-tracks', projectId] })
+      await refreshList([queryKeys.researchTracks(projectId)])
     } catch (e: unknown) {
       msgApi.error(formatError(e, '删除失败'))
     }
@@ -219,6 +224,8 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
   // Finding operations
   const openCreateFinding = () => {
     setEditingFinding(null)
+    setFindingOperatorId(null)
+    setFindingOperatorName(null)
     findingForm.resetFields()
     findingForm.setFieldsValue({ confidence: 'preliminary', finding_type: 'identification' })
     setFindingDrawerOpen(true)
@@ -226,12 +233,13 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
 
   const openEditFinding = (finding: RdResearchFinding) => {
     setEditingFinding(finding)
+    setFindingOperatorId(finding.operator_id ?? null)
+    setFindingOperatorName(finding.operator ?? null)
     findingForm.setFieldsValue({
       finding_type: finding.finding_type,
       conclusion: finding.conclusion,
       confidence: finding.confidence,
       experiment_date: finding.experiment_date ? dayjs(finding.experiment_date) : undefined,
-      operator: finding.operator,
       observations: finding.observations,
       notes: finding.notes,
       // JSON fields
@@ -264,7 +272,8 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
         conclusion: values.conclusion,
         confidence: values.confidence,
         experiment_date: values.experiment_date?.format('YYYY-MM-DD') || null,
-        operator: values.operator,
+        operator_id: findingOperatorId,
+        operator: findingOperatorName,
         observations: values.observations,
         notes: values.notes,
         experiment_conditions: {
@@ -303,7 +312,9 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
         msgApi.success('创建成功')
       }
       setFindingDrawerOpen(false)
-      if (selectedTrack) loadTrackDetail(selectedTrack.id)
+      if (selectedTrack) {
+        await refreshList([queryKeys.researchTrackDetail(selectedTrack.id)])
+      }
     } catch (e: unknown) {
       if (e && typeof e === "object" && "errorFields" in e) return
       msgApi.error(formatError(e, '保存失败'))
@@ -314,7 +325,9 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
     try {
       await deleteFinding(id)
       msgApi.success('删除成功')
-      if (selectedTrack) loadTrackDetail(selectedTrack.id)
+      if (selectedTrack) {
+        await refreshList([queryKeys.researchTrackDetail(selectedTrack.id)])
+      }
     } catch (e: unknown) {
       msgApi.error(formatError(e, '删除失败'))
     }
@@ -341,8 +354,10 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
       })
       msgApi.success('结论版本发布成功')
       setConclusionModalOpen(false)
-      queryClient.invalidateQueries({ queryKey: ['track-detail', selectedTrack.id] })
-      queryClient.invalidateQueries({ queryKey: ['research-tracks', projectId] })
+      await refreshList([
+        queryKeys.researchTrackDetail(selectedTrack.id),
+        queryKeys.researchTracks(projectId),
+      ])
     } catch (e: unknown) {
       if (e && typeof e === "object" && "errorFields" in e) return
       msgApi.error(formatError(e, '发布失败'))
@@ -484,7 +499,7 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
       title={
         <Space>
           <span>{selectedTrack.name}</span>
-          <Tag color={typeColorMap[selectedTrack.type]}>{TRACK_TYPE_LABELS[selectedTrack.type] || selectedTrack.type}</Tag>
+          <Tag color={typeColorMap[selectedTrack.type]}>{TRACK_TYPE_LABELS[selectedTrack.type as keyof typeof TRACK_TYPE_LABELS] || selectedTrack.type}</Tag>
           <Tag color={statusColorMap[selectedTrack.status]}>{selectedTrack.status === 'active' ? '进行中' : selectedTrack.status === 'paused' ? '已暂停' : selectedTrack.status === 'completed' ? '已完成' : '已归档'}</Tag>
         </Space>
       }
@@ -507,7 +522,7 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
           children: (
             <>
               <Descriptions column={2} bordered size="small">
-                <Descriptions.Item label="研究项类型">{TRACK_TYPE_LABELS[selectedTrack.type] || selectedTrack.type}</Descriptions.Item>
+                <Descriptions.Item label="研究项类型">{TRACK_TYPE_LABELS[selectedTrack.type as keyof typeof TRACK_TYPE_LABELS] || selectedTrack.type}</Descriptions.Item>
                 <Descriptions.Item label="优先级">{selectedTrack.priority}</Descriptions.Item>
                 <Descriptions.Item label="状态">{selectedTrack.status}</Descriptions.Item>
                 <Descriptions.Item label="结论版本">{selectedTrack.conclusion_version > 0 ? `v${selectedTrack.conclusion_version}` : '-'}</Descriptions.Item>
@@ -558,7 +573,7 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
                   children: (
                     <div>
                       <div style={{ fontWeight: 500 }}>
-                        v{v.version} <Tag color={confidenceColorMap[v.confidence]}>{v.confidence === 'preliminary' ? '初步' : v.confidence === 'confirmed' ? '已确认' : '最终'}</Tag>
+                        v{v.version} <Tag color={confidenceColorMap[v.confidence ?? 'preliminary']}>{v.confidence === 'preliminary' ? '初步' : v.confidence === 'confirmed' ? '已确认' : '最终'}</Tag>
                         <span style={{ color: '#999', fontSize: 12, marginLeft: 8 }}>{v.created_at ? dayjs(v.created_at).format('YYYY-MM-DD HH:mm') : ''}</span>
                       </div>
                       <div style={{ margin: '4px 0' }}>{v.conclusion || '无结论'}</div>
@@ -591,8 +606,28 @@ export function ResearchTrackPage({ projectId, trackTypeFilter }: Props) {
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item name="operator" label="操作人">
-                <Input placeholder="实验操作人" />
+              <Form.Item
+                label="操作人"
+                extra={
+                  !findingOperatorId && findingOperatorName
+                    ? `当前历史姓名：${findingOperatorName}（未重选将保留原记录）`
+                    : undefined
+                }
+              >
+                <PersonSelect
+                  value={findingOperatorId}
+                  label={findingOperatorName}
+                  allowClear
+                  placeholder={
+                    !findingOperatorId && findingOperatorName
+                      ? `原记录：${findingOperatorName}（如需变更请重选）`
+                      : '搜索姓名选择实验操作人'
+                  }
+                  onChange={(person) => {
+                    setFindingOperatorId(person?.id ?? null)
+                    setFindingOperatorName(person?.name ?? null)
+                  }}
+                />
               </Form.Item>
             </Col>
           </Row>

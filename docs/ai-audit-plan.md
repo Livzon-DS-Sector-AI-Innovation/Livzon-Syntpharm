@@ -1,6 +1,6 @@
 # AI Audit Plan
 
-This document defines a fixed audit procedure for the Livzon-Syntpharm monorepo. The audit checks compliance with `AGENTS.md` using 16 fixed categories. Each category references specific AGENTS.md rules, defines exact directories to inspect, and specifies questions to answer.
+This document defines a fixed audit procedure for the Livzon-Syntpharm monorepo. The audit checks compliance with `AGENTS.md` using 17 fixed categories. Each category references specific AGENTS.md rules, defines exact directories to inspect, and specifies questions to answer.
 
 No scanners, scripts, or automation. This document IS the procedure. Feed one category at a time to an AI auditor with the relevant source files.
 
@@ -23,6 +23,8 @@ No scanners, scripts, or automation. This document IS the procedure. Feed one ca
 13. [Docker and deployment](#13-docker-and-deployment)
 14. [E2E](#14-e2e)
 15. [SQL 注入与不安全查询](#15-sql-注入与不安全查询)
+16. [React Hooks 与 React Compiler](#16-react-hooks-与-react-compiler)
+17. [前端测试](#17-前端测试)
 
 ---
 
@@ -1085,11 +1087,40 @@ Full audit
 5. Are there direct state mutations (array.push, object.property = value)?
 6. Are `useCallback` or `useRef` used appropriately to stabilize dependencies?
 
+## 17. 前端测试
+
+> 本类别涉及受保护治理文档更新，需架构负责人审批（对应 `frontend/AGENTS.md`「前端测试（数据接线测试）」与 `docs/adr/0013-frontend-data-wiring-tests.md`）。
+
+### Audit type
+Full audit
+
+### Rules (from AGENTS.md)
+
+**前端 / 前端测试（数据接线测试）:**
+- 每个新增或变更的渲染路径取数页面必须同步提供数据接线测试；无取数页面按定义排除，不维护例外清单
+- 唯一网络 Mock 接缝为 MSW 拦截全局 `fetch`，禁止 `vi.mock` 自有 API 模块或 Server Actions 模块
+- MSW handler 按模块归属在 `frontend/tests/mocks/handlers/`，必须基于 `@/types/generated/schema` 类型化并构造 API Response Envelope
+- 客户端路径使用 Render Entry，服务端/薄服务端路径使用 Function Entry + 受委托子组件 Render Entry
+- 断言仅针对外部行为（离开页面的 HTTP 请求 URL/query 参数与用户可见的渲染行/合计/空态/错误态）
+
+### Directories to inspect
+- `frontend/src/app/`
+- `frontend/src/components/`
+- `frontend/tests/`
+
+### Questions
+
+1. Does every newly added or modified data-fetching page (on its render path) have a corresponding data-wiring test under `frontend/tests/modules/`?
+2. Is MSW intercepting global `fetch` the sole network mock seam, with zero `vi.mock` calls mocking own API (`@/lib/api/*`) or Server Action (`@/actions/*`) modules?
+3. Are all MSW handlers typed from `@/types/generated/schema` (Generated Types) and constructing full API Response Envelopes (`{ code, message, data, meta? }`)?
+4. Do server-fetching and thin-server pages cover both the server API/action function entry and delegated child component render entry?
+5. Do test assertions target only external behavior (outgoing HTTP URL/query params and visible rendered rows/totals/empty/error states) rather than internal implementation details?
+
 ## Audit procedure
 
 ### Baseline audit (run once for the full repository)
 
-For each category 1–16 in sequence:
+For each category 1–17 in sequence:
 1. Read this category's section above
 2. Read the referenced AGENTS.md sections (including any exception clauses)
 3. Check the [Explicit exceptions](#explicit-exceptions-from-agentsmd) table for this category
@@ -1098,7 +1129,7 @@ For each category 1–16 in sequence:
 6. Report counts: files inspected, not inspected, rules evaluated, not evaluated
 7. Record findings in `docs/ai-audit-findings.md`
 
-After all 16 categories:
+After all 17 categories:
 - Fix confirmed violations that should be corrected immediately
 - Mark accepted exceptions with reason, approver, and date
 - Commit `docs/ai-audit-findings.md`

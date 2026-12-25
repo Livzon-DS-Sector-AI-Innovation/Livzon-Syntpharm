@@ -17,6 +17,7 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Candidate } from '@/types/hr'
 import { fetchCandidates } from '@/lib/api/client/hr'
+import { unwrapPaginated } from '@/lib/api/envelope'
 import {
   deleteCandidateAction,
 } from '@/actions/hr'
@@ -49,12 +50,13 @@ export default function RecruitmentClient({
         recommendation_level: activeTab === 'recommended' ? '推荐,强烈推荐' : undefined,
         page,
         page_size: pageSize })
-      return { candidates: res.data, total: res.meta?.total || 0 }
+      const { items, total } = unwrapPaginated<Candidate>(res)
+      return { candidates: items, total }
     },
   })
 
-  const candidates = data?.candidates || initialCandidates
-  const total = data?.total || initialTotal
+  const candidates = data?.candidates ?? initialCandidates
+  const total = data?.total ?? initialTotal
 
   const handlePageChange = (newPage: number, newPageSize: number) => {
     setPage(newPage)

@@ -12,11 +12,10 @@ export type UpdateMaintenancePlanInput = components['schemas']['MaintenancePlanU
 // 避免同一个响应结构在两处并行加字段（如 responsible_person_name）。
 export type MaintenancePlan = GeneratedMaintenancePlan
 export type MaintenancePlanListResponse = GeneratedMaintenancePlanListResponse
+export type { MaintenancePlanStatus } from './generated-bridge'
 
 /** 表单下拉用的取值集合（UI 类型，不是接口契约） */
 export type MaintenancePlanType = '预防性维护' | '预测性维护'
-/** 表单下拉用的取值集合（UI 类型，不是接口契约） */
-export type MaintenancePlanStatus = '启用' | '停用' | '已完成'
 /** 表单下拉用的取值集合（UI 类型，不是接口契约） */
 export type FrequencyUnit = '天' | '周' | '月' | '年'
 

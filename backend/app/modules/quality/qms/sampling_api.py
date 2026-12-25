@@ -37,13 +37,14 @@ def get_sampling_service(session: AsyncSession = Depends(get_db)) -> SamplingSer
 @router.post("/orders", response_model=SamplingOrderApiResponse, status_code=201)
 async def post(
     data: SamplingOrderCreate,
-    current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:sampling:create")),
     service: SamplingService = Depends(get_sampling_service),
+    current_user: RequiredUser = None,
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """创建取样单"""
     try:
-        order = await service.create_order(data, current_user.id)
+        user_id = current_user.id if current_user else None
+        order = await service.create_order(data, user_id)
         return SamplingOrderApiResponse(
             message="创建成功",
             data=SamplingOrderResponse.model_validate(order),
@@ -54,7 +55,6 @@ async def post(
 
 @router.get("/orders", response_model=SamplingOrderPageResponse)
 async def get(
-    current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:sampling:read")),
     material_code: str | None = Query(None, description="物料编码"),
     material_name: str | None = Query(None, description="物料名称"),
@@ -67,6 +67,7 @@ async def get(
     page: int = Query(1, ge=1, description="页码"),
     page_size: int = Query(20, ge=1, le=100, description="每页数量"),
     service: SamplingService = Depends(get_sampling_service),
+    current_user: RequiredUser = None,
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """获取取样单列表"""
     filters = SamplingOrderFilter(
@@ -91,9 +92,9 @@ async def get(
 @router.get("/orders/{order_id}", response_model=SamplingOrderApiResponse)  # type: ignore[no-redef]
 async def get(  # noqa: F811
     order_id: UUID,
-    current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:sampling:read")),
     service: SamplingService = Depends(get_sampling_service),
+    current_user: RequiredUser = None,
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """获取取样单详情"""
     try:
@@ -107,13 +108,14 @@ async def get(  # noqa: F811
 async def put(
     order_id: UUID,
     data: SamplingOrderUpdate,
-    current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:sampling:update")),
     service: SamplingService = Depends(get_sampling_service),
+    current_user: RequiredUser = None,
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """更新取样单"""
     try:
-        order = await service.update_order(order_id, data, current_user.id)
+        user_id = current_user.id if current_user else None
+        order = await service.update_order(order_id, data, user_id)
         return SamplingOrderApiResponse(
             message="更新成功",
             data=SamplingOrderResponse.model_validate(order),
@@ -125,13 +127,14 @@ async def put(
 @router.delete("/orders/{order_id}")
 async def delete(
     order_id: UUID,
-    current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:sampling:delete")),
     service: SamplingService = Depends(get_sampling_service),
+    current_user: RequiredUser = None,
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """删除取样单"""
     try:
-        await service.delete_order(order_id, current_user.id)
+        user_id = current_user.id if current_user else None
+        await service.delete_order(order_id, user_id)
         return SamplingOrderApiResponse(code=200, message="操作成功", data=None)
     except ValueError as e:
         raise BadRequestException(str(e))
@@ -140,13 +143,14 @@ async def delete(
 @router.post("/orders/{order_id}/submit", response_model=SamplingOrderApiResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
     order_id: UUID,
-    current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:sampling:submit")),
     service: SamplingService = Depends(get_sampling_service),
+    current_user: RequiredUser = None,
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """提交取样单审批"""
     try:
-        order = await service.submit_for_approval(order_id, current_user.id)
+        user_id = current_user.id if current_user else None
+        order = await service.submit_for_approval(order_id, user_id)
         return SamplingOrderApiResponse(
             message="提交成功",
             data=SamplingOrderResponse.model_validate(order),
@@ -159,14 +163,16 @@ async def post(  # noqa: F811
 async def post(  # noqa: F811
     order_id: UUID,
     data: SamplingApprovalCreate,
-    current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:sampling:approve")),
     service: SamplingService = Depends(get_sampling_service),
+    current_user: RequiredUser = None,
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """审批取样单"""
     try:
+        user_id = current_user.id if current_user else None
+        user_name = current_user.name if current_user else ""
         approver_role = "qa"
-        order = await service.approve_order(order_id, data, current_user.id, current_user.name, approver_role)
+        order = await service.approve_order(order_id, data, user_id, user_name, approver_role)
         return SamplingOrderApiResponse(
             message="审批完成",
             data=SamplingOrderResponse.model_validate(order),
@@ -178,9 +184,9 @@ async def post(  # noqa: F811
 @router.get("/orders/{order_id}/approvals", response_model=list[SamplingApprovalRecordResponse])
 async def handler(
     order_id: UUID,
-    current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:sampling:read")),
     service: SamplingService = Depends(get_sampling_service),
+    current_user: RequiredUser = None,
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """获取审批记录"""
     approvals = await service.get_approval_records(order_id)
@@ -189,7 +195,6 @@ async def handler(
 
 @router.get("/retention-ledger", response_model=SampleRetentionLedgerPageResponse)  # type: ignore[no-redef]
 async def get(  # noqa: F811
-    current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:sampling:read")),
     material_code: str | None = Query(None, description="物料编码"),
     material_name: str | None = Query(None, description="物料名称"),
@@ -199,6 +204,7 @@ async def get(  # noqa: F811
     page: int = Query(1, ge=1, description="页码"),
     page_size: int = Query(20, ge=1, le=100, description="每页数量"),
     service: SamplingService = Depends(get_sampling_service),
+    current_user: RequiredUser = None,
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """获取留样台账列表"""
     filters = RetentionLedgerFilter(
@@ -223,9 +229,9 @@ async def get(  # noqa: F811
 )
 async def handler(  # noqa: F811
     order_id: UUID,
-    current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:sampling:read")),
     service: SamplingService = Depends(get_sampling_service),
+    current_user: RequiredUser = None,
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """根据取样单ID获取留样记录"""
     records = await service.get_retention_by_order_id(order_id)

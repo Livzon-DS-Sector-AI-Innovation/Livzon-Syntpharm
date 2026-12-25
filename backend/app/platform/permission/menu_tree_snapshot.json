@@ -25,43 +25,34 @@
         },
         {
           "key": "plan",
-          "title": "生产计划（开发中）",
+          "title": "生产计划",
           "disabled": false,
           "note": null,
           "resources": [
-            "plans",
-            "tasks"
+            "plan-cells",
+            "plan-changes",
+            "plan-events",
+            "plan-lines",
+            "plan-outsource",
+            "plans"
           ],
           "children": []
         },
         {
-          "key": "process",
-          "title": "工艺规程（开发中）",
+          "key": "sales-plan",
+          "title": "销售计划",
           "disabled": false,
           "note": null,
           "resources": [
-            "parameters",
-            "process-specs",
-            "steps"
+            "plan-analytics",
+            "sales-deliveries",
+            "sales-gaps",
+            "sales-imports",
+            "sales-lines",
+            "sales-plans",
+            "sales-summaries",
+            "stock-snapshots"
           ],
-          "children": []
-        },
-        {
-          "key": "records",
-          "title": "生产记录（开发中）",
-          "disabled": false,
-          "note": null,
-          "resources": [
-            "records"
-          ],
-          "children": []
-        },
-        {
-          "key": "balance",
-          "title": "物料平衡（开发中）",
-          "disabled": false,
-          "note": "功能开发中占位菜单",
-          "resources": [],
           "children": []
         },
         {
@@ -70,6 +61,7 @@
           "disabled": false,
           "note": null,
           "resources": [
+            "product-catalog",
             "product-output",
             "product-sync-config",
             "products"
@@ -151,7 +143,14 @@
           "disabled": false,
           "note": null,
           "resources": [
-            "admin"
+            "admin",
+            "batch-sizes",
+            "customers",
+            "plan-steps",
+            "salespeople",
+            "step-links",
+            "workshop-steps",
+            "workshops"
           ],
           "children": []
         }
@@ -640,14 +639,14 @@
         },
         {
           "key": "deviation-mgmt",
-          "title": "偏差管理",
+          "title": "质量事件平台",
           "disabled": false,
           "note": null,
           "resources": [],
           "children": [
             {
               "key": "deviation-ledger",
-              "title": "偏差台账",
+              "title": "质量事件台账",
               "disabled": false,
               "note": null,
               "resources": [

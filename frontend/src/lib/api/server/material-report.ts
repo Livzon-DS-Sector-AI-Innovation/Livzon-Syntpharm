@@ -1,17 +1,10 @@
-import { apiFetch, apiFetchRaw } from '@/lib/api/server/base'
+import { apiFetch, apiFetchData, apiFetchRaw } from '@/lib/api/server/base'
 import {
   ReportCreate,
   ReportUpdate,
   ReportItemsBatchSave,
   TemplateUpdate,
 } from '@/types/material-report'
-
-async function apiFetchFormData<T>(url: string, options?: RequestInit): Promise<T> {
-  const result = await apiFetch<{ data?: T } & T>(url, options)
-  return (result && typeof result === 'object' && 'data' in result && result.data !== undefined
-    ? result.data
-    : result) as T
-}
 
 export async function getReports(params?: {
   template_id?: string
@@ -30,7 +23,8 @@ export async function getReports(params?: {
   if (params?.keyword) searchParams.set('keyword', params.keyword)
   if (params?.page) searchParams.set('page', String(params.page))
   if (params?.page_size) searchParams.set('page_size', String(params.page_size))
-  return apiFetch(`/api/v1/quality/material-report?${searchParams.toString()}`)
+  const query = searchParams.toString()
+  return apiFetch(`/api/v1/quality/material-report/${query ? `?${query}` : ''}`)
 }
 
 export async function getReportById(id: string) {
@@ -38,7 +32,7 @@ export async function getReportById(id: string) {
 }
 
 export async function createReport(data: ReportCreate) {
-  return apiFetch('/api/v1/quality/material-report', {
+  return apiFetch('/api/v1/quality/material-report/', {
     method: 'POST',
     body: JSON.stringify(data),
   })
@@ -116,7 +110,7 @@ export async function uploadTemplate(
   if (tableFields) {
     formData.append('table_fields', JSON.stringify(tableFields))
   }
-  return apiFetchFormData('/api/v1/quality/material-report/template', {
+  return apiFetchData('/api/v1/quality/material-report/template', {
     method: 'POST',
     body: formData,
   })
@@ -153,7 +147,7 @@ export async function uploadReportImage(
   if (rowIndex !== undefined) {
     formData.append('row_index', String(rowIndex))
   }
-  return apiFetchFormData(`/api/v1/quality/material-report/${reportId}/images`, {
+  return apiFetchData(`/api/v1/quality/material-report/${reportId}/images`, {
     method: 'POST',
     body: formData,
   })

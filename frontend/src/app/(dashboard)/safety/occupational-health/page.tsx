@@ -6,6 +6,7 @@ import { useAppError } from '@/components/common/AppErrorProvider'
 import { PersonSelect } from '@/components/common/PersonSelect'
 import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
 import { UserLabel } from '@/components/common/UserAvatar'
+import { PageHeader } from '@/components/ui'
 
 
 import {
@@ -176,6 +177,7 @@ export default function OccupationalHealthPage() {
   })
 
   const monitors = monitorsData?.data || []
+  const monitorsTotal = monitorsData?.total || 0
 
   const { data: examsData, isLoading: examLoading, refetch: refetchExams } = useQuery({
     queryKey: ['safety-oh-exams', { exampagination, examFilters }],
@@ -190,6 +192,7 @@ export default function OccupationalHealthPage() {
   })
 
   const exams = examsData?.data || []
+  const examsTotal = examsData?.total || 0
 
 
 
@@ -575,10 +578,10 @@ export default function OccupationalHealthPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <Title level={4} className="mb-1">职业健康管理</Title>
-        <Text type="secondary">职业病危害因素监测与职业健康体检管理，遵循 GBZ 159 / GBZ 2.1 / GBZ 188</Text>
-      </div>
+      <PageHeader
+        title="职业健康管理"
+        subtitle="职业病危害因素监测与职业健康体检管理，遵循 GBZ 159 / GBZ 2.1 / GBZ 188"
+      />
 
       <Tabs
         defaultActiveKey="monitoring"
@@ -626,7 +629,7 @@ export default function OccupationalHealthPage() {
                   pagination={{
                     current: monitorPagination.page,
                     pageSize: monitorPagination.page_size,
-                    total: monitorPagination.total,
+                    total: monitorsTotal,
                     showSizeChanger: true,
                     showTotal: (t) => `共 ${t} 条`,
                     onChange: (page, page_size) => setMonitorPagination((p) => ({ ...p, page, page_size })),
@@ -680,7 +683,7 @@ export default function OccupationalHealthPage() {
                   pagination={{
                     current: exampagination.page,
                     pageSize: exampagination.page_size,
-                    total: exampagination.total,
+                    total: examsTotal,
                     showSizeChanger: true,
                     showTotal: (t) => `共 ${t} 条`,
                     onChange: (page, page_size) => setExamPagination((p) => ({ ...p, page, page_size })),

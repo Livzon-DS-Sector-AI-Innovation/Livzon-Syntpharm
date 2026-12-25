@@ -372,6 +372,7 @@ class ProductionItemDetail(BaseModel):
 
     product_name: str
     quantity: float
+    unit: str = "kg"
     conversion_factor: float
     converted_quantity: float
 
@@ -392,6 +393,22 @@ class AIAnalysisResponse(BaseModel):
     ai_suggestion: AISuggestion | None = None
 
     model_config = {"from_attributes": False}
+
+
+class EnergyAiJobState(BaseModel):
+    """AI 能耗分析后台任务状态"""
+
+    status: Literal["running", "done", "failed"]
+    result: AIAnalysisResponse | None = None
+    error: str | None = None
+
+
+class EnergyAiJobStateApiResponse(BaseModel):
+    """AI 能耗分析后台任务状态响应包装"""
+
+    code: int = 200
+    message: str = "success"
+    data: EnergyAiJobState
 
 
 # ── 平台信息 ──
@@ -573,6 +590,21 @@ class FeishuImportApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: FeishuEnergyImportResponse
+
+
+class FeishuImportJobState(BaseModel):
+    """飞书表格月度能耗导入后台任务状态。"""
+
+    job_id: str
+    status: Literal["running", "done", "failed"]
+    result: FeishuEnergyImportResponse | None = None
+    error: str | None = None
+
+
+class FeishuImportJobStateApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: FeishuImportJobState
 
 
 class SyncJobResultDetail(BaseModel):

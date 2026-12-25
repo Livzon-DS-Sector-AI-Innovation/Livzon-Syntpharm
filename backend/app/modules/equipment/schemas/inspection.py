@@ -317,6 +317,23 @@ class InspectionAIAnalyzeResponse(BaseModel):
     items: list[InspectionAIItemResult] = Field(default_factory=list, description="分析结果列表")
 
 
+class InspectionAIJobState(BaseModel):
+    """巡检照片 AI 分析后台任务状态"""
+
+    job_id: str
+    status: Literal["running", "done", "failed"]
+    result: InspectionAIAnalyzeResponse | None = None
+    error: str | None = None
+
+
+class InspectionAIJobStateApiResponse(BaseModel):
+    """巡检照片 AI 分析后台任务状态响应包装"""
+
+    code: int = 200
+    message: str = "success"
+    data: InspectionAIJobState
+
+
 # ═══════════ 历史详情 ═══════════
 class InspectionTaskDetailResponse(InspectionTaskResponse):
     """巡检任务详情响应（含记录和照片）"""

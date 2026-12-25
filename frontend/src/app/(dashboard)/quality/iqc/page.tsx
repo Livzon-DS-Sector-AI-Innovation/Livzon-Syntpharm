@@ -5,6 +5,7 @@ import { formatError } from '@/lib/errors'
 import { useState } from 'react'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { toPageResult } from '@/lib/api/page'
+import { unwrapResponse } from '@/lib/api/envelope'
 import {
   Table,
   Button,
@@ -34,6 +35,7 @@ import {
   CloseOutlined,
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
+import { PageHeader } from '@/components/ui'
 import {
   IQCInspection,
   IQCInspectionListItem,
@@ -62,6 +64,8 @@ import {
   approveIQCInspection,
 } from '@/actions/quality'
 import { DataUnavailable } from '@/components/common/DataUnavailable'
+import PersonSelect from '@/components/common/PersonSelect'
+import { UserLabel } from '@/components/common/UserAvatar'
 
 const { RangePicker } = DatePicker
 const { Text: _Text } = Typography
@@ -91,6 +95,10 @@ export default function IQCPage() {
   // 表单 - 两个 form 实例必须放在一起
   const [createForm] = Form.useForm()
   const [editForm] = Form.useForm()
+  const [createInspectorId, setCreateInspectorId] = useState<string | null>(null)
+  const [createInspectorName, setCreateInspectorName] = useState<string | null>(null)
+  const [editInspectorId, setEditInspectorId] = useState<string | null>(null)
+  const [editInspectorName, setEditInspectorName] = useState<string | null>(null)
 
   // 弹窗状态
   const [createModalVisible, setCreateModalVisible] = useState(false)
@@ -136,6 +144,8 @@ export default function IQCPage() {
   // 新建
   const handleCreate = () => {
     createForm.resetFields()
+    setCreateInspectorId(null)
+    setCreateInspectorName(null)
     setCreateItems([])
     setCreateModalVisible(true)
   }
@@ -144,15 +154,18 @@ export default function IQCPage() {
   const handleEdit = async (record: IQCInspectionListItem) => {
     try {
       const response = await getIQCInspection(record.id)
-      if (response.code === 200 || response.code === 0) {
-        setEditRecord(response.data!)
+      const detail = unwrapResponse<IQCInspection | undefined>(response)
+      if ((response.code === 200 || response.code === 0) && detail) {
+        setEditRecord(detail)
+        setEditInspectorId(detail.inspector_id ?? null)
+        setEditInspectorName(detail.inspector_name ?? null)
         editForm.setFieldsValue({
-          ...response.data,
-          manufacturing_date: response.data?.manufacturing_date ? dayjs(response.data.manufacturing_date) : null,
-          expiry_date: response.data?.expiry_date ? dayjs(response.data.expiry_date) : null,
-          inspection_date: response.data?.inspection_date ? dayjs(response.data.inspection_date) : null,
+          ...detail,
+          manufacturing_date: detail.manufacturing_date ? dayjs(detail.manufacturing_date) : null,
+          expiry_date: detail.expiry_date ? dayjs(detail.expiry_date) : null,
+          inspection_date: detail.inspection_date ? dayjs(detail.inspection_date) : null,
         })
-        setEditItems(response.data?.items?.map((item: IQCInspectionItem, index: number) => ({
+        setEditItems(detail.items?.map((item: IQCInspectionItem, index: number) => ({
           item_no: index + 1,
           inspection_item: item.inspection_item,
           inspection_method: item.inspection_method,
@@ -177,8 +190,9 @@ export default function IQCPage() {
   const handleView = async (record: IQCInspectionListItem) => {
     try {
       const response = await getIQCInspection(record.id)
-      if (response.code === 200 || response.code === 0) {
-        setViewRecord(response.data!)
+      const detail = unwrapResponse<IQCInspection | undefined>(response)
+      if ((response.code === 200 || response.code === 0) && detail) {
+        setViewRecord(detail)
         setViewModalVisible(true)
       } else {
         message.error(formatError({ message: response.message }, '获取数据失败'))
@@ -207,7 +221,8 @@ export default function IQCPage() {
   const handleSubmit = async (id: string) => {
     try {
       const response = await submitIQCInspectionForApproval(id)
-      if (response.code === 200 || response.code === 0 || response.data?.status) {
+      const payload = unwrapResponse<{ status?: string } | undefined>(response)
+      if (response.code === 200 || response.code === 0 || payload?.status) {
         message.success('提交成功')
         void inspectionsQuery.refetch()
       } else {
@@ -224,7 +239,8 @@ export default function IQCPage() {
       const response = await approveIQCInspection(id, {
         approval_status: approved ? 'approved' : 'rejected',
       })
-      if (response.code === 200 || response.code === 0 || response.data?.status) {
+      const payload = unwrapResponse<{ status?: string } | undefined>(response)
+      if (response.code === 200 || response.code === 0 || payload?.status) {
         message.success(approved ? '审批通过' : '已驳回')
         void inspectionsQuery.refetch()
       } else {
@@ -242,6 +258,8 @@ export default function IQCPage() {
 
       const submitData: IQCInspectionCreate = {
         ...values,
+        inspector_id: createInspectorId ?? undefined,
+        inspector_name: createInspectorName ?? undefined,
         manufacturing_date: values.manufacturing_date?.format('YYYY-MM-DDTHH:mm:ss'),
         expiry_date: values.expiry_date?.format('YYYY-MM-DDTHH:mm:ss'),
         inspection_date: values.inspection_date?.format('YYYY-MM-DDTHH:mm:ss'),
@@ -253,8 +271,9 @@ export default function IQCPage() {
 
       setSubmitLoading(true)
       const response = await createIQCInspection(submitData)
+      const payload = unwrapResponse<{ inspection_no?: string } | undefined>(response)
 
-      if (response.code === 200 || response.code === 0 || response.data?.inspection_no) {
+      if (response.code === 200 || response.code === 0 || payload?.inspection_no) {
         message.success('创建成功')
         setCreateModalVisible(false)
         void inspectionsQuery.refetch()
@@ -278,6 +297,8 @@ export default function IQCPage() {
 
       const submitData: IQCInspectionCreate = {
         ...values,
+        inspector_id: editInspectorId ?? undefined,
+        inspector_name: editInspectorName ?? undefined,
         manufacturing_date: values.manufacturing_date?.format('YYYY-MM-DDTHH:mm:ss'),
         expiry_date: values.expiry_date?.format('YYYY-MM-DDTHH:mm:ss'),
         inspection_date: values.inspection_date?.format('YYYY-MM-DDTHH:mm:ss'),
@@ -314,6 +335,8 @@ export default function IQCPage() {
 
       const submitData: IQCInspectionCreate = {
         ...values,
+        inspector_id: editInspectorId ?? undefined,
+        inspector_name: editInspectorName ?? undefined,
         manufacturing_date: values.manufacturing_date?.format('YYYY-MM-DDTHH:mm:ss'),
         expiry_date: values.expiry_date?.format('YYYY-MM-DDTHH:mm:ss'),
         inspection_date: values.inspection_date?.format('YYYY-MM-DDTHH:mm:ss'),
@@ -357,6 +380,7 @@ export default function IQCPage() {
     const newItem: IQCInspectionItemCreate = {
       item_no: createItems.length + 1,
       inspection_item: '',
+      is_repeat_test: false,
     }
     setCreateItems([...createItems, newItem])
   }
@@ -379,6 +403,7 @@ export default function IQCPage() {
     const newItem: IQCInspectionItemCreate = {
       item_no: editItems.length + 1,
       inspection_item: '',
+      is_repeat_test: false,
     }
     setEditItems([...editItems, newItem])
   }
@@ -441,7 +466,8 @@ export default function IQCPage() {
       title: '检验员',
       dataIndex: 'inspector_name',
       key: 'inspector_name',
-      width: 80,
+      width: 110,
+      render: (value: string | null | undefined) => (value ? <UserLabel name={value} /> : '-'),
     },
     {
       title: '状态',
@@ -521,7 +547,7 @@ export default function IQCPage() {
 
   return (
     <div style={{ padding: 24 }}>
-      <h1 className="text-[22px] font-semibold text-[var(--color-charcoal)] mb-4">IQC</h1>
+      <PageHeader title="IQC" className="mb-4" />
       <Card>
         <div style={{ marginBottom: 16 }}>
           <Row gutter={16}>
@@ -763,8 +789,17 @@ export default function IQCPage() {
 
             <Row gutter={16}>
               <Col span={8}>
-                <Form.Item name="inspector_name" label="检验员">
-                  <Input placeholder="检验员姓名" />
+                <Form.Item label="检验员">
+                  <PersonSelect
+                    value={createInspectorId}
+                    label={createInspectorName}
+                    allowClear
+                    placeholder="搜索姓名选择检验员"
+                    onChange={(person) => {
+                      setCreateInspectorId(person?.id ?? null)
+                      setCreateInspectorName(person?.name ?? null)
+                    }}
+                  />
                 </Form.Item>
               </Col>
               <Col span={8}>
@@ -1018,8 +1053,28 @@ export default function IQCPage() {
 
             <Row gutter={16}>
               <Col span={8}>
-                <Form.Item name="inspector_name" label="检验员">
-                  <Input placeholder="检验员姓名" />
+                <Form.Item
+                  label="检验员"
+                  extra={
+                    !editInspectorId && editInspectorName
+                      ? `当前历史姓名：${editInspectorName}（未重选将保留原记录）`
+                      : undefined
+                  }
+                >
+                  <PersonSelect
+                    value={editInspectorId}
+                    label={editInspectorName}
+                    allowClear
+                    placeholder={
+                      !editInspectorId && editInspectorName
+                        ? `原记录：${editInspectorName}（如需变更请重选）`
+                        : '搜索姓名选择检验员'
+                    }
+                    onChange={(person) => {
+                      setEditInspectorId(person?.id ?? null)
+                      setEditInspectorName(person?.name ?? null)
+                    }}
+                  />
                 </Form.Item>
               </Col>
               <Col span={8}>
@@ -1187,7 +1242,9 @@ export default function IQCPage() {
               <Descriptions.Item label="检验日期" span={1}>
                 {viewRecord.inspection_date ? dayjs(viewRecord.inspection_date).format('YYYY-MM-DD') : '-'}
               </Descriptions.Item>
-              <Descriptions.Item label="检验员" span={1}>{viewRecord.inspector_name || '-'}</Descriptions.Item>
+              <Descriptions.Item label="检验员" span={1}>
+                {viewRecord.inspector_name ? <UserLabel name={viewRecord.inspector_name} /> : '-'}
+              </Descriptions.Item>
               <Descriptions.Item label="检验标准" span={1}>{viewRecord.standard_name || '-'}</Descriptions.Item>
               {/* 第六行 */}
               <Descriptions.Item label="状态" span={1}>

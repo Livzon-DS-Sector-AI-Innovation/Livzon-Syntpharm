@@ -67,6 +67,17 @@ run_typecheck() {
     fi
 }
 
+run_test() {
+    log_section "Frontend Data-Wiring Tests (Vitest)"
+    check_node_version || return 1
+    install_deps || return 1
+    if ! pnpm test; then
+        log_error "Frontend tests failed!"; FAILED=1
+    else
+        log_info "Frontend tests passed"
+    fi
+}
+
 run_lint() {
     log_section "ESLint"
     check_node_version || return 1
@@ -77,7 +88,18 @@ run_lint() {
         log_info "Linter passed"
     fi
     run_design
+    run_api_type_collisions
     run_api_path_guard
+}
+
+run_api_type_collisions() {
+    log_section "API Type Name-Collision Gate (禁止手写复制 OpenAPI 生成类型)"
+    check_node_version || return 1
+    if ! node scripts/check-api-type-collisions.mjs; then
+        log_error "发现与 OpenAPI Generated Types 重名的手写 API 类型！请改用一行 alias 绑定 @/types/generated/schema"; FAILED=1
+    else
+        log_info "API type name-collision check passed"
+    fi
 }
 
 run_api_path_guard() {
@@ -146,15 +168,17 @@ SUBCOMMANDS=()
 for arg in "$@"; do
     case "$arg" in
         --help|-h)
-            echo "Usage: $0 [typecheck|lint|design|token-sync|build|clean-db]"
+            echo "Usage: $0 [typecheck|lint|test|design|token-sync|api-types|build|clean-db]"
             echo ""
             echo "Domain CI checks. Cross-project checks (openapi, e2e) at root: scripts/ci.sh"
             echo ""
             echo "Commands:"
             echo "  typecheck  - Run TypeScript type check"
-            echo "  lint       - Run ESLint + Design System gate + token sync"
+            echo "  lint       - Run ESLint + Design System gate + token sync + API type collision check"
+            echo "  test       - Run Vitest data-wiring test suite"
             echo "  design     - Run Design System gate + token sync (颜色 / !important / .ant-*)"
             echo "  token-sync - Check src/lib/design ↔ globals.css consistency"
+            echo "  api-types  - Check src/types/ for handwritten collisions with generated OpenAPI schemas"
             echo "  build      - Run Next.js build"
             echo "  clean-db   - Clean .next and node_modules"
             exit 0
@@ -165,7 +189,7 @@ for arg in "$@"; do
 done
 
 if [ ${#SUBCOMMANDS[@]} -eq 0 ]; then
-    echo "Usage: $0 [typecheck|lint|design|build|clean-db]"
+    echo "Usage: $0 [typecheck|lint|test|design|token-sync|api-types|build|clean-db]"
     echo "Cross-project checks (openapi, e2e) at root: scripts/ci.sh"
     exit 1
 fi
@@ -174,8 +198,10 @@ for cmd in "${SUBCOMMANDS[@]}"; do
     case "${cmd}" in
         typecheck) run_typecheck ;;
         lint)      run_lint ;;
+        test)      run_test ;;
         design)    run_design ;;
         token-sync) run_token_sync ;;
+        api-types)  run_api_type_collisions ;;
         build)     run_build ;;
         clean-db)  run_clean_db ;;
         *) echo "Unknown command: ${cmd}"; exit 1 ;;

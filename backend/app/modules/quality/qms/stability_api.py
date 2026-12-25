@@ -10,7 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.deps import PermissionContext, RequiredUser, require_permission
-from app.core.exceptions import AppException, BadRequestException
+from app.core.exceptions import BadRequestException, NotFoundException
+from app.core.response import DataResponse, build_response
 from app.modules.quality.qms.stability_schemas import (
     StabilityApprovalCreate,
     StabilityInspectionApiResponse,
@@ -20,6 +21,7 @@ from app.modules.quality.qms.stability_schemas import (
     StabilityInspectionPageResponse,
     StabilityInspectionResponse,
     StabilityInspectionUpdate,
+    StabilitySampleNodeApiResponse,
     StabilitySampleNodeResponse,
     StabilitySampleNodeUpdate,
     StabilityStudyApiResponse,
@@ -43,13 +45,22 @@ def get_stability_service(
     return StabilityStudyService(session)
 
 
+def _parse_iso_datetime(value: str | None, field_name: str) -> datetime | None:
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(value)
+    except ValueError as exc:
+        raise BadRequestException(f"无效的 {field_name} 日期格式: {value}") from exc
+
+
 # ========== Stability Study Routes ==========
 
 
 @router.post("/studies", response_model=StabilityStudyApiResponse, status_code=201)
 async def post(
-    data: StabilityStudyCreate,
     current_user: RequiredUser,
+    data: StabilityStudyCreate,
     ctx: PermissionContext = Depends(require_permission("quality:stability:create")),
     service: StabilityStudyService = Depends(get_stability_service),
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
@@ -64,7 +75,7 @@ async def post(
         raise BadRequestException(str(e))
 
 
-@router.get("/studies", response_model=StabilityStudyPageResponse)
+@router.get("/studies", response_model=DataResponse[StabilityStudyPageResponse])
 async def get(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:stability:read")),
@@ -88,22 +99,24 @@ async def get(
         study_type=study_type,
         status=status,
         batch_no=batch_no,
-        start_date=datetime.fromisoformat(start_date) if start_date else None,
-        end_date=datetime.fromisoformat(end_date) if end_date else None,
+        start_date=_parse_iso_datetime(start_date, "start_date"),
+        end_date=_parse_iso_datetime(end_date, "end_date"),
     )
     items, total = await service.get_study_list(filters, (page - 1) * page_size, page_size)
-    return {
-        "items": [StabilityStudyListResponse.model_validate(item) for item in items],
-        "total": total,
-        "page": page,
-        "page_size": page_size,
-    }
+    return build_response(
+        data=StabilityStudyPageResponse(
+            items=[StabilityStudyListResponse.model_validate(item) for item in items],
+            total=total,
+            page=page,
+            page_size=page_size,
+        )
+    )
 
 
 @router.get("/studies/{study_id}", response_model=StabilityStudyApiResponse)  # type: ignore[no-redef]
 async def get(  # noqa: F811
-    study_id: UUID,
     current_user: RequiredUser,
+    study_id: UUID,
     ctx: PermissionContext = Depends(require_permission("quality:stability:read")),
     service: StabilityStudyService = Depends(get_stability_service),
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
@@ -112,14 +125,14 @@ async def get(  # noqa: F811
         study = await service.get_study(study_id)
         return StabilityStudyApiResponse(data=StabilityStudyResponse.model_validate(study))
     except ValueError as e:
-        raise AppException(status_code=404, message=str(e))
+        raise NotFoundException(resource="稳定性试验方案", resource_id=str(study_id)) from e
 
 
 @router.put("/studies/{study_id}", response_model=StabilityStudyApiResponse)
 async def put(
+    current_user: RequiredUser,
     study_id: UUID,
     data: StabilityStudyUpdate,
-    current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:stability:update")),
     service: StabilityStudyService = Depends(get_stability_service),
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
@@ -134,10 +147,10 @@ async def put(
         raise BadRequestException(str(e))
 
 
-@router.delete("/studies/{study_id}")
+@router.delete("/studies/{study_id}", response_model=StabilityStudyApiResponse)
 async def delete(
-    study_id: UUID,
     current_user: RequiredUser,
+    study_id: UUID,
     ctx: PermissionContext = Depends(require_permission("quality:stability:delete")),
     service: StabilityStudyService = Depends(get_stability_service),
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
@@ -151,15 +164,15 @@ async def delete(
 
 @router.post("/studies/{study_id}/submit", response_model=StabilityStudyApiResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
-    study_id: UUID,
     current_user: RequiredUser,
+    study_id: UUID,
     ctx: PermissionContext = Depends(require_permission("quality:stability:submit")),
     service: StabilityStudyService = Depends(get_stability_service),
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """提交稳定性试验方案"""
     try:
         study = await service.submit_study(study_id, current_user.id)
-        return StabilityInspectionApiResponse(
+        return StabilityStudyApiResponse(
             message="提交成功",
             data=StabilityStudyResponse.model_validate(study),
         )
@@ -169,9 +182,9 @@ async def post(  # noqa: F811
 
 @router.post("/studies/{study_id}/approve", response_model=StabilityStudyApiResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
+    current_user: RequiredUser,
     study_id: UUID,
     data: StabilityApprovalCreate,
-    current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:stability:approve")),
     service: StabilityStudyService = Depends(get_stability_service),
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
@@ -179,7 +192,7 @@ async def post(  # noqa: F811
     try:
         role = "approver"
         study = await service.approve_study(study_id, data, current_user.id, current_user.name, role)
-        return StabilityInspectionApiResponse(
+        return StabilityStudyApiResponse(
             message="审批完成",
             data=StabilityStudyResponse.model_validate(study),
         )
@@ -190,30 +203,30 @@ async def post(  # noqa: F811
 # ========== Sample Node Routes ==========
 
 
-@router.get("/studies/{study_id}/sample-nodes", response_model=list[StabilitySampleNodeResponse])
+@router.get("/studies/{study_id}/sample-nodes", response_model=DataResponse[list[StabilitySampleNodeResponse]])
 async def handler(
-    study_id: UUID,
     current_user: RequiredUser,
+    study_id: UUID,
     ctx: PermissionContext = Depends(require_permission("quality:stability:read")),
     service: StabilityStudyService = Depends(get_stability_service),
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """获取取样节点列表"""
     nodes = await service.get_sample_nodes(study_id)
-    return [StabilitySampleNodeResponse.model_validate(node) for node in nodes]
+    return build_response(data=[StabilitySampleNodeResponse.model_validate(node) for node in nodes])
 
 
-@router.put("/sample-nodes/{node_id}", response_model=StabilityStudyApiResponse)  # type: ignore[no-redef]
+@router.put("/sample-nodes/{node_id}", response_model=StabilitySampleNodeApiResponse)  # type: ignore[no-redef]
 async def put(  # noqa: F811
+    current_user: RequiredUser,
     node_id: UUID,
     data: StabilitySampleNodeUpdate,
-    current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:stability:update")),
     service: StabilityStudyService = Depends(get_stability_service),
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
     """更新取样节点"""
     try:
         node = await service.update_sample_node(node_id, data, current_user.id)
-        return StabilityInspectionApiResponse(
+        return StabilitySampleNodeApiResponse(
             message="更新成功",
             data=StabilitySampleNodeResponse.model_validate(node),
         )
@@ -224,10 +237,10 @@ async def put(  # noqa: F811
 # ========== Stability Inspection Routes ==========
 
 
-@router.post("/inspections", response_model=StabilityStudyApiResponse, status_code=201)  # type: ignore[no-redef]
+@router.post("/inspections", response_model=StabilityInspectionApiResponse, status_code=201)  # type: ignore[no-redef]
 async def post(  # noqa: F811
-    data: StabilityInspectionCreate,
     current_user: RequiredUser,
+    data: StabilityInspectionCreate,
     ctx: PermissionContext = Depends(require_permission("quality:stability:create")),
     service: StabilityStudyService = Depends(get_stability_service),
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
@@ -242,7 +255,7 @@ async def post(  # noqa: F811
         raise BadRequestException(str(e))
 
 
-@router.get("/inspections", response_model=StabilityInspectionPageResponse)  # type: ignore[no-redef]
+@router.get("/inspections", response_model=DataResponse[StabilityInspectionPageResponse])  # type: ignore[no-redef]
 async def get(  # noqa: F811
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:stability:read")),
@@ -264,22 +277,24 @@ async def get(  # noqa: F811
         inspection_no=inspection_no,
         batch_no=batch_no,
         status=status,
-        start_date=datetime.fromisoformat(start_date) if start_date else None,
-        end_date=datetime.fromisoformat(end_date) if end_date else None,
+        start_date=_parse_iso_datetime(start_date, "start_date"),
+        end_date=_parse_iso_datetime(end_date, "end_date"),
     )
     items, total = await service.get_inspection_list(study_id, (page - 1) * page_size, page_size)
-    return {
-        "items": [StabilityInspectionListResponse.model_validate(item) for item in items],
-        "total": total,
-        "page": page,
-        "page_size": page_size,
-    }
+    return build_response(
+        data=StabilityInspectionPageResponse(
+            items=[StabilityInspectionListResponse.model_validate(item) for item in items],
+            total=total,
+            page=page,
+            page_size=page_size,
+        )
+    )
 
 
-@router.get("/inspections/{inspection_id}", response_model=StabilityStudyApiResponse)  # type: ignore[no-redef]
+@router.get("/inspections/{inspection_id}", response_model=StabilityInspectionApiResponse)  # type: ignore[no-redef]
 async def get(  # noqa: F811
-    inspection_id: UUID,
     current_user: RequiredUser,
+    inspection_id: UUID,
     ctx: PermissionContext = Depends(require_permission("quality:stability:read")),
     service: StabilityStudyService = Depends(get_stability_service),
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
@@ -288,14 +303,14 @@ async def get(  # noqa: F811
         inspection = await service.get_inspection(inspection_id)
         return StabilityInspectionApiResponse(data=StabilityInspectionResponse.model_validate(inspection))
     except ValueError as e:
-        raise AppException(status_code=404, message=str(e))
+        raise NotFoundException(resource="稳定性检验记录", resource_id=str(inspection_id)) from e
 
 
-@router.put("/inspections/{inspection_id}", response_model=StabilityStudyApiResponse)  # type: ignore[no-redef]
+@router.put("/inspections/{inspection_id}", response_model=StabilityInspectionApiResponse)  # type: ignore[no-redef]
 async def put(  # noqa: F811
+    current_user: RequiredUser,
     inspection_id: UUID,
     data: StabilityInspectionUpdate,
-    current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:stability:update")),
     service: StabilityStudyService = Depends(get_stability_service),
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
@@ -310,10 +325,10 @@ async def put(  # noqa: F811
         raise BadRequestException(str(e))
 
 
-@router.post("/inspections/{inspection_id}/submit", response_model=StabilityStudyApiResponse)  # type: ignore[no-redef]
+@router.post("/inspections/{inspection_id}/submit", response_model=StabilityInspectionApiResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
-    inspection_id: UUID,
     current_user: RequiredUser,
+    inspection_id: UUID,
     ctx: PermissionContext = Depends(require_permission("quality:stability:submit")),
     service: StabilityStudyService = Depends(get_stability_service),
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
@@ -333,8 +348,8 @@ async def post(  # noqa: F811
 
 @router.get("/studies/{study_id}/trend", response_model=StabilityTrendApiResponse)  # type: ignore[no-redef]
 async def get(  # noqa: F811
-    study_id: UUID,
     current_user: RequiredUser,
+    study_id: UUID,
     ctx: PermissionContext = Depends(require_permission("quality:stability:read")),
     service: StabilityStudyService = Depends(get_stability_service),
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]

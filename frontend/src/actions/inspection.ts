@@ -2,6 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { getServerToken } from '@/lib/auth'
+import { unwrapResponse } from '@/lib/api/envelope'
+import type { components } from '@/types/generated/schema'
 import type {
   CreateInspectionRouteInput, UpdateInspectionRouteInput,
   CreateInspectionTaskInput, EquipmentCheckResult,
@@ -114,11 +116,7 @@ export async function uploadTaskPhoto(taskId: string, formData: FormData) {
 const AI_ANALYZE_POLL_INTERVAL_MS = 1500
 const AI_ANALYZE_TIMEOUT_MS = 180_000
 
-interface AIJobState {
-  status?: 'running' | 'done' | 'failed'
-  result?: { items?: InspectionAIItemResult[] } | null
-  error?: string | null
-}
+type AIJobState = components['schemas']['InspectionAIJobState']
 
 /**
  * 提交巡检照片 AI 分析任务并等待结果。
@@ -134,14 +132,18 @@ export async function analyzeInspectionPhoto(
 ): Promise<InspectionAIItemResult[]> {
   const headers = await authHeaders()
   const accepted = await analyzeInspectionPhotoApi(taskId, equipmentId, imageBase64, imageMimeType, headers)
-  const jobId = (accepted as { data?: { job_id?: string } } | null)?.data?.job_id
+  const { job_id: jobId } = unwrapResponse<components['schemas']['AsyncJobAccepted']>(
+    accepted as components['schemas']['AsyncJobAcceptedResponse'],
+  )
   if (!jobId) throw new Error('AI 分析任务提交失败')
 
   const deadline = Date.now() + AI_ANALYZE_TIMEOUT_MS
   while (Date.now() < deadline) {
     await new Promise((resolve) => setTimeout(resolve, AI_ANALYZE_POLL_INTERVAL_MS))
     const state = await getInspectionAIJobApi(taskId, equipmentId, jobId, headers)
-    const job = (state as { data?: AIJobState } | null)?.data
+    const job = unwrapResponse<AIJobState>(
+      state as components['schemas']['InspectionAIJobStateApiResponse'],
+    )
     if (job?.status === 'done') return job.result?.items ?? []
     if (job?.status === 'failed') throw new Error(job.error || 'AI 分析失败')
   }

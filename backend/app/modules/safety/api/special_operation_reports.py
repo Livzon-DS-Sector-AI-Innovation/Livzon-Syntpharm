@@ -202,7 +202,7 @@ async def handler(  # noqa: F811
 ) -> Any:
     """手动修改特殊作业报备的关键作业标记"""
     service = SpecialOperationReportService(db)
-    updated_by = current_user.name
+    updated_by = current_user.name if current_user else None
     item = await service.set_critical_manual(report_id, data.is_critical, data.reason, updated_by)
     if not item:
         raise NotFoundException(resource="报备")
