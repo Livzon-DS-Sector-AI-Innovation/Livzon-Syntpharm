@@ -1,12 +1,10 @@
 'use server'
 
-import { z } from 'zod'
-import {parse} from '@/lib/validation/schemas'
 import type { components, operations } from '@/types/generated/schema'
 import { unwrapResponse } from '@/lib/api/server/base'
 
 import { revalidatePath } from 'next/cache'
-import {
+import type {
   EmployeeCreateInput,
   EmployeeUpdateInput,
   EmployeeListResponse,
@@ -47,6 +45,9 @@ import {
   OrgSyncTriggerResponse,
   EmployeeProfileListResponse,
   EmployeeProfileDetailResponse,
+  TrainingLedgerCreateInput,
+  TrainingLedgerUpdateInput,
+  TrainingNotifyData,
 } from '@/types/hr'
 
 import type { ApiResponse, MessageResponse } from '@/types/common'
@@ -88,7 +89,7 @@ import {
   generateTrainingNotificationApi,
   generateTrainingEvaluationApi,
   generateOnboardingEvaluationApi,
-  createOnboardingTrainingRecordApi,
+  fetchOnboardingTrainingRecordApi,
   createDepartureRecordApi,
   updateDepartureRecordApi,
   deleteDepartureRecordApi,
@@ -119,44 +120,74 @@ import {
 } from '@/lib/api/server/hr'
 
 
-// HR schemas
-const _TrainingSignInSheetSchema = z.object({
-  training_id: z.string().uuid(),
-  trainee_ids: z.array(z.string().uuid()),
-})
+type EmployeeListQuery = NonNullable<
+  NonNullable<operations['list_employees_api_v1_hr_employees_get']['parameters']>['query']
+>
+type DepartmentListQuery = NonNullable<
+  NonNullable<operations['list_departments_api_v1_hr_departments_get']['parameters']>['query']
+>
+type OnboardingRecordListQuery = NonNullable<
+  NonNullable<operations['list_onboarding_records_api_v1_hr_onboarding_records_get']['parameters']>['query']
+>
+type DepartureRecordListQuery = NonNullable<
+  NonNullable<operations['list_departure_records_api_v1_hr_departure_records_get']['parameters']>['query']
+>
+type TrainingSessionListQuery = NonNullable<
+  NonNullable<operations['list_training_sessions_api_v1_hr_training_sessions_get']['parameters']>['query']
+>
+type TrainingSessionFilterInput = TrainingSessionListQuery &
+  Partial<Pick<components['schemas']['TrainingSessionResponse'], 'status'>>
+type EmployeeProfilesQuery = NonNullable<
+  NonNullable<operations['list_employee_profiles_api_v1_hr_people_get']['parameters']>['query']
+>
+type TrainingSignInFactory = NonNullable<
+  NonNullable<operations['export_training_sign_in_sheet_api_v1_hr_training_sign_in_sheet_post']['parameters']>['query']
+>['factory']
+type TrainingNotificationFactory = NonNullable<
+  NonNullable<operations['export_training_notification_api_v1_hr_training_notification_post']['parameters']>['query']
+>['factory']
+type TrainingEvaluationFactory = NonNullable<
+  NonNullable<operations['export_training_evaluation_api_v1_hr_training_evaluation_post']['parameters']>['query']
+>['factory']
+type OnboardingEvaluationFactory = NonNullable<
+  NonNullable<operations['export_onboarding_evaluation_api_v1_hr_onboarding_evaluation_post']['parameters']>['query']
+>['factory']
+type PrejobTrainingPlanFactory = NonNullable<
+  NonNullable<
+    operations['export_prejob_training_plan_with_items_api_v1_hr_employees__employee_id__prejob_training_plan_post']['parameters']
+  >['query']
+>['factory']
+type OnboardingTrainingRecordFactory = NonNullable<
+  NonNullable<
+    operations['export_onboarding_training_record_api_v1_hr_employees__employee_id__onboarding_training_record_get']['parameters']
+  >['query']
+>['factory']
+type PrejobTemplateFactory = NonNullable<components['schemas']['PrejobTemplateCreate']['factory']>
+type CandidatePreviewFields = {
+  [K in 'gender' | 'school' | 'education' | 'major' | 'match_report' | 'recommendation_level']: NonNullable<
+    Candidate[K]
+  >
+}
+type CandidateUpdateDraft = Partial<Pick<Candidate, 'position' | 'gender' | 'school' | 'education' | 'major'>>
 
-const _TrainingNotificationSchema = z.object({
-  training_id: z.string().uuid(),
-  notification_type: z.string(),
-  recipients: z.array(z.string().uuid()),
-})
+interface OnboardingTrainingItemOption {
+  index: number
+  file_name?: string
+  sop_number: string
+  trainer: string
+  method: string
+}
 
-const _TrainingEvaluationSchema = z.object({
-  training_id: z.string().uuid(),
-  employee_id: z.string().uuid(),
-  score: z.number().optional(),
-  comments: z.string().optional(),
-})
-
-
-// HR schemas for Zod validation
-
-
-const OnboardingTrainingRecordSchema = z.object({
-  training_name: z.string().min(1),
-  training_date: z.string(),
-  trainer: z.string().optional(),
-  duration_hours: z.number().optional(),
-})
+interface OnboardingTrainingRecordExportOptions {
+  employee_id: components['schemas']['EmployeeResponse']['id']
+  employee_name: string
+  training_items: OnboardingTrainingItemOption[]
+  format: 'word' | 'excel'
+  factory?: OnboardingTrainingRecordFactory
+}
 
 export async function fetchEmployeesAction(
-  params?: {
-    department?: string
-    status?: string
-    keyword?: string
-    page?: number
-    page_size?: number
-  }
+  params?: EmployeeListQuery
 ): Promise<EmployeeListResponse> {
   return fetchEmployeesApi(params) as Promise<EmployeeListResponse>
 }
@@ -205,11 +236,7 @@ export async function syncToFeishuAction(id: string) {
 // ─── Department Actions ───
 
 export async function fetchDepartmentsAction(
-  params?: {
-    keyword?: string
-    page?: number
-    page_size?: number
-  }
+  params?: DepartmentListQuery
 ): Promise<DepartmentListResponse> {
   return fetchDepartmentsApi(params) as Promise<DepartmentListResponse>
 }
@@ -245,51 +272,38 @@ export async function batchUpdatePlanItems(planId: string, data: AnnualTrainingP
 
 // ─── STUB: Candidate/Recruitment Actions (not yet implemented) ───
 
-export async function createCandidateAction(_formData: FormData) {
+export async function createCandidateAction(_formData: FormData): Promise<never> {
   throw new Error('createCandidateAction: 功能尚未实现')
-  return { success: true, message: "功能尚未实现" }
 }
 
-export async function parseResumePreviewAction(_formData: FormData) {
+export async function parseResumePreviewAction(
+  _formData: FormData,
+): Promise<{ data: CandidatePreviewFields }> {
   throw new Error('parseResumePreviewAction: 功能尚未实现')
-  return { data: { gender: "", school: "", education: "", major: "", match_report: "", recommendation_level: "" } }
 }
 
-export async function syncCandidateToFeishuAction(_candidateId: string) {
-  throw new Error('syncCandidateToFeishuAction: 功能尚未实现')
-  return { success: true, message: "功能尚未实现" }
-}
-
-export async function updateCandidateAction(_candidateId: string, _data: unknown) {
+export async function updateCandidateAction(
+  _candidateId: string,
+  _data: CandidateUpdateDraft,
+): Promise<never> {
   throw new Error('updateCandidateAction: 功能尚未实现')
-  return { success: true, message: "功能尚未实现" }
 }
 
-export async function updateCandidateRecommendationLevelAction(_candidateId: string, _level: string) {
+export async function updateCandidateRecommendationLevelAction(
+  _candidateId: string,
+  _level: string,
+): Promise<never> {
   throw new Error('updateCandidateRecommendationLevelAction: 功能尚未实现')
-  return { success: true, message: "功能尚未实现" }
 }
 
-export async function syncCandidatesFromFeishuAction() {
-  throw new Error('syncCandidatesFromFeishuAction: 功能尚未实现')
-  return { success: true, message: "功能尚未实现" }
-}
-
-export async function deleteCandidateAction(_candidateId: string) {
+export async function deleteCandidateAction(_candidateId: string): Promise<never> {
   throw new Error('deleteCandidateAction: 功能尚未实现')
-  return { success: true, message: "功能尚未实现" }
 }
 
 // ─── Server-side fetch functions (for Server Components) ───
 
 export async function fetchEmployees(
-  params?: {
-    department?: string
-    status?: string
-    keyword?: string
-    page?: number
-    page_size?: number
-  }
+  params?: EmployeeListQuery
 ): Promise<EmployeeListResponse> {
   return fetchEmployeesAction(params)
 }
@@ -309,21 +323,14 @@ export async function triggerOrgSync(): Promise<OrgSyncTriggerResponse['data']> 
 }
 
 export async function fetchDepartments(
-  params?: {
-    keyword?: string
-    page?: number
-    page_size?: number
-  }
+  params?: DepartmentListQuery
 ): Promise<DepartmentListResponse> {
   return fetchDepartmentsAction(params)
 }
 
-export async function fetchOnboardingRecords(params?: {
-  department?: string
-  keyword?: string
-  page?: number
-  page_size?: number
-}): Promise<OnboardingRecordListResponse> {
+export async function fetchOnboardingRecords(
+  params?: OnboardingRecordListQuery
+): Promise<OnboardingRecordListResponse> {
   return fetchOnboardingRecordsApi(params) as Promise<OnboardingRecordListResponse>
 }
 
@@ -348,12 +355,7 @@ export async function deleteOnboardingRecord(id: string) {
 }
 
 export async function fetchDepartureRecords(
-  params?: {
-    department?: string
-    keyword?: string
-    page?: number
-    page_size?: number
-  }
+  params?: DepartureRecordListQuery
 ): Promise<DepartureRecordListResponse> {
   return fetchDepartureRecordsApi(params) as Promise<DepartureRecordListResponse>
 }
@@ -414,11 +416,6 @@ export async function syncTrainingSpecialistsFeishuOpenIds(): Promise<
 
 // ─── 培训台账 Actions ───
 
-import type {
-  TrainingLedgerCreateInput,
-  TrainingLedgerUpdateInput,
-} from '@/types/hr'
-
 export async function createTrainingLedger(data: TrainingLedgerCreateInput) {
   const json = await createTrainingLedgerApi(data)
   revalidatePath('/hr/training-ledger')
@@ -445,8 +442,6 @@ export async function createTrainingLedgerPage(data: components['schemas']['Trai
 
 // ─── 培训通知 Actions ───
 
-import type { TrainingNotifyData } from '@/types/hr'
-
 export async function sendTrainingNotification(
   data: TrainingNotifyData,
 ): Promise<components['schemas']['AsyncJobAccepted']> {
@@ -456,10 +451,10 @@ export async function sendTrainingNotification(
 
 // ─── Document Generation Actions (moved from client API) ───
 
-type GeneratedBlobPayload<T> = T & { factory?: 'old' | 'new' }
+type GeneratedBlobPayload<T, F> = T & { factory?: F }
 
 export async function generateTrainingSignInSheet(
-  data: GeneratedBlobPayload<components['schemas']['TrainingSignInSheetInput']>
+  data: GeneratedBlobPayload<components['schemas']['TrainingSignInSheetInput'], TrainingSignInFactory>
 ): Promise<Blob> {
   const { factory = 'old', ...payload } = data
   const blob = await generateTrainingSignInSheetApi(payload, factory)
@@ -468,7 +463,7 @@ export async function generateTrainingSignInSheet(
 }
 
 export async function generateTrainingNotification(
-  data: GeneratedBlobPayload<components['schemas']['TrainingNotificationInput']>
+  data: GeneratedBlobPayload<components['schemas']['TrainingNotificationInput'], TrainingNotificationFactory>
 ): Promise<Blob> {
   const { factory = 'old', ...payload } = data
   const blob = await generateTrainingNotificationApi(payload, factory)
@@ -483,7 +478,7 @@ export async function generateTrainingNotification(
  * 还原为 Blob 下载。docx 体积下 +33% 可接受。
  */
 export async function generateTrainingEvaluation(
-  data: GeneratedBlobPayload<components['schemas']['TrainingEvaluationInput']>
+  data: GeneratedBlobPayload<components['schemas']['TrainingEvaluationInput'], TrainingEvaluationFactory>
 ): Promise<{ base64: string; filename: string }> {
   const { factory = 'old', ...payload } = data
   const blob = await generateTrainingEvaluationApi(payload, factory)
@@ -496,7 +491,7 @@ export async function generateTrainingEvaluation(
 }
 
 export async function generateOnboardingEvaluation(
-  data: GeneratedBlobPayload<components['schemas']['OnboardingEvaluationInput']>
+  data: GeneratedBlobPayload<components['schemas']['OnboardingEvaluationInput'], OnboardingEvaluationFactory>
 ): Promise<Blob> {
   const { factory = 'old', ...payload } = data
   const blob = await generateOnboardingEvaluationApi(payload, factory)
@@ -506,11 +501,12 @@ export async function generateOnboardingEvaluation(
 
 // ─── Additional HR Actions (moved from components) ───
 
-export async function createOnboardingTrainingRecord(employeeNumber: string, data: unknown) {
-  const _validated = parse(OnboardingTrainingRecordSchema, data)
-  const blob = await createOnboardingTrainingRecordApi(employeeNumber, data)
-  revalidatePath('/hr')
-  return blob
+export async function createOnboardingTrainingRecord(
+  employeeNumber: string,
+  options?: OnboardingTrainingRecordExportOptions,
+): Promise<Blob> {
+  const targetEmployeeId = options?.employee_id || employeeNumber
+  return fetchOnboardingTrainingRecordApi(targetEmployeeId, options?.factory ?? 'old')
 }
 
 export async function uploadAnnualTrainingPlan(file: File) {
@@ -540,15 +536,7 @@ export async function uploadSopCatalog(file: File) {
 // ─── TrainingSession Actions ───
 
 export async function fetchTrainingSessionsAction(
-  params?: {
-    department?: string
-    keyword?: string
-    status?: string
-    date_from?: string
-    date_to?: string
-    page?: number
-    page_size?: number
-  }
+  params?: TrainingSessionFilterInput
 ): Promise<TrainingSessionListResponse> {
   return fetchTrainingSessionsApi(params) as Promise<TrainingSessionListResponse>
 }
@@ -571,7 +559,10 @@ export async function deleteTrainingSession(id: string) {
   return res as DeleteResponse
 }
 
-export async function updateTrainingSessionStatus(id: string, status: string) {
+export async function updateTrainingSessionStatus(
+  id: string,
+  status: components['schemas']['TrainingSessionStatusUpdate']['status'],
+) {
   const res = await updateTrainingSessionStatusApi(id, status)
   revalidatePath('/hr/training/records')
   return res as ApiResponse<TrainingSession>
@@ -593,15 +584,17 @@ export async function fetchTrainingSessionSelectTasksAction(id: string): Promise
   return fetchTrainingSessionSelectTasksApi(id) as Promise<ApiResponse<SelectTask[]>>
 }
 
-export async function sendTrainingSelectTaskAction(data: components['schemas']['TrainingSelectTaskCreate']) {
+export async function sendTrainingSelectTaskAction(
+  data: components['schemas']['TrainingSelectTaskCreate'],
+): Promise<components['schemas']['DataResponse_TrainingSelectTaskSendResult_']> {
   const res = await sendTrainingSelectTaskApi(data)
   revalidatePath('/hr/training')
-  return res as Record<string, unknown>
+  return res
 }
 
 export async function savePrejobTemplateAction(
   department: string,
-  factory: 'old' | 'new',
+  factory: PrejobTemplateFactory,
   items: components['schemas']['PrejobTemplateItem'][]
 ) {
   const res = await savePrejobTemplateApi({ department, factory, items })
@@ -612,7 +605,7 @@ export async function savePrejobTemplateAction(
 export async function generatePrejobTrainingPlanAction(
   employeeId: string,
   employeeName: string,
-  factory: 'old' | 'new' = 'old',
+  factory: PrejobTrainingPlanFactory = 'old',
   items?: components['schemas']['PrejobTemplateItem'][]
 ): Promise<Blob> {
   const blob = await generatePrejobTrainingPlanApi(employeeId, factory, items || null)
@@ -667,10 +660,6 @@ export async function submitTurnoverAnalysisJob(): Promise<string> {
 }
 
 // ── 员工档案（飞书通讯录只读镜像，ticket #198）──
-
-type EmployeeProfilesQuery = NonNullable<
-  NonNullable<operations['list_employee_profiles_api_v1_hr_people_get']['parameters']>['query']
->
 
 export async function fetchEmployeeProfilesAction(
   params?: EmployeeProfilesQuery

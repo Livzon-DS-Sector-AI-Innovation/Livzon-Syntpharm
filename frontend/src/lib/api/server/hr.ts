@@ -45,6 +45,13 @@ type PrejobTrainingPlanFactory = NonNullable<
     operations['export_prejob_training_plan_with_items_api_v1_hr_employees__employee_id__prejob_training_plan_post']['parameters']
   >['query']
 >['factory']
+type OnboardingTrainingRecordFactory = NonNullable<
+  NonNullable<
+    operations['export_onboarding_training_record_api_v1_hr_employees__employee_id__onboarding_training_record_get']['parameters']
+  >['query']
+>['factory']
+type CandidateListApiResponse =
+  operations['list_candidates_api_v1_hr_candidates_get']['responses']['200']['content']['application/json; charset=utf-8']
 
 async function postFormData<T = Schemas['ApiResponse']>(url: string, body: FormData): Promise<T> {
   return apiFetch<T>(url, { method: 'POST', body })
@@ -242,7 +249,7 @@ export async function fetchCandidateByIdApi(id: string) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/hr/candidates/${id}`)
 }
 
-export async function fetchCandidatesApi(params?: CandidateListParams) {
+export async function fetchCandidatesApi(params?: CandidateListParams): Promise<CandidateListApiResponse> {
   const searchParams = new URLSearchParams()
   if (params?.position) searchParams.set('position', String(params.position))
   if (params?.education) searchParams.set('education', String(params.education))
@@ -251,7 +258,7 @@ export async function fetchCandidatesApi(params?: CandidateListParams) {
   if (params?.keyword) searchParams.set('keyword', String(params.keyword))
   searchParams.set('page', String(params?.page || 1))
   searchParams.set('page_size', String(params?.page_size || 20))
-  return apiFetch(`${getApiBaseUrl()}/api/v1/hr/candidates?${searchParams.toString()}`)
+  return apiFetch<CandidateListApiResponse>(`${getApiBaseUrl()}/api/v1/hr/candidates?${searchParams.toString()}`)
 }
 
 export async function fetchAnnualTrainingPlanByIdApi(id: string) {
@@ -361,12 +368,13 @@ export async function generateOnboardingEvaluationApi(
   })
 }
 
-// 历史遗留占位封装：后端无此 POST 路由且 actions/hr.ts 透传 unknown，待独立 follow-up 随 actions/hr.ts 一并清理
-export async function createOnboardingTrainingRecordApi(employeeNumber: string, data: unknown) {
-  return fetchBinaryBlob(`${getApiBaseUrl()}/api/v1/hr/employees/${employeeNumber}/onboarding-training-record`, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  })
+export async function fetchOnboardingTrainingRecordApi(
+  employeeId: string,
+  factory: OnboardingTrainingRecordFactory = 'old',
+): Promise<Blob> {
+  return fetchBinaryBlob(
+    `${getApiBaseUrl()}/api/v1/hr/employees/${encodeURIComponent(employeeId)}/onboarding-training-record?factory=${encodeURIComponent(factory ?? 'old')}`,
+  )
 }
 
 export async function uploadAnnualTrainingPlanApi(formData: FormData): Promise<Schemas['ApiResponse']> {
@@ -460,11 +468,16 @@ export async function fetchTrainingSelectTask(
   )
 }
 
-export async function sendTrainingSelectTaskApi(data: Schemas['TrainingSelectTaskCreate']) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/hr/training-select-tasks/send`, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  })
+export async function sendTrainingSelectTaskApi(
+  data: Schemas['TrainingSelectTaskCreate'],
+): Promise<Schemas['DataResponse_TrainingSelectTaskSendResult_']> {
+  return apiFetch<Schemas['DataResponse_TrainingSelectTaskSendResult_']>(
+    `${getApiBaseUrl()}/api/v1/hr/training-select-tasks/send`,
+    {
+      method: 'POST',
+      body: JSON.stringify(data),
+    },
+  )
 }
 
 export async function savePrejobTemplateApi(data: Schemas['PrejobTemplateCreate']) {
