@@ -8,7 +8,14 @@ import type {
 
 type TemplateUploadData = components['schemas']['TemplateUploadData']
 type AssetUploadBatchData = components['schemas']['AssetUploadBatchData']
-type SplitConfirmSplits = components['schemas']['SplitConfirmRequest']['splits']
+type ExportRequestBody = components['schemas']['ExportRequest']
+type ExportApiResponse = components['schemas']['ExportApiResponse']
+type SplitPreviewRequestBody = components['schemas']['SplitPreviewRequest']
+type AsyncJobAcceptedResponse = components['schemas']['AsyncJobAcceptedResponse']
+type SplitConfirmRequestBody = components['schemas']['SplitConfirmRequest']
+type SplitConfirmSplits = SplitConfirmRequestBody['splits']
+type SplitConfirmResponse = components['schemas']['SplitConfirmResponse']
+type AssetCategoryUpdateRequestBody = components['schemas']['AssetCategoryUpdateRequest']
 type AssetCategoryUpdateData = components['schemas']['AssetCategoryUpdateData']
 
 export async function createProductDossierApi(data: ProductDossierCreate) {
@@ -63,11 +70,18 @@ export async function deleteChapterAssetApi(assetId: string) {
   })
 }
 
-export async function exportDossierApi(dossierId: string, chapterIds?: string[]) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/registration/dossier-writer/products/${dossierId}/export`, {
-    method: 'POST',
-    body: JSON.stringify({ chapter_ids: chapterIds || null, format: 'docx' }),
-  })
+export async function exportDossierApi(
+  dossierId: string,
+  chapterIds?: string[],
+): Promise<ExportApiResponse> {
+  const body: ExportRequestBody = { chapter_ids: chapterIds || null, format: 'docx' }
+  return apiFetch<ExportApiResponse>(
+    `${getApiBaseUrl()}/api/v1/registration/dossier-writer/products/${dossierId}/export`,
+    {
+      method: 'POST',
+      body: JSON.stringify(body),
+    },
+  )
 }
 
 export async function matchAssetsToChaptersApi(dossierId: string) {
@@ -99,32 +113,44 @@ export async function aiConfirmAndFillApi(chapterId: string, data: AIConfirmRequ
   })
 }
 
-export async function splitPreviewApi(assetId: string, availableAppendixSlots: string[]) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/registration/dossier-writer/assets/${assetId}/split-preview`, {
-    method: 'POST',
-    body: JSON.stringify({ available_appendix_slots: availableAppendixSlots }),
-  })
+export async function splitPreviewApi(
+  assetId: string,
+  availableAppendixSlots: string[],
+): Promise<AsyncJobAcceptedResponse> {
+  const body: SplitPreviewRequestBody = { available_appendix_slots: availableAppendixSlots }
+  return apiFetch<AsyncJobAcceptedResponse>(
+    `${getApiBaseUrl()}/api/v1/registration/dossier-writer/assets/${assetId}/split-preview`,
+    {
+      method: 'POST',
+      body: JSON.stringify(body),
+    },
+  )
 }
 
 export async function splitConfirmAndInsertApi(
   chapterId: string,
   splits: SplitConfirmSplits,
-) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/registration/dossier-writer/chapters/${chapterId}/split-confirm`, {
-    method: 'POST',
-    body: JSON.stringify({ splits }),
-  })
+): Promise<SplitConfirmResponse> {
+  const body: SplitConfirmRequestBody = { splits }
+  return apiFetch<SplitConfirmResponse>(
+    `${getApiBaseUrl()}/api/v1/registration/dossier-writer/chapters/${chapterId}/split-confirm`,
+    {
+      method: 'POST',
+      body: JSON.stringify(body),
+    },
+  )
 }
 
 export async function updateAssetCategoryApi(
   assetId: string,
   categoryId: string | null,
 ): Promise<AssetCategoryUpdateData> {
+  const body: AssetCategoryUpdateRequestBody = { category_id: categoryId }
   return apiFetchData<AssetCategoryUpdateData>(
     `${getApiBaseUrl()}/api/v1/registration/dossier-writer/assets/${assetId}`,
     {
       method: 'PATCH',
-      body: JSON.stringify({ category_id: categoryId }),
+      body: JSON.stringify(body),
     },
   )
 }

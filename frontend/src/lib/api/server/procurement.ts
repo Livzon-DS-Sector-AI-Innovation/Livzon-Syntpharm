@@ -26,6 +26,9 @@ type SupplierRecordQuery = NonNullable<
   operations['list_supplier_records_api_v1_procurement_suppliers_get']['parameters']['query']
 >
 type ContractRecordApiResponse = components['schemas']['ContractRecordApiResponse']
+type InvoiceRecognitionRecordDeleteRequest =
+  components['schemas']['InvoiceRecognitionRecordDeleteRequest']
+type SupplierImportResponse = components['schemas']['SupplierImportResponse']
 type InvoiceRecognitionRecordQuery =
   operations['list_invoice_records_api_v1_procurement_invoices_recognition_records_get']['parameters']['query']
 type PurchaseRequestQuery =
@@ -176,10 +179,11 @@ export async function deleteInvoiceRecognitionRecords(
   headers: HeadersInit,
   recordIds: string[]
 ): Promise<InvoiceRecognitionRecordDeleteResponse> {
+  const body: InvoiceRecognitionRecordDeleteRequest = { ids: recordIds }
   return apiFetch('/api/v1/procurement/invoices/recognition-records/batch-delete', {
     method: 'POST',
     headers,
-    body: JSON.stringify({ ids: recordIds }),
+    body: JSON.stringify(body),
   })
 }
 
@@ -213,7 +217,6 @@ export async function submitPurchaseRequest(
   return apiFetch(`/api/v1/procurement/purchase-requests/${requestId}/submit`, {
     method: 'POST',
     headers,
-    body: JSON.stringify({}),
   })
 }
 
@@ -274,8 +277,8 @@ export async function generateProcurementContract(
 export async function importSupplierTable(
   headers: HeadersInit,
   formData: FormData
-): Promise<unknown> {
-  return apiFetch('/api/v1/procurement/suppliers/import', {
+): Promise<SupplierImportResponse> {
+  return apiFetch<SupplierImportResponse>('/api/v1/procurement/suppliers/import', {
     method: 'POST',
     headers,
     body: formData,
