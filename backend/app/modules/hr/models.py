@@ -202,13 +202,19 @@ class Employee(BaseModel):
 
 
 class DepartureRecord(BaseModel):
-    """2026 离职台账（ticket #200）：人工录入，人员字段在保存时冻结。"""
+    """2026 离职台账（ticket #200）：人工录入或由离职流程办结回流，人员字段在保存时冻结。"""
 
     __tablename__ = "departure_records"
     __table_args__ = (
         Index("ix_departure_department_level1", "department_level1"),
         Index("ix_departure_leave_date", "leave_date"),
         Index("ix_departure_name", "name"),
+        Index(
+            "uq_hr_departure_records_flow_id",
+            "offboarding_flow_id",
+            unique=True,
+            postgresql_where=text("offboarding_flow_id IS NOT NULL AND is_deleted = false"),
+        ),
         {"schema": "hr"},
     )
 
@@ -216,6 +222,22 @@ class DepartureRecord(BaseModel):
         ForeignKey("hr.employee_profiles.id"),
         nullable=True,
         comment="员工档案 id（可选；不在档案中的人员可手工录入）",
+    )
+    source: Mapped[str] = mapped_column(
+        String(24),
+        nullable=False,
+        default="manual",
+        server_default="manual",
+        comment="来源: manual / offboarding_flow / reconciliation_backfill",
+    )
+    offboarding_flow_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey(
+            "hr.offboarding_flows.id",
+            use_alter=True,
+            name="fk_hr_departure_records_offboarding_flow_id",
+        ),
+        nullable=True,
+        comment="关联离职流程 ID",
     )
 
     # ─── 人员快照（选中人员时写入，之后冻结）───
@@ -370,6 +392,7 @@ class OnboardingRecord(BaseModel):
     age: Mapped[int] = mapped_column(Integer, nullable=False, comment="年龄")
     mobile: Mapped[str] = mapped_column(String(32), nullable=False, comment="手机号码")
     group_classification: Mapped[str] = mapped_column(String(32), nullable=False, comment="集团月报表人员分类")
+    id_card_no_enc: Mapped[str | None] = mapped_column(Text, nullable=True, comment="身份证号（加密存储）")
 
 
 class AnnualTrainingPlan(BaseModel):
@@ -673,3 +696,285 @@ class SystemSetting(Base):
     key: Mapped[str] = mapped_column(String(128), primary_key=True)
     value: Mapped[str] = mapped_column(Text, server_default=text(""))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class OffboardingFlow(BaseModel):
+    """主动/实习生离职流程主表。"""
+
+    __tablename__ = "offboarding_flows"
+    __table_args__ = (
+        UniqueConstraint("flow_no", name="uq_hr_offboarding_flows_flow_no"),
+        Index(
+            "uq_hr_offboarding_flows_instance_code",
+            "feishu_instance_code",
+            unique=True,
+            postgresql_where=text("feishu_instance_code IS NOT NULL AND is_deleted = false"),
+        ),
+        Index(
+            "uq_hr_offboarding_flows_departure_record_id",
+            "departure_record_id",
+            unique=True,
+            postgresql_where=text("departure_record_id IS NOT NULL AND is_deleted = false"),
+        ),
+        Index("ix_hr_offboarding_flows_status_entered", "status", "current_node_entered_at"),
+        Index("ix_hr_offboarding_flows_dept", "department_level1", "department_level2"),
+        Index("ix_hr_offboarding_flows_applicant", "applicant_open_id"),
+        Index("ix_hr_offboarding_flows_leave_date", "leave_date"),
+        {"schema": "hr"},
+    )
+
+    flow_no: Mapped[str] = mapped_column(String(40), nullable=False, comment="流程编号")
+    flow_type: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="resignation", server_default="resignation"
+    )
+    source: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="feishu_approval", server_default="feishu_approval"
+    )
+    feishu_instance_code: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    feishu_approval_code: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    feishu_serial_number: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    parent_flow_id: Mapped[UUID | None] = mapped_column(ForeignKey("hr.offboarding_flows.id"), nullable=True)
+    departure_record_id: Mapped[UUID | None] = mapped_column(ForeignKey("hr.departure_records.id"), nullable=True)
+    employee_profile_id: Mapped[UUID | None] = mapped_column(ForeignKey("hr.employee_profiles.id"), nullable=True)
+    onboarding_record_id: Mapped[UUID | None] = mapped_column(ForeignKey("hr.onboarding_records.id"), nullable=True)
+
+    applicant_open_id: Mapped[str] = mapped_column(String(128), nullable=False, default="", server_default="")
+    name: Mapped[str] = mapped_column(String(64), nullable=False, default="", server_default="")
+    gender: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    position: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    department_level1: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    department_level2: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    hire_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    position_level: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    personnel_identity: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    group_classification: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    education: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    age: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    id_card_no_enc: Mapped[str | None] = mapped_column(Text, nullable=True, comment="身份证号（加密存储）")
+    org_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True, comment="提交时组织快照")
+
+    leave_category: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    leave_reason: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    resignation_file_key: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    expect_leave_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    leave_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    social_insurance_end_month: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    housing_fund_end_month: Mapped[str | None] = mapped_column(String(16), nullable=True)
+
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="draft", server_default="draft")
+    raw_status: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    current_round: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
+    current_node_scope: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    current_node_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    current_node_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    current_node_entered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    current_node_deadline_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    sla_paused_reason: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    next_owner_open_ids: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
+    next_owner_names: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
+    missing_fields: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
+
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    sync_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class OffboardingFlowNode(BaseModel):
+    """离职审批节点明细（支持多人会签与多轮驳回重提留痕）。"""
+
+    __tablename__ = "offboarding_flow_nodes"
+    __table_args__ = (
+        Index(
+            "uq_hr_offboarding_flow_nodes_task_id",
+            "feishu_task_id",
+            unique=True,
+            postgresql_where=text("feishu_task_id IS NOT NULL AND is_deleted = false"),
+        ),
+        Index("ix_hr_offboarding_flow_nodes_flow_round_seq", "flow_id", "round", "seq"),
+        Index("ix_hr_offboarding_flow_nodes_owner_status", "owner_open_id", "status"),
+        {"schema": "hr"},
+    )
+
+    flow_id: Mapped[UUID] = mapped_column(ForeignKey("hr.offboarding_flows.id", ondelete="CASCADE"), nullable=False)
+    seq: Mapped[int] = mapped_column(Integer, nullable=False)
+    node_code: Mapped[str] = mapped_column(String(64), nullable=False)
+    node_name: Mapped[str] = mapped_column(String(128), nullable=False)
+    node_type: Mapped[str] = mapped_column(String(32), nullable=False, default="approval", server_default="approval")
+    feishu_node_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    feishu_task_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    round: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="waiting", server_default="waiting")
+    owner_open_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    owner_name: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    entered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    elapsed_hours: Mapped[Decimal | None] = mapped_column(Numeric(8, 2), nullable=True)
+    deadline_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    is_overdue: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    sla_paused_reason: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    comment: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class OffboardingClearanceItem(BaseModel):
+    """物资清退 10 节点串行链。"""
+
+    __tablename__ = "offboarding_clearance_items"
+    __table_args__ = (
+        UniqueConstraint("flow_id", "node_code", name="uq_hr_offboarding_clearance_flow_node"),
+        Index("ix_hr_offboarding_clearance_flow_seq", "flow_id", "seq"),
+        Index("ix_hr_offboarding_clearance_assignee_status", "assignee_open_id", "status"),
+        {"schema": "hr"},
+    )
+
+    flow_id: Mapped[UUID] = mapped_column(ForeignKey("hr.offboarding_flows.id", ondelete="CASCADE"), nullable=False)
+    seq: Mapped[int] = mapped_column(Integer, nullable=False)
+    node_code: Mapped[str] = mapped_column(String(64), nullable=False)
+    node_name: Mapped[str] = mapped_column(String(128), nullable=False)
+    assignee_user_id: Mapped[UUID | None] = mapped_column(ForeignKey("identity.users.id"), nullable=True)
+    assignee_open_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    assignee_name: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="waiting", server_default="waiting")
+    entered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    deadline_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    signed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    signed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    signer_user_id: Mapped[UUID | None] = mapped_column(ForeignKey("identity.users.id"), nullable=True)
+    signer_name: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    sign_method: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    attachment_object_key: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    supports_account_disable: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
+    account_disable_records: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB, nullable=True)
+    account_disabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    account_disabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    remark: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class OffboardingAlert(BaseModel):
+    """离职流程催办记录。"""
+
+    __tablename__ = "offboarding_alerts"
+    __table_args__ = (
+        Index(
+            "uq_hr_offboarding_alerts_dedup",
+            "flow_id",
+            "node_scope",
+            "node_seq",
+            "round",
+            "alert_type",
+            "level",
+            "target_open_id",
+            unique=True,
+            postgresql_where=text("alert_type != 'manual_remind' AND is_deleted = false"),
+        ),
+        Index("ix_hr_offboarding_alerts_flow_sent", "flow_id", "sent_at"),
+        {"schema": "hr"},
+    )
+
+    flow_id: Mapped[UUID] = mapped_column(ForeignKey("hr.offboarding_flows.id", ondelete="CASCADE"), nullable=False)
+    node_scope: Mapped[str] = mapped_column(String(24), nullable=False)
+    node_seq: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    round: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
+    alert_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    level: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
+    target_open_id: Mapped[str] = mapped_column(String(128), nullable=False, default="", server_default="")
+    target_name: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    channel: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="feishu_card", server_default="feishu_card"
+    )
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="sent", server_default="sent")
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    payload: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+
+
+class OffboardingCertificate(BaseModel):
+    """离职证明版本表。"""
+
+    __tablename__ = "offboarding_certificates"
+    __table_args__ = (
+        UniqueConstraint("flow_id", "version", name="uq_hr_offboarding_certificates_flow_version"),
+        Index(
+            "uq_hr_offboarding_certificates_current",
+            "flow_id",
+            unique=True,
+            postgresql_where=text("is_current = true AND is_deleted = false"),
+        ),
+        {"schema": "hr"},
+    )
+
+    flow_id: Mapped[UUID] = mapped_column(ForeignKey("hr.offboarding_flows.id", ondelete="CASCADE"), nullable=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
+    certificate_no: Mapped[str] = mapped_column(String(64), nullable=False)
+    is_current: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
+    reason: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    storage_backend: Mapped[str] = mapped_column(String(24), nullable=False, default="minio", server_default="minio")
+    object_key: Mapped[str] = mapped_column(String(512), nullable=False)
+    file_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    generated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    generated_by: Mapped[UUID | None] = mapped_column(ForeignKey("identity.users.id"), nullable=True)
+    voided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    voided_by: Mapped[UUID | None] = mapped_column(ForeignKey("identity.users.id"), nullable=True)
+    void_reason: Mapped[str | None] = mapped_column(String(255), nullable=True)
+
+
+class OffboardingAfterAction(BaseModel):
+    """离职后 4 项待办。"""
+
+    __tablename__ = "offboarding_after_actions"
+    __table_args__ = (
+        UniqueConstraint("flow_id", "action_type", name="uq_hr_offboarding_after_actions_flow_type"),
+        Index("ix_hr_offboarding_after_actions_status_due", "status", "due_date"),
+        Index("ix_hr_offboarding_after_actions_owner_status", "owner_open_id", "status"),
+        {"schema": "hr"},
+    )
+
+    flow_id: Mapped[UUID] = mapped_column(ForeignKey("hr.offboarding_flows.id", ondelete="CASCADE"), nullable=False)
+    action_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="pending", server_default="pending")
+    due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    owner_user_id: Mapped[UUID | None] = mapped_column(ForeignKey("identity.users.id"), nullable=True)
+    owner_open_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    owner_name: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    evidence_object_key: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    remark: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class OffboardingReconciliationItem(BaseModel):
+    """离职审批对账异常项。"""
+
+    __tablename__ = "offboarding_reconciliation_items"
+    __table_args__ = (
+        Index(
+            "uq_hr_offboarding_reconcile_pending",
+            "feishu_instance_code",
+            "anomaly_type",
+            unique=True,
+            postgresql_where=text("status = 'pending' AND is_deleted = false"),
+        ),
+        Index("ix_hr_offboarding_reconcile_status_detected", "status", "detected_at"),
+        {"schema": "hr"},
+    )
+
+    feishu_instance_code: Mapped[str] = mapped_column(String(128), nullable=False)
+    feishu_approval_code: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    anomaly_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    applicant_name: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    applicant_open_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    department_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    leave_category: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    feishu_status: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    feishu_approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    detail_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    raw_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="pending", server_default="pending")
+    flow_id: Mapped[UUID | None] = mapped_column(ForeignKey("hr.offboarding_flows.id"), nullable=True)
+    departure_record_id: Mapped[UUID | None] = mapped_column(ForeignKey("hr.departure_records.id"), nullable=True)
+    detected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    resolved_by: Mapped[UUID | None] = mapped_column(ForeignKey("identity.users.id"), nullable=True)
+    resolution_note: Mapped[str | None] = mapped_column(Text, nullable=True)

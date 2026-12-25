@@ -4,6 +4,7 @@
 `app.platform.identity.service`（AGENTS.md 模块所有权规则）。
 """
 
+import logging
 from collections.abc import Iterable
 from dataclasses import dataclass
 from uuid import UUID
@@ -17,13 +18,17 @@ from app.platform.identity.service import _verify_feishu_callback_signature
 from app.platform.identity.service import ensure_identity_user as _ensure_identity_user
 from app.shared.sql_utils import LIKE_ESCAPE, contains_pattern
 
+logger = logging.getLogger(__name__)
+
 # 按关键词反查用户 id 的上限：模糊搜索只用于缩小审计/联系人范围，超出即视为过宽
 _KEYWORD_USER_LIMIT = 2000
 
 __all__ = [
+    "DisableUserResult",
     "UserBrief",
     "UserDirectoryEntry",
     "UserHandle",
+    "disable_user_by_open_id",
     "ensure_identity_user",
     "find_user_ids_by_keyword",
     "list_grantable_user_ids",
@@ -285,3 +290,81 @@ async def resolve_user_handles(
         )
         for row in rows
     ]
+
+
+@dataclass(frozen=True)
+class DisableUserResult:
+    """按飞书 open_id 停用平台账号的结果。"""
+
+    found: bool
+    user_id: UUID | None
+    already_disabled: bool
+    revoked_sessions: int
+
+
+async def disable_user_by_open_id(
+    session: AsyncSession,
+    open_id: str,
+    *,
+    operator_id: UUID,
+    reason: str = "员工离职清退",
+) -> DisableUserResult:
+    """按飞书 ``open_id`` 幂等停用平台账号，并吊销会话与权限缓存。"""
+    target_open_id = (open_id or "").strip()
+    if not target_open_id:
+        return DisableUserResult(found=False, user_id=None, already_disabled=False, revoked_sessions=0)
+
+    user = (
+        await session.execute(
+            select(User).where(
+                User.feishu_open_id == target_open_id,
+                User.is_deleted.is_(False),
+            )
+        )
+    ).scalar_one_or_none()
+    if user is None:
+        return DisableUserResult(found=False, user_id=None, already_disabled=False, revoked_sessions=0)
+
+    if user.status == "disabled":
+        return DisableUserResult(found=True, user_id=user.id, already_disabled=True, revoked_sessions=0)
+
+    from app.platform.identity.session import revoke_all_user_sessions
+    from app.platform.permission.public_api import (
+        assert_superadmin_disable_allowed,
+        evict_user_permission_cache,
+    )
+
+    await assert_superadmin_disable_allowed(session, user.id)
+    user.status = "disabled"
+    user.updated_by = operator_id
+    await session.flush()
+
+    revoked = 0
+    try:
+        revoked = await revoke_all_user_sessions(user.id)
+    except Exception:
+        logger.warning(
+            "failed to revoke sessions after disabling user",
+            extra={"target_user_id": str(user.id), "reason": reason},
+            exc_info=True,
+        )
+
+    try:
+        await evict_user_permission_cache(user.id)
+    except Exception:
+        logger.warning(
+            "failed to evict permission cache after disabling user",
+            extra={"target_user_id": str(user.id), "reason": reason},
+            exc_info=True,
+        )
+
+    logger.info(
+        "user disabled by open_id",
+        extra={
+            "target_user_id": str(user.id),
+            "operator_id": str(operator_id),
+            "revoked_sessions": revoked,
+            "reason": reason,
+        },
+    )
+    return DisableUserResult(found=True, user_id=user.id, already_disabled=False, revoked_sessions=revoked)

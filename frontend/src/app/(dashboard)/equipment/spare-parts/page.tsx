@@ -1,5 +1,6 @@
 
 import { SparePartsPage } from '@/components/equipment'
+import { unwrapPaginated, unwrapResponse } from '@/lib/api/server/base'
 import { fetchSpareParts, fetchStockWarnings } from '@/lib/api/server/equipment'
 import { SparePart, StockWarning } from '@/types/equipment/generated-bridge'
 
@@ -11,13 +12,15 @@ export default async function SparePartsPageWrapper() {
   let stockWarnings: StockWarning[] = []
 
   try {
-    const result = await Promise.all([
+    const [sparePartsRaw, warningsRaw] = await Promise.all([
       fetchSpareParts({ page: 1, page_size: 20 }),
       fetchStockWarnings(),
     ])
-    spareParts = result[0].items
-    sparePartTotal = result[0].total
-    stockWarnings = result[1]
+    const paged = unwrapPaginated<SparePart>(sparePartsRaw)
+    spareParts = paged.items
+    sparePartTotal = paged.total
+    const warningsData = unwrapResponse<StockWarning[]>(warningsRaw)
+    stockWarnings = Array.isArray(warningsData) ? warningsData : []
   } catch (error) {
     // 不把故障伪装成空数据：交给 equipment/error.tsx 统一降级并提供重试
     console.error('备件管理数据加载失败:', error)

@@ -116,6 +116,29 @@ import {
   fetchEmployeeProfileDetailApi,
   fetchEmployeeDepartmentsApi,
   submitTurnoverAnalysisJobApi,
+  fetchOffboardingFlowsApi,
+  fetchOffboardingFlowDetailApi,
+  fetchMyOffboardingFlowsApi,
+  fetchMyOffboardingFlowDetailApi,
+  fetchOffboardingApplyLinkApi,
+  syncSingleOffboardingFlowApi,
+  triggerOffboardingSyncApi,
+  updateOffboardingPersonInfoApi,
+  patchOffboardingClearanceApi,
+  disableOffboardingErpAccountApi,
+  closeOffboardingFlowApi,
+  archiveOffboardingFlowApi,
+  generateOffboardingCertificateApi,
+  voidOffboardingCertificateApi,
+  updateOffboardingAfterActionApi,
+  fetchOffboardingBoardApi,
+  fetchOffboardingReconciliationApi,
+  triggerOffboardingReconciliationApi,
+  backfillOffboardingReconciliationApi,
+  ignoreOffboardingReconciliationApi,
+  fetchOffboardingTodosApi,
+  sendOffboardingRemindApi,
+  fetchOffboardingFeishuHealthApi,
 } from '@/lib/api/server/hr'
 
 
@@ -683,4 +706,192 @@ export async function fetchEmployeeProfileDetailAction(
 
 export async function fetchEmployeeDepartmentsAction(): Promise<OrgDepartmentTreeResponse> {
   return fetchEmployeeDepartmentsApi()
+}
+
+// ── 离职流程接入平台（Server Actions）──
+
+type OffboardingFlowListQuery = NonNullable<
+  operations['list_offboarding_flows_api_v1_hr_offboarding_flows_get']['parameters']['query']
+>
+type OffboardingReconciliationQuery = NonNullable<
+  operations['list_offboarding_reconciliation_api_v1_hr_offboarding_reconciliation_get']['parameters']['query']
+>
+
+export async function fetchOffboardingFlowsAction(
+  params?: OffboardingFlowListQuery,
+): Promise<components['schemas']['OffboardingFlowListApiResponse']> {
+  return fetchOffboardingFlowsApi(params)
+}
+
+export async function fetchOffboardingFlowDetailAction(
+  flowId: string,
+): Promise<components['schemas']['OffboardingFlowDetailApiResponse']> {
+  return fetchOffboardingFlowDetailApi(flowId)
+}
+
+export async function fetchMyOffboardingFlowsAction(params?: {
+  page?: number
+  page_size?: number
+}): Promise<components['schemas']['OffboardingFlowListApiResponse']> {
+  return fetchMyOffboardingFlowsApi(params)
+}
+
+export async function fetchMyOffboardingFlowDetailAction(
+  flowId: string,
+): Promise<components['schemas']['OffboardingFlowDetailApiResponse']> {
+  return fetchMyOffboardingFlowDetailApi(flowId)
+}
+
+export async function fetchOffboardingApplyLinkAction(): Promise<
+  components['schemas']['OffboardingApplyLinkApiResponse']
+> {
+  return fetchOffboardingApplyLinkApi()
+}
+
+export async function syncSingleOffboardingFlowAction(
+  flowId: string,
+): Promise<components['schemas']['OffboardingFlowDetailApiResponse']> {
+  const res = await syncSingleOffboardingFlowApi(flowId)
+  revalidatePath(`/hr/offboarding/flows/${flowId}`)
+  revalidatePath('/hr/offboarding/flows')
+  return res
+}
+
+export async function triggerOffboardingSyncAction(): Promise<string> {
+  const res = await triggerOffboardingSyncApi()
+  return unwrapResponse(res).job_id
+}
+
+export async function updateOffboardingPersonInfoAction(
+  flowId: string,
+  data: components['schemas']['OffboardingPersonInfoUpdate'],
+): Promise<components['schemas']['OffboardingFlowDetailApiResponse']> {
+  const res = await updateOffboardingPersonInfoApi(flowId, data)
+  revalidatePath(`/hr/offboarding/flows/${flowId}`)
+  revalidatePath('/hr/offboarding/flows')
+  return res
+}
+
+export async function patchOffboardingClearanceAction(
+  itemId: string,
+  data: components['schemas']['OffboardingClearancePatch'],
+): Promise<components['schemas']['OffboardingFlowDetailApiResponse']> {
+  const res = await patchOffboardingClearanceApi(itemId, data)
+  revalidatePath('/hr/offboarding/flows')
+  revalidatePath('/hr/offboarding/board')
+  revalidatePath('/hr/offboarding/todos')
+  return res
+}
+
+export async function disableOffboardingErpAccountAction(
+  itemId: string,
+): Promise<components['schemas']['OffboardingFlowDetailApiResponse']> {
+  const res = await disableOffboardingErpAccountApi(itemId)
+  revalidatePath('/hr/offboarding/flows')
+  return res
+}
+
+export async function closeOffboardingFlowAction(
+  flowId: string,
+  data: components['schemas']['OffboardingCloseRequest'],
+): Promise<components['schemas']['OffboardingFlowDetailApiResponse']> {
+  const res = await closeOffboardingFlowApi(flowId, data)
+  revalidatePath(`/hr/offboarding/flows/${flowId}`)
+  revalidatePath('/hr/offboarding/flows')
+  revalidatePath('/hr/offboarding')
+  revalidatePath('/hr/offboarding/board')
+  return res
+}
+
+export async function archiveOffboardingFlowAction(
+  flowId: string,
+): Promise<components['schemas']['OffboardingFlowDetailApiResponse']> {
+  const res = await archiveOffboardingFlowApi(flowId)
+  revalidatePath(`/hr/offboarding/flows/${flowId}`)
+  revalidatePath('/hr/offboarding/flows')
+  return res
+}
+
+export async function generateOffboardingCertificateAction(
+  flowId: string,
+  data: components['schemas']['OffboardingCertificateGenerateRequest'],
+): Promise<components['schemas']['OffboardingCertificateListApiResponse']> {
+  const res = await generateOffboardingCertificateApi(flowId, data)
+  revalidatePath(`/hr/offboarding/flows/${flowId}`)
+  return res
+}
+
+export async function voidOffboardingCertificateAction(
+  certId: string,
+  data: components['schemas']['OffboardingCertificateVoidRequest'],
+): Promise<components['schemas']['OffboardingCertificateApiResponse']> {
+  const res = await voidOffboardingCertificateApi(certId, data)
+  revalidatePath('/hr/offboarding/flows')
+  return res
+}
+
+export async function updateOffboardingAfterAction(
+  actionId: string,
+  data: components['schemas']['OffboardingAfterActionUpdate'],
+): Promise<components['schemas']['OffboardingAfterActionApiResponse']> {
+  const res = await updateOffboardingAfterActionApi(actionId, data)
+  revalidatePath('/hr/offboarding/todos')
+  revalidatePath('/hr/offboarding/flows')
+  return res
+}
+
+export async function fetchOffboardingBoardAction(params?: {
+  department_level1?: string
+}): Promise<components['schemas']['OffboardingBoardApiResponse']> {
+  return fetchOffboardingBoardApi(params)
+}
+
+export async function fetchOffboardingReconciliationAction(
+  params?: OffboardingReconciliationQuery,
+): Promise<components['schemas']['OffboardingReconciliationListApiResponse']> {
+  return fetchOffboardingReconciliationApi(params)
+}
+
+export async function triggerOffboardingReconciliationAction(): Promise<string> {
+  const res = await triggerOffboardingReconciliationApi()
+  return unwrapResponse(res).job_id
+}
+
+export async function backfillOffboardingReconciliationAction(
+  itemId: string,
+  data: components['schemas']['OffboardingReconciliationBackfillRequest'],
+): Promise<components['schemas']['OffboardingReconciliationActionApiResponse']> {
+  const res = await backfillOffboardingReconciliationApi(itemId, data)
+  revalidatePath('/hr/offboarding/reconciliation')
+  revalidatePath('/hr/offboarding')
+  revalidatePath('/hr/offboarding/flows')
+  return res
+}
+
+export async function ignoreOffboardingReconciliationAction(
+  itemId: string,
+  data: components['schemas']['OffboardingReconciliationIgnoreRequest'],
+): Promise<components['schemas']['OffboardingReconciliationActionApiResponse']> {
+  const res = await ignoreOffboardingReconciliationApi(itemId, data)
+  revalidatePath('/hr/offboarding/reconciliation')
+  return res
+}
+
+export async function fetchOffboardingTodosAction(): Promise<components['schemas']['OffboardingTodoListApiResponse']> {
+  return fetchOffboardingTodosApi()
+}
+
+export async function sendOffboardingRemindAction(
+  data: components['schemas']['OffboardingRemindRequest'],
+): Promise<components['schemas']['OffboardingRemindApiResponse']> {
+  const res = await sendOffboardingRemindApi(data)
+  revalidatePath(`/hr/offboarding/flows/${data.flow_id}`)
+  revalidatePath('/hr/offboarding/board')
+  return res
+}
+
+export async function fetchOffboardingFeishuHealthAction(): Promise<
+  components['schemas']['OffboardingFeishuHealthApiResponse']
+> {
+  return fetchOffboardingFeishuHealthApi()
 }

@@ -9932,6 +9932,414 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hr/offboarding/flows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 离职流程列表 */
+        get: operations["list_offboarding_flows_api_v1_hr_offboarding_flows_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/offboarding/apply-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取离职申请链接 */
+        get: operations["get_offboarding_apply_link_api_v1_hr_offboarding_apply_link_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/offboarding/my-flows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 我的离职流程列表 */
+        get: operations["list_my_offboarding_flows_api_v1_hr_offboarding_my_flows_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/offboarding/my-flows/{flow_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 我的离职流程详情 */
+        get: operations["get_my_offboarding_flow_api_v1_hr_offboarding_my_flows__flow_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/offboarding/flows/{flow_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 离职流程详情 */
+        get: operations["get_offboarding_flow_api_v1_hr_offboarding_flows__flow_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/offboarding/flows/{flow_id}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 同步单条飞书审批 */
+        post: operations["sync_single_offboarding_flow_api_v1_hr_offboarding_flows__flow_id__sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/offboarding/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 手动触发批量增量同步 */
+        post: operations["trigger_offboarding_sync_api_v1_hr_offboarding_sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/offboarding/flows/{flow_id}/person-info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** 补录人员信息 */
+        patch: operations["update_offboarding_person_info_api_v1_hr_offboarding_flows__flow_id__person_info_patch"];
+        trace?: never;
+    };
+    "/api/v1/hr/offboarding/clearance/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** 更新物资清退节点 */
+        patch: operations["patch_offboarding_clearance_api_v1_hr_offboarding_clearance__item_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/hr/offboarding/clearance/{item_id}/disable-erp-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 一键停用 ERP 账号 */
+        post: operations["disable_offboarding_erp_account_api_v1_hr_offboarding_clearance__item_id__disable_erp_account_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/offboarding/flows/{flow_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 办结离职流程 */
+        post: operations["close_offboarding_flow_api_v1_hr_offboarding_flows__flow_id__close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/offboarding/flows/{flow_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 归档离职流程 */
+        post: operations["archive_offboarding_flow_api_v1_hr_offboarding_flows__flow_id__archive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/offboarding/flows/{flow_id}/certificate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 生成/重开离职证明 */
+        post: operations["generate_offboarding_certificate_api_v1_hr_offboarding_flows__flow_id__certificate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/offboarding/certificates/{cert_id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 作废离职证明版本 */
+        post: operations["void_offboarding_certificate_api_v1_hr_offboarding_certificates__cert_id__void_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/offboarding/certificates/{cert_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 下载离职证明 Word */
+        get: operations["download_offboarding_certificate_api_v1_hr_offboarding_certificates__cert_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/offboarding/after-actions/{action_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** 更新离职后待办 */
+        patch: operations["update_offboarding_after_action_api_v1_hr_offboarding_after_actions__action_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/hr/offboarding/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 离职卡点看板 */
+        get: operations["get_offboarding_board_api_v1_hr_offboarding_board_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/offboarding/reconciliation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 对账异常列表 */
+        get: operations["list_offboarding_reconciliation_api_v1_hr_offboarding_reconciliation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/offboarding/reconciliation/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 手动触发对账核查 */
+        post: operations["run_offboarding_reconciliation_api_v1_hr_offboarding_reconciliation_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/offboarding/reconciliation/{item_id}/backfill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 对账异常一键补建台账 */
+        post: operations["backfill_offboarding_reconciliation_api_v1_hr_offboarding_reconciliation__item_id__backfill_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/offboarding/reconciliation/{item_id}/ignore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 忽略对账异常 */
+        post: operations["ignore_offboarding_reconciliation_api_v1_hr_offboarding_reconciliation__item_id__ignore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/offboarding/todos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 我的离职待办 */
+        get: operations["list_offboarding_todos_api_v1_hr_offboarding_todos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/offboarding/alerts/remind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 手动发送催办 */
+        post: operations["send_offboarding_remind_api_v1_hr_offboarding_alerts_remind_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/offboarding/feishu-health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 飞书离职审批连通性检查 */
+        get: operations["get_offboarding_feishu_health_api_v1_hr_offboarding_feishu_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hr/people/departments": {
         parameters: {
             query?: never;
@@ -23608,6 +24016,27 @@ export interface components {
              * @description 备注
              */
             notes?: string | null;
+        };
+        /** AccountDisableRecordItem */
+        AccountDisableRecordItem: {
+            /** System */
+            system: string;
+            /**
+             * Disabled
+             * @default false
+             */
+            disabled: boolean;
+            /** Disabled At */
+            disabled_at?: string | null;
+            /** Operator Name */
+            operator_name?: string | null;
+            /**
+             * Auto Disabled
+             * @default false
+             */
+            auto_disabled: boolean;
+            /** Remark */
+            remark?: string | null;
         };
         /**
          * ActionItem
@@ -38109,6 +38538,13 @@ export interface components {
             tenure_years: number;
             /** Group Classification */
             group_classification: string;
+            /**
+             * Source
+             * @default manual
+             */
+            source: string;
+            /** Offboarding Flow Id */
+            offboarding_flow_id?: string | null;
             /** Created At */
             created_at?: string | null;
             /** Updated At */
@@ -53842,6 +54278,1024 @@ export interface components {
              */
             obsolete_reason: string;
         };
+        /** OffboardingAfterActionApiResponse */
+        OffboardingAfterActionApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["OffboardingAfterActionResponse"];
+            /** Meta */
+            meta?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** OffboardingAfterActionResponse */
+        OffboardingAfterActionResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Flow Id
+             * Format: uuid
+             */
+            flow_id: string;
+            /** Action Type */
+            action_type: string;
+            /**
+             * Action Label
+             * @default
+             */
+            action_label: string;
+            /** Status */
+            status: string;
+            /** Due Date */
+            due_date?: string | null;
+            /** Owner User Id */
+            owner_user_id?: string | null;
+            /** Owner Open Id */
+            owner_open_id?: string | null;
+            /** Owner Name */
+            owner_name?: string | null;
+            /** Completed At */
+            completed_at?: string | null;
+            /** Evidence Object Key */
+            evidence_object_key?: string | null;
+            /** Remark */
+            remark?: string | null;
+        };
+        /** OffboardingAfterActionUpdate */
+        OffboardingAfterActionUpdate: {
+            /** Status */
+            status?: ("pending" | "in_progress" | "done") | null;
+            /** Owner User Id */
+            owner_user_id?: string | null;
+            /** Owner Open Id */
+            owner_open_id?: string | null;
+            /** Owner Name */
+            owner_name?: string | null;
+            /** Due Date */
+            due_date?: string | null;
+            /** Evidence Object Key */
+            evidence_object_key?: string | null;
+            /** Remark */
+            remark?: string | null;
+        };
+        /** OffboardingAlertResponse */
+        OffboardingAlertResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Flow Id
+             * Format: uuid
+             */
+            flow_id: string;
+            /** Node Scope */
+            node_scope: string;
+            /** Node Seq */
+            node_seq: number;
+            /** Round */
+            round: number;
+            /** Alert Type */
+            alert_type: string;
+            /** Level */
+            level: number;
+            /** Target Open Id */
+            target_open_id: string;
+            /** Target Name */
+            target_name?: string | null;
+            /** Channel */
+            channel: string;
+            /** Status */
+            status: string;
+            /** Error Message */
+            error_message?: string | null;
+            /**
+             * Sent At
+             * Format: date-time
+             */
+            sent_at: string;
+        };
+        /** OffboardingApplyLinkApiResponse */
+        OffboardingApplyLinkApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["OffboardingApplyLinkData"];
+            /** Meta */
+            meta?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** OffboardingApplyLinkData */
+        OffboardingApplyLinkData: {
+            /**
+             * Feishu Apply Url
+             * @default
+             */
+            feishu_apply_url: string;
+        };
+        /** OffboardingBoardApiResponse */
+        OffboardingBoardApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["OffboardingBoardData"];
+            /** Meta */
+            meta?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** OffboardingBoardData */
+        OffboardingBoardData: {
+            stats: components["schemas"]["OffboardingBoardStats"];
+            /** By Department */
+            by_department?: components["schemas"]["OffboardingDepartmentStuckItem"][];
+            /** Stuck Flows */
+            stuck_flows?: components["schemas"]["OffboardingFlowSummaryResponse"][];
+        };
+        /** OffboardingBoardStats */
+        OffboardingBoardStats: {
+            /** In Progress Count */
+            in_progress_count: number;
+            /** Stuck Count */
+            stuck_count: number;
+            /** Approving Count */
+            approving_count: number;
+            /** Clearance Count */
+            clearance_count: number;
+            /** Closing Count */
+            closing_count: number;
+            /** Threshold Workdays */
+            threshold_workdays: number;
+        };
+        /** OffboardingCertificateApiResponse */
+        OffboardingCertificateApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["OffboardingCertificateResponse"];
+            /** Meta */
+            meta?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** OffboardingCertificateGenerateRequest */
+        OffboardingCertificateGenerateRequest: {
+            /** Reason */
+            reason?: string | null;
+        };
+        /** OffboardingCertificateListApiResponse */
+        OffboardingCertificateListApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["OffboardingCertificateResponse"][];
+            /** Meta */
+            meta?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** OffboardingCertificateResponse */
+        OffboardingCertificateResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Flow Id
+             * Format: uuid
+             */
+            flow_id: string;
+            /** Version */
+            version: number;
+            /** Certificate No */
+            certificate_no: string;
+            /** Is Current */
+            is_current: boolean;
+            /** Reason */
+            reason?: string | null;
+            /** Storage Backend */
+            storage_backend: string;
+            /** Object Key */
+            object_key: string;
+            /** File Name */
+            file_name: string;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Generated By */
+            generated_by?: string | null;
+            /** Voided At */
+            voided_at?: string | null;
+            /** Voided By */
+            voided_by?: string | null;
+            /** Void Reason */
+            void_reason?: string | null;
+        };
+        /** OffboardingCertificateVoidRequest */
+        OffboardingCertificateVoidRequest: {
+            /** Reason */
+            reason: string;
+        };
+        /** OffboardingClearanceItemResponse */
+        OffboardingClearanceItemResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Flow Id
+             * Format: uuid
+             */
+            flow_id: string;
+            /** Seq */
+            seq: number;
+            /** Node Code */
+            node_code: string;
+            /** Node Name */
+            node_name: string;
+            /** Assignee User Id */
+            assignee_user_id?: string | null;
+            /** Assignee Open Id */
+            assignee_open_id?: string | null;
+            /** Assignee Name */
+            assignee_name?: string | null;
+            /** Status */
+            status: string;
+            /** Entered At */
+            entered_at?: string | null;
+            /** Deadline At */
+            deadline_at?: string | null;
+            /**
+             * Signed
+             * @default false
+             */
+            signed: boolean;
+            /** Signed At */
+            signed_at?: string | null;
+            /** Signer User Id */
+            signer_user_id?: string | null;
+            /** Signer Name */
+            signer_name?: string | null;
+            /** Sign Method */
+            sign_method?: string | null;
+            /** Attachment Object Key */
+            attachment_object_key?: string | null;
+            /**
+             * Supports Account Disable
+             * @default false
+             */
+            supports_account_disable: boolean;
+            /** Account Disable Records */
+            account_disable_records?: components["schemas"]["AccountDisableRecordItem"][];
+            /**
+             * Account Disabled
+             * @default false
+             */
+            account_disabled: boolean;
+            /** Account Disabled At */
+            account_disabled_at?: string | null;
+            /** Remark */
+            remark?: string | null;
+        };
+        /** OffboardingClearancePatch */
+        OffboardingClearancePatch: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "sign" | "reject_back" | "assign" | "update_accounts";
+            /** Remark */
+            remark?: string | null;
+            /** Assignee User Id */
+            assignee_user_id?: string | null;
+            /** Assignee Open Id */
+            assignee_open_id?: string | null;
+            /** Assignee Name */
+            assignee_name?: string | null;
+            /** Sign Method */
+            sign_method?: string | null;
+            /** Attachment Object Key */
+            attachment_object_key?: string | null;
+            /** Account Disable Records */
+            account_disable_records?: components["schemas"]["AccountDisableRecordItem"][] | null;
+        };
+        /** OffboardingCloseRequest */
+        OffboardingCloseRequest: {
+            /** Leave Date */
+            leave_date?: string | null;
+            /** Remark */
+            remark?: string | null;
+        };
+        /** OffboardingDepartmentStuckItem */
+        OffboardingDepartmentStuckItem: {
+            /** Department Level1 */
+            department_level1: string;
+            /** In Progress Count */
+            in_progress_count: number;
+            /** Stuck Count */
+            stuck_count: number;
+        };
+        /** OffboardingFeishuHealthApiResponse */
+        OffboardingFeishuHealthApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["OffboardingFeishuHealthData"];
+            /** Meta */
+            meta?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** OffboardingFeishuHealthData */
+        OffboardingFeishuHealthData: {
+            /** Enabled */
+            enabled: boolean;
+            /** Ok */
+            ok: boolean;
+            /**
+             * Credential Source
+             * @default
+             */
+            credential_source: string;
+            /**
+             * Approval Code
+             * @default
+             */
+            approval_code: string;
+            /** Approval Name */
+            approval_name?: string | null;
+            /**
+             * Feishu Apply Url
+             * @default
+             */
+            feishu_apply_url: string;
+            /** Error */
+            error?: string | null;
+        };
+        /** OffboardingFlowDetailApiResponse */
+        OffboardingFlowDetailApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["OffboardingFlowDetailResponse"];
+            /** Meta */
+            meta?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** OffboardingFlowDetailResponse */
+        OffboardingFlowDetailResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Flow No */
+            flow_no: string;
+            /** Flow Type */
+            flow_type: string;
+            /** Source */
+            source: string;
+            /** Feishu Instance Code */
+            feishu_instance_code?: string | null;
+            /** Feishu Serial Number */
+            feishu_serial_number?: string | null;
+            /** Parent Flow Id */
+            parent_flow_id?: string | null;
+            /** Departure Record Id */
+            departure_record_id?: string | null;
+            /** Applicant Open Id */
+            applicant_open_id: string;
+            /** Name */
+            name: string;
+            /** Gender */
+            gender?: string | null;
+            /** Position */
+            position?: string | null;
+            /** Department Level1 */
+            department_level1?: string | null;
+            /** Department Level2 */
+            department_level2?: string | null;
+            /** Hire Date */
+            hire_date?: string | null;
+            /** Leave Category */
+            leave_category?: string | null;
+            /** Expect Leave Date */
+            expect_leave_date?: string | null;
+            /** Leave Date */
+            leave_date?: string | null;
+            /** Status */
+            status: string;
+            /** Raw Status */
+            raw_status?: string | null;
+            /**
+             * Current Round
+             * @default 1
+             */
+            current_round: number;
+            /** Current Node Scope */
+            current_node_scope?: string | null;
+            /** Current Node Code */
+            current_node_code?: string | null;
+            /** Current Node Name */
+            current_node_name?: string | null;
+            /** Current Node Entered At */
+            current_node_entered_at?: string | null;
+            /** Current Node Deadline At */
+            current_node_deadline_at?: string | null;
+            /** Sla Paused Reason */
+            sla_paused_reason?: string | null;
+            /** Next Owner Open Ids */
+            next_owner_open_ids?: string[];
+            /** Next Owner Names */
+            next_owner_names?: string[];
+            /** Missing Fields */
+            missing_fields?: string[];
+            /**
+             * Is Stuck
+             * @default false
+             */
+            is_stuck: boolean;
+            /**
+             * Stuck Workdays
+             * @default 0
+             */
+            stuck_workdays: number;
+            /** Submitted At */
+            submitted_at?: string | null;
+            /** Last Synced At */
+            last_synced_at?: string | null;
+            /** Sync Error */
+            sync_error?: string | null;
+            /** Closed At */
+            closed_at?: string | null;
+            /** Archived At */
+            archived_at?: string | null;
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+            /** Feishu Approval Code */
+            feishu_approval_code?: string | null;
+            /** Employee Profile Id */
+            employee_profile_id?: string | null;
+            /** Onboarding Record Id */
+            onboarding_record_id?: string | null;
+            /** Position Level */
+            position_level?: string | null;
+            /** Personnel Identity */
+            personnel_identity?: string | null;
+            /** Group Classification */
+            group_classification?: string | null;
+            /** Education */
+            education?: string | null;
+            /** Age */
+            age?: number | null;
+            /**
+             * Has Id Card
+             * @default false
+             */
+            has_id_card: boolean;
+            /** Id Card Masked */
+            id_card_masked?: string | null;
+            org_snapshot?: components["schemas"]["OrgSnapshot"] | null;
+            /**
+             * Department Changed Since Submit
+             * @default false
+             */
+            department_changed_since_submit: boolean;
+            /** Leave Reason */
+            leave_reason?: string | null;
+            /** Resignation File Key */
+            resignation_file_key?: string | null;
+            /** Social Insurance End Month */
+            social_insurance_end_month?: string | null;
+            /** Housing Fund End Month */
+            housing_fund_end_month?: string | null;
+            /**
+             * Notice Days Hint
+             * @default 30
+             */
+            notice_days_hint: number;
+            /**
+             * Feishu Apply Url
+             * @default
+             */
+            feishu_apply_url: string;
+            /** Nodes */
+            nodes?: components["schemas"]["OffboardingFlowNodeResponse"][];
+            /** Clearance Items */
+            clearance_items?: components["schemas"]["OffboardingClearanceItemResponse"][];
+            /** Certificates */
+            certificates?: components["schemas"]["OffboardingCertificateResponse"][];
+            /** After Actions */
+            after_actions?: components["schemas"]["OffboardingAfterActionResponse"][];
+            /** Alerts */
+            alerts?: components["schemas"]["OffboardingAlertResponse"][];
+            /** Previous Rejected Rounds */
+            previous_rejected_rounds?: components["schemas"]["PreviousRejectedRoundResponse"][];
+        };
+        /** OffboardingFlowListApiResponse */
+        OffboardingFlowListApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["OffboardingFlowSummaryResponse"][];
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** OffboardingFlowNodeResponse */
+        OffboardingFlowNodeResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Flow Id
+             * Format: uuid
+             */
+            flow_id: string;
+            /** Seq */
+            seq: number;
+            /** Node Code */
+            node_code: string;
+            /** Node Name */
+            node_name: string;
+            /** Node Type */
+            node_type: string;
+            /** Feishu Node Id */
+            feishu_node_id?: string | null;
+            /** Feishu Task Id */
+            feishu_task_id?: string | null;
+            /** Round */
+            round: number;
+            /** Status */
+            status: string;
+            /** Owner Open Id */
+            owner_open_id?: string | null;
+            /** Owner Name */
+            owner_name?: string | null;
+            /** Entered At */
+            entered_at?: string | null;
+            /** Finished At */
+            finished_at?: string | null;
+            /** Elapsed Hours */
+            elapsed_hours?: number | null;
+            /** Deadline At */
+            deadline_at?: string | null;
+            /**
+             * Is Overdue
+             * @default false
+             */
+            is_overdue: boolean;
+            /** Sla Paused Reason */
+            sla_paused_reason?: string | null;
+            /** Comment */
+            comment?: string | null;
+        };
+        /** OffboardingFlowSummaryResponse */
+        OffboardingFlowSummaryResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Flow No */
+            flow_no: string;
+            /** Flow Type */
+            flow_type: string;
+            /** Source */
+            source: string;
+            /** Feishu Instance Code */
+            feishu_instance_code?: string | null;
+            /** Feishu Serial Number */
+            feishu_serial_number?: string | null;
+            /** Parent Flow Id */
+            parent_flow_id?: string | null;
+            /** Departure Record Id */
+            departure_record_id?: string | null;
+            /** Applicant Open Id */
+            applicant_open_id: string;
+            /** Name */
+            name: string;
+            /** Gender */
+            gender?: string | null;
+            /** Position */
+            position?: string | null;
+            /** Department Level1 */
+            department_level1?: string | null;
+            /** Department Level2 */
+            department_level2?: string | null;
+            /** Hire Date */
+            hire_date?: string | null;
+            /** Leave Category */
+            leave_category?: string | null;
+            /** Expect Leave Date */
+            expect_leave_date?: string | null;
+            /** Leave Date */
+            leave_date?: string | null;
+            /** Status */
+            status: string;
+            /** Raw Status */
+            raw_status?: string | null;
+            /**
+             * Current Round
+             * @default 1
+             */
+            current_round: number;
+            /** Current Node Scope */
+            current_node_scope?: string | null;
+            /** Current Node Code */
+            current_node_code?: string | null;
+            /** Current Node Name */
+            current_node_name?: string | null;
+            /** Current Node Entered At */
+            current_node_entered_at?: string | null;
+            /** Current Node Deadline At */
+            current_node_deadline_at?: string | null;
+            /** Sla Paused Reason */
+            sla_paused_reason?: string | null;
+            /** Next Owner Open Ids */
+            next_owner_open_ids?: string[];
+            /** Next Owner Names */
+            next_owner_names?: string[];
+            /** Missing Fields */
+            missing_fields?: string[];
+            /**
+             * Is Stuck
+             * @default false
+             */
+            is_stuck: boolean;
+            /**
+             * Stuck Workdays
+             * @default 0
+             */
+            stuck_workdays: number;
+            /** Submitted At */
+            submitted_at?: string | null;
+            /** Last Synced At */
+            last_synced_at?: string | null;
+            /** Sync Error */
+            sync_error?: string | null;
+            /** Closed At */
+            closed_at?: string | null;
+            /** Archived At */
+            archived_at?: string | null;
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /** OffboardingPersonInfoUpdate */
+        OffboardingPersonInfoUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Gender */
+            gender?: string | null;
+            /** Position */
+            position?: string | null;
+            /** Department Level1 */
+            department_level1?: string | null;
+            /** Department Level2 */
+            department_level2?: string | null;
+            /** Hire Date */
+            hire_date?: string | null;
+            /** Leave Date */
+            leave_date?: string | null;
+            /** Expect Leave Date */
+            expect_leave_date?: string | null;
+            /** Leave Category */
+            leave_category?: string | null;
+            /** Leave Reason */
+            leave_reason?: string | null;
+            /** Position Level */
+            position_level?: string | null;
+            /** Personnel Identity */
+            personnel_identity?: string | null;
+            /** Group Classification */
+            group_classification?: string | null;
+            /** Education */
+            education?: string | null;
+            /** Age */
+            age?: number | null;
+            /** Id Card No */
+            id_card_no?: string | null;
+            /** Social Insurance End Month */
+            social_insurance_end_month?: string | null;
+            /** Housing Fund End Month */
+            housing_fund_end_month?: string | null;
+            /** Sla Paused Reason */
+            sla_paused_reason?: string | null;
+            /**
+             * Sync To Onboarding
+             * @default false
+             */
+            sync_to_onboarding: boolean;
+        };
+        /** OffboardingReconciliationActionApiResponse */
+        OffboardingReconciliationActionApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["OffboardingReconciliationActionData"];
+            /** Meta */
+            meta?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** OffboardingReconciliationActionData */
+        OffboardingReconciliationActionData: {
+            item: components["schemas"]["OffboardingReconciliationItemResponse"];
+            /** Flow Id */
+            flow_id?: string | null;
+            /** Departure Record Id */
+            departure_record_id?: string | null;
+        };
+        /** OffboardingReconciliationBackfillRequest */
+        OffboardingReconciliationBackfillRequest: {
+            /** Name */
+            name?: string | null;
+            /** Gender */
+            gender?: string | null;
+            /** Department Level1 */
+            department_level1?: string | null;
+            /** Department Level2 */
+            department_level2?: string | null;
+            /** Position */
+            position?: string | null;
+            /** Position Level */
+            position_level?: string | null;
+            /** Personnel Identity */
+            personnel_identity?: string | null;
+            /** Group Classification */
+            group_classification?: string | null;
+            /** Education */
+            education?: string | null;
+            /** Age */
+            age?: number | null;
+            /** Hire Date */
+            hire_date?: string | null;
+            /** Leave Date */
+            leave_date?: string | null;
+            /** Leave Category */
+            leave_category?: string | null;
+            /** Leave Reason */
+            leave_reason?: string | null;
+            /** Id Card No */
+            id_card_no?: string | null;
+            /** Resolution Note */
+            resolution_note?: string | null;
+        };
+        /** OffboardingReconciliationIgnoreRequest */
+        OffboardingReconciliationIgnoreRequest: {
+            /** Resolution Note */
+            resolution_note: string;
+        };
+        /** OffboardingReconciliationItemResponse */
+        OffboardingReconciliationItemResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Feishu Instance Code */
+            feishu_instance_code: string;
+            /** Feishu Approval Code */
+            feishu_approval_code?: string | null;
+            /** Anomaly Type */
+            anomaly_type: string;
+            /** Applicant Name */
+            applicant_name?: string | null;
+            /** Applicant Open Id */
+            applicant_open_id?: string | null;
+            /** Department Name */
+            department_name?: string | null;
+            /** Leave Category */
+            leave_category?: string | null;
+            /** Feishu Status */
+            feishu_status?: string | null;
+            /** Feishu Approved At */
+            feishu_approved_at?: string | null;
+            /** Detail Summary */
+            detail_summary?: string | null;
+            /** Status */
+            status: string;
+            /** Flow Id */
+            flow_id?: string | null;
+            /** Departure Record Id */
+            departure_record_id?: string | null;
+            /**
+             * Detected At
+             * Format: date-time
+             */
+            detected_at: string;
+            /** Resolved At */
+            resolved_at?: string | null;
+            /** Resolved By */
+            resolved_by?: string | null;
+            /** Resolution Note */
+            resolution_note?: string | null;
+        };
+        /** OffboardingReconciliationListApiResponse */
+        OffboardingReconciliationListApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["OffboardingReconciliationItemResponse"][];
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** OffboardingRemindApiResponse */
+        OffboardingRemindApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["OffboardingRemindResultData"];
+            /** Meta */
+            meta?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** OffboardingRemindRequest */
+        OffboardingRemindRequest: {
+            /**
+             * Flow Id
+             * Format: uuid
+             */
+            flow_id: string;
+            /** Message */
+            message?: string | null;
+            /**
+             * Include Leader
+             * @default false
+             */
+            include_leader: boolean;
+        };
+        /** OffboardingRemindResultData */
+        OffboardingRemindResultData: {
+            /** Sent Count */
+            sent_count: number;
+            /** Failed Count */
+            failed_count: number;
+            /** Alerts */
+            alerts?: components["schemas"]["OffboardingAlertResponse"][];
+        };
+        /** OffboardingTodoGroupData */
+        OffboardingTodoGroupData: {
+            /** Approval */
+            approval?: components["schemas"]["OffboardingTodoItem"][];
+            /** Clearance */
+            clearance?: components["schemas"]["OffboardingTodoItem"][];
+            /** After Action */
+            after_action?: components["schemas"]["OffboardingTodoItem"][];
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+        };
+        /** OffboardingTodoItem */
+        OffboardingTodoItem: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "approval" | "clearance" | "after_action";
+            /**
+             * Flow Id
+             * Format: uuid
+             */
+            flow_id: string;
+            /** Flow No */
+            flow_no: string;
+            /** Employee Name */
+            employee_name: string;
+            /** Department Level1 */
+            department_level1?: string | null;
+            /** Node Code */
+            node_code: string;
+            /** Node Name */
+            node_name: string;
+            /** Due At */
+            due_at?: string | null;
+            /**
+             * Is Overdue
+             * @default false
+             */
+            is_overdue: boolean;
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
+        };
+        /** OffboardingTodoListApiResponse */
+        OffboardingTodoListApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["OffboardingTodoGroupData"];
+            /** Meta */
+            meta?: {
+                [key: string]: unknown;
+            } | null;
+        };
         /**
          * OhHazardMonitorApiResponse
          * @description Single OH hazard monitor response wrapper
@@ -54639,6 +56093,11 @@ export interface components {
              * @enum {string}
              */
             group_classification: "职能管理" | "生产一线" | "生产一线：管理" | "生产辅助" | "研发一线" | "技术一线" | "后勤服务";
+            /**
+             * Id Card No
+             * @description 身份证号（加密存储，响应仅返回脱敏值）
+             */
+            id_card_no?: string | null;
         };
         /** OnboardingRecordDeleteApiResponse */
         OnboardingRecordDeleteApiResponse: {
@@ -54716,6 +56175,13 @@ export interface components {
             mobile: string;
             /** Group Classification */
             group_classification: string;
+            /** Id Card Masked */
+            id_card_masked?: string | null;
+            /**
+             * Has Id Card
+             * @default false
+             */
+            has_id_card: boolean;
             /** Created At */
             created_at?: string | null;
             /** Updated At */
@@ -54754,6 +56220,11 @@ export interface components {
             mobile?: string | null;
             /** Group Classification */
             group_classification?: ("职能管理" | "生产一线" | "生产一线：管理" | "生产辅助" | "研发一线" | "技术一线" | "后勤服务") | null;
+            /**
+             * Id Card No
+             * @description 身份证号（加密存储）
+             */
+            id_card_no?: string | null;
         };
         /**
          * OperationLevel
@@ -55200,6 +56671,29 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+        };
+        /** OrgSnapshot */
+        OrgSnapshot: {
+            /**
+             * Department Level1
+             * @default
+             */
+            department_level1: string;
+            /**
+             * Department Level2
+             * @default
+             */
+            department_level2: string;
+            /** Department Path */
+            department_path?: {
+                [key: string]: unknown;
+            }[];
+            /** Leader Open Ids */
+            leader_open_ids?: string[];
+            /** Leader Names */
+            leader_names?: string[];
+            /** Captured At */
+            captured_at?: string | null;
         };
         /** OrgSyncStatusApiResponse */
         OrgSyncStatusApiResponse: {
@@ -58277,6 +59771,22 @@ export interface components {
             to_skip?: {
                 [key: string]: unknown;
             }[];
+        };
+        /** PreviousRejectedRoundResponse */
+        PreviousRejectedRoundResponse: {
+            /**
+             * Flow Id
+             * Format: uuid
+             */
+            flow_id: string;
+            /** Flow No */
+            flow_no: string;
+            /** Status */
+            status: string;
+            /** Submitted At */
+            submitted_at?: string | null;
+            /** Nodes */
+            nodes?: components["schemas"]["OffboardingFlowNodeResponse"][];
         };
         /**
          * ProblemApiResponse
@@ -102964,6 +104474,842 @@ export interface operations {
                 };
                 content: {
                     "application/json; charset=utf-8": components["schemas"]["DepartureRecordDeleteApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_offboarding_flows_api_v1_hr_offboarding_flows_get: {
+        parameters: {
+            query?: {
+                /** @description 流程状态筛选 */
+                status?: string | null;
+                /** @description 姓名 / 编号 / 部门 / 岗位关键词 */
+                keyword?: string | null;
+                /** @description 一级部门筛选 */
+                department_level1?: string | null;
+                /** @description 离职类别筛选 */
+                leave_category?: string | null;
+                /** @description 仅看卡点流程 */
+                only_stuck?: boolean;
+                /** @description 是否包含已归档 */
+                include_archived?: boolean;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["OffboardingFlowListApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_offboarding_apply_link_api_v1_hr_offboarding_apply_link_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["OffboardingApplyLinkApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_my_offboarding_flows_api_v1_hr_offboarding_my_flows_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["OffboardingFlowListApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_my_offboarding_flow_api_v1_hr_offboarding_my_flows__flow_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flow_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["OffboardingFlowDetailApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_offboarding_flow_api_v1_hr_offboarding_flows__flow_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flow_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["OffboardingFlowDetailApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sync_single_offboarding_flow_api_v1_hr_offboarding_flows__flow_id__sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flow_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["OffboardingFlowDetailApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trigger_offboarding_sync_api_v1_hr_offboarding_sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_offboarding_person_info_api_v1_hr_offboarding_flows__flow_id__person_info_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flow_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OffboardingPersonInfoUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["OffboardingFlowDetailApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_offboarding_clearance_api_v1_hr_offboarding_clearance__item_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OffboardingClearancePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["OffboardingFlowDetailApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disable_offboarding_erp_account_api_v1_hr_offboarding_clearance__item_id__disable_erp_account_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["OffboardingFlowDetailApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    close_offboarding_flow_api_v1_hr_offboarding_flows__flow_id__close_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flow_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OffboardingCloseRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["OffboardingFlowDetailApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_offboarding_flow_api_v1_hr_offboarding_flows__flow_id__archive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flow_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["OffboardingFlowDetailApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_offboarding_certificate_api_v1_hr_offboarding_flows__flow_id__certificate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flow_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OffboardingCertificateGenerateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["OffboardingCertificateListApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    void_offboarding_certificate_api_v1_hr_offboarding_certificates__cert_id__void_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cert_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OffboardingCertificateVoidRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["OffboardingCertificateApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_offboarding_certificate_api_v1_hr_offboarding_certificates__cert_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cert_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_offboarding_after_action_api_v1_hr_offboarding_after_actions__action_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                action_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OffboardingAfterActionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["OffboardingAfterActionApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_offboarding_board_api_v1_hr_offboarding_board_get: {
+        parameters: {
+            query?: {
+                /** @description 按一级部门下钻 */
+                department_level1?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["OffboardingBoardApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_offboarding_reconciliation_api_v1_hr_offboarding_reconciliation_get: {
+        parameters: {
+            query?: {
+                /** @description pending / resolved / ignored */
+                status?: string | null;
+                /** @description missing_in_platform / unmapped_node / status_conflict */
+                anomaly_type?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["OffboardingReconciliationListApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_offboarding_reconciliation_api_v1_hr_offboarding_reconciliation_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    backfill_offboarding_reconciliation_api_v1_hr_offboarding_reconciliation__item_id__backfill_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OffboardingReconciliationBackfillRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["OffboardingReconciliationActionApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ignore_offboarding_reconciliation_api_v1_hr_offboarding_reconciliation__item_id__ignore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OffboardingReconciliationIgnoreRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["OffboardingReconciliationActionApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_offboarding_todos_api_v1_hr_offboarding_todos_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["OffboardingTodoListApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_offboarding_remind_api_v1_hr_offboarding_alerts_remind_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OffboardingRemindRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["OffboardingRemindApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_offboarding_feishu_health_api_v1_hr_offboarding_feishu_health_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["OffboardingFeishuHealthApiResponse"];
                 };
             };
             /** @description Validation Error */

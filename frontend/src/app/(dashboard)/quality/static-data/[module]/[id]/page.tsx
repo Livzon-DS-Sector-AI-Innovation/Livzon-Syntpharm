@@ -2,7 +2,7 @@
 import { useAppError } from '@/components/common/AppErrorProvider'
 
 import { formatError } from '@/lib/errors'
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'next/navigation'
 import {
@@ -29,6 +29,8 @@ import type { ColumnsType } from 'antd/es/table'
 import { useRouter } from 'next/navigation'
 import { ArrowLeftOutlined, SaveOutlined, PlusOutlined, DeleteOutlined, PaperClipOutlined, DownloadOutlined } from '@ant-design/icons'
 import {uploadFile as uploadFileApi} from '@/actions/static-data'
+import { apiGet } from '@/lib/api/client'
+import { unwrapResponse } from '@/lib/api/envelope'
 import dayjs from 'dayjs'
 import {
   STANDARD_STATUS_OPTIONS,
@@ -124,6 +126,15 @@ interface DetailPageProps {
 }
 
 
+async function fetchDictList(url: string): Promise<Record<string, unknown>[]> {
+  try {
+    const data = await apiGet<Record<string, unknown>[]>(url)
+    return Array.isArray(data) ? data : []
+  } catch {
+    return []
+  }
+}
+
 // Helper function to fetch and transform dictionary data
 async function fetchDictData() {
   const API_BASE = '/api/v1'
@@ -131,41 +142,41 @@ async function fetchDictData() {
   const API = `${API_BASE}${PREFIX}`
 
   const [sc, ec, vs, lab, eqs, mt, rp, dt, stt, utt, tic, ccs, uo] = await Promise.all([
-    fetch(`${API}/storage-condition/options`).then(r => r.json()),
-    fetch(`${API}/dict/equipment-category`).then(r => r.json()),
-    fetch(`${API}/dict/verify-status`).then(r => r.json()),
-    fetch(`${API}/dict/lab`).then(r => r.json()),
-    fetch(`${API}/dict/equipment-status`).then(r => r.json()),
-    fetch(`${API}/dict/medium-type`).then(r => r.json()),
-    fetch(`${API}/dict/reagent-purity`).then(r => r.json()),
-    fetch(`${API}/dict/danger-type`).then(r => r.json()),
-    fetch(`${API}/dict/std-type`).then(r => r.json()),
-    fetch(`${API}/dict/unit-type`).then(r => r.json()),
-    fetch(`${API}/dict/test-item-category`).then(r => r.json()),
-    fetch(`${API}/dict/chrom-column-status`).then(r => r.json()),
-    fetch(`${API}/unit/options`).then(r => r.json()),
+    fetchDictList(`${API}/storage-condition/options`),
+    fetchDictList(`${API}/dict/equipment-category`),
+    fetchDictList(`${API}/dict/verify-status`),
+    fetchDictList(`${API}/dict/lab`),
+    fetchDictList(`${API}/dict/equipment-status`),
+    fetchDictList(`${API}/dict/medium-type`),
+    fetchDictList(`${API}/dict/reagent-purity`),
+    fetchDictList(`${API}/dict/danger-type`),
+    fetchDictList(`${API}/dict/std-type`),
+    fetchDictList(`${API}/dict/unit-type`),
+    fetchDictList(`${API}/dict/test-item-category`),
+    fetchDictList(`${API}/dict/chrom-column-status`),
+    fetchDictList(`${API}/unit/options`),
   ])
 
   return {
-    storageCondOptions: (sc.code === 200 || sc.code === 0) ? sc.data.map((x: Record<string, unknown>) => ({ label: (x.label || x.cond_name) as string, value: (x.value || x.cond_code) as string })) : [],
-    equipmentCategoryOptions: (ec.code === 200 || ec.code === 0) ? ec.data.map((x: Record<string, unknown>) => ({ label: x.label as string, value: x.value as string })) : [],
-    verifyStatusOptions: (vs.code === 200 || vs.code === 0) ? vs.data.map((x: Record<string, unknown>) => ({ label: x.label as string, value: x.value as string })) : [],
-    labOptions: (lab.code === 200 || lab.code === 0) ? lab.data.map((x: Record<string, unknown>) => ({ label: x.label as string, value: String(x.value) })) : [],
-    eqStatusOptions: (eqs.code === 200 || eqs.code === 0) ? eqs.data.map((x: Record<string, unknown>) => ({ label: x.label as string, value: x.value as string })) : [],
-    mediumTypeOptions: (mt.code === 200 || mt.code === 0) ? mt.data.map((x: Record<string, unknown>) => ({ label: x.label as string, value: x.value as string })) : [],
-    reagentPurityOptions: (rp.code === 200 || rp.code === 0) ? rp.data.map((x: Record<string, unknown>) => ({ label: x.label as string, value: x.value as string })) : [],
-    dangerTypeOptions: (dt.code === 200 || dt.code === 0) ? dt.data.map((x: Record<string, unknown>) => ({ label: x.label as string, value: x.value as string })) : [],
-    stdTypeOptions: (stt.code === 200 || stt.code === 0) ? stt.data.map((x: Record<string, unknown>) => ({ label: x.label as string, value: x.value as string })) : [],
-    unitTypeOptions: (utt.code === 200 || utt.code === 0) ? utt.data.map((x: Record<string, unknown>) => ({ label: x.label as string, value: x.value as string })) : [],
-    testItemCategoryOptions: (tic.code === 200 || tic.code === 0) ? tic.data.map((x: Record<string, unknown>) => ({ label: x.label as string, value: x.value as string })) : [],
-    chromColumnStatusOptions: (ccs.code === 200 || ccs.code === 0) ? ccs.data.map((x: Record<string, unknown>) => ({ label: x.label as string, value: x.value as string })) : [],
-    unitOptions: (uo.code === 200 || uo.code === 0) ? uo.data.map((x: Record<string, unknown>) => ({ label: (x.label || x.unit_name) as string, value: (x.value || x.unit_code) as string })) : [],
+    storageCondOptions: sc.map((x) => ({ label: (x.label || x.cond_name) as string, value: (x.value || x.cond_code) as string })),
+    equipmentCategoryOptions: ec.map((x) => ({ label: x.label as string, value: x.value as string })),
+    verifyStatusOptions: vs.map((x) => ({ label: x.label as string, value: x.value as string })),
+    labOptions: lab.map((x) => ({ label: x.label as string, value: String(x.value) })),
+    eqStatusOptions: eqs.map((x) => ({ label: x.label as string, value: x.value as string })),
+    mediumTypeOptions: mt.map((x) => ({ label: x.label as string, value: x.value as string })),
+    reagentPurityOptions: rp.map((x) => ({ label: x.label as string, value: x.value as string })),
+    dangerTypeOptions: dt.map((x) => ({ label: x.label as string, value: x.value as string })),
+    stdTypeOptions: stt.map((x) => ({ label: x.label as string, value: x.value as string })),
+    unitTypeOptions: utt.map((x) => ({ label: x.label as string, value: x.value as string })),
+    testItemCategoryOptions: tic.map((x) => ({ label: x.label as string, value: x.value as string })),
+    chromColumnStatusOptions: ccs.map((x) => ({ label: x.label as string, value: x.value as string })),
+    unitOptions: uo.map((x) => ({ label: (x.label || x.unit_name) as string, value: (x.value || x.unit_code) as string })),
   }
 }
 
 async function fetchTestItemOptions() {
   const res = await listTestItem({ page: 1, page_size: 200 } as Record<string, unknown>)
-  return (res.data ?? []).map((t: DictItem) => ({
+  return (unwrapResponse<DictItem[]>(res) ?? []).map((t: DictItem) => ({
     label: `${t.item_code || ''} - ${t.item_name || ''}`,
     value: t.item_code || '',
   }))
@@ -174,18 +185,7 @@ async function fetchTestItemOptions() {
 function StaticDataDetailPage({ moduleType, id }: DetailPageProps) {
   const { message } = useAppError()
   const [form] = Form.useForm()
-  const [attachFiles, setAttachFiles] = useState<UploadFile[]>(() => {
-    if (supportsUpload && recordData?.attach_file) {
-      const names = (recordData.attach_file as string).split(',').filter(Boolean)
-      return names.map((name: string, idx: number) => ({
-        uid: String(-idx - 1),
-        name,
-        status: 'done' as const,
-        url: `${API}/download/${encodeURIComponent(name)}`,
-      }))
-    }
-    return []
-  })
+  const [localAttachFiles, setLocalAttachFiles] = useState<UploadFile[] | null>(null)
   const [items, setItems] = useState<Record<string, unknown>[]>([])
   const formInitializedRef = useRef(false)
   const [saving, setSaving] = useState(false)
@@ -241,7 +241,7 @@ function StaticDataDetailPage({ moduleType, id }: DetailPageProps) {
     queryKey: ['static-data-record', moduleType, id],
     queryFn: async () => {
       if (!id) return null
-      let res: { data?: Record<string, unknown> } | null = null
+      let res: { code: number; data?: Record<string, unknown> } | null = null
       switch (moduleType) {
         case 'storage-condition': res = await getStorageCondition(Number(id)); break
         case 'unit': res = await getUnit(Number(id)); break
@@ -255,10 +255,26 @@ function StaticDataDetailPage({ moduleType, id }: DetailPageProps) {
         case 'hplc-reference': res = await getHplcReference(Number(id)); break
         default: return null
       }
-      return res?.data ?? {}
+      return (res ? unwrapResponse<Record<string, unknown>>(res) : null) ?? {}
     },
     enabled: !!id && !isNew,
   })
+
+  const initialAttachFiles = useMemo<UploadFile[]>(() => {
+    if (supportsUpload && recordData?.attach_file) {
+      const names = (recordData.attach_file as string).split(',').filter(Boolean)
+      return names.map((name: string, idx: number) => ({
+        uid: String(-idx - 1),
+        name,
+        status: 'done' as const,
+        url: `${API}/download/${encodeURIComponent(name)}`,
+      }))
+    }
+    return []
+  }, [supportsUpload, recordData])
+
+  const attachFiles = localAttachFiles ?? initialAttachFiles
+  const setAttachFiles = setLocalAttachFiles
 
 
 
@@ -359,16 +375,15 @@ function StaticDataDetailPage({ moduleType, id }: DetailPageProps) {
 
     // 只在上传完成时处理
     if (file.status === 'done') {
-      const res = file.response as { code?: number; data?: { stored_name?: string }; message?: string }
-      if (res && (res.code === 200 || res.code === 0)) {
-        const uploaded = res?.data
+      const uploaded = file.response as { stored_name?: string } | undefined
+      if (uploaded?.stored_name) {
         // 将文件名追加到 attach_file 字段
         const currentVal = form.getFieldValue('attach_file') || ''
-        const newVal = currentVal ? `${currentVal},${uploaded?.stored_name}` : uploaded?.stored_name
+        const newVal = currentVal ? `${currentVal},${uploaded.stored_name}` : uploaded.stored_name
         form.setFieldValue('attach_file', newVal)
         message.success(`${file.name} 上传成功`)
       } else {
-        message.error((file.response as { message?: string })?.message || '上传失败')
+        message.error('上传失败')
       }
     } else if (file.status === 'error') {
       message.error(`${file.name} 上传失败`)
@@ -378,7 +393,7 @@ function StaticDataDetailPage({ moduleType, id }: DetailPageProps) {
   const handleRemoveFile = (file: UploadFile) => {
     // 从 attach_file 字段移除
     const currentVal = form.getFieldValue('attach_file') || ''
-    const storedName = file.response?.data?.stored_name || file.name
+    const storedName = (file.response as { stored_name?: string } | undefined)?.stored_name || file.name
     const newVal = currentVal.split(',').filter((n: string) => n !== storedName).join(',')
     form.setFieldValue('attach_file', newVal)
     return true
@@ -386,8 +401,6 @@ function StaticDataDetailPage({ moduleType, id }: DetailPageProps) {
 
   const uploadProps: UploadProps = {
     name: 'file',
-    action: `${API}/upload`,
-    headers: { 'Authorization': 'Bearer dummy' },
     accept: '.pdf,.jpg,.jpeg,.png,.xlsx,.xls,.doc,.docx',
     maxCount: 5,
     multiple: true,
@@ -399,7 +412,7 @@ function StaticDataDetailPage({ moduleType, id }: DetailPageProps) {
       try {
         const res = await uploadFileApi(file as File)
         if (res.code === 200 || res.code === 0) {
-          onSuccess?.(res)
+          onSuccess?.(unwrapResponse<{ stored_name?: string }>(res))
         } else {
           onError?.(new Error(res.message || `上传失败(code: ${res.code})`))
         }
@@ -838,7 +851,7 @@ function StaticDataDetailPage({ moduleType, id }: DetailPageProps) {
                         <PaperClipOutlined />
                         <Text>{file.name}</Text>
                         {file.status === 'done' && (
-                          <Link href={`${API}/download/${encodeURIComponent(file.response?.data?.stored_name || file.name)}`} target="_blank">
+                          <Link href={`${API}/download/${encodeURIComponent((file.response as { stored_name?: string } | undefined)?.stored_name || file.name)}`} target="_blank">
                             <DownloadOutlined /> 下载
                           </Link>
                         )}

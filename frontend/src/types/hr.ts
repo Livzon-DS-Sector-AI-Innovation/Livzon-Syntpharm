@@ -624,3 +624,48 @@ export interface SopCatalogItem {
   department?: string
   [key: string]: unknown
 }
+
+// ── 离职流程接入平台（严格引用 OpenAPI 生成类型）──
+export type OffboardingOrgSnapshot = components['schemas']['OrgSnapshot']
+export type OffboardingAccountDisableRecord = components['schemas']['AccountDisableRecordItem']
+export type OffboardingFlowNode = components['schemas']['OffboardingFlowNodeResponse']
+export type OffboardingClearanceItem = components['schemas']['OffboardingClearanceItemResponse']
+export type OffboardingAlert = components['schemas']['OffboardingAlertResponse']
+export type OffboardingCertificate = components['schemas']['OffboardingCertificateResponse']
+export type OffboardingAfterAction = components['schemas']['OffboardingAfterActionResponse']
+export type OffboardingPreviousRejectedRound = components['schemas']['PreviousRejectedRoundResponse']
+export type OffboardingFlowSummary = components['schemas']['OffboardingFlowSummaryResponse']
+export type OffboardingFlowDetail = components['schemas']['OffboardingFlowDetailResponse']
+export type OffboardingReconciliationItem = components['schemas']['OffboardingReconciliationItemResponse']
+export type OffboardingReconciliationActionData = components['schemas']['OffboardingReconciliationActionData']
+export type OffboardingDepartmentStuckItem = components['schemas']['OffboardingDepartmentStuckItem']
+export type OffboardingBoardStats = components['schemas']['OffboardingBoardStats']
+export type OffboardingBoardData = components['schemas']['OffboardingBoardData']
+export type OffboardingTodoItem = components['schemas']['OffboardingTodoItem']
+export type OffboardingTodoGroupData = components['schemas']['OffboardingTodoGroupData']
+export type OffboardingRemindResultData = components['schemas']['OffboardingRemindResultData']
+export type OffboardingFeishuHealthData = components['schemas']['OffboardingFeishuHealthData']
+
+export type OffboardingApplyLinkData = components['schemas']['OffboardingApplyLinkData']
+export type OffboardingPersonInfoUpdateInput = components['schemas']['OffboardingPersonInfoUpdate']
+export type OffboardingClearancePatchInput = components['schemas']['OffboardingClearancePatch']
+export type OffboardingCloseInput = components['schemas']['OffboardingCloseRequest']
+export type OffboardingCertificateGenerateInput = components['schemas']['OffboardingCertificateGenerateRequest']
+export type OffboardingCertificateVoidInput = components['schemas']['OffboardingCertificateVoidRequest']
+export type OffboardingAfterActionUpdateInput = components['schemas']['OffboardingAfterActionUpdate']
+export type OffboardingReconciliationBackfillInput = components['schemas']['OffboardingReconciliationBackfillRequest']
+export type OffboardingReconciliationIgnoreInput = components['schemas']['OffboardingReconciliationIgnoreRequest']
+export type OffboardingRemindInput = components['schemas']['OffboardingRemindRequest']
+
+export type OffboardingFlowListApiResponse = components['schemas']['OffboardingFlowListApiResponse']
+export type OffboardingFlowDetailApiResponse = components['schemas']['OffboardingFlowDetailApiResponse']
+export type OffboardingCertificateApiResponse = components['schemas']['OffboardingCertificateApiResponse']
+export type OffboardingCertificateListApiResponse = components['schemas']['OffboardingCertificateListApiResponse']
+export type OffboardingAfterActionApiResponse = components['schemas']['OffboardingAfterActionApiResponse']
+export type OffboardingBoardApiResponse = components['schemas']['OffboardingBoardApiResponse']
+export type OffboardingReconciliationListApiResponse = components['schemas']['OffboardingReconciliationListApiResponse']
+export type OffboardingReconciliationActionApiResponse =
+  components['schemas']['OffboardingReconciliationActionApiResponse']
+export type OffboardingTodoListApiResponse = components['schemas']['OffboardingTodoListApiResponse']
+export type OffboardingRemindApiResponse = components['schemas']['OffboardingRemindApiResponse']
+export type OffboardingFeishuHealthApiResponse = components['schemas']['OffboardingFeishuHealthApiResponse']

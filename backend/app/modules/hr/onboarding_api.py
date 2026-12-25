@@ -19,7 +19,7 @@ from app.modules.hr.onboarding_schemas import (
     OnboardingRecordResponse,
     OnboardingRecordUpdate,
 )
-from app.modules.hr.onboarding_service import OnboardingRecordService
+from app.modules.hr.onboarding_service import OnboardingRecordService, serialize_onboarding_record
 
 router = APIRouter(prefix="/onboarding-records", tags=["HR 入职台账"])
 
@@ -44,7 +44,10 @@ async def list_onboarding_records(
         page=page,
         page_size=page_size,
     )
-    data = [OnboardingRecordResponse.model_validate(record).model_dump(mode="json") for record in records]
+    data = [
+        OnboardingRecordResponse.model_validate(serialize_onboarding_record(record)).model_dump(mode="json")
+        for record in records
+    ]
     return paginated_response(data=data, page=page, page_size=page_size, total=total)
 
 
@@ -56,7 +59,7 @@ async def create_onboarding_record(
     service: OnboardingRecordService = Depends(get_onboarding_service),
 ) -> Any:
     record = await service.create_record(payload)
-    data = OnboardingRecordResponse.model_validate(record).model_dump(mode="json")
+    data = OnboardingRecordResponse.model_validate(serialize_onboarding_record(record)).model_dump(mode="json")
     return build_response(data=data, message="入职记录创建成功")
 
 
@@ -68,7 +71,7 @@ async def get_onboarding_record(
     service: OnboardingRecordService = Depends(get_onboarding_service),
 ) -> Any:
     record = await service.get_record(record_id)
-    data = OnboardingRecordResponse.model_validate(record).model_dump(mode="json")
+    data = OnboardingRecordResponse.model_validate(serialize_onboarding_record(record)).model_dump(mode="json")
     return build_response(data=data)
 
 
@@ -81,7 +84,7 @@ async def update_onboarding_record(
     service: OnboardingRecordService = Depends(get_onboarding_service),
 ) -> Any:
     record = await service.update_record(record_id, payload)
-    data = OnboardingRecordResponse.model_validate(record).model_dump(mode="json")
+    data = OnboardingRecordResponse.model_validate(serialize_onboarding_record(record)).model_dump(mode="json")
     return build_response(data=data, message="入职记录更新成功")
 
 

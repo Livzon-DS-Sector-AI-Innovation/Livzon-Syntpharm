@@ -103,6 +103,8 @@ class DepartureRecordResponse(BaseModel):
     age: int
     tenure_years: float
     group_classification: str
+    source: str = "manual"
+    offboarding_flow_id: UUID | None = None
     created_at: datetime | None = None
     updated_at: datetime | None = None
 
