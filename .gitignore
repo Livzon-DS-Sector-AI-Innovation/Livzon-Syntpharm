@@ -47,3 +47,4 @@ lint-output.txt
 
 # 本地环境文件备份（含飞书密钥/管理员密码，禁止入库）
 .env.bak*
+.env.production
