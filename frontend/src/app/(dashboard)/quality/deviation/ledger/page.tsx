@@ -14,7 +14,7 @@ import type {
 // 台账随数据变化，禁用静态预渲染
 export const dynamic = 'force-dynamic'
 
-export const metadata: Metadata = { title: '质量事件台账' }
+export const metadata: Metadata = { title: '质量事项' }
 
 const DEFAULT_PAGE_SIZE = 10
 const MAX_PAGE_SIZE = 100

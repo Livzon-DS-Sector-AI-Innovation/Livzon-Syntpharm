@@ -6,7 +6,7 @@ import type { DeviationLedgerStatistics } from '@/types/quality'
 // 统计随时在变，禁用静态预渲染
 export const dynamic = 'force-dynamic'
 
-export const metadata: Metadata = { title: '质量事件平台' }
+export const metadata: Metadata = { title: '智能QA' }
 
 export default async function DeviationManagementPage() {
   // 统计失败不阻塞页面：降级为空态 + 顶部告警条，用户仍可进台账

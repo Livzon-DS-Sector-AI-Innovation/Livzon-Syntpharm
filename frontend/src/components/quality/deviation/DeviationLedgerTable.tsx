@@ -519,12 +519,12 @@ export function DeviationLedgerTable({
     <div className="flex flex-col gap-4">
       {/* 面包屑由 PageHeader 提升到 AppShell 的统一面包屑，页面内不再单独渲染 */}
       <PageHeader
-        title="质量事件台账"
+        title="质量事项"
         subtitle="全部质量事件的登记、流转和审核状态，可按名称、原因分类、状态与发生部门筛选"
         breadcrumbs={[
           { label: '质量管理', href: '/quality' },
-          { label: '质量事件平台', href: '/quality/deviation' },
-          { label: '质量事件台账' },
+          { label: '智能QA', href: '/quality/deviation' },
+          { label: '质量事项' },
         ]}
       />
 
