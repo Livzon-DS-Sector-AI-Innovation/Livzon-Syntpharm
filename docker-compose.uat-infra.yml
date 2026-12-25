@@ -4,9 +4,19 @@
 #
 # 容器名统一 uat- 前缀、网络统一 uat-net，与 test 环境（test- 前缀）互不干扰。
 # 数据目录独立于 ./postgres-data（test 环境使用），避免两个环境互相覆盖数据。
+#
+# 日志轮转：口径与基础栈 docker-compose.yml 一致（50M × 3 份）。
+# UAT 是长期在跑的验收环境，不设上限时容器日志会无限增长吃满磁盘。
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: 50m
+    max-file: "3"
 
 services:
   postgres:
+    logging: *default-logging
     image: postgres:17
     container_name: uat-postgres
     restart: unless-stopped
@@ -29,6 +39,7 @@ services:
       - uat-net
 
   redis:
+    logging: *default-logging
     image: redis:8-alpine
     container_name: uat-redis
     restart: unless-stopped
@@ -49,6 +60,7 @@ services:
       - uat-net
 
   minio:
+    logging: *default-logging
     image: minio/minio:latest
     container_name: uat-minio
     restart: unless-stopped
