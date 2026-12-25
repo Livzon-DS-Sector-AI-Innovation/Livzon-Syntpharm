@@ -1,5 +1,5 @@
-# mypy: ignore-errors
 import hmac
+import importlib
 import logging
 import os
 from datetime import date, datetime
@@ -23,13 +23,14 @@ from app.core.job_repository import JobRepository
 from app.core.job_store import get_job_state_or_404, start_job
 from app.core.jobs import submit_job
 from app.core.redis import cache_get, cache_set
-from app.core.response import build_response, paginated_response
+from app.core.response import ApiResponse, build_response, paginated_response
 from app.core.secrets import decrypt_secret, encrypt_secret, mask_secret
 from app.modules.hr.analysis_api import router as analysis_router
 from app.modules.hr.departure_api import router as departure_router
 from app.modules.hr.directory_api import router as directory_router
 from app.modules.hr.document_generator import generate_onboarding_training_record
 from app.modules.hr.evaluation_document_generator import generate_training_evaluation
+from app.modules.hr.job_store import hr_job_store
 from app.modules.hr.ledger_export_generator import generate_ledger_export
 from app.modules.hr.models import Employee
 from app.modules.hr.notification_document_generator import (
@@ -42,6 +43,11 @@ from app.modules.hr.onboarding_evaluation_document_generator import (
 from app.modules.hr.org_api import router as org_router
 from app.modules.hr.people_api import router as people_router
 from app.modules.hr.prejob_document_generator import generate_prejob_training_plan
+from app.modules.hr.repository import (
+    PrejobTemplateRepository,
+    TrainingSpecialistRepository,
+    TrainingTeamRepository,
+)
 from app.modules.hr.schemas import (
     AnnualTrainingPlanCreate,
     AnnualTrainingPlanItemBatchUpdate,
@@ -98,20 +104,7 @@ from app.modules.hr.schemas import (
     TrainingTeamUpdateResult,
     WebhookChallenge,
 )
-from app.modules.hr.signin_document_generator import generate_training_sign_in_sheet
-from app.platform.identity.public_api import verify_feishu_callback_signature
-
-try:
-    from app.modules.hr.attendance_api import router as attendance_router  # type: ignore[import-not-found]
-except ImportError:
-    attendance_router = None  # type: ignore
-from app.modules.hr.job_store import hr_job_store
-from app.modules.hr.repository import (
-    PrejobTemplateRepository,
-    TrainingSpecialistRepository,
-    TrainingTeamRepository,
-)
-from app.modules.hr.service import (  # type: ignore[attr-defined]
+from app.modules.hr.service import (
     AnnualTrainingPlanItemService,
     AnnualTrainingPlanService,
     CandidateService,
@@ -121,6 +114,8 @@ from app.modules.hr.service import (  # type: ignore[attr-defined]
     TrainingLedgerService,
     TrainingSessionService,
 )
+from app.modules.hr.signin_document_generator import generate_training_sign_in_sheet
+from app.platform.identity.public_api import verify_feishu_callback_signature
 from app.shared.module_api import create_module_router
 from app.shared.module_registry import MODULES_BY_CODE
 from app.shared.schemas import (
@@ -133,23 +128,29 @@ from app.shared.schemas import (
 
 router = create_module_router(MODULES_BY_CODE["hr"])
 
+attendance_router: Any
+try:
+    attendance_router = importlib.import_module("app.modules.hr.attendance_api").router
+except ImportError:
+    attendance_router = None
+
 logger = logging.getLogger(__name__)
 
 # HR 模块后台任务状态表（进程内）见 app/modules/hr/job_store.py：hr/api.py 与 ai_exam 子包共用
 
 # ─── 原生 SQL 白名单 ───
 # 老厂/新厂员工数据分布在两张固定表中，SQL 以静态语句维护，不做表名拼接
-_SELECT_EMPLOYEE_BY_NAME_SQL: dict[str, object] = {
+_SELECT_EMPLOYEE_BY_NAME_SQL = {
     "hr.employees": text("SELECT * FROM hr.employees WHERE name = :name AND is_deleted = false LIMIT 1"),
     "hr.employees_new": text("SELECT * FROM hr.employees_new WHERE name = :name AND is_deleted = false LIMIT 1"),
 }
-_SELECT_EMPLOYEE_BY_NUMBER_SQL: dict[str, object] = {
+_SELECT_EMPLOYEE_BY_NUMBER_SQL = {
     "hr.employees": text("SELECT * FROM hr.employees WHERE employee_number = :num AND is_deleted = false LIMIT 1"),
     "hr.employees_new": text(
         "SELECT * FROM hr.employees_new WHERE employee_number = :num AND is_deleted = false LIMIT 1"
     ),
 }
-_UPDATE_EMPLOYEE_OPEN_ID_SQL: dict[str, object] = {
+_UPDATE_EMPLOYEE_OPEN_ID_SQL = {
     "hr.employees": text("UPDATE hr.employees SET feishu_open_id = :oid WHERE employee_number = :eno"),
     "hr.employees_new": text("UPDATE hr.employees_new SET feishu_open_id = :oid WHERE employee_number = :eno"),
 }
@@ -311,7 +312,7 @@ async def create_employee(  # type: ignore[no-untyped-def]
     status_code=202,
     summary="从飞书多维表格同步员工数据",
 )
-async def sync_employees_from_feishu(  # type: ignore[no-untyped-def]
+async def sync_employees_from_feishu(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("hr:employees:sync")),
 ) -> AsyncJobAcceptedResponse:
@@ -873,7 +874,7 @@ async def send_training_select_task(  # type: ignore[no-untyped-def]
             li_table = table
             break
 
-    if not li_employee:
+    if not li_employee or li_table is None:
         raise AppException(status_code=404, message="未找到接收人李文兆")
 
     open_id = li_employee.feishu_open_id
@@ -928,7 +929,7 @@ async def get_training_select_task(
     token: str,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("hr:training-select-tasks:read")),
-):  # type: ignore[no-untyped-def]
+) -> ApiResponse:
     """根据 token 获取临时选择任务详情。"""
     cache_key = f"training_select:{token}"
     data = await cache_get(cache_key)
@@ -990,7 +991,7 @@ async def submit_training_select_task(  # type: ignore[no-untyped-def]
 async def list_training_select_tasks(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("hr:training-select-tasks:read")),
-):  # type: ignore[no-untyped-def]
+) -> ApiResponse:
     """获取所有已发送的培训选择任务列表。"""
     list_key = "training_select_list"
     existing = await cache_get(list_key)
@@ -998,7 +999,7 @@ async def list_training_select_tasks(
         return build_response(data=[])
 
     task_list = json.loads(existing)
-    results = []
+    results: list[dict[str, Any]] = []
     for meta in task_list:
         token = meta["token"]
         data = await cache_get(f"training_select:{token}")
@@ -1034,7 +1035,7 @@ async def get_training_select_task_result(
     token: str,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("hr:training-select-tasks:read")),
-):  # type: ignore[no-untyped-def]
+) -> ApiResponse:
     """根据 token 获取已提交的选择结果。"""
     cache_key = f"training_select:{token}"
     data = await cache_get(cache_key)
@@ -1906,7 +1907,7 @@ async def get_hr_job_status(
 
 
 @router.post("/candidates/parse-preview", response_model=AsyncJobAcceptedResponse, summary="预览简历AI解析结果")
-async def preview_resume_parse(  # type: ignore[no-untyped-def]
+async def preview_resume_parse(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("hr:candidates:read")),
     resume: UploadFile = File(..., description="简历 PDF 附件"),
@@ -1969,7 +1970,7 @@ async def create_candidate(  # type: ignore[no-untyped-def]
     status_code=202,
     summary="从飞书同步候选人数据",
 )
-async def sync_candidates_from_feishu(  # type: ignore[no-untyped-def]
+async def sync_candidates_from_feishu(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("hr:candidates:sync")),
 ) -> AsyncJobAcceptedResponse:
@@ -2278,7 +2279,7 @@ async def delete_training_session(  # type: ignore[no-untyped-def]
     status_code=202,
     summary="发送多部门选择受训人员任务",
 )
-async def send_training_session_select_tasks(  # type: ignore[no-untyped-def]
+async def send_training_session_select_tasks(
     session_id: UUID,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("hr:training-sessions:create")),
@@ -2366,7 +2367,7 @@ async def send_training_session_select_tasks(  # type: ignore[no-untyped-def]
                             specialist_table = table
                             break
 
-                if not specialist:
+                if not specialist or specialist_table is None:
                     logger.warning(
                         "部门 %s（%s厂）未配置培训专员，跳过发送飞书消息",
                         dept,
@@ -2545,7 +2546,7 @@ async def delete_training_specialist(  # type: ignore[no-untyped-def]
     status_code=202,
     summary="同步培训专员飞书 open_id",
 )
-async def sync_specialist_feishu_openids(  # type: ignore[no-untyped-def]
+async def sync_specialist_feishu_openids(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("hr:training-specialists:sync")),
 ) -> AsyncJobAcceptedResponse:
@@ -2828,7 +2829,7 @@ def _get_db_setting(db_settings: dict[str, str], key: str) -> str:
         return ""
 
 
-def _get_setting_value(settings, key: str) -> str:
+def _get_setting_value(settings: Any, key: str) -> str:
     parts = _canonical_setting_key(key).lower().split("__")
     value = settings
     for part in parts:

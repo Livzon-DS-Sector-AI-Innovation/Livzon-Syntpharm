@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """产量记录 Excel 导入解析测试（parse_import_file）。"""
 
 from __future__ import annotations

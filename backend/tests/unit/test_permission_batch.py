@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """角色 / 授权的批量启停与批量删除。
 
 产品口径（2026-10-22）：
@@ -9,7 +8,7 @@
 """
 
 import uuid
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -17,6 +16,7 @@ from app.platform.permission import api as permission_api
 from app.platform.permission.api import batch_delete_grants, batch_delete_roles, batch_grant_status, batch_role_status
 from app.platform.permission.models import Role, UserRoleGrant
 from app.platform.permission.public_api import PermissionContext
+from app.platform.permission.schemas import IdsBatchRequest, StatusBatchRequest
 from app.platform.permission.service.delegation import ModuleScope
 
 
@@ -139,9 +139,9 @@ async def test_role_batch_status_updates_and_audits(monkeypatch: pytest.MonkeyPa
     session = StubSession()
 
     resp = await batch_role_status(
-        permission_api.StatusBatchRequest(ids=[role.id], status="disabled"),
+        StatusBatchRequest(ids=[role.id], status="disabled"),
         ctx=_ctx(),
-        db=session,
+        db=cast(Any, session),
     )
 
     assert resp.data["succeeded"] == [str(role.id)]
@@ -158,9 +158,9 @@ async def test_role_batch_status_skips_builtin(monkeypatch: pytest.MonkeyPatch) 
     holder = _patch(monkeypatch, role_repo=repo)
 
     resp = await batch_role_status(
-        permission_api.StatusBatchRequest(ids=[role.id], status="disabled"),
+        StatusBatchRequest(ids=[role.id], status="disabled"),
         ctx=_ctx(),
-        db=StubSession(),
+        db=cast(Any, StubSession()),
     )
 
     assert resp.data["succeeded"] == []
@@ -175,9 +175,9 @@ async def test_role_batch_status_same_status_is_idempotent(monkeypatch: pytest.M
     holder = _patch(monkeypatch, role_repo=repo)
 
     resp = await batch_role_status(
-        permission_api.StatusBatchRequest(ids=[role.id], status="active"),
+        StatusBatchRequest(ids=[role.id], status="active"),
         ctx=_ctx(),
-        db=StubSession(),
+        db=cast(Any, StubSession()),
     )
 
     assert resp.data["succeeded"] == [str(role.id)]
@@ -192,9 +192,9 @@ async def test_role_batch_delete_protects_builtin_and_superuser(monkeypatch: pyt
     holder = _patch(monkeypatch, role_repo=repo)
 
     resp = await batch_delete_roles(
-        permission_api.IdsBatchRequest(ids=[builtin.id, superuser.id, normal.id]),
+        IdsBatchRequest(ids=[builtin.id, superuser.id, normal.id]),
         ctx=_ctx(),
-        db=StubSession(),
+        db=cast(Any, StubSession()),
     )
 
     assert resp.data["succeeded"] == [str(normal.id)]
@@ -220,9 +220,9 @@ async def test_grant_batch_status_disables_and_evicts(monkeypatch: pytest.Monkey
     monkeypatch.setattr(permission_api, "guard_last_superadmin", allow)
 
     resp = await batch_grant_status(
-        permission_api.StatusBatchRequest(ids=[grant.id], status="disabled"),
+        StatusBatchRequest(ids=[grant.id], status="disabled"),
         ctx=_ctx(),
-        db=StubSession(target_user=target),
+        db=cast(Any, StubSession(target_user=target)),
     )
 
     assert resp.data["succeeded"] == [str(grant.id)]
@@ -250,9 +250,9 @@ async def test_grant_batch_status_reports_last_superadmin(monkeypatch: pytest.Mo
     monkeypatch.setattr(permission_api, "guard_last_superadmin", deny_last)
 
     resp = await batch_grant_status(
-        permission_api.StatusBatchRequest(ids=[grant.id], status="disabled"),
+        StatusBatchRequest(ids=[grant.id], status="disabled"),
         ctx=_ctx(),
-        db=StubSession(target_user=target),
+        db=cast(Any, StubSession(target_user=target)),
     )
 
     assert resp.data["succeeded"] == []
@@ -276,9 +276,9 @@ async def test_grant_batch_delete_marks_deleted(monkeypatch: pytest.MonkeyPatch)
     monkeypatch.setattr(permission_api, "guard_last_superadmin", allow)
 
     resp = await batch_delete_grants(
-        permission_api.IdsBatchRequest(ids=[grant.id]),
+        IdsBatchRequest(ids=[grant.id]),
         ctx=_ctx(),
-        db=session,
+        db=cast(Any, session),
     )
 
     assert resp.data["succeeded"] == [str(grant.id)]
@@ -323,9 +323,9 @@ async def test_grant_batch_status_allows_delegate_for_superadmin(monkeypatch: py
     monkeypatch.setattr(permission_api, "guard_last_superadmin", allow)
 
     resp = await batch_grant_status(
-        permission_api.StatusBatchRequest(ids=[grant.id], status="disabled"),
+        StatusBatchRequest(ids=[grant.id], status="disabled"),
         ctx=_ctx(),
-        db=StubSession(target_user=target),
+        db=cast(Any, StubSession(target_user=target)),
     )
 
     assert resp.data["succeeded"] == [str(grant.id)]
@@ -352,9 +352,9 @@ async def test_grant_batch_delete_allows_delegate_for_superadmin(monkeypatch: py
     monkeypatch.setattr(permission_api, "guard_last_superadmin", allow)
 
     resp = await batch_delete_grants(
-        permission_api.IdsBatchRequest(ids=[grant.id]),
+        IdsBatchRequest(ids=[grant.id]),
         ctx=_ctx(),
-        db=StubSession(target_user=target),
+        db=cast(Any, StubSession(target_user=target)),
     )
 
     assert resp.data["succeeded"] == [str(grant.id)]

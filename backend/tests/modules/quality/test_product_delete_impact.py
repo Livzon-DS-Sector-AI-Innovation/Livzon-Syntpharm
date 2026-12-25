@@ -11,6 +11,7 @@ from __future__ import annotations
 import uuid
 
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.quality.cpv.models.cpv_product import CpvProduct
 from app.modules.quality.cpv.models.cpv_product_standard import CpvProductStandard
@@ -18,7 +19,7 @@ from app.modules.quality.qc_report import public_api as qc_api
 from app.modules.quality.qc_report.models import QcItem, QcProduct, QcStandard, QcStandardItem
 
 
-async def _seed(db_session):
+async def _seed(db_session: AsyncSession) -> tuple[QcProduct, QcStandard, CpvProduct]:
     product = QcProduct(
         name=f"删除影响-{uuid.uuid4().hex[:8]}",
         abbr=f"D{uuid.uuid4().hex[:5].upper()}",

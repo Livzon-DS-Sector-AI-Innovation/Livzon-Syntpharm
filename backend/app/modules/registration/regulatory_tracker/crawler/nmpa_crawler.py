@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """NMPA 备案信息数据采集适配器（CDE 模式重写）。
 
 核心原则（与 CDE crawler 完全一致）：
@@ -17,7 +16,7 @@
 import asyncio
 import json
 import logging
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
@@ -64,7 +63,7 @@ class NmpaRecordAdapter(BaseCrawler):
         discovery_mode: bool | None = None,
         browsers_path: str | None = None,
         detail_url_template: str | None = None,
-    ):
+    ) -> None:
         super().__init__(headless=headless)
         self._list_url_override = list_url
         self._discovery_mode_override = discovery_mode
@@ -77,35 +76,40 @@ class NmpaRecordAdapter(BaseCrawler):
         self.browsers_path = ""
         self.detail_url_template = ""
         # 自动发现模式下记录所有捕获的响应
-        self._discovered_responses: list[dict] = []
+        self._discovered_responses: list[dict[str, Any]] = []
 
     # ── 生命周期 ──────────────────────────────────────────
 
-    async def start(self):
+    async def start(self) -> None:
         """启动浏览器"""
         # Read config from database if not overridden
-        self.headless = self._headless_override
-        if self.headless is None:
+        if self._headless_override is not None:
+            self.headless = self._headless_override
+        else:
             self.headless = await get_module_setting_bool("regulatory_tracker", "NMPA_CRAWLER_HEADLESS", False)
 
-        self.list_url = self._list_url_override
-        if self.list_url is None:
+        if self._list_url_override is not None:
+            self.list_url = self._list_url_override
+        else:
             self.list_url = await get_module_setting(
                 "regulatory_tracker",
                 "NMPA_BAXX_SEARCH_URL",
                 "https://www.nmpa.gov.cn/datasearch/search-result.html",
             )
 
-        self.discovery_mode = self._discovery_mode_override
-        if self.discovery_mode is None:
+        if self._discovery_mode_override is not None:
+            self.discovery_mode = self._discovery_mode_override
+        else:
             self.discovery_mode = await get_module_setting_bool("regulatory_tracker", "NMPA_API_DISCOVERY_MODE", True)
 
-        self.browsers_path = self._browsers_path_override
-        if self.browsers_path is None:
+        if self._browsers_path_override is not None:
+            self.browsers_path = self._browsers_path_override
+        else:
             self.browsers_path = await get_module_setting("regulatory_tracker", "CRAWLER_BROWSERS_PATH", "")
 
-        self.detail_url_template = self._detail_url_template_override
-        if self.detail_url_template is None:
+        if self._detail_url_template_override is not None:
+            self.detail_url_template = self._detail_url_template_override
+        else:
             self.detail_url_template = await get_module_setting(
                 "regulatory_tracker",
                 "NMPA_DETAIL_URL_TEMPLATE",
@@ -131,7 +135,7 @@ class NmpaRecordAdapter(BaseCrawler):
             return True
         return False
 
-    def _parse_api_response(self, url: str, body: str) -> dict | None:
+    def _parse_api_response(self, url: str, body: str) -> dict[str, Any] | None:
         """解析数据 API 响应。
 
         NMPA 的数据响应可能有多种格式：
@@ -150,7 +154,7 @@ class NmpaRecordAdapter(BaseCrawler):
             return None
 
         # 尝试多种数据结构提取记录
-        records = None
+        records: list[Any] | None = None
         total = 0
 
         # 模式1: {"data": {"list": [...], "total": N}}
@@ -218,7 +222,7 @@ class NmpaRecordAdapter(BaseCrawler):
 
     # ── 核心：页面打开 + 响应监听（CDE 模式）───────────────
 
-    async def _open_page_and_capture(self, timeout_ms: int = 60000) -> dict | None:
+    async def _open_page_and_capture(self, timeout_ms: int = 60000) -> dict[str, Any] | None:
         """打开列表页，监听响应，等待数据加载。
 
         核心逻辑（与 CDE 完全一致）：
@@ -227,10 +231,10 @@ class NmpaRecordAdapter(BaseCrawler):
         3. 等待数据 API 响应被捕获（asyncio.Event）
         4. 移除监听器
         """
-        captured: dict[str, Any] = {"result": None}
+        captured: dict[str, dict[str, Any] | None] = {"result": None}
         event = asyncio.Event()
 
-        async def on_response(response):
+        async def on_response(response: Any) -> None:
             url = response.url
             if not self._is_data_api(url):
                 return
@@ -286,12 +290,12 @@ class NmpaRecordAdapter(BaseCrawler):
 
         return captured["result"]
 
-    async def _click_next_page_and_capture(self, timeout_ms: int = 20000) -> dict | None:
+    async def _click_next_page_and_capture(self, timeout_ms: int = 20000) -> dict[str, Any] | None:
         """点击分页按钮并捕获响应（CDE 模式）"""
-        captured: dict[str, Any] = {"result": None}
+        captured: dict[str, dict[str, Any] | None] = {"result": None}
         event = asyncio.Event()
 
-        async def on_response(response):
+        async def on_response(response: Any) -> None:
             url = response.url
             if not self._is_data_api(url):
                 return
@@ -433,7 +437,7 @@ class NmpaRecordAdapter(BaseCrawler):
                 }
 
             current = 1
-            target_result = None
+            target_result: dict[str, Any] | None = None
 
             for _ in range(page_num - 1):
                 await asyncio.sleep(1.5)
@@ -479,16 +483,17 @@ class NmpaRecordAdapter(BaseCrawler):
         """获取总页数"""
         result = await self._open_page_and_capture()
         if result:
-            return result.get("pages")
+            pages = result.get("pages")
+            return int(pages) if pages is not None else None
         return None
 
-    def get_discovered_responses(self) -> list[dict]:
+    def get_discovered_responses(self) -> list[dict[str, Any]]:
         """获取自动发现模式下捕获的所有响应（用于分析 API 端点）"""
         return self._discovered_responses
 
     # ── 记录标准化 ────────────────────────────────────────
 
-    def normalize_record(self, record: dict) -> dict[str, Any]:
+    def normalize_record(self, record: dict[str, Any]) -> dict[str, Any]:
         """将 NMPA 原始记录标准化。
 
         字段映射会尝试多种可能的字段名，可根据实际 API 返回调整。
@@ -510,7 +515,7 @@ class NmpaRecordAdapter(BaseCrawler):
         )
 
         # 日期
-        publish_date = None
+        publish_date: date | None = None
         date_str = (
             record.get("publishDate")
             or record.get("publish_date")

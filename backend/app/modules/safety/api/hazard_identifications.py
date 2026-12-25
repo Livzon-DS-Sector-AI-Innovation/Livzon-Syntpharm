@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """Safety API — hazard_identifications endpoints."""
 
 import os
@@ -15,6 +14,13 @@ from app.core.exceptions import BadRequestException, NotFoundException
 from app.core.storage import is_enabled as minio_enabled
 from app.core.storage import upload_object
 from app.modules.safety.schemas import (
+    HazardLedgerExportRequest,
+    HazardRiskOption,
+    HazardRiskOptionListApiResponse,
+    LedgerQueryParseApiResponse,
+    LedgerQueryParseData,
+)
+from app.modules.safety.schemas.hazard_identifications import (
     HazardIdentificationApiResponse,
     HazardIdentificationBatchApiResponse,
     HazardIdentificationBatchCreate,
@@ -29,11 +35,6 @@ from app.modules.safety.schemas import (
     HazardIdentificationStatsApiResponse,
     HazardIdentificationStatsData,
     HazardIdentificationUpdate,
-    HazardLedgerExportRequest,
-    HazardRiskOption,
-    HazardRiskOptionListApiResponse,
-    LedgerQueryParseApiResponse,
-    LedgerQueryParseData,
     RegulationStagesApiResponse,
 )
 from app.modules.safety.service import (

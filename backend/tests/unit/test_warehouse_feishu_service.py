@@ -1,6 +1,5 @@
-# mypy: ignore-errors
 import asyncio
-from typing import Any
+from typing import Any, cast
 from uuid import uuid4
 
 import pytest
@@ -77,7 +76,7 @@ async def test_read_all_records_reads_all_pages() -> None:
     service = WarehouseService.__new__(WarehouseService)
     client = FakeRecordClient()
 
-    records = await service._read_all_records(client, "tbl1")  # type: ignore[arg-type]
+    records = await service._read_all_records(cast(Any, client), "tbl1")
 
     assert [record["record_id"] for record in records] == ["rec1", "rec2"]
     assert client.calls == [None, "next"]
@@ -108,7 +107,8 @@ async def test_set_feishu_tables_enabled_updates_unique_tables_without_sync() ->
         table_a_id: WarehouseFeishuTable(id=table_a_id, name="A", is_enabled=False),
         table_b_id: WarehouseFeishuTable(id=table_b_id, name="B", is_enabled=False),
     }
-    service.repo = FakeRepo()
+    repo = FakeRepo()
+    service.repo = cast(Any, repo)
 
     async def fake_get_table(table_pk):
         return tables[table_pk]
@@ -125,7 +125,7 @@ async def test_set_feishu_tables_enabled_updates_unique_tables_without_sync() ->
     assert tables[table_a_id].sync_status == "pending"
     assert tables[table_b_id].is_enabled is True
     assert tables[table_b_id].sync_status == "pending"
-    assert service.repo.session.commits == 1
+    assert repo.session.commits == 1
 
 
 async def test_sync_feishu_table_marks_failed_when_sync_timeout(monkeypatch) -> None:
@@ -146,7 +146,8 @@ async def test_sync_feishu_table_marks_failed_when_sync_timeout(monkeypatch) -> 
         hardware_app_token="base",
         is_active=True,
     )
-    service.repo = FakeRepo()
+    repo = FakeRepo()
+    service.repo = cast(Any, repo)
 
     async def fake_get_table(table_pk):
         assert table_pk == table_id
@@ -168,5 +169,5 @@ async def test_sync_feishu_table_marks_failed_when_sync_timeout(monkeypatch) -> 
 
     assert table.sync_status == "failed"
     assert table.sync_error == "同步超过 0.01 秒未完成，已自动标记失败"
-    assert service.repo.session.commits == 2
-    assert service.repo.session.rollbacks == 1
+    assert repo.session.commits == 2
+    assert repo.session.rollbacks == 1

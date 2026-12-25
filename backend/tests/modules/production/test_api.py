@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 from __future__ import annotations
 
 PREFIX = "/api/v1/production"

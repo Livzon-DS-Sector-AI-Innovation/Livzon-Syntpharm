@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """File proxy endpoints — MinIO / local dual-mode file serving.
 
 All file access through this proxy; browsers never connect to MinIO directly.

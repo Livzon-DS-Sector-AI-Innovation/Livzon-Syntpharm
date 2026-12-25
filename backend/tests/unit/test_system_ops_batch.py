@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """定时任务 / API 接口开关的批量操作。
 
 产品口径（2026-10-22）：
@@ -12,7 +11,7 @@ from typing import Any
 import pytest
 
 from app.platform.permission.public_api import PermissionContext
-from app.platform.system import ops_api
+from app.platform.system import api_switch_service, ops_service
 from app.platform.system.ops_api import system_api_routes_batch_switch, system_scheduled_tasks_batch_toggle
 from app.platform.system.ops_schemas import ApiSwitchBatchItem, ApiSwitchBatchRequest, TaskBatchToggleRequest
 
@@ -32,7 +31,7 @@ async def test_task_batch_toggle_reports_unknown_names(monkeypatch: pytest.Monke
     def fake_set(name: str, enabled: bool) -> bool:
         return name in known
 
-    monkeypatch.setattr(ops_api.ops_service, "set_task_enabled", fake_set)
+    monkeypatch.setattr(ops_service, "set_task_enabled", fake_set)
 
     resp = await system_scheduled_tasks_batch_toggle(
         TaskBatchToggleRequest(names=["energy.daily_sync", "not.exist"], enabled=False),
@@ -54,11 +53,11 @@ async def test_api_batch_switch_rejects_protected_when_disabling(monkeypatch: py
         switched.append((method, route, enabled))
 
     monkeypatch.setattr(
-        ops_api.api_switch_service,
+        api_switch_service,
         "is_protected_route",
         lambda route: route.startswith("/api/v1/system"),
     )
-    monkeypatch.setattr(ops_api.api_switch_service, "set_switch", fake_set_switch)
+    monkeypatch.setattr(api_switch_service, "set_switch", fake_set_switch)
 
     resp = await system_api_routes_batch_switch(
         ApiSwitchBatchRequest(
@@ -83,8 +82,8 @@ async def test_api_batch_switch_allows_protected_when_enabling(monkeypatch: pyte
     async def fake_set_switch(method: str, route: str, enabled: bool, reason: Any, actor_id: Any) -> None:
         switched.append((method, route, enabled))
 
-    monkeypatch.setattr(ops_api.api_switch_service, "is_protected_route", lambda route: True)
-    monkeypatch.setattr(ops_api.api_switch_service, "set_switch", fake_set_switch)
+    monkeypatch.setattr(api_switch_service, "is_protected_route", lambda route: True)
+    monkeypatch.setattr(api_switch_service, "set_switch", fake_set_switch)
 
     resp = await system_api_routes_batch_switch(
         ApiSwitchBatchRequest(
@@ -104,8 +103,8 @@ async def test_api_batch_switch_deduplicates_and_reports_value_error(monkeypatch
     async def fake_set_switch(method: str, route: str, enabled: bool, reason: Any, actor_id: Any) -> None:
         raise ValueError("路由不存在")
 
-    monkeypatch.setattr(ops_api.api_switch_service, "is_protected_route", lambda route: False)
-    monkeypatch.setattr(ops_api.api_switch_service, "set_switch", fake_set_switch)
+    monkeypatch.setattr(api_switch_service, "is_protected_route", lambda route: False)
+    monkeypatch.setattr(api_switch_service, "set_switch", fake_set_switch)
 
     item = ApiSwitchBatchItem(method="get", route="/api/v1/quality/x")
     resp = await system_api_routes_batch_switch(

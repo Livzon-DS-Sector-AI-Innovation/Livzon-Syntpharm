@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """Research module model tests."""
 
 from __future__ import annotations

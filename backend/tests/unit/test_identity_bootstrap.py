@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """引导账号 bootstrap：软删不 INSERT、不复活；单条冲突不终止启动。
 
 根因回归（2026-11-21 UAT 事故）：`uq_identity_users_username` 不区分 is_deleted。
@@ -106,6 +105,10 @@ def _user(*, username: str, is_deleted: bool = False, status: str = "active", pa
     return user
 
 
+def _bootstrap_username(record: logging.LogRecord) -> Any:
+    return getattr(record, "bootstrap_username", None)
+
+
 def _patch(
     monkeypatch: pytest.MonkeyPatch,
     *,
@@ -165,7 +168,7 @@ async def test_bootstrap_skips_soft_deleted_without_create(
 
     warnings = [r for r in caplog.records if r.levelname == "WARNING"]
     assert len(warnings) == 1
-    assert warnings[0].bootstrap_username == "admin"
+    assert _bootstrap_username(warnings[0]) == "admin"
     assert "软删除" in warnings[0].getMessage()
 
 
@@ -214,9 +217,9 @@ async def test_bootstrap_integrity_error_does_not_abort_startup(
     assert session.savepoints == ["begin", "rollback", "begin", "release"]
     assert session.commits == 1
 
-    warnings = [r for r in caplog.records if r.levelname == "WARNING" and r.bootstrap_username == "admin"]
+    warnings = [r for r in caplog.records if r.levelname == "WARNING" and _bootstrap_username(r) == "admin"]
     assert len(warnings) == 1
-    errors = [r for r in caplog.records if r.levelname == "ERROR" and r.bootstrap_username == "admin"]
+    errors = [r for r in caplog.records if r.levelname == "ERROR" and _bootstrap_username(r) == "admin"]
     assert len(errors) == 1
     assert errors[0].exc_info is not None
 
@@ -235,6 +238,6 @@ async def test_bootstrap_logs_info_when_existing_disabled(
 
     assert repo.created == []
     assert session.commits == 1
-    infos = [r for r in caplog.records if r.levelname == "INFO" and r.bootstrap_username == "admin"]
+    infos = [r for r in caplog.records if r.levelname == "INFO" and _bootstrap_username(r) == "admin"]
     assert len(infos) == 1
     assert "disabled" in infos[0].getMessage()

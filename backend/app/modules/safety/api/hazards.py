@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """Safety API — hazards endpoints."""
 
 import logging
@@ -16,10 +15,10 @@ from app.core.deps import RequiredUser
 from app.core.exceptions import BadRequestException, NotFoundException
 from app.core.image_utils import compress_image
 from app.core.jobs import submit_job, submit_job_safe
-from app.core.response import build_response  # type: ignore[attr-defined]
+from app.core.response import build_response
 from app.core.storage import is_enabled as minio_enabled
 from app.core.storage import upload_object
-from app.modules.safety.schemas import (
+from app.modules.safety.schemas.hazards import (
     DepartmentLeaderApiResponse,
     DepartmentLeaderResponse,
     DepartmentSafetyOfficerApiResponse,

@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 from __future__ import annotations
 
 from datetime import UTC, datetime
@@ -36,6 +35,7 @@ async def test_list_device_configs_with_filters(db_session, sample_device_config
 async def test_update_device_config(db_session, sample_device_config_data):
     created = await repo.create_device_config(db_session, sample_device_config_data)
     updated = await repo.update_device_config(db_session, created.id, {"device_name": "新名称"})
+    assert updated is not None
     assert updated.device_name == "新名称"
 
 

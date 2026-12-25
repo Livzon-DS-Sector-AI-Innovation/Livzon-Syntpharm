@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """销售计划（M2）接口测试：TC-XS-01..15 逐条映射（开发计划 §10）。"""
 
 from __future__ import annotations
@@ -6,6 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import date
 from io import BytesIO
+from typing import Any, cast
 
 from httpx import AsyncClient
 from openpyxl import load_workbook
@@ -32,7 +32,7 @@ async def _create_product(
     *,
     name: str | None = None,
     standard: str = "internal_normal",
-) -> dict:
+) -> dict[str, Any]:
     resp = await client.post(
         f"{PREFIX}/product-catalog",
         json={
@@ -44,10 +44,10 @@ async def _create_product(
         },
     )
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
-async def _create_customer(client: AsyncClient, customer_type: str = "external") -> dict:
+async def _create_customer(client: AsyncClient, customer_type: str = "external") -> dict[str, Any]:
     resp = await client.post(
         f"{PREFIX}/customers",
         json={
@@ -57,25 +57,25 @@ async def _create_customer(client: AsyncClient, customer_type: str = "external")
         },
     )
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
-async def _create_salesperson(client: AsyncClient) -> dict:
+async def _create_salesperson(client: AsyncClient) -> dict[str, Any]:
     resp = await client.post(
         f"{PREFIX}/salespeople",
         json={"name": f"业务员-{_uid()}", "is_external": True},
     )
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
-async def _create_plan(client: AsyncClient, plan_month: str = "2026-11") -> dict:
+async def _create_plan(client: AsyncClient, plan_month: str = "2026-11") -> dict[str, Any]:
     resp = await client.post(
         f"{PREFIX}/sales-plans",
         json={"plan_no": f"XS-{_uid()}", "plan_month": plan_month},
     )
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
 async def _add_line(
@@ -87,9 +87,9 @@ async def _add_line(
     planned_qty_kg: str = "1000.00",
     *,
     expect: int = 200,
-    **overrides,
-) -> dict:
-    payload: dict = {
+    **overrides: Any,
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {
         "product_id": product_id,
         "customer_id": customer_id,
         "salesperson_id": salesperson_id,
@@ -98,10 +98,12 @@ async def _add_line(
     payload.update(overrides)
     resp = await client.post(f"{PREFIX}/sales-plans/{plan_id}/lines", json=payload)
     assert resp.status_code == expect, resp.text
-    return resp.json()
+    return cast(dict[str, Any], resp.json())
 
 
-async def _basic(client: AsyncClient, *, standard: str = "internal_normal") -> tuple[dict, dict, dict, dict]:
+async def _basic(
+    client: AsyncClient, *, standard: str = "internal_normal"
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], dict[str, Any]]:
     product = await _create_product(client, standard=standard)
     customer = await _create_customer(client)
     salesperson = await _create_salesperson(client)
@@ -109,31 +111,33 @@ async def _basic(client: AsyncClient, *, standard: str = "internal_normal") -> t
     return plan, product, customer, salesperson
 
 
-async def _summaries(client: AsyncClient, plan_id: str) -> dict:
+async def _summaries(client: AsyncClient, plan_id: str) -> dict[str, Any]:
     resp = await client.get(f"{PREFIX}/sales-plans/{plan_id}/summaries")
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
-async def _validation(client: AsyncClient, plan_id: str) -> dict:
+async def _validation(client: AsyncClient, plan_id: str) -> dict[str, Any]:
     resp = await client.get(f"{PREFIX}/sales-plans/{plan_id}/validation")
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
-async def _update_summary(client: AsyncClient, summary_id: str, *, expect: int = 200, **fields) -> dict:
+async def _update_summary(client: AsyncClient, summary_id: str, *, expect: int = 200, **fields: Any) -> dict[str, Any]:
     resp = await client.put(f"{PREFIX}/sales-summaries/{summary_id}", json=fields)
     assert resp.status_code == expect, resp.text
-    return resp.json()
+    return cast(dict[str, Any], resp.json())
 
 
-async def _create_snapshot(client: AsyncClient, plan_month: str, product_id: str, closing_stock_kg: str) -> dict:
+async def _create_snapshot(
+    client: AsyncClient, plan_month: str, product_id: str, closing_stock_kg: str
+) -> dict[str, Any]:
     resp = await client.post(
         f"{PREFIX}/stock-snapshots",
         json={"plan_month": plan_month, "product_id": product_id, "closing_stock_kg": closing_stock_kg},
     )
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
 async def _fill_confirmed(client: AsyncClient, plan_id: str) -> None:

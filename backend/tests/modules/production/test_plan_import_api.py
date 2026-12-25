@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """生产计划 Excel 导入接口测试：预览、确认保存、清除/追加与越界日期处理。"""
 
 from __future__ import annotations
@@ -7,6 +6,7 @@ import uuid
 from datetime import date, timedelta
 from io import BytesIO
 from pathlib import Path
+from typing import Any, cast
 
 from httpx import AsyncClient
 from openpyxl import Workbook
@@ -22,7 +22,7 @@ def _uid() -> str:
     return uuid.uuid4().hex[:6]
 
 
-async def _create_product(client: AsyncClient) -> dict:
+async def _create_product(client: AsyncClient) -> dict[str, Any]:
     resp = await client.post(
         f"{PREFIX}/product-catalog",
         json={
@@ -34,10 +34,12 @@ async def _create_product(client: AsyncClient) -> dict:
         },
     )
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
-async def _create_workshop(client: AsyncClient, code: str | None = None, block: str = "cephalosporin") -> dict:
+async def _create_workshop(
+    client: AsyncClient, code: str | None = None, block: str = "cephalosporin"
+) -> dict[str, Any]:
     """车间编码默认随机生成：dev 库可能已有历史数据，硬编码编码会 409 冲突。"""
     code = code or f"W{_uid()}"
     resp = await client.post(
@@ -50,10 +52,10 @@ async def _create_workshop(client: AsyncClient, code: str | None = None, block: 
         },
     )
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
-async def _create_step(client: AsyncClient, product_id: str, name: str | None = None) -> dict:
+async def _create_step(client: AsyncClient, product_id: str, name: str | None = None) -> dict[str, Any]:
     """工序名默认随机生成：工序按名称全局匹配，重名会串到历史工序上。"""
     name = name or f"脱乙酰-{_uid()}"
     resp = await client.post(
@@ -66,7 +68,7 @@ async def _create_step(client: AsyncClient, product_id: str, name: str | None = 
         },
     )
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
 async def _create_batch_size(
@@ -76,7 +78,7 @@ async def _create_batch_size(
     *,
     batch_size_kg: str = "365.00",
     daily_batch_limit: int = 4,
-) -> dict:
+) -> dict[str, Any]:
     resp = await client.post(
         f"{PREFIX}/batch-sizes",
         json={
@@ -89,10 +91,10 @@ async def _create_batch_size(
         },
     )
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
-async def _create_plan(client: AsyncClient, *, start: date, end: date, plan_month: str = "2026-11") -> dict:
+async def _create_plan(client: AsyncClient, *, start: date, end: date, plan_month: str = "2026-11") -> dict[str, Any]:
     resp = await client.post(
         f"{PREFIX}/plans",
         json={
@@ -105,7 +107,7 @@ async def _create_plan(client: AsyncClient, *, start: date, end: date, plan_mont
         },
     )
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
 async def _add_line(
@@ -114,7 +116,7 @@ async def _add_line(
     workshop_id: str,
     step_id: str,
     batch_size_id: str,
-) -> dict:
+) -> dict[str, Any]:
     resp = await client.post(
         f"{PREFIX}/plans/{plan_id}/lines",
         json={
@@ -125,7 +127,7 @@ async def _add_line(
         },
     )
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
 def _build_workbook(rows: list[list[object]], merges: list[str] | None = None) -> bytes:
@@ -144,14 +146,14 @@ def _serial(day: date) -> int:
     return int(to_excel(day))
 
 
-async def _preview(client: AsyncClient, plan_id: str, content: bytes, *, filename: str = "plan.xlsx") -> dict:
+async def _preview(client: AsyncClient, plan_id: str, content: bytes, *, filename: str = "plan.xlsx") -> dict[str, Any]:
     mime = XLS_MIME if filename.endswith(".xls") else XLSX_MIME
     resp = await client.post(
         f"{PREFIX}/plans/{plan_id}/import/preview",
         files={"file": (filename, content, mime)},
     )
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
 async def _commit(
@@ -161,7 +163,7 @@ async def _commit(
     *,
     replace: bool = False,
     filename: str = "plan.xlsx",
-) -> dict:
+) -> dict[str, Any]:
     mime = XLS_MIME if filename.endswith(".xls") else XLSX_MIME
     resp = await client.post(
         f"{PREFIX}/plans/{plan_id}/import/commit",
@@ -169,13 +171,13 @@ async def _commit(
         data={"replace": "true" if replace else "false"},
     )
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
-async def _matrix(client: AsyncClient, plan_id: str) -> dict:
+async def _matrix(client: AsyncClient, plan_id: str) -> dict[str, Any]:
     resp = await client.get(f"{PREFIX}/plans/{plan_id}/matrix")
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
 async def test_import_preview_and_commit_merges_blocks_and_events(auth_client: AsyncClient) -> None:

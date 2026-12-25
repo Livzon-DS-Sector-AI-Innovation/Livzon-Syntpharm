@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """批量启用 / 禁用账号：逐条保护规则与部分失败汇总。
 
 产品口径（2026-10-22）：
@@ -8,7 +7,7 @@
 """
 
 import uuid
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -16,6 +15,7 @@ from app.core.exceptions import ForbiddenException
 from app.platform.identity import api as identity_api
 from app.platform.identity.api import batch_update_user_status
 from app.platform.identity.models import User
+from app.platform.identity.schemas import UserBatchStatusRequest, UserManagementUpdate
 from app.platform.permission.public_api import PermissionContext
 
 
@@ -87,9 +87,9 @@ async def test_batch_enable_updates_all_and_writes_audit(monkeypatch: pytest.Mon
     session = StubSession()
 
     resp = await batch_update_user_status(
-        identity_api.UserBatchStatusRequest(user_ids=[a.id, b.id], status="active"),
+        UserBatchStatusRequest(user_ids=[a.id, b.id], status="active"),
         ctx=_ctx(operator),
-        db=session,
+        db=cast(Any, session),
     )
 
     assert resp.data["succeeded"] == [a.id, b.id]
@@ -107,9 +107,9 @@ async def test_batch_skips_self_and_continues(monkeypatch: pytest.MonkeyPatch) -
     _patch(monkeypatch, repo)
 
     resp = await batch_update_user_status(
-        identity_api.UserBatchStatusRequest(user_ids=[operator.id, other.id], status="active"),
+        UserBatchStatusRequest(user_ids=[operator.id, other.id], status="active"),
         ctx=_ctx(operator),
-        db=StubSession(),
+        db=cast(Any, StubSession()),
     )
 
     assert resp.data["succeeded"] == [other.id]
@@ -125,9 +125,9 @@ async def test_batch_reports_guard_rejection_for_superuser_target(monkeypatch: p
     _patch(monkeypatch, repo, blocked_ids={superuser.id})
 
     resp = await batch_update_user_status(
-        identity_api.UserBatchStatusRequest(user_ids=[superuser.id], status="active"),
+        UserBatchStatusRequest(user_ids=[superuser.id], status="active"),
         ctx=_ctx(operator),
-        db=StubSession(),
+        db=cast(Any, StubSession()),
     )
 
     assert resp.data["succeeded"] == []
@@ -142,9 +142,9 @@ async def test_batch_rejects_system_admin_account(monkeypatch: pytest.MonkeyPatc
     _patch(monkeypatch, repo)
 
     resp = await batch_update_user_status(
-        identity_api.UserBatchStatusRequest(user_ids=[system_admin.id], status="active"),
+        UserBatchStatusRequest(user_ids=[system_admin.id], status="active"),
         ctx=_ctx(operator),
-        db=StubSession(),
+        db=cast(Any, StubSession()),
     )
 
     assert resp.data["failed"][0]["reason"] == "系统内置账号不允许批量修改"
@@ -158,9 +158,9 @@ async def test_batch_reports_missing_user(monkeypatch: pytest.MonkeyPatch) -> No
     missing = uuid.uuid4()
 
     resp = await batch_update_user_status(
-        identity_api.UserBatchStatusRequest(user_ids=[missing], status="active"),
+        UserBatchStatusRequest(user_ids=[missing], status="active"),
         ctx=_ctx(operator),
-        db=StubSession(),
+        db=cast(Any, StubSession()),
     )
 
     assert resp.data["succeeded"] == []
@@ -174,9 +174,9 @@ async def test_batch_same_status_is_idempotent_and_not_audited(monkeypatch: pyte
     audits = _patch(monkeypatch, repo)
 
     resp = await batch_update_user_status(
-        identity_api.UserBatchStatusRequest(user_ids=[already_active.id], status="active"),
+        UserBatchStatusRequest(user_ids=[already_active.id], status="active"),
         ctx=_ctx(operator),
-        db=StubSession(),
+        db=cast(Any, StubSession()),
     )
 
     assert resp.data["succeeded"] == [already_active.id]
@@ -187,7 +187,7 @@ async def test_batch_rejects_too_many_ids() -> None:
     from pydantic import ValidationError
 
     with pytest.raises(ValidationError):
-        identity_api.UserBatchStatusRequest(user_ids=[uuid.uuid4() for _ in range(101)], status="active")
+        UserBatchStatusRequest(user_ids=[uuid.uuid4() for _ in range(101)], status="active")
 
 
 # ── 超管保底：停用入口（TC-007）─────────────────────────────────────
@@ -205,9 +205,9 @@ async def test_batch_disable_rejects_when_only_two_superadmins(monkeypatch: pyte
     monkeypatch.setattr("app.platform.permission.public_api.assert_superadmin_disable_allowed", deny_disable)
 
     resp = await batch_update_user_status(
-        identity_api.UserBatchStatusRequest(user_ids=[superuser.id], status="disabled"),
+        UserBatchStatusRequest(user_ids=[superuser.id], status="disabled"),
         ctx=_ctx(operator),
-        db=StubSession(),
+        db=cast(Any, StubSession()),
     )
 
     assert resp.data["succeeded"] == []
@@ -229,9 +229,9 @@ async def test_update_user_rejects_disabling_superadmin(monkeypatch: pytest.Monk
     with pytest.raises(ForbiddenException, match="至少保留 2 名"):
         await identity_api.update_user_management(
             superuser.id,
-            identity_api.UserManagementUpdate(status="disabled"),
+            UserManagementUpdate(status="disabled"),
             ctx=_ctx(operator),
-            db=StubSession(),
+            db=cast(Any, StubSession()),
         )
 
     assert superuser.status == "active"

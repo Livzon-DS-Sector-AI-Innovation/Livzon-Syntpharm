@@ -213,8 +213,9 @@ def test_migration_0203_sql_uses_bound_suffixes() -> None:
         (migration.disable_grants_stmt(), expected | {"disabled"}),
         (migration.disable_roles_stmt(), expected | {"disabled"}),
     ]
+    dialect_factory: Any = postgresql.dialect
     for stmt, keys in statements:
-        compiled = stmt.compile(dialect=postgresql.dialect())
+        compiled = stmt.compile(dialect=dialect_factory())
         assert set(compiled.params) == keys
         assert compiled.params["head_suffix"] == "%:head"
         assert compiled.params["manager_suffix"] == "%:manager"

@@ -1,6 +1,6 @@
-# mypy: ignore-errors
 # ruff: noqa: E402, I001
 import asyncio
+import importlib
 import logging
 import os
 from collections.abc import AsyncGenerator
@@ -17,11 +17,10 @@ from starlette.datastructures import MutableHeaders
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-import app.platform.audit.models  # noqa: F401
-
 # Ensure platform models are registered in SQLAlchemy metadata
-import app.platform.identity.models  # noqa: F401
-import app.platform.permission.models  # noqa: F401
+from app.platform.audit import models as _audit_models  # noqa: F401
+from app.platform.identity import models as _identity_models  # noqa: F401
+from app.platform.permission import models as _permission_models  # noqa: F401
 from app.api.router import api_router
 from app.core.config import get_settings
 from app.core.exceptions import AppException
@@ -75,12 +74,15 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     init_file_conversion()
 
     # Import all modules to trigger their __init__.py and register workers
-    import app.modules.energy  # noqa: F401
-    import app.modules.equipment  # noqa: F401
-    import app.modules.registration.regulatory_tracker  # noqa: F401
-    import app.modules.safety  # noqa: F401
-    import app.platform.identity  # noqa: F401
-    import app.platform.integrations.feishu  # noqa: F401
+    for _module_name in (
+        "app.modules.energy",
+        "app.modules.equipment",
+        "app.modules.registration.regulatory_tracker",
+        "app.modules.safety",
+        "app.platform.identity",
+        "app.platform.integrations.feishu",
+    ):
+        importlib.import_module(_module_name)
 
     # Auto-seed required configuration data
     from app.core.seed import run_seeds
@@ -105,14 +107,17 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         logger.exception("API 开关加载失败 (non-fatal)")
 
     # Start all registered background workers
-    from app.shared.lifecycle import get_all_workers
+    from app.shared.lifecycle import BackgroundWorker, get_all_workers
 
     workers = get_all_workers()
-    tasks = []
+    tasks: list[tuple[BackgroundWorker, asyncio.Task[None]]] = []
+
+    async def _run_worker(target: BackgroundWorker) -> None:
+        await target.start()
 
     for worker in workers:
         logger.info("Starting background worker: %s", worker.name)
-        task = asyncio.create_task(worker.start())
+        task = asyncio.create_task(_run_worker(worker))
         tasks.append((worker, task))
 
     # Start unified scheduler engine (for DB-driven generators)
@@ -189,12 +194,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         logger.exception("SOP AI 定时任务注册失败")
 
     # ── 平台级飞书 WebSocket 长连接 ──
-    if settings.feishu.platform.ws_enabled:
+    # 正常启动时已由 platform.feishu_ws background worker 统一启停；
+    # 仅在未注册该 worker 时兜底启动，避免重复拉起第二条 WS 线程。
+    if settings.feishu.platform.ws_enabled and not any(w.name == "platform.feishu_ws" for w in workers):
         from app.platform.integrations.feishu.event_handler import set_main_loop
         from app.platform.integrations.feishu.ws_client import start_ws_client
 
         set_main_loop(asyncio.get_running_loop())
-        start_ws_client()
+        await start_ws_client()
 
     # ── 仓储模块飞书 WebSocket 长连接（模块独立应用凭据） ──
     from app.modules.warehouse.ws_client import (
@@ -226,7 +233,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         logger.exception("产量记录飞书推送重试定时任务注册失败")
 
     # ── 设备模块飞书 WebSocket 长连接（独立交互机器人，原生 WebSocket） ──
-    equipment_ws_task: asyncio.Task | None = None
+    equipment_ws_task: asyncio.Task[None] | None = None
     if settings.feishu.equipment.credentials.app_id and settings.feishu.equipment.credentials.app_secret:
         from app.modules.equipment.feishu.ws_client import start_equipment_ws
 
@@ -465,7 +472,7 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 
 
 @app.exception_handler(IntegrityError)
-async def integrity_error_handler(request: Request, exc: IntegrityError):
+async def integrity_error_handler(request: Request, exc: IntegrityError) -> JSONResponse:
     logger.exception("Database integrity error occurred")
     msg = str(exc.orig) if hasattr(exc, "orig") else str(exc)
     # Extract constraint info for a user-friendly message

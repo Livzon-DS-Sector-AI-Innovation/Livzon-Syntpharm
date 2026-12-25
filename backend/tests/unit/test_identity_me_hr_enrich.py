@@ -12,7 +12,6 @@ import uuid
 from collections.abc import AsyncIterator
 from typing import Any, cast
 
-from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -63,23 +62,20 @@ async def _get_me(db_session: AsyncSession, user: User) -> dict[str, Any]:
     """用指定账号调用 /identity/me（只覆盖本次用例的依赖）。"""
     from app.main import app as fastapi_app
 
-    # mypy 把 ``app`` 解析成包名，这里显式还原成 FastAPI 实例
-    application = cast(FastAPI, fastapi_app)
-
     async def _override_get_db() -> AsyncIterator[AsyncSession]:
         yield db_session
 
     async def _override_get_current_user() -> User | None:
         return user
 
-    application.dependency_overrides[get_db] = _override_get_db
-    application.dependency_overrides[get_current_user] = _override_get_current_user
+    fastapi_app.dependency_overrides[get_db] = _override_get_db
+    fastapi_app.dependency_overrides[get_current_user] = _override_get_current_user
     try:
-        transport = ASGITransport(app=application)
+        transport = ASGITransport(app=fastapi_app)
         async with AsyncClient(transport=transport, base_url="http://test") as client:
             resp = await client.get(ME_URL)
     finally:
-        application.dependency_overrides.clear()
+        fastapi_app.dependency_overrides.clear()
 
     assert resp.status_code == 200
     return cast(dict[str, Any], resp.json()["data"])

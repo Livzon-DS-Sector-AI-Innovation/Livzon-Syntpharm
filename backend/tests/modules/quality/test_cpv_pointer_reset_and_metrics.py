@@ -12,6 +12,7 @@ import uuid
 
 import pytest
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppException
 from app.modules.quality.cpv.models.cpv_product import CpvProduct
@@ -20,7 +21,7 @@ from app.modules.quality.cpv.service import cpv_product
 from app.modules.quality.qc_report.models import QcItem, QcProduct, QcStandard
 
 
-async def _seed_qc(db_session):
+async def _seed_qc(db_session: AsyncSession) -> tuple[QcProduct, QcStandard]:
     product = QcProduct(
         name=f"指针校验-{uuid.uuid4().hex[:6]}",
         abbr=f"P{uuid.uuid4().hex[:4].upper()}",

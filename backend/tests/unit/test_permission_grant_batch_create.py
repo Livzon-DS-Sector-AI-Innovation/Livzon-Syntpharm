@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """批量授权（多用户 × 多角色）：逐对复用单条护栏与幂等语义。
 
 产品口径（2026-11-18）：
@@ -9,7 +8,7 @@
 """
 
 import uuid
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -18,6 +17,7 @@ from app.platform.permission import api as permission_api
 from app.platform.permission.api import batch_create_grants
 from app.platform.permission.models import Role
 from app.platform.permission.public_api import PermissionContext
+from app.platform.permission.schemas import GrantBatchCreate
 from app.platform.permission.service.delegation import ModuleScope
 
 
@@ -175,9 +175,9 @@ async def test_batch_create_cross_product_and_audits(monkeypatch: pytest.MonkeyP
     session = StubSession([u1, u2])
 
     resp = await batch_create_grants(
-        permission_api.GrantBatchCreate(user_ids=[u1.id, u2.id], role_ids=[r1.id, r2.id]),
+        GrantBatchCreate(user_ids=[u1.id, u2.id], role_ids=[r1.id, r2.id]),
         ctx=_ctx(operator),
-        db=session,
+        db=cast(Any, session),
     )
 
     assert len(resp.data["succeeded"]) == 4
@@ -210,9 +210,9 @@ async def test_batch_create_skips_self_and_creates_for_others(monkeypatch: pytes
     session = StubSession([other])
 
     resp = await batch_create_grants(
-        permission_api.GrantBatchCreate(user_ids=[operator.id, other.id], role_ids=[role.id]),
+        GrantBatchCreate(user_ids=[operator.id, other.id], role_ids=[role.id]),
         ctx=_ctx(operator),
-        db=session,
+        db=cast(Any, session),
     )
 
     assert len(resp.data["succeeded"]) == 1
@@ -233,9 +233,9 @@ async def test_batch_create_reports_blocked_target(monkeypatch: pytest.MonkeyPat
     )
 
     resp = await batch_create_grants(
-        permission_api.GrantBatchCreate(user_ids=[target.id], role_ids=[role.id]),
+        GrantBatchCreate(user_ids=[target.id], role_ids=[role.id]),
         ctx=_ctx(operator),
-        db=StubSession([target]),
+        db=cast(Any, StubSession([target])),
     )
 
     assert resp.data["succeeded"] == []
@@ -256,9 +256,9 @@ async def test_batch_create_reports_forbidden_role_once(monkeypatch: pytest.Monk
     session = StubSession([u1, u2])
 
     resp = await batch_create_grants(
-        permission_api.GrantBatchCreate(user_ids=[u1.id, u2.id], role_ids=[role.id]),
+        GrantBatchCreate(user_ids=[u1.id, u2.id], role_ids=[role.id]),
         ctx=_ctx(operator),
-        db=session,
+        db=cast(Any, session),
     )
 
     assert resp.data["succeeded"] == []
@@ -275,9 +275,9 @@ async def test_batch_create_reports_unresolvable_person(monkeypatch: pytest.Monk
     holder = _patch(monkeypatch, roles=[role], resolve_map={})
 
     resp = await batch_create_grants(
-        permission_api.GrantBatchCreate(user_ids=[missing], role_ids=[role.id]),
+        GrantBatchCreate(user_ids=[missing], role_ids=[role.id]),
         ctx=_ctx(operator),
-        db=StubSession([]),
+        db=cast(Any, StubSession([])),
     )
 
     assert resp.data["succeeded"] == []
@@ -297,9 +297,9 @@ async def test_batch_create_skips_existing_grant_without_audit(monkeypatch: pyte
     session = StubSession([target], existing_rows=[(existing_id, target.id, role.id)])
 
     resp = await batch_create_grants(
-        permission_api.GrantBatchCreate(user_ids=[target.id], role_ids=[role.id]),
+        GrantBatchCreate(user_ids=[target.id], role_ids=[role.id]),
         ctx=_ctx(operator),
-        db=session,
+        db=cast(Any, session),
     )
 
     assert resp.data["succeeded"] == [str(existing_id)]
@@ -316,14 +316,14 @@ async def test_batch_create_rejects_too_many_users() -> None:
     from pydantic import ValidationError
 
     with pytest.raises(ValidationError):
-        permission_api.GrantBatchCreate(user_ids=[uuid.uuid4() for _ in range(101)], role_ids=[uuid.uuid4()])
+        GrantBatchCreate(user_ids=[uuid.uuid4() for _ in range(101)], role_ids=[uuid.uuid4()])
 
 
 async def test_batch_create_rejects_too_many_roles() -> None:
     from pydantic import ValidationError
 
     with pytest.raises(ValidationError):
-        permission_api.GrantBatchCreate(user_ids=[uuid.uuid4()], role_ids=[uuid.uuid4() for _ in range(21)])
+        GrantBatchCreate(user_ids=[uuid.uuid4()], role_ids=[uuid.uuid4() for _ in range(21)])
 
 
 # ── 模块代表：只有本模块负责人可指派（TC-014）────────────────────────
@@ -351,9 +351,9 @@ async def test_batch_create_allows_delegate_for_superadmin(monkeypatch: pytest.M
     holder = _patch(monkeypatch, roles=[role], resolve_map={target.id: target.id})
 
     resp = await batch_create_grants(
-        permission_api.GrantBatchCreate(user_ids=[target.id], role_ids=[role.id]),
+        GrantBatchCreate(user_ids=[target.id], role_ids=[role.id]),
         ctx=_ctx(operator),
-        db=StubSession([target]),
+        db=cast(Any, StubSession([target])),
     )
 
     assert resp.data["failed"] == []
@@ -373,9 +373,9 @@ async def test_batch_create_allows_delegate_for_own_module_owner(monkeypatch: py
     holder = _patch(monkeypatch, roles=[role], resolve_map={target.id: target.id}, scope=scope)
 
     resp = await batch_create_grants(
-        permission_api.GrantBatchCreate(user_ids=[target.id], role_ids=[role.id]),
+        GrantBatchCreate(user_ids=[target.id], role_ids=[role.id]),
         ctx=_ctx(operator),
-        db=StubSession([target]),
+        db=cast(Any, StubSession([target])),
     )
 
     assert resp.data["failed"] == []
@@ -395,9 +395,9 @@ async def test_batch_create_rejects_delegate_for_other_module_owner(monkeypatch:
     holder = _patch(monkeypatch, roles=[role], resolve_map={target.id: target.id}, scope=scope)
 
     resp = await batch_create_grants(
-        permission_api.GrantBatchCreate(user_ids=[target.id], role_ids=[role.id]),
+        GrantBatchCreate(user_ids=[target.id], role_ids=[role.id]),
         ctx=_ctx(operator),
-        db=StubSession([target]),
+        db=cast(Any, StubSession([target])),
     )
 
     assert resp.data["succeeded"] == []
@@ -451,9 +451,9 @@ async def test_batch_create_module_actor_skips_platform_guards(
     )
 
     resp = await batch_create_grants(
-        permission_api.GrantBatchCreate(user_ids=[target.id], role_ids=[role.id]),
+        GrantBatchCreate(user_ids=[target.id], role_ids=[role.id]),
         ctx=_ctx(operator),
-        db=StubSession([target]),
+        db=cast(Any, StubSession([target])),
     )
 
     assert resp.data["failed"] == []
@@ -482,9 +482,9 @@ async def test_batch_create_module_actor_still_rejects_other_module_role(
     )
 
     resp = await batch_create_grants(
-        permission_api.GrantBatchCreate(user_ids=[target.id], role_ids=[role.id]),
+        GrantBatchCreate(user_ids=[target.id], role_ids=[role.id]),
         ctx=_ctx(operator),
-        db=StubSession([target]),
+        db=cast(Any, StubSession([target])),
     )
 
     assert resp.data["succeeded"] == []

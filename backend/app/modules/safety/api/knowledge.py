@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """Safety API — knowledge endpoints."""
 
 import logging
@@ -14,9 +13,10 @@ from app.core.database import async_session_factory, get_db
 from app.core.deps import RequiredUser
 from app.core.exceptions import AppException, BadRequestException, NotFoundException
 from app.core.job_store import JobStore, get_job_state_or_404, start_job
-from app.core.response import build_response  # type: ignore[attr-defined]
+from app.core.response import build_response
 from app.core.storage import is_enabled as minio_enabled
 from app.core.storage import upload_object
+from app.modules.safety.models import GraphKnowledgeEdge, GraphKnowledgeNode
 from app.modules.safety.schemas import (
     KnowledgeGraphApiResponse,
     KnowledgeGraphData,
@@ -219,7 +219,7 @@ async def handler(  # noqa: F811
 # ── 知识图谱端点 ──────────────────────────────────────────
 
 
-def _node_to_dict(n) -> dict:
+def _node_to_dict(n: GraphKnowledgeNode) -> dict[str, Any]:
     """节点 ORM → dict"""
     return {
         "id": str(n.id),
@@ -238,7 +238,7 @@ def _node_to_dict(n) -> dict:
     }
 
 
-def _edge_to_dict(e) -> dict:
+def _edge_to_dict(e: GraphKnowledgeEdge) -> dict[str, Any]:
     """边 ORM → dict"""
     return {
         "id": str(e.id),

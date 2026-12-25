@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """D-51：三条导入链路的 `updated` 只统计值真发生变化的行。
 
 SQLAlchemy 只对属性值变化的字段发 UPDATE，所以"匹配到已有行"不等于"更新了该行"。
@@ -11,6 +10,8 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 from types import SimpleNamespace
+from typing import Any
+from uuid import UUID
 
 import pytest
 from sqlalchemy import select
@@ -19,6 +20,7 @@ from app.modules.energy import bitable_cross_import as bci
 from app.modules.energy import bitable_daily_import as bdi
 from app.modules.energy import repository as repo
 from app.modules.energy.models import EnergyDailyData, EnergyMonthlyRecord, EnergyWorkshop
+from app.modules.energy.workshop_names import WORKSHOP_ALIASES
 
 RECORD_DATE = date(2026, 9, 1)
 RECORD_DATE_MS = 1788220800000  # 2026-09-01 00:00 UTC = 东八区 08:00，取日仍是 09-01
@@ -28,7 +30,7 @@ RECORD_DATE_MS = 1788220800000  # 2026-09-01 00:00 UTC = 东八区 08:00，取�
 def cross_import(monkeypatch):
     monkeypatch.setattr(bci, "FeishuClient", lambda *a, **k: SimpleNamespace())
     imp = bci.EnergyBitableCrossImport(app_token="test-token")
-    imp._alias_map = dict(bci.WORKSHOP_ALIASES)
+    imp._alias_map = dict(WORKSHOP_ALIASES)
     return imp
 
 
@@ -61,7 +63,7 @@ async def _workshop(db_session, name: str) -> EnergyWorkshop:
     return ws
 
 
-def _monthly_payload(ws_id, value: int) -> dict:
+def _monthly_payload(ws_id: UUID, value: int) -> dict[str, Any]:
     return {
         "workshop_id": ws_id,
         "energy_type": "electricity",
@@ -110,7 +112,7 @@ async def test_batch_upsert_counts_revived_soft_deleted_row_as_changed(db_sessio
     assert deleted.is_deleted is False
 
 
-def _daily_record(total: int) -> dict:
+def _daily_record(total: int) -> dict[str, Any]:
     return {"record_id": "rec1", "fields": {"时间": RECORD_DATE_MS, "类别": "全厂电表", "总数": total, "警戒线": 10}}
 
 
@@ -145,7 +147,7 @@ async def test_daily_import_second_run_reports_zero_updates(daily_import, db_ses
     assert row.total_value == Decimal(12)
 
 
-def _cross_records(value: int) -> list[dict]:
+def _cross_records(value: int) -> list[dict[str, Any]]:
     return [
         {"fields": {"各车间电用量明细": "日期", "列1": "2026-09-01"}},
         {"fields": {"各车间电用量明细": "车间", "列1": "kWh"}},

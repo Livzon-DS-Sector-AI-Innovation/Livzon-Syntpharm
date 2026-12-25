@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """identity 用户搜索的 ILIKE 转义（PR #188 审计 Category 15）。
 
 用户输入的 `%` / `_` / `\\` 是 LIKE 元字符，不转义就会被当成通配符：
@@ -7,7 +6,7 @@
 `_like_pattern()` + `escape="\\\\"`。
 """
 
-from typing import Any
+from typing import Any, cast
 
 from sqlalchemy.dialects import postgresql
 
@@ -47,22 +46,27 @@ class _Session:
         raise AssertionError("list 查询不应 flush")
 
 
+def _pg_dialect() -> Any:
+    dialect_factory: Any = postgresql.dialect
+    return dialect_factory()
+
+
 def _where_sql(session: _Session) -> str:
     """把被执行的语句编译成 SQL 文本（含 ESCAPE 子句）。"""
-    return " ".join(str(stmt.compile(dialect=postgresql.dialect())) for stmt in session.statements)
+    return " ".join(str(stmt.compile(dialect=_pg_dialect())) for stmt in session.statements)
 
 
 def _bound_params(session: _Session) -> set[str]:
     params: set[str] = set()
     for stmt in session.statements:
-        params.update(str(value) for value in stmt.compile(dialect=postgresql.dialect()).params.values())
+        params.update(str(value) for value in stmt.compile(dialect=_pg_dialect()).params.values())
     return params
 
 
 async def test_list_users_escapes_like_metacharacters() -> None:
     session = _Session()
 
-    await UserRepository().list_users(session, keyword=KEYWORD)
+    await UserRepository().list_users(cast(Any, session), keyword=KEYWORD)
 
     sql = _where_sql(session)
     assert "ILIKE" in sql
@@ -74,7 +78,7 @@ async def test_list_users_escapes_like_metacharacters() -> None:
 async def test_list_logs_escapes_like_metacharacters() -> None:
     session = _Session()
 
-    await LoginLogRepository().list_logs(session, keyword=KEYWORD)
+    await LoginLogRepository().list_logs(cast(Any, session), keyword=KEYWORD)
 
     sql = _where_sql(session)
     assert "ILIKE" in sql
@@ -86,6 +90,6 @@ async def test_plain_keyword_still_matches_as_contains() -> None:
     """普通中文关键词不受影响：仍然是 %关键词% 的包含匹配。"""
     session = _Session()
 
-    await UserRepository().list_users(session, keyword="张")
+    await UserRepository().list_users(cast(Any, session), keyword="张")
 
     assert "%张%" in _bound_params(session)

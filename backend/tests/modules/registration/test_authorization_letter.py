@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """授权书生成：内置模板加载、占位符替换与存储交互的测试。
 
 外部依赖处理：
@@ -11,14 +10,16 @@ from __future__ import annotations
 import io
 import zipfile
 from datetime import date
+from typing import Any, cast
 
 import pytest
 from docx import Document
+from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import storage
 from app.core.exceptions import AppException, BadRequestException
 from app.modules.registration.schemas.authorization import AuthorizationLetterCreate
-from app.modules.registration.service import authorization as authz
 from app.modules.registration.service.authorization import (
     BUILTIN_PLACEHOLDER_FIELDS,
     AuthorizationLetterService,
@@ -56,14 +57,14 @@ def _docx_text(data: bytes) -> str:
 def mock_storage(monkeypatch: pytest.MonkeyPatch) -> dict[str, bytes]:
     """Mock MinIO 存储，返回已上传对象的字典 {object_key: data}。"""
     objects: dict[str, bytes] = {}
-    monkeypatch.setattr(authz.storage, "is_enabled", lambda: True)
+    monkeypatch.setattr(storage, "is_enabled", lambda: True)
     monkeypatch.setattr(
-        authz.storage,
+        storage,
         "upload_object",
         lambda module, key, data, length, content_type="application/octet-stream": objects.setdefault(key, data),
     )
-    monkeypatch.setattr(authz.storage, "get_object", lambda module, key: (objects[key], "") if key in objects else None)
-    monkeypatch.setattr(authz.storage, "delete_object", lambda module, key: objects.pop(key, None))
+    monkeypatch.setattr(storage, "get_object", lambda module, key: (objects[key], "") if key in objects else None)
+    monkeypatch.setattr(storage, "delete_object", lambda module, key: objects.pop(key, None))
     return objects
 
 
@@ -118,6 +119,7 @@ async def test_generate_letter_with_builtin_template(db_session: AsyncSession, m
     letter = await service.generate_letter(FORM_DATA)
 
     assert letter.product_name == FORM_DATA.product_name
+    assert letter.output_file_name is not None
     assert letter.output_file_name.endswith(".docx")
 
     # 生成文件已入 mock MinIO，模板标记为内置
@@ -154,7 +156,7 @@ async def test_generate_letter_custom_template_requires_replacements(db_session:
 
 
 async def test_generate_letter_storage_disabled(db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr(authz.storage, "is_enabled", lambda: False)
+    monkeypatch.setattr(storage, "is_enabled", lambda: False)
     service = AuthorizationLetterService(db_session)
     with pytest.raises(AppException) as exc_info:
         await service.generate_letter(FORM_DATA)
@@ -177,8 +179,8 @@ async def test_delete_letter_cleans_storage_but_keeps_builtin(db_session: AsyncS
 # ── 留痕（生成/下载，只增不删） ──────────────────────────
 
 
-async def _generate_via_api(auth_client, **overrides):
-    payload = {
+async def _generate_via_api(auth_client: AsyncClient, **overrides: Any) -> dict[str, Any]:
+    payload: dict[str, Any] = {
         "product_name": "头孢曲松钠",
         "registration_number": "Y20190009444",
         "preparation_unit": "国药集团致君（深圳）制药有限公司",
@@ -189,7 +191,7 @@ async def _generate_via_api(auth_client, **overrides):
     }
     resp = await auth_client.post("/api/v1/registration/authorization-letters/generate", data=payload)
     assert resp.status_code == 201, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
 async def test_generate_writes_trail_with_operator_and_template(auth_client, mock_storage):

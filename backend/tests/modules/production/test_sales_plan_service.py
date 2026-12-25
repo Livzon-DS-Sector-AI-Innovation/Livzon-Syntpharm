@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """销售计划（M2）服务层纯逻辑测试：标红阈值与 26 日截止日口径。"""
 
 from __future__ import annotations

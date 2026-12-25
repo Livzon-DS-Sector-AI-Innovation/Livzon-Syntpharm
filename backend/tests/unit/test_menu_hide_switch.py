@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """菜单隐藏总开关（hide_enabled）单元测试。"""
 
 from __future__ import annotations

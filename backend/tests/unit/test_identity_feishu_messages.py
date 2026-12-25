@@ -1,7 +1,7 @@
-# mypy: ignore-errors
 import json
 import uuid
 from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 from fastapi import HTTPException
@@ -12,7 +12,7 @@ from app.platform.identity.models import FeishuConfig, User
 
 class FakeDb:
     def __init__(self) -> None:
-        self.added = []
+        self.added: list[Any] = []
 
     async def get(self, model, item_id):
         return None
@@ -41,10 +41,10 @@ class FakeUserRepo:
 
 
 class FakeCardActionRepo:
-    def __init__(self, action=None) -> None:
+    def __init__(self, action: Any = None) -> None:
         self.action = action
-        self.created = []
-        self.updated_cards = []
+        self.created: list[Any] = []
+        self.updated_cards: list[tuple[Any, Any]] = []
 
     async def create(self, db, **kwargs):
         action = SimpleNamespace(id=uuid.uuid4(), status="pending", **kwargs)
@@ -62,8 +62,8 @@ class FakeCardActionRepo:
 
 class FakeRepo:
     def __init__(self) -> None:
-        self.tool_calls = []
-        self.confirmations = []
+        self.tool_calls: list[Any] = []
+        self.confirmations: list[Any] = []
 
     async def get_session(self, db, session_id):
         return None
@@ -140,7 +140,7 @@ async def test_send_livzon_feishu_message_requires_livzon_config(
 
     with pytest.raises(HTTPException) as exc_info:
         await service.send_livzon_feishu_text_message(
-            FakeDb(),
+            cast(Any, FakeDb()),
             user_ids=[uuid.uuid4()],
             text="测试消息",
         )
@@ -172,7 +172,7 @@ async def test_send_livzon_feishu_text_message_uses_local_open_id(
     monkeypatch.setattr(im, "send_feishu_message", fake_send)
 
     result = await service.send_livzon_feishu_text_message(
-        FakeDb(),
+        cast(Any, FakeDb()),
         user_ids=[user.id],
         text="测试消息",
     )
@@ -208,7 +208,7 @@ async def test_send_livzon_feishu_message_skips_user_without_open_id(
     monkeypatch.setattr(im, "send_feishu_message", fake_send)
 
     result = await service.send_livzon_feishu_text_message(
-        FakeDb(),
+        cast(Any, FakeDb()),
         user_ids=[user.id],
         text="测试消息",
     )
@@ -242,7 +242,7 @@ async def test_send_livzon_feishu_card_message_builds_interactive_card(
     monkeypatch.setattr(im, "send_feishu_message", fake_send)
 
     result = await service.send_livzon_feishu_card_message(
-        FakeDb(),
+        cast(Any, FakeDb()),
         user_ids=[user.id],
         title="通知",
         markdown="**请处理**",
@@ -270,7 +270,7 @@ async def test_unified_feishu_message_routes_low_value_short_text(monkeypatch) -
     monkeypatch.setattr(service, "send_livzon_feishu_text_message", fake_text)
 
     result = await service.send_livzon_feishu_message(
-        FakeDb(),
+        cast(Any, FakeDb()),
         user_ids=[uuid.uuid4()],
         text="短通知",
         value_level="low",
@@ -292,7 +292,7 @@ async def test_unified_feishu_message_routes_structured_card(monkeypatch) -> Non
     monkeypatch.setattr(service, "send_livzon_feishu_card_message", fake_card)
 
     result = await service.send_livzon_feishu_message(
-        FakeDb(),
+        cast(Any, FakeDb()),
         user_ids=[uuid.uuid4()],
         text="库存汇总",
         title="库存汇总",
@@ -308,7 +308,7 @@ async def test_unified_feishu_message_routes_structured_card(monkeypatch) -> Non
 async def test_unified_feishu_message_rejects_forced_wrong_shape() -> None:
     with pytest.raises(HTTPException) as exc_info:
         await service.send_livzon_feishu_message(
-            FakeDb(),
+            cast(Any, FakeDb()),
             user_ids=[uuid.uuid4()],
             text="请处理",
             value_level="high",
@@ -354,7 +354,7 @@ async def test_callback_card_requires_callback_config(monkeypatch) -> None:
 
     with pytest.raises(HTTPException) as exc_info:
         await service.send_livzon_feishu_message(
-            FakeDb(),
+            cast(Any, FakeDb()),
             user_ids=[uuid.uuid4()],
             text="请处理",
             requires_business_action=True,
@@ -387,7 +387,7 @@ async def test_callback_action_updates_status_and_writes_audit(monkeypatch) -> N
     db = FakeDb()
 
     result = await service.handle_livzon_feishu_card_callback(
-        db,
+        cast(Any, db),
         payload={
             "token": "verify-token",
             "event": {
@@ -427,7 +427,7 @@ async def test_ws_card_action_updates_without_callback_token(monkeypatch) -> Non
     db = FakeDb()
 
     result = await service.handle_livzon_feishu_card_action_event(
-        db,
+        cast(Any, db),
         payload={
             "schema": "2.0",
             "header": {"event_type": "card.action.trigger"},
@@ -458,7 +458,7 @@ async def test_callback_rejects_invalid_token(monkeypatch) -> None:
 
     with pytest.raises(HTTPException) as exc_info:
         await service.handle_livzon_feishu_card_callback(
-            FakeDb(),
+            cast(Any, FakeDb()),
             payload={"token": "bad-token", "challenge": "abc"},
             raw_body=b"{}",
         )
@@ -488,7 +488,7 @@ async def test_callback_duplicate_click_is_idempotent(monkeypatch) -> None:
     monkeypatch.setattr(service, "_feishu_card_action_repo", FakeCardActionRepo(action))
 
     result = await service.handle_livzon_feishu_card_callback(
-        FakeDb(),
+        cast(Any, FakeDb()),
         payload={
             "token": "verify-token",
             "event": {
@@ -531,7 +531,7 @@ async def test_callback_expired_action_is_rejected(monkeypatch) -> None:
     monkeypatch.setattr(service, "_feishu_card_action_repo", FakeCardActionRepo(action))
 
     result = await service.handle_livzon_feishu_card_callback(
-        FakeDb(),
+        cast(Any, FakeDb()),
         payload={
             "token": "verify-token",
             "event": {
@@ -578,7 +578,7 @@ async def test_send_livzon_feishu_message_reports_partial_failure(
     monkeypatch.setattr(im, "send_feishu_message", fake_send)
 
     result = await service.send_livzon_feishu_text_message(
-        FakeDb(),
+        cast(Any, FakeDb()),
         user_ids=[ok_user.id, failed_user.id],
         text="测试消息",
     )

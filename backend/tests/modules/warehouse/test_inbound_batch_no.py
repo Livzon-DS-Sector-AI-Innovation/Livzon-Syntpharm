@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """厂内批号生成器测试（TC-007 核心逻辑）。"""
 
 from __future__ import annotations
