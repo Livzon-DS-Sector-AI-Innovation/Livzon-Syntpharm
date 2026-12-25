@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """Root test configuration — auth fixtures and shared DB session.
 
 Provides three client fixtures:
@@ -14,12 +13,13 @@ Fixtures override ``get_db`` and ``get_current_user`` only.
 from __future__ import annotations
 
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 
 import pytest
+from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import pool
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core.database import get_db
 from app.platform.identity.deps import get_current_user
@@ -44,7 +44,7 @@ def _make_user(
 def _build_client(
     session: AsyncSession,
     user: User | None,
-) -> tuple:
+) -> tuple[AsyncClient, Callable[[], None]]:
     """Wire up dependency overrides and return ``(AsyncClient ctx, cleanup)``."""
 
     async def _override_get_db() -> AsyncIterator[AsyncSession]:
@@ -56,16 +56,18 @@ def _build_client(
     async def _override_get_current_user() -> User | None:
         return user
 
-    from app.main import app  # lazy — only imported when API tests request auth clients
+    import app.main as main_module  # lazy — only imported when API tests request auth clients
 
-    app.dependency_overrides[get_db] = _override_get_db
-    app.dependency_overrides[get_current_user] = _override_get_current_user
+    fastapi_app: FastAPI = getattr(main_module, "app")
 
-    transport = ASGITransport(app=app)
+    fastapi_app.dependency_overrides[get_db] = _override_get_db
+    fastapi_app.dependency_overrides[get_current_user] = _override_get_current_user
+
+    transport = ASGITransport(app=fastapi_app)
     client = AsyncClient(transport=transport, base_url="http://test")
 
-    def cleanup():
-        app.dependency_overrides.clear()
+    def cleanup() -> None:
+        fastapi_app.dependency_overrides.clear()
 
     return client, cleanup
 
@@ -79,7 +81,7 @@ def anyio_backend() -> str:
 
 
 @pytest.fixture(scope="session")
-def _test_engine():
+def _test_engine() -> AsyncEngine:
     """Session-scoped test database engine — created once, reused across tests."""
     from app.core.config import get_settings
 
@@ -104,7 +106,7 @@ async def _reset_app_engine() -> AsyncIterator[None]:
 
 
 @pytest.fixture
-async def db_session(_test_engine) -> AsyncIterator[AsyncSession]:
+async def db_session(_test_engine: AsyncEngine) -> AsyncIterator[AsyncSession]:
     """Provide an AsyncSession with savepoint isolation.
 
     Uses an outer connection-level transaction.  When application code
@@ -203,7 +205,7 @@ def _grant_all_permissions(monkeypatch: pytest.MonkeyPatch) -> None:
     """
     from app.platform.permission.service.authorization import PermissionContext
 
-    async def _allow(db, user, permission_code):  # type: ignore[no-untyped-def]
+    async def _allow(db, user, permission_code):
         return PermissionContext(user=user, permission_code=permission_code, is_superuser=True)
 
     monkeypatch.setattr("app.platform.permission.deps.build_permission_context", _allow)

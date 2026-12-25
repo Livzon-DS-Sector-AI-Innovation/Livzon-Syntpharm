@@ -1,4 +1,4 @@
-# mypy: ignore-errors
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -9,33 +9,33 @@ from app.modules.registration.regulatory_tracker.crawler.base_crawler import Bas
 class FakeBrowserContext:
     """Fake BrowserContext for BaseCrawler tests."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.page = MagicMock()
         self.close = AsyncMock()
 
-    async def __aenter__(self):
+    async def __aenter__(self) -> "FakeBrowserContext":
         return self
 
-    async def __aexit__(self, *args):
+    async def __aexit__(self, *args: Any) -> None:
         await self.close()
 
 
 class ConcreteCrawler(BaseCrawler):
     """Minimal crawler implementation for testing BaseCrawler lifecycle."""
 
-    def __init__(self, headless: bool | None = None, should_fail_start: bool = False):
+    def __init__(self, headless: bool | None = None, should_fail_start: bool = False) -> None:
         super().__init__(headless=headless)
         self.should_fail_start = should_fail_start
         self.start_called = False
         self.stop_called = False
-        self._custom_ctx = None
+        self._custom_ctx: FakeBrowserContext | None = None
 
     async def start(self) -> None:
         self.start_called = True
         if self.should_fail_start:
             raise RuntimeError("Simulated start failure")
         self._custom_ctx = FakeBrowserContext()
-        self._browser_ctx = self._custom_ctx
+        self._browser_ctx = cast(Any, self._custom_ctx)
 
     async def stop(self) -> None:
         self.stop_called = True
@@ -49,7 +49,8 @@ class TestBaseCrawler:
         crawler = ConcreteCrawler(headless=True)
 
         async with crawler as c:
-            assert c.start_called is True
+            assert c is crawler
+            assert crawler.start_called is True
             assert c._browser_ctx is not None
 
         assert crawler.stop_called is True
@@ -66,6 +67,7 @@ class TestBaseCrawler:
 
         async with crawler as c:
             page = c.page
+            assert c._browser_ctx is not None
             assert page is c._browser_ctx.page
 
     async def test_page_property_raises_before_start(self):

@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """Maintenance API integration tests."""
 
 import uuid
@@ -118,7 +117,7 @@ async def _create_test_equipment(auth_client: AsyncClient) -> str:
             "location_id": loc_id,
         },
     )
-    return eq_resp.json()["data"]["id"]
+    return str(eq_resp.json()["data"]["id"])
 
 
 async def test_create_work_order(auth_client: AsyncClient):

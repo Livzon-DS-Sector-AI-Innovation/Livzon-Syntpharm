@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """槽车物料规则接口测试。"""
 
 from __future__ import annotations

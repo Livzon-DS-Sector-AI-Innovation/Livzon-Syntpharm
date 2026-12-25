@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """软删账号再次飞书登录的复活逻辑。
 
 背景：账号「删除」是软删（`is_deleted=True` + `status=disabled`，飞书字段保留），
@@ -139,8 +138,10 @@ async def test_revive_clears_grants_and_records_it(
     audits = await _restore_audits(db_session)
     assert len(audits) == 1
     assert audits[0].resource_id == user.id
-    assert audits[0].new_value["revoked_grants"] == 3
-    assert audits[0].new_value["trigger"] == "feishu_login"
+    new_value = audits[0].new_value
+    assert new_value is not None
+    assert new_value["revoked_grants"] == 3
+    assert new_value["trigger"] == "feishu_login"
 
 
 async def test_live_disabled_user_still_rejected(
