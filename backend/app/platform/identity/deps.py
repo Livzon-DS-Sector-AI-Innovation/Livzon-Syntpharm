@@ -70,11 +70,10 @@ async def get_current_user(
     return user
 
 
-CurrentUser = Annotated[User | None, Depends(get_current_user)]
-OptionalUser = Annotated[User | None, Depends(get_current_user)]
-
-
-async def require_current_user(current_user: CurrentUser) -> User:
+# OptionalUser / CurrentUser 已从路由注解层移除：
+# 所有业务路由一律强制登录（RequiredUser），仅保留底层原语 `get_current_user`
+# 供 `require_current_user` 复用及集成测试覆写。
+async def require_current_user(current_user: User | None = Depends(get_current_user)) -> User:
     if current_user is None:
         raise UnauthorizedException()
     return current_user

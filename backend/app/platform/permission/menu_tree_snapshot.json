@@ -639,14 +639,14 @@
         },
         {
           "key": "deviation-mgmt",
-          "title": "质量事件平台",
+          "title": "智能QA",
           "disabled": false,
           "note": null,
           "resources": [],
           "children": [
             {
               "key": "deviation-ledger",
-              "title": "质量事件台账",
+              "title": "质量事项",
               "disabled": false,
               "note": null,
               "resources": [

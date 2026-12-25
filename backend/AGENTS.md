@@ -102,24 +102,17 @@ async def list_employees(...):
 
 ## 认证与权限
 
-认证来源：`Authorization: Bearer <jwt>` header 或 `auth_token` cookie（飞书 SSO）。依赖从 `app.core.deps` 导入。
+认证来源：`Authorization: Bearer <jwt>` header 或 `auth_token` cookie（飞书 SSO / 本地登录）。依赖从 `app.core.deps` 导入。
 
-新增业务接口必须显式选择以下三者之一：
+**唯一规则**：**所有挂载的业务与系统路由一律强制登录**——必须声明 `current_user: RequiredUser` 或内部依赖 `require_current_user` 的权限依赖（如 `require_permission(...)`），未登录一律返回 401。
 
-| 依赖 | 声明 | 未登录 | 使用场景 |
-|---|---|---|---|
-| `RequiredUser` | `current_user: RequiredUser` | 401 | **默认**，所有业务 API |
-| `OptionalUser` | `current_user: OptionalUser` | `None`（端点可判断） | AI 工具、公开参考数据等允许未登录的接口 |
-| public（不注入） | 不声明 `current_user` | 不解析用户 | SSO 流程、飞书 webhook、E2E |
+- **禁止 `OptionalUser` / `CurrentUser` 作为路由注解**："解析身份但不强制登录"的注解已停止导出并禁用，仅保留底层原语 `get_current_user` 供 `require_current_user` 复用及测试覆写。
+- **禁止 allowlist / 免登录装饰器机制**：不得新增可悄悄扩大的免鉴权白名单或路由标记；由运行时派生路由表测试 `backend/tests/integration/test_route_auth_coverage.py` 在 CI 中同时校验依赖链与真实无 token 401 响应，新增未设防路由会立即红灯并点名路径（决策见 `docs/adr/0015-all-routes-require-login.md`）。
 
-`OptionalUser` 与 public 的区别：前者仍解析 JWT/cookie，端点可拿到用户做条件逻辑；后者完全不解析。
-
-**默认规则**：业务 API 一律 `RequiredUser`；未声明的业务接口按 `RequiredUser` 处理。
-
-**公开接口**：
-- `GET /api/v1/identity/auth/login`、`/callback`、`/logout`
-- `POST /api/v1/identity/auth/test-login`（`APP_ENV` 环境变量守卫）
-- `POST /api/v1/hr/webhook/feishu-approval`（飞书 token + 签名校验）
+**固定豁免接口（物理上无法携带用户 token，写死在派生测试并自证存在）**：
+- 健康检查：`GET /health`、`GET /health/live`、`GET /health/ready`
+- 登录流程：`GET /api/v1/identity/auth/login`、`/callback`、`/logout`、`POST /api/v1/identity/auth/local/login`、`GET /api/v1/identity/auth/h5/config`、`POST /api/v1/identity/auth/h5/login`、`POST /api/v1/identity/auth/test-login`（`APP_ENV` 与密钥守卫）
+- 外部签名回调：`POST /api/v1/hr/webhook/feishu-approval`（飞书 HMAC 签名 + Verification Token 校验）
 
 **Feishu webhook**：禁止 `RequiredUser` / `get_current_user`；必须校验 payload `token` 与 Verification Token 一致，配置 encrypt_key 时校验 `SHA256(timestamp + nonce + encrypt_key + raw_body)`（`hmac.compare_digest`），复用 `app/platform/identity/service.py` 的 `_verify_feishu_callback_signature()`；缺字段不得放行。
 

@@ -65,12 +65,12 @@ _Avoid_: 角色层级, 角色档位（旧称，已废弃——原「角色档位
 _Avoid_: 逻辑删除, 标记删除
 
 **RequiredUser**:
-必须登录的接口所使用的依赖注入参数；未登录返回 401，是所有业务 API 的默认选择。
+必须登录的接口所使用的依赖注入参数；未登录在进入路由处理函数及参数校验前即返回 401，是所有业务 API 的唯一合规登录依赖（`require_permission(...)` 内部同样依赖 `require_current_user`）。
 _Avoid_: CurrentUser, 必选用户
 
-**OptionalUser**:
-允许未登录访问的接口所使用的依赖注入参数；仍会解析 JWT/cookie，端点可据其做条件逻辑。
-_Avoid_: 可选用户, 匿名用户
+**OptionalUser**（路由禁用 / route-banned）:
+原"解析身份但不强制登录"的依赖注入别名（含 `CurrentUser`），**已禁止作为路由注解使用**并已从 `app.core.deps` / `app.platform.identity.deps` 移除导出；底层仅保留原语 `get_current_user` 供 `RequiredUser` 复用与测试覆写。
+_Avoid_: 可选用户, 匿名用户, CurrentUser
 
 ### 设备台账 (Equipment Ledger)
 
@@ -90,6 +90,7 @@ _Avoid_: 设备编号（与 `asset_no` 混淆）
 
 ## Relationships
 
+- **全部业务路由需登录 (All Routes Require Login)**：除物理上无法携带用户 token 的固定豁免集（健康检查、登录流程本身、签名校验的飞书审批回调）外，全部挂载路由必须经由 `RequiredUser`（或 `require_permission` 链）强制登录；由派生路由表测试（`backend/tests/integration/test_route_auth_coverage.py`）在 CI 自动证明，决策见 `docs/adr/0015-all-routes-require-login.md`。
 - **Backend → Frontend**: 后端导出 OpenAPI 规范；前端据此生成 `Generated Types`。契约变更先于前端消费。
 - **Module → Module**: 模块之间只经 `Public API` 协作；`API Response Envelope` 是所有模块对外的统一响应形状。
 - **导入策略 → ADR**：设备导入的匹配与更新决策记录在 `backend/docs/adr/001-equipment-import-v3.md` 与 `backend/docs/adr/002-equipment-import-v4-incremental-update.md`；Excel 部门名称映射的真实来源是 `backend/app/modules/equipment/config/dept_mapping.py`。

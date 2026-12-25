@@ -204,6 +204,39 @@ describe('hr 培训列表、选人任务与培训专员数据接线（#128）', 
     expect(screen.getByText('任务已过期或不存在，请重新发送选择任务。')).toBeInTheDocument()
   })
 
+  it('TrainingSelectPage (/hr/training/select)：401/403/500 鉴权与服务错误如实呈现且带语义标题（TC-11 回归）', async () => {
+    // 401 未登录：如实提示「请先登录」，绝不伪装成任务已过期
+    server.use(mockHttpError('/api/v1/hr/training-select-tasks/{token}', 401))
+    const unauthUi = await TrainingSelectPage({
+      searchParams: Promise.resolve({ token: 'tok-unauth' }),
+    })
+    const { unmount: unmount401 } = renderWithProviders(unauthUi)
+    expect(screen.getByRole('heading', { level: 1, name: '选择受训人员' })).toBeInTheDocument()
+    expect(screen.getByText('请先登录')).toBeInTheDocument()
+    expect(screen.queryByText(/任务已过期或不存在/)).not.toBeInTheDocument()
+    unmount401()
+
+    // 403 无权：如实呈现权限拒绝边界
+    server.use(mockHttpError('/api/v1/hr/training-select-tasks/{token}', 403))
+    const forbiddenUi = await TrainingSelectPage({
+      searchParams: Promise.resolve({ token: 'tok-forbidden' }),
+    })
+    const { unmount: unmount403 } = renderWithProviders(forbiddenUi)
+    expect(screen.getByRole('heading', { level: 1, name: '选择受训人员' })).toBeInTheDocument()
+    expect(screen.getByText('无权访问该培训任务')).toBeInTheDocument()
+    expect(screen.queryByText(/任务已过期或不存在/)).not.toBeInTheDocument()
+    unmount403()
+
+    // 500 服务端异常：呈现通用错误边界，不伪装成任务已过期
+    server.use(mockHttpError('/api/v1/hr/training-select-tasks/{token}', 500))
+    const errUi = await TrainingSelectPage({
+      searchParams: Promise.resolve({ token: 'tok-err' }),
+    })
+    renderWithProviders(errUi)
+    expect(screen.getByRole('heading', { level: 1, name: '选择受训人员' })).toBeInTheDocument()
+    expect(screen.queryByText(/任务已过期或不存在/)).not.toBeInTheDocument()
+  })
+
   it('TrainingSpecialistsPage (/hr/training/specialists)：拉取专员/部门/班组且正确透传 factory=old 参数（TC-004 回归）', async () => {
     const user = userEvent.setup()
     const recorder = createRequestRecorder()

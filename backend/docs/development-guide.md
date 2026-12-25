@@ -117,23 +117,34 @@ uv run alembic upgrade head
 
 ## 认证与权限使用
 
-通过 `app.core.deps.CurrentUser` 获取当前用户（FastAPI 依赖注入）：
+**唯一规则**：除物理上无法携带用户 token 的固定豁免路由（健康检查、登录流程本身、以及改为签名校验的飞书审批回调）外，**所有挂载的后端 HTTP 路由一律要求登录**。
+
+通过 `app.core.deps.RequiredUser`（或内部已依赖 `require_current_user` 的 `require_permission(...)`）注入当前已登录用户：
 
 ```python
-from app.core.deps import CurrentUser
+from app.core.deps import PermissionContext, RequiredUser, require_permission
+from fastapi import Depends
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 @router.get("/batches")
-async def list_batches(current_user: CurrentUser, db: AsyncSession = Depends(get_db)):
-    # current_user 可能是 None（未登录）或 User 对象
-    if current_user is None:
-        raise UnauthorizedError()
+async def list_batches(
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:batch:read")),
+    db: AsyncSession = Depends(get_db),
+):
+    # current_user 必然是已登录且启用的 User 对象，未登录已在依赖层返回 401
     ...
 ```
 
-**认证来源**：`Authorization: Bearer <jwt>` header 或 `auth_token` cookie（飞书 SSO）。JWT payload 包含 `open_id`，通过 `UserRepository.get_by_feishu_open_id()` 解析用户。
+**认证来源**：`Authorization: Bearer <jwt>` header 或 `auth_token` cookie（飞书 SSO / 本地登录）。
 
-**注意**：当前为 Phase 1（预留接口），`current_user` 可能为 `None`。
+**禁止事项**：
+- **禁止**在任何业务路由中使用"解析身份但不强制登录"的模式；原 `OptionalUser` 与 `CurrentUser` 路由注解已停止导出，仅保留底层原语 `get_current_user` 供 `require_current_user` 复用及测试覆写。
+- **禁止**新增 router 级免登录装饰器或可扩张的 allowlist；新增不带登录依赖的路由会被派生路由表测试 `backend/tests/integration/test_route_auth_coverage.py` 在 CI 直接拦截并点名该路由路径。
+- 前端服务端调用一律经由 `frontend/src/lib/api/server/base.ts` 的 `apiFetch` / `apiFetchRaw`（自动转发 `auth_token` cookie 为 `Authorization: Bearer`），不得裸调 `fetch()` 漏带凭据。
+
+决策背景与边界详见 [docs/adr/0015-all-routes-require-login.md](../../docs/adr/0015-all-routes-require-login.md) 及 `backend/AGENTS.md`「认证与权限」。
 
 ---
 

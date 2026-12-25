@@ -27060,6 +27060,37 @@ export interface components {
             /** File */
             file: string;
         };
+        /** BusinessModuleItem */
+        BusinessModuleItem: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Path */
+            path: string;
+            /** Db Schema */
+            db_schema: string;
+            /** Owner Hint */
+            owner_hint: string;
+            /** Description */
+            description: string;
+        };
+        /** BusinessModuleListResponse */
+        BusinessModuleListResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["BusinessModuleItem"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
         /**
          * CalibrationCycleUnit
          * @description 校准周期单位
@@ -82746,7 +82777,9 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -82756,9 +82789,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": {
-                        [key: string]: string;
-                    }[];
+                    "application/json; charset=utf-8": components["schemas"]["BusinessModuleListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
