@@ -18,7 +18,7 @@ import {
   RdTrackConclusionVersion,
 } from '@/types/research/rd-project'
 import type { SaReportTemplate } from '@/types/research/safety-assessment'
-import { apiGet, apiFetchPaginated } from '@/lib/api/client'
+import { apiGet, apiFetchPaginated, fetchApi } from '@/lib/api/client'
 
 const API_BASE = '/api/v1'
 
@@ -37,18 +37,24 @@ export async function fetchRdProject(id: string): Promise<RdProject> {
 }
 
 export async function fetchMilestones(projectId: string): Promise<RdMilestone[]> {
-  const result = await apiGet<RdMilestone[]>(`${API_BASE}/research/projects/${projectId}/milestones`)
-  return result || []
+  const result = await fetchApi<RdMilestone[]>(`${API_BASE}/research/projects/${projectId}/milestones`, {
+    method: 'GET',
+  })
+  return Array.isArray(result) ? result : []
 }
 
 export async function fetchStages(projectId: string): Promise<RdStageRecord[]> {
-  const result = await apiGet<RdStageRecord[]>(`${API_BASE}/research/projects/${projectId}/stages`)
-  return result || []
+  const result = await fetchApi<RdStageRecord[]>(`${API_BASE}/research/projects/${projectId}/stages`, {
+    method: 'GET',
+  })
+  return Array.isArray(result) ? result : []
 }
 
 export async function fetchTracks(projectId: string): Promise<RdResearchTrack[]> {
-  const result = await apiGet<RdResearchTrack[]>(`${API_BASE}/research/projects/${projectId}/tracks`)
-  return result || []
+  const result = await fetchApi<RdResearchTrack[]>(`${API_BASE}/research/projects/${projectId}/tracks`, {
+    method: 'GET',
+  })
+  return Array.isArray(result) ? result : []
 }
 
 export async function fetchAllTracks(params: { projectId?: string; trackType?: string } = {}): Promise<RdResearchTrack[]> {
@@ -60,8 +66,10 @@ export async function fetchAllTracks(params: { projectId?: string; trackType?: s
 }
 
 export async function fetchFindings(trackId: string): Promise<RdResearchFinding[]> {
-  const result = await apiGet<RdResearchFinding[]>(`${API_BASE}/research/tracks/${trackId}/findings`)
-  return result || []
+  const result = await fetchApi<RdResearchFinding[]>(`${API_BASE}/research/tracks/${trackId}/findings`, {
+    method: 'GET',
+  })
+  return Array.isArray(result) ? result : []
 }
 
 export async function fetchStageTransitionCheck(projectId: string, targetStage: string): Promise<StageTransitionCheck> {

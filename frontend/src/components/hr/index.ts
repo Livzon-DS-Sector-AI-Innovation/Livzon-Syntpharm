@@ -27,3 +27,14 @@ export { default as AnnualPlanDeptClient } from './AnnualPlanDeptClient'
 export { default as AnnualPlanForm } from './AnnualPlanForm'
 export { default as AnnualPlanDetailClient } from './AnnualPlanDetailClient'
 export { default as SystemSettingsClient } from './SystemSettingsClient'
+export {
+  OffboardingTabs,
+  OffboardingFlowListClient,
+  OffboardingFlowDetailClient,
+  OffboardingClearancePanel,
+  OffboardingBoardClient,
+  OffboardingReconciliationClient,
+  OffboardingTodosClient,
+  MyOffboardingClient,
+  MyOffboardingFlowDetailClient,
+} from './offboarding'

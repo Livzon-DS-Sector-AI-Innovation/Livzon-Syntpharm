@@ -1381,7 +1381,8 @@
           "disabled": false,
           "note": null,
           "resources": [
-            "departure-records"
+            "departure-records",
+            "offboarding"
           ],
           "children": []
         },

@@ -23,6 +23,20 @@ export const queryKeys = {
 
   // 模块配置 · HR 系统设置
   hrSystemSettings: ['hr-system-settings'] as QueryKey,
+  hrDepartureRecords: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['hr-departure-records', ...params] : ['hr-departure-records'],
+  hrOffboardingFlows: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['hr-offboarding-flows', ...params] : ['hr-offboarding-flows'],
+  hrOffboardingFlowDetail: (flowId: string): QueryKey => ['hr-offboarding-flow-detail', flowId],
+  hrOffboardingBoard: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['hr-offboarding-board', ...params] : ['hr-offboarding-board'],
+  hrOffboardingReconciliation: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['hr-offboarding-reconciliation', ...params] : ['hr-offboarding-reconciliation'],
+  hrOffboardingTodos: ['hr-offboarding-todos'] as QueryKey,
+  hrMyOffboardingFlows: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['hr-my-offboarding-flows', ...params] : ['hr-my-offboarding-flows'],
+  hrMyOffboardingFlowDetail: (flowId: string): QueryKey => ['hr-my-offboarding-flow-detail', flowId],
+  hrOffboardingJob: (jobId: string): QueryKey => ['hr-offboarding-job', jobId],
 
   // 模块配置 · 权限 / 运行时配置
   permissionTree: ['permission-tree'] as QueryKey,

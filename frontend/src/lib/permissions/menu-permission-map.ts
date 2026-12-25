@@ -171,6 +171,7 @@ export const RESOURCE_TO_MENU: Record<string, string> = {
   'hr:candidates': 'recruitment',
   'hr:departments': 'departments',
   'hr:departure-records': 'offboarding',
+  'hr:offboarding': 'offboarding',
   'hr:employees': 'profile',
   'hr:onboarding-evaluation': 'onboarding-training',
   'hr:onboarding-records': 'onboarding',

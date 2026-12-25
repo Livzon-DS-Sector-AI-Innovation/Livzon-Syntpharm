@@ -33,6 +33,7 @@ from app.modules.hr.models import Employee
 from app.modules.hr.notification_document_generator import (
     generate_training_notification,
 )
+from app.modules.hr.offboarding_api import router as offboarding_router
 from app.modules.hr.onboarding_api import router as onboarding_router
 from app.modules.hr.onboarding_evaluation_document_generator import (
     generate_onboarding_evaluation,
@@ -1794,6 +1795,7 @@ router.include_router(analysis_router)
 router.include_router(org_router)
 router.include_router(onboarding_router)
 router.include_router(departure_router)
+router.include_router(offboarding_router)
 router.include_router(people_router)
 router.include_router(directory_router)
 if attendance_router is not None:

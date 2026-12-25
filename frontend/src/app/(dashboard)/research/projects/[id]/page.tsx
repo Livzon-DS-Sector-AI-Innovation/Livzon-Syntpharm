@@ -1,11 +1,12 @@
 import { ProjectDetailPage } from '@/components/research'
 import { fetchRdProject } from '@/lib/api/server/research/rd-project'
+import type { RdProject } from '@/types/research/rd-project'
 
 export const dynamic = 'force-dynamic'
 
 export default async function RdProjectDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  let project = null
+  let project: RdProject | null = null
   try {
     project = await fetchRdProject(id)
   } catch (error) {

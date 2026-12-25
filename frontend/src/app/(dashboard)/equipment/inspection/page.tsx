@@ -1,4 +1,5 @@
 import { InspectionPage } from '@/components/equipment/inspection'
+import { unwrapPaginated, unwrapResponse } from '@/lib/api/server/base'
 import { fetchInspectionTemplates, fetchEquipments, fetchCategories, fetchLocationTree } from '@/lib/api/server/equipment'
 import type { InspectionTemplate, EquipmentCategory } from '@/types/equipment/generated-bridge'
 
@@ -18,15 +19,13 @@ export default async function InspectionPageWrapper() {
       fetchLocationTree(),
     ])
     templates = templatesResult.items || []
-    equipments = (equipmentsResult.items || []).map((e: unknown) => {
-      const eq = e as { id: string; name: string; equipment_no: string }
-      return { id: eq.id, name: eq.name, equipment_no: eq.equipment_no }
-    })
-    categories = categoriesResult || []
-    locations = (locationsResult || []).map((l: unknown) => {
-      const loc = l as { id: string; name: string; code?: string; location_code?: string }
-      return { id: loc.id, name: loc.name, code: loc.code || loc.location_code || '' }
-    })
+    equipments = (unwrapPaginated<{ id: string; name: string; equipment_no: string }>(equipmentsResult).items || []).map(
+      (eq) => ({ id: eq.id, name: eq.name, equipment_no: eq.equipment_no }),
+    )
+    categories = unwrapResponse<EquipmentCategory[]>(categoriesResult) || []
+    locations = (unwrapResponse<{ id: string; name: string; code?: string; location_code?: string }[]>(locationsResult) || []).map(
+      (loc) => ({ id: loc.id, name: loc.name, code: loc.code || loc.location_code || '' }),
+    )
   } catch (error) {
     console.warn('巡检页面数据加载失败，使用空数据:', error)
   }
