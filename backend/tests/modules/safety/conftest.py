@@ -1,15 +1,14 @@
-# mypy: ignore-errors
 """Safety module test fixtures."""
 
 from __future__ import annotations
 
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import Iterator
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.hr.public_api import HrDepartment
+from app.modules.hr.models import HrDepartment
 from app.modules.safety.risk_grading import RISK_GRADING_DEPARTMENTS
 
 # 组织目录里已被飞书移除的部门：组织树不展示，后端也不接受作为新值
@@ -64,7 +63,7 @@ def fake_export_storage(monkeypatch: pytest.MonkeyPatch) -> dict[str, tuple[byte
 
 
 @pytest.fixture
-def export_job_session(db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[AsyncSession]:
+def export_job_session(db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> Iterator[AsyncSession]:
     """把后台导出 runner 的会话换成测试会话。
 
     真实运行时 runner 用 `async_session_factory()` 开独立会话（不占用请求会话）。
