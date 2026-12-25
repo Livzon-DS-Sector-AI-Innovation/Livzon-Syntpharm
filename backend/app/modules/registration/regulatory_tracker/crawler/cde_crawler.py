@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """CDE 国内药品技术指导原则采集适配器。
 
 核心原则：
@@ -13,7 +12,7 @@
 import asyncio
 import json
 import logging
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
@@ -39,11 +38,12 @@ class CdeDomesticGuidelineAdapter(BaseCrawler):
     3. 通过点击分页按钮触发翻页
     """
 
-    def __init__(self, headless: bool | None = None):
+    def __init__(self, headless: bool | None = None) -> None:
         super().__init__(headless=headless)
         self._list_url_override: str | None = None
+        self.list_url: str = ""
 
-    async def start(self):
+    async def start(self) -> None:
         """启动浏览器"""
         headless = self._headless_override
         if headless is None:
@@ -51,8 +51,9 @@ class CdeDomesticGuidelineAdapter(BaseCrawler):
 
         browsers_path = await get_module_setting("regulatory_tracker", "CRAWLER_BROWSERS_PATH", "")
 
-        self.list_url = self._list_url_override
-        if self.list_url is None:
+        if self._list_url_override is not None:
+            self.list_url = self._list_url_override
+        else:
             self.list_url = await get_module_setting(
                 "regulatory_tracker",
                 "CDE_GUIDELINE_URL",
@@ -62,7 +63,7 @@ class CdeDomesticGuidelineAdapter(BaseCrawler):
         await self._launch_browser(headless=headless, browsers_path=browsers_path)
         logger.info("CDE 浏览器启动成功")
 
-    def _parse_guide_list_response(self, url: str, body: str) -> dict | None:
+    def _parse_guide_list_response(self, url: str, body: str) -> dict[str, Any] | None:
         """解析 getDomesticGuideList 响应，返回解析后的数据或 None"""
         if "getDomesticGuideList" not in url:
             return None
@@ -102,12 +103,12 @@ class CdeDomesticGuidelineAdapter(BaseCrawler):
             "success": True,
         }
 
-    async def _open_page_and_wait_for_first_response(self, timeout_ms: int = 30000) -> dict | None:
+    async def _open_page_and_wait_for_first_response(self, timeout_ms: int = 30000) -> dict[str, Any] | None:
         """打开列表页并等待第一次 getDomesticGuideList 响应"""
-        captured = {"result": None}
+        captured: dict[str, dict[str, Any] | None] = {"result": None}
         event = asyncio.Event()
 
-        async def on_response(response):
+        async def on_response(response: Any) -> None:
             url = response.url
             if "cde.org.cn" not in url:
                 return
@@ -136,12 +137,12 @@ class CdeDomesticGuidelineAdapter(BaseCrawler):
 
         return captured["result"]
 
-    async def _click_next_page_and_capture(self, timeout_ms: int = 15000) -> dict | None:
+    async def _click_next_page_and_capture(self, timeout_ms: int = 15000) -> dict[str, Any] | None:
         """点击下一页按钮并捕获响应"""
-        captured = {"result": None}
+        captured: dict[str, dict[str, Any] | None] = {"result": None}
         event = asyncio.Event()
 
-        async def on_response(response):
+        async def on_response(response: Any) -> None:
             url = response.url
             if "cde.org.cn" not in url:
                 return
@@ -270,7 +271,7 @@ class CdeDomesticGuidelineAdapter(BaseCrawler):
 
             # 翻到目标页
             current_page = 1
-            target_result = None
+            target_result: dict[str, Any] | None = None
             max_flips = page_num - 1
 
             for _ in range(max_flips):
@@ -323,7 +324,7 @@ class CdeDomesticGuidelineAdapter(BaseCrawler):
         Returns:
             每页结果的列表
         """
-        results = []
+        results: list[dict[str, Any] | None] = []
 
         # 打开页面获取第一页
         first_result = await self._open_page_and_wait_for_first_response()
@@ -377,11 +378,12 @@ class CdeDomesticGuidelineAdapter(BaseCrawler):
         """获取总页数（需要先打开页面）"""
         result = await self._open_page_and_wait_for_first_response()
         if result:
-            return result.get("pages")
+            pages = result.get("pages")
+            return int(pages) if pages is not None else None
         return None
 
     @staticmethod
-    def normalize_record(record: dict) -> dict[str, Any]:
+    def normalize_record(record: dict[str, Any]) -> dict[str, Any]:
         """将 CDE 原始记录标准化。
 
         Args:
@@ -394,7 +396,7 @@ class CdeDomesticGuidelineAdapter(BaseCrawler):
         issue_date_str = record.get("issueDate", "").strip()
 
         # 解析日期
-        publish_date = None
+        publish_date: date | None = None
         if issue_date_str and len(issue_date_str) == 8:
             try:
                 publish_date = datetime.strptime(issue_date_str, "%Y%m%d").date()

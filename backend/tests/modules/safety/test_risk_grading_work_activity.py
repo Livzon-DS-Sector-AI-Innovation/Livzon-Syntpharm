@@ -11,7 +11,6 @@ from decimal import Decimal
 from typing import Any, cast
 
 import pytest
-from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -115,7 +114,7 @@ class TestRiskGradingOptionsContract:
             raise RuntimeError("hr directory unavailable")
 
         monkeypatch.setattr(enums_api, "list_pickable_department_names", _fail)
-        transport = ASGITransport(app=cast(FastAPI, fastapi_app), raise_app_exceptions=False)
+        transport = ASGITransport(app=fastapi_app, raise_app_exceptions=False)
 
         async with AsyncClient(transport=transport, base_url="http://test") as client:
             response = await client.get("/api/v1/safety/enums/risk-grading")

@@ -16,7 +16,6 @@ import uuid
 from collections.abc import AsyncIterator, Callable
 
 import pytest
-from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import pool
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
@@ -56,9 +55,7 @@ def _build_client(
     async def _override_get_current_user() -> User | None:
         return user
 
-    import app.main as main_module  # lazy — only imported when API tests request auth clients
-
-    fastapi_app: FastAPI = getattr(main_module, "app")
+    from app.main import app as fastapi_app  # lazy — only imported when API tests request auth clients
 
     fastapi_app.dependency_overrides[get_db] = _override_get_db
     fastapi_app.dependency_overrides[get_current_user] = _override_get_current_user
