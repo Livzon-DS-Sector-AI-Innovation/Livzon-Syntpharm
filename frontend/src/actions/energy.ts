@@ -1,7 +1,6 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { apiFetchData, getApiBaseUrl } from '@/lib/api/server/base'
 import type { components } from '@/types/generated/schema'
 import {
   fetchEnergyDevices,
@@ -35,6 +34,9 @@ import {
   syncBitableDailyData as apiSyncBitableDailyData,
   checkAlerts as apiCheckAlerts,
   fetchAlertDates as apiFetchAlertDates,
+  createTarget as apiCreateTarget,
+  updateTarget as apiUpdateTarget,
+  submitEnergyAnalysisJob as apiSubmitEnergyAnalysisJob,
 } from '@/lib/api/server/energy'
 type CreateDeviceInput = components['schemas']['EnergyDeviceConfigCreate']
 type UpdateDeviceInput = components['schemas']['EnergyDeviceConfigUpdate']
@@ -241,13 +243,7 @@ export async function fetchAlertDatesAction() {
 export async function createTarget(
   data: components['schemas']['UnitConsumptionTargetCreate'],
 ): Promise<components['schemas']['UnitConsumptionTargetResponse']> {
-  const result = await apiFetchData<components['schemas']['UnitConsumptionTargetResponse']>(
-    `${getApiBaseUrl()}/api/v1/energy/targets`,
-    {
-      method: 'POST',
-      body: JSON.stringify(data),
-    },
-  )
+  const result = await apiCreateTarget(data)
   revalidatePath('/energy/ai-analysis')
   return result
 }
@@ -256,13 +252,7 @@ export async function updateTarget(
   targetId: string,
   data: components['schemas']['UnitConsumptionTargetUpdate'],
 ): Promise<components['schemas']['UnitConsumptionTargetResponse']> {
-  const result = await apiFetchData<components['schemas']['UnitConsumptionTargetResponse']>(
-    `${getApiBaseUrl()}/api/v1/energy/targets/${targetId}`,
-    {
-      method: 'PUT',
-      body: JSON.stringify(data),
-    },
-  )
+  const result = await apiUpdateTarget(targetId, data)
   revalidatePath('/energy/ai-analysis')
   return result
 }
@@ -271,13 +261,7 @@ export async function updateTarget(
 export async function submitEnergyAnalysisJob(
   data: components['schemas']['AIAnalysisRequest'],
 ): Promise<string> {
-  const result = await apiFetchData<components['schemas']['AsyncJobAccepted']>(
-    `${getApiBaseUrl()}/api/v1/energy/ai-analysis-v2`,
-    {
-      method: 'POST',
-      body: JSON.stringify(data),
-    },
-  )
+  const result = await apiSubmitEnergyAnalysisJob(data)
   revalidatePath('/energy/ai-analysis')
   return result.job_id
 }
