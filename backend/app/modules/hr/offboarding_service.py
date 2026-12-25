@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import AppException, ForbiddenException, NotFoundException
 from app.core.secrets import decrypt_secret, encrypt_secret
 from app.modules.hr.departure_domain import compute_tenure_years
-from app.modules.hr.feishu.approval import FeishuApprovalClient, FeishuApprovalInstance
+from app.modules.hr.feishu.approval import FeishuApprovalClient, FeishuApprovalInstance, FeishuApprovalTask
 from app.modules.hr.feishu.approval_mapper import extract_form_fields, map_approval_node
 from app.modules.hr.models import (
     DepartureRecord,
@@ -60,7 +60,6 @@ from app.modules.hr.offboarding_schemas import (
     OffboardingClearancePatch,
     OffboardingCloseRequest,
     OffboardingDepartmentStuckItem,
-    OffboardingDraftCreate,
     OffboardingFeishuHealthData,
     OffboardingFlowDetailResponse,
     OffboardingFlowNodeResponse,
@@ -225,12 +224,15 @@ class OffboardingService:
             closed_at=flow.closed_at,
             archived_at=flow.archived_at,
             created_at=flow.created_at,
+            updated_at=flow.updated_at,
         )
 
     async def build_detail(self, flow: OffboardingFlow) -> OffboardingFlowDetailResponse:
         cfg = await self.get_config()
         now = utc_now()
         holidays, makeups = await self._calendar_for_now(now)
+        # updated_at 走 onupdate=now()：同会话 UPDATE 后该列会过期，摘要要返回它，这里补一次加载
+        await self.session.refresh(flow, ["updated_at"])
         summary = self._to_summary(flow, cfg=cfg, now=now, holidays=holidays, makeups=makeups)
 
         nodes = await self.repo.list_nodes(flow.id)
@@ -666,39 +668,17 @@ class OffboardingService:
             raise ForbiddenException("无权查看他人的离职流程")
         return await self.build_detail(flow)
 
-    async def create_draft(
-        self,
-        payload: OffboardingDraftCreate,
-        *,
-        current_user_id: UUID,
-        current_open_id: str | None,
-        current_user_name: str,
-    ) -> OffboardingFlowDetailResponse:
-        await self.ensure_enabled()
-        now = utc_now()
-        flow = OffboardingFlow(
-            flow_no=await self.repo.generate_flow_no(now),
-            source="self_draft",
-            applicant_open_id=(current_open_id or "").strip(),
-            name=current_user_name,
-            leave_category=payload.leave_category,
-            leave_reason=payload.leave_reason,
-            expect_leave_date=payload.expect_leave_date,
-            status="draft",
-            current_round=1,
-            created_by=current_user_id,
-        )
-        await self._prefill_person_fields(
-            flow,
-            open_id=flow.applicant_open_id or None,
-            name_hint=current_user_name,
-            freeze_org_snapshot=True,
-        )
-        flow.missing_fields = _compute_missing_fields(flow)
-        self.session.add(flow)
-        await self.session.flush()
-        await self.session.commit()
-        return await self.build_detail(flow)
+    async def get_apply_link(self) -> str:
+        cfg = await self.get_config()
+        return cfg.feishu_apply_url
+
+    async def _resolve_task_owner_names(self, tasks: list[FeishuApprovalTask]) -> dict[str, str]:
+        """飞书审批任务只回传 open_id、不带姓名；按本地账号补齐责任人姓名用于回显。"""
+        open_ids = {t.user_open_id for t in tasks if t.user_open_id and not t.user_name}
+        if not open_ids:
+            return {}
+        handles = await resolve_user_handles(self.session, feishu_tokens=open_ids)
+        return {h.feishu_open_id: h.name for h in handles if h.feishu_open_id}
 
     # ── Feishu sync ──
 
@@ -812,6 +792,7 @@ class OffboardingService:
         # Upsert task rows (preserve multi-signer tasks by feishu_task_id)
         skip_gm = should_skip_gm(flow.position_level)
         active_tasks: list[OffboardingFlowNode] = []
+        task_owner_names = await self._resolve_task_owner_names(instance.tasks)
 
         for task in instance.tasks:
             if not task.task_id:
@@ -855,7 +836,7 @@ class OffboardingService:
                     round=flow.current_round,
                     status=node_status,
                     owner_open_id=task.user_open_id or None,
-                    owner_name=task.user_name or None,
+                    owner_name=task.user_name or task_owner_names.get(task.user_open_id) or None,
                     entered_at=entered,
                     finished_at=task.end_time,
                     elapsed_hours=elapsed,
@@ -869,8 +850,9 @@ class OffboardingService:
                 existing_node.finished_at = task.end_time
                 existing_node.elapsed_hours = compute_elapsed_hours(existing_node.entered_at, task.end_time, now=now)
                 existing_node.comment = task.comment or existing_node.comment
-                if task.user_name:
-                    existing_node.owner_name = task.user_name
+                resolved_owner_name = task.user_name or task_owner_names.get(task.user_open_id)
+                if resolved_owner_name:
+                    existing_node.owner_name = resolved_owner_name
                 if existing_node.deadline_at and node_status == "active":
                     existing_node.is_overdue = now > existing_node.deadline_at
                 else:

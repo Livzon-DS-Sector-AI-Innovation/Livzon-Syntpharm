@@ -35,6 +35,7 @@ export const queryKeys = {
   hrOffboardingTodos: ['hr-offboarding-todos'] as QueryKey,
   hrMyOffboardingFlows: (...params: unknown[]): QueryKey =>
     params.length > 0 ? ['hr-my-offboarding-flows', ...params] : ['hr-my-offboarding-flows'],
+  hrMyOffboardingFlowDetail: (flowId: string): QueryKey => ['hr-my-offboarding-flow-detail', flowId],
   hrOffboardingJob: (jobId: string): QueryKey => ['hr-offboarding-job', jobId],
 
   // 模块配置 · 权限 / 运行时配置

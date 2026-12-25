@@ -120,7 +120,7 @@ import {
   fetchOffboardingFlowDetailApi,
   fetchMyOffboardingFlowsApi,
   fetchMyOffboardingFlowDetailApi,
-  createOffboardingDraftApi,
+  fetchOffboardingApplyLinkApi,
   syncSingleOffboardingFlowApi,
   triggerOffboardingSyncApi,
   updateOffboardingPersonInfoApi,
@@ -742,12 +742,10 @@ export async function fetchMyOffboardingFlowDetailAction(
   return fetchMyOffboardingFlowDetailApi(flowId)
 }
 
-export async function createOffboardingDraftAction(
-  data: components['schemas']['OffboardingDraftCreate'],
-): Promise<components['schemas']['OffboardingFlowDetailApiResponse']> {
-  const res = await createOffboardingDraftApi(data)
-  revalidatePath('/hr/offboarding/my')
-  return res
+export async function fetchOffboardingApplyLinkAction(): Promise<
+  components['schemas']['OffboardingApplyLinkApiResponse']
+> {
+  return fetchOffboardingApplyLinkApi()
 }
 
 export async function syncSingleOffboardingFlowAction(

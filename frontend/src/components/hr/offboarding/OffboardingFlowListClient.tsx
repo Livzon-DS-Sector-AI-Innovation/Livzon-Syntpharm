@@ -11,7 +11,6 @@ import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { UserLabel } from '@/components/common/UserAvatar'
 import {
   DataTable,
-  FilterBar,
   PageContainer,
   PageHeader,
   StatusBadge,
@@ -49,6 +48,11 @@ const CATEGORY_OPTIONS = [
   { label: '主动离职', value: '主动离职' },
   { label: '实习生离职', value: '实习生离职' },
 ]
+
+function fmtTime(val?: string | null): string {
+  if (!val) return '—'
+  return val.slice(0, 16).replace('T', ' ')
+}
 
 export default function OffboardingFlowListClient({
   initialItems,
@@ -237,6 +241,18 @@ export default function OffboardingFlowListClient({
       render: (_: unknown, record) => record.leave_date || record.expect_leave_date || '—',
     },
     {
+      title: '创建时间',
+      key: 'created_at',
+      width: 150,
+      render: (_: unknown, record) => fmtTime(record.created_at),
+    },
+    {
+      title: '更新时间',
+      key: 'updated_at',
+      width: 150,
+      render: (_: unknown, record) => fmtTime(record.updated_at),
+    },
+    {
       title: '操作',
       key: 'action',
       width: 90,
@@ -286,23 +302,6 @@ export default function OffboardingFlowListClient({
         </div>
       )}
 
-      <FilterBar
-        search={{
-          value: filters.keyword,
-          placeholder: '搜索姓名、流程编号、部门或岗位',
-          onChange: (val) => setFilters({ keyword: val, page: 1 }),
-        }}
-        filters={filterFields}
-        filterValues={{
-          status: filters.status || undefined,
-          leave_category: filters.leave_category || undefined,
-          department_level1: filters.department_level1 || undefined,
-          only_stuck: filters.only_stuck || undefined,
-        }}
-        onFilterChange={(key, val) => setFilters({ [key]: val ? String(val) : '', page: 1 })}
-        onReset={resetFilters}
-      />
-
       {query.isError ? (
         <DataUnavailable title="离职流程列表加载失败" onRetry={() => void query.refetch()} />
       ) : (
@@ -311,6 +310,20 @@ export default function OffboardingFlowListClient({
           columns={columns}
           dataSource={items}
           loading={query.isFetching}
+          search={{
+            value: filters.keyword,
+            placeholder: '搜索姓名、流程编号、部门或岗位',
+            onChange: (val) => setFilters({ keyword: val, page: 1 }),
+          }}
+          filters={filterFields}
+          filterValues={{
+            status: filters.status || undefined,
+            leave_category: filters.leave_category || undefined,
+            department_level1: filters.department_level1 || undefined,
+            only_stuck: filters.only_stuck || undefined,
+          }}
+          onFilterChange={(key, val) => setFilters({ [key]: val ? String(val) : '', page: 1 })}
+          onResetFilters={resetFilters}
           toolbarExtra={
             access.canManage ? (
               <Button

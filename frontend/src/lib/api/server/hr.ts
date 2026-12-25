@@ -588,13 +588,8 @@ export async function fetchMyOffboardingFlowDetailApi(
   return apiFetch(`${getApiBaseUrl()}/api/v1/hr/offboarding/my-flows/${encodeURIComponent(flowId)}`)
 }
 
-export async function createOffboardingDraftApi(
-  data: Schemas['OffboardingDraftCreate'],
-): Promise<Schemas['OffboardingFlowDetailApiResponse']> {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/hr/offboarding/flows/draft`, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  })
+export async function fetchOffboardingApplyLinkApi(): Promise<Schemas['OffboardingApplyLinkApiResponse']> {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/hr/offboarding/apply-link`)
 }
 
 export async function syncSingleOffboardingFlowApi(

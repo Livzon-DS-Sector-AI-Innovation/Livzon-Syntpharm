@@ -21,6 +21,8 @@ from app.modules.hr.offboarding_schemas import (
     OffboardingAfterActionResponse,
     OffboardingAfterActionUpdate,
     OffboardingAlertResponse,
+    OffboardingApplyLinkApiResponse,
+    OffboardingApplyLinkData,
     OffboardingBoardApiResponse,
     OffboardingCertificateApiResponse,
     OffboardingCertificateGenerateRequest,
@@ -29,7 +31,6 @@ from app.modules.hr.offboarding_schemas import (
     OffboardingCertificateVoidRequest,
     OffboardingClearancePatch,
     OffboardingCloseRequest,
-    OffboardingDraftCreate,
     OffboardingFeishuHealthApiResponse,
     OffboardingFlowDetailApiResponse,
     OffboardingFlowListApiResponse,
@@ -87,20 +88,15 @@ async def list_offboarding_flows(
     )
 
 
-@router.post("/flows/draft", response_model=OffboardingFlowDetailApiResponse, summary="创建我的离职草稿")
-async def create_offboarding_draft(
-    payload: OffboardingDraftCreate,
+@router.get("/apply-link", response_model=OffboardingApplyLinkApiResponse, summary="获取离职申请链接")
+async def get_offboarding_apply_link(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("hr:offboarding:self")),
     service: OffboardingService = Depends(get_offboarding_service),
 ) -> Any:
-    detail = await service.create_draft(
-        payload,
-        current_user_id=current_user.id,
-        current_open_id=current_user.feishu_open_id,
-        current_user_name=current_user.name,
-    )
-    return build_response(data=detail.model_dump(mode="json"), message="离职草稿已创建")
+    url = await service.get_apply_link()
+    data = OffboardingApplyLinkData(feishu_apply_url=url)
+    return build_response(data=data.model_dump(mode="json"))
 
 
 @router.get("/my-flows", response_model=OffboardingFlowListApiResponse, summary="我的离职流程列表")

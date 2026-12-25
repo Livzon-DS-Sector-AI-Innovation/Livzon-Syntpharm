@@ -24,17 +24,21 @@ interface OffboardingTodosClientProps {
 function TodoList({
   items,
   canAction,
+  canRead,
   busyId,
   onCompleteAfterAction,
 }: {
   items: OffboardingTodoItem[]
   canAction: boolean
+  canRead: boolean
   busyId: string | null
   onCompleteAfterAction: (id: string) => void
 }) {
   if (items.length === 0) {
     return <Typography.Text type="secondary">暂无待办</Typography.Text>
   }
+  const detailHref = (flowId: string) =>
+    canRead ? `/hr/offboarding/flows/${flowId}` : `/hr/offboarding/my/${flowId}`
   return (
     <div className="space-y-2">
       {items.map((item) => (
@@ -43,7 +47,7 @@ function TodoList({
           className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--color-surface-soft)] px-4 py-3"
         >
           <div className="flex items-center gap-3">
-            <Link href={`/hr/offboarding/flows/${item.flow_id}`} className="font-medium text-[var(--brand-primary)]">
+            <Link href={detailHref(item.flow_id)} className="font-medium text-[var(--brand-primary)]">
               {item.flow_no}
             </Link>
             <UserLabel name={item.employee_name || '—'} avatarSize="small" />
@@ -64,11 +68,15 @@ function TodoList({
                 标记完成
               </Button>
             )}
-            <Link href={`/hr/offboarding/flows/${item.flow_id}`}>
-              <Button type="link" size="small">
-                去处理
-              </Button>
-            </Link>
+            {item.kind === 'approval' ? (
+              <span className="text-[var(--text-tertiary)]">请在飞书中处理</span>
+            ) : (
+              <Link href={detailHref(item.flow_id)}>
+                <Button type="link" size="small">
+                  去处理
+                </Button>
+              </Link>
+            )}
           </Space>
         </div>
       ))}
@@ -127,6 +135,7 @@ export default function OffboardingTodosClient({ initialTodos }: OffboardingTodo
             <TodoList
               items={todos.approval ?? []}
               canAction={access.canAction}
+              canRead={access.canRead}
               busyId={busyId}
               onCompleteAfterAction={(id) => void handleComplete(id)}
             />
@@ -135,6 +144,7 @@ export default function OffboardingTodosClient({ initialTodos }: OffboardingTodo
             <TodoList
               items={todos.clearance ?? []}
               canAction={access.canAction}
+              canRead={access.canRead}
               busyId={busyId}
               onCompleteAfterAction={(id) => void handleComplete(id)}
             />
@@ -143,6 +153,7 @@ export default function OffboardingTodosClient({ initialTodos }: OffboardingTodo
             <TodoList
               items={todos.after_action ?? []}
               canAction={access.canAction}
+              canRead={access.canRead}
               busyId={busyId}
               onCompleteAfterAction={(id) => void handleComplete(id)}
             />

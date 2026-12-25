@@ -3076,7 +3076,7 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("hr:departure-records:update", "PUT", "/api/v1/hr/departure-records/{record_id}"),
     ApiBindingDef("hr:departure-records:delete", "DELETE", "/api/v1/hr/departure-records/{record_id}"),
     ApiBindingDef("hr:offboarding:read", "GET", "/api/v1/hr/offboarding/flows"),
-    ApiBindingDef("hr:offboarding:self", "POST", "/api/v1/hr/offboarding/flows/draft"),
+    ApiBindingDef("hr:offboarding:self", "GET", "/api/v1/hr/offboarding/apply-link"),
     ApiBindingDef("hr:offboarding:self", "GET", "/api/v1/hr/offboarding/my-flows"),
     ApiBindingDef("hr:offboarding:self", "GET", "/api/v1/hr/offboarding/my-flows/{flow_id}"),
     ApiBindingDef("hr:offboarding:read", "GET", "/api/v1/hr/offboarding/flows/{flow_id}"),

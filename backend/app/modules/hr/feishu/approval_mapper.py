@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from datetime import date
 from typing import Any
 
@@ -31,20 +32,26 @@ _FORM_KEY_MAP: dict[str, str] = {
     "班组": "department_level2",
     "岗位层级": "position_level",
     "职级": "position_level",
+    "层级": "position_level",
     "人员身份": "personnel_identity",
     "员工类型": "personnel_identity",
+    "用工类别": "personnel_identity",
     "学历": "education",
     "年龄": "age",
     "身份证号": "id_card_no",
     "身份证号码": "id_card_no",
     "证件号码": "id_card_no",
     "入职日期": "hire_date",
+    "入职时间": "hire_date",
     "集团月报表人员分类": "group_classification",
     "离职类别": "leave_category",
     "离职类型": "leave_category",
     "离职原因": "leave_reason",
+    "主动离职类别": "leave_reason",
+    "被动离职类别": "leave_reason",
     "预计离职日期": "expect_leave_date",
     "期望离职日期": "expect_leave_date",
+    "申请离职时间": "expect_leave_date",
     "最后工作日": "leave_date",
     "实际离职日期": "leave_date",
     "离职日期": "leave_date",
@@ -105,14 +112,31 @@ def _parse_int(value: Any) -> int | None:
         return None
 
 
+def _iter_form_widgets(form_raw: Any) -> Iterator[dict[str, Any]]:
+    """Flatten a Feishu approval form payload into individual widgets.
+
+    Two layouts are produced by Feishu approval definitions:
+    - flat: ``[{"name": "...", "value": ...}, ...]``
+    - grouped: ``[{"name": "<group>", "value": [[{widget}, ...]]}]`` (newer definitions,
+      e.g. the 合成公司员工离职审批 form uses a single 「离职申请」 group)
+    """
+    if not isinstance(form_raw, list):
+        return
+    for item in form_raw:
+        if not isinstance(item, dict):
+            continue
+        value = item.get("value")
+        if isinstance(value, list) and value and all(isinstance(row, list) for row in value):
+            for row in value:
+                yield from _iter_form_widgets(row)
+            continue
+        yield item
+
+
 def extract_form_fields(form_raw: Any) -> dict[str, Any]:
     """Extract normalized offboarding fields from a Feishu approval form JSON array."""
-    if not isinstance(form_raw, list):
-        return {}
     extracted: dict[str, Any] = {}
-    for widget in form_raw:
-        if not isinstance(widget, dict):
-            continue
+    for widget in _iter_form_widgets(form_raw):
         label = str(widget.get("name") or widget.get("label") or "").strip()
         target = _FORM_KEY_MAP.get(label)
         if not target:
@@ -122,6 +146,10 @@ def extract_form_fields(form_raw: Any) -> dict[str, Any]:
             value = value.get("text") or value.get("value") or value.get("name")
         if isinstance(value, list):
             value = value[0] if value else None
+        if isinstance(value, (dict, list)):
+            # contact / department / attachment widgets carry structured payloads,
+            # not plain text values; those fields are resolved from the profile mirror.
+            continue
         if target in {"hire_date", "expect_leave_date", "leave_date"}:
             parsed_date = _parse_date(value)
             if parsed_date is not None:

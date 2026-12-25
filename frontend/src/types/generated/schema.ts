@@ -9949,17 +9949,17 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/hr/offboarding/flows/draft": {
+    "/api/v1/hr/offboarding/apply-link": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** 获取离职申请链接 */
+        get: operations["get_offboarding_apply_link_api_v1_hr_offboarding_apply_link_get"];
         put?: never;
-        /** 创建我的离职草稿 */
-        post: operations["create_offboarding_draft_api_v1_hr_offboarding_flows_draft_post"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -52980,6 +52980,32 @@ export interface components {
              */
             sent_at: string;
         };
+        /** OffboardingApplyLinkApiResponse */
+        OffboardingApplyLinkApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["OffboardingApplyLinkData"];
+            /** Meta */
+            meta?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** OffboardingApplyLinkData */
+        OffboardingApplyLinkData: {
+            /**
+             * Feishu Apply Url
+             * @default
+             */
+            feishu_apply_url: string;
+        };
         /** OffboardingBoardApiResponse */
         OffboardingBoardApiResponse: {
             /**
@@ -53208,18 +53234,6 @@ export interface components {
             /** Stuck Count */
             stuck_count: number;
         };
-        /** OffboardingDraftCreate */
-        OffboardingDraftCreate: {
-            /**
-             * Leave Category
-             * @default 主动离职
-             */
-            leave_category: string;
-            /** Leave Reason */
-            leave_reason?: string | null;
-            /** Expect Leave Date */
-            expect_leave_date?: string | null;
-        };
         /** OffboardingFeishuHealthApiResponse */
         OffboardingFeishuHealthApiResponse: {
             /**
@@ -53372,6 +53386,8 @@ export interface components {
             archived_at?: string | null;
             /** Created At */
             created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
             /** Feishu Approval Code */
             feishu_approval_code?: string | null;
             /** Employee Profile Id */
@@ -53588,6 +53604,8 @@ export interface components {
             archived_at?: string | null;
             /** Created At */
             created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
         };
         /** OffboardingPersonInfoUpdate */
         OffboardingPersonInfoUpdate: {
@@ -101622,7 +101640,7 @@ export interface operations {
             };
         };
     };
-    create_offboarding_draft_api_v1_hr_offboarding_flows_draft_post: {
+    get_offboarding_apply_link_api_v1_hr_offboarding_apply_link_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -101631,11 +101649,7 @@ export interface operations {
                 auth_token?: string | null;
             };
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OffboardingDraftCreate"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -101643,7 +101657,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["OffboardingFlowDetailApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["OffboardingApplyLinkApiResponse"];
                 };
             };
             /** @description Validation Error */

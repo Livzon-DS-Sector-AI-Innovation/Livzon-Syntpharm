@@ -646,7 +646,7 @@ export type OffboardingTodoGroupData = components['schemas']['OffboardingTodoGro
 export type OffboardingRemindResultData = components['schemas']['OffboardingRemindResultData']
 export type OffboardingFeishuHealthData = components['schemas']['OffboardingFeishuHealthData']
 
-export type OffboardingDraftCreateInput = components['schemas']['OffboardingDraftCreate']
+export type OffboardingApplyLinkData = components['schemas']['OffboardingApplyLinkData']
 export type OffboardingPersonInfoUpdateInput = components['schemas']['OffboardingPersonInfoUpdate']
 export type OffboardingClearancePatchInput = components['schemas']['OffboardingClearancePatch']
 export type OffboardingCloseInput = components['schemas']['OffboardingCloseRequest']

@@ -1239,6 +1239,7 @@ export interface OffboardingHandlerOptions {
   flowDetail?: OffboardingFlowDetailSchema
   myFlows?: OffboardingFlowSummarySchema[]
   myFlowsTotal?: number
+  applyUrl?: string
   board?: OffboardingBoardDataSchema
   reconciliation?: OffboardingReconciliationItemSchema[]
   reconciliationTotal?: number
@@ -1254,6 +1255,7 @@ export function createOffboardingHandlers(
   const flowDetail = options.flowDetail ?? buildOffboardingFlowDetail()
   const myFlows = options.myFlows ?? [buildOffboardingFlowSummary()]
   const myFlowsTotal = options.myFlowsTotal ?? myFlows.length
+  const applyUrl = options.applyUrl ?? 'https://applink.feishu.cn/T9cuIFHV1wwq'
   const board = options.board ?? buildOffboardingBoard()
   const reconciliation = options.reconciliation ?? [buildOffboardingReconciliationItem()]
   const reconciliationTotal = options.reconciliationTotal ?? reconciliation.length
@@ -1297,6 +1299,16 @@ export function createOffboardingHandlers(
           },
         }
       },
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/hr/offboarding/my-flows/{flow_id}',
+      () => ({ code: 200, message: 'success', data: flowDetail }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/hr/offboarding/apply-link',
+      () => ({ code: 200, message: 'success', data: { feishu_apply_url: applyUrl } }),
       recorder,
     ),
     mockTypedGet(

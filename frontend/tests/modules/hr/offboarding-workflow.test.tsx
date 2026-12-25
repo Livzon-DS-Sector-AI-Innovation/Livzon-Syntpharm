@@ -7,6 +7,7 @@ import OffboardingBoardPage from '@/app/(dashboard)/hr/offboarding/board/page'
 import OffboardingReconciliationPage from '@/app/(dashboard)/hr/offboarding/reconciliation/page'
 import OffboardingTodosPage from '@/app/(dashboard)/hr/offboarding/todos/page'
 import MyOffboardingPage from '@/app/(dashboard)/hr/offboarding/my/page'
+import MyOffboardingFlowDetailPage from '@/app/(dashboard)/hr/offboarding/my/[id]/page'
 import { fetchOffboardingFlowsAction } from '@/actions/hr'
 import { server } from '../../mocks/server'
 import { createSharedAuthHandlers } from '../../mocks/handlers/shared'
@@ -130,6 +131,24 @@ describe('hr 离职流程接入平台数据接线（TC-01 ~ TC-12）', () => {
     expect(screen.getByText('3. 网络管理员')).toBeInTheDocument()
     expect(screen.getByText('ERP')).toBeInTheDocument()
     expect(screen.getByText('V1 · LZ-2026-0099-V1')).toBeInTheDocument()
+    // 当前阶段详情页只读：不出现任何编辑入口
+    for (const label of [
+      '确认办结',
+      '归档',
+      '标记完成',
+      '生成离职证明',
+      '重开新版本',
+      '作废',
+      '保存补录信息',
+      '签字确认',
+      '改责任人',
+      '退回',
+      '手动催办',
+    ]) {
+      expect(screen.queryByRole('button', { name: label })).not.toBeInTheDocument()
+    }
+    expect(screen.getByText('共 1 个清退节点，按顺序串行签字。')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /返回列表/ })).toHaveAttribute('href', '/hr/offboarding/flows')
   })
 
   it('OffboardingBoardPage (/hr/offboarding/board)：统计指标渲染与部门下钻请求', async () => {
@@ -207,5 +226,69 @@ describe('hr 离职流程接入平台数据接线（TC-01 ~ TC-12）', () => {
     renderWithProviders(myUi)
     expect(await screen.findByText('LZ-MY-0001')).toBeInTheDocument()
     expect(screen.getByText('已撤回')).toBeInTheDocument()
+    expect(screen.queryByText('新建预填草稿')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /发起离职审批/ })).toHaveAttribute(
+      'href',
+      'https://applink.feishu.cn/T9cuIFHV1wwq',
+    )
+    expect(screen.getByRole('link', { name: /查看节点/ })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/hr/offboarding/my/'),
+    )
+    expect(recorder.byPath('/api/v1/hr/offboarding/apply-link')).toHaveLength(1)
+  })
+
+  it('MyOffboardingFlowDetailPage (/hr/offboarding/my/[id])：本人离职流程节点只读展示', async () => {
+    const recorder = createRequestRecorder()
+    server.use(
+      ...createSharedAuthHandlers(recorder, { permissions: ['hr:offboarding:self'], isSuperuser: false }),
+      ...createOffboardingHandlers(recorder, {
+        flowDetail: buildOffboardingFlowDetail({
+          id: 'flow-my-1',
+          flow_no: 'LZ-MY-0001',
+          current_node_name: '部门负责人审批',
+          nodes: [
+            {
+              id: 'node-1',
+              flow_id: 'flow-my-1',
+              seq: 1,
+              node_code: 'dept_leader',
+              node_name: '部门负责人审批',
+              node_type: 'approval',
+              round: 1,
+              status: 'active',
+              owner_name: '王经理',
+              entered_at: '2026-12-24T02:00:00Z',
+              is_overdue: false,
+            },
+          ],
+        }),
+      }),
+    )
+
+    const ui = await MyOffboardingFlowDetailPage({ params: Promise.resolve({ id: 'flow-my-1' }) })
+    renderWithProviders(ui)
+    expect(await screen.findByText('我的离职流程')).toBeInTheDocument()
+    expect(screen.getByText(/R1-1 部门负责人审批/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /返回列表/ })).toHaveAttribute('href', '/hr/offboarding/my')
+    expect(recorder.byPath('/api/v1/hr/offboarding/my-flows/flow-my-1').length).toBeGreaterThanOrEqual(1)
+  })
+
+  it('仅持员工自助权限：我的离职可进入，管理页渲染无权限边界', async () => {
+    const recorder = createRequestRecorder()
+    server.use(
+      ...createSharedAuthHandlers(recorder, { permissions: ['hr:offboarding:self'], isSuperuser: false }),
+      ...createOffboardingHandlers(recorder),
+    )
+
+    const myUi = await MyOffboardingPage()
+    const { unmount } = renderWithProviders(myUi)
+    expect(await screen.findByText('发起离职审批')).toBeInTheDocument()
+    unmount()
+
+    const flowsUi = await OffboardingFlowsPage()
+    renderWithProviders(flowsUi)
+    expect(screen.getByText(/访问离职流程需要/)).toBeInTheDocument()
+    expect(recorder.byPath('/api/v1/hr/offboarding/flows')).toHaveLength(0)
   })
 })

@@ -36,4 +36,5 @@ export {
   OffboardingReconciliationClient,
   OffboardingTodosClient,
   MyOffboardingClient,
+  MyOffboardingFlowDetailClient,
 } from './offboarding'

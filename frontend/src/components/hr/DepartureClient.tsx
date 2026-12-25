@@ -8,7 +8,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
   DataTable,
-  FilterBar,
   PageContainer,
   PageHeader,
   StatusBadge,
@@ -166,7 +165,11 @@ export default function DepartureClient({ initialRecords, initialTotal }: Depart
       />
       <OffboardingTabs />
 
-      <FilterBar
+      <DataTable<DepartureRecord>
+        rowKey="id"
+        columns={columns}
+        dataSource={records}
+        loading={isFetching}
         search={{
           value: keyword,
           placeholder: '搜索姓名、部门、岗位',
@@ -188,18 +191,11 @@ export default function DepartureClient({ initialRecords, initialTotal }: Depart
             className="w-56"
           />
         }
-        onReset={() => {
+        onResetFilters={() => {
           setKeyword('')
           setDepartment('')
           setPage(1)
         }}
-      />
-
-      <DataTable<DepartureRecord>
-        rowKey="id"
-        columns={columns}
-        dataSource={records}
-        loading={isFetching}
         scroll={{ x: 1270 }}
         toolbarExtra={
           <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>

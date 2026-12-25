@@ -10,7 +10,6 @@ import { DataUnavailable } from '@/components/common/DataUnavailable'
 import { ErrorAlert } from '@/components/common/ErrorAlert'
 import {
   DataTable,
-  FilterBar,
   PageContainer,
   PageHeader,
   StatusBadge,
@@ -298,16 +297,6 @@ export default function OffboardingReconciliationClient({
         </div>
       )}
 
-      <FilterBar
-        filters={filterFields}
-        filterValues={{
-          status: filters.status || undefined,
-          anomaly_type: filters.anomaly_type || undefined,
-        }}
-        onFilterChange={(key, val) => setFilters({ [key]: val ? String(val) : '', page: 1 })}
-        onReset={resetFilters}
-      />
-
       {query.isError ? (
         <DataUnavailable title="核对列表加载失败" onRetry={() => void query.refetch()} />
       ) : (
@@ -316,6 +305,13 @@ export default function OffboardingReconciliationClient({
           columns={columns}
           dataSource={items}
           loading={query.isFetching}
+          filters={filterFields}
+          filterValues={{
+            status: filters.status || undefined,
+            anomaly_type: filters.anomaly_type || undefined,
+          }}
+          onFilterChange={(key, val) => setFilters({ [key]: val ? String(val) : '', page: 1 })}
+          onResetFilters={resetFilters}
           toolbarExtra={
             access.canManage ? (
               <Button

@@ -181,6 +181,7 @@ class OffboardingFlowSummaryResponse(BaseModel):
     closed_at: datetime | None = None
     archived_at: datetime | None = None
     created_at: datetime | None = None
+    updated_at: datetime | None = None
 
 
 class OffboardingFlowDetailResponse(OffboardingFlowSummaryResponse):
@@ -286,6 +287,10 @@ class OffboardingRemindResultData(BaseModel):
     alerts: list[OffboardingAlertResponse] = Field(default_factory=list)
 
 
+class OffboardingApplyLinkData(BaseModel):
+    feishu_apply_url: str = ""
+
+
 class OffboardingFeishuHealthData(BaseModel):
     enabled: bool
     ok: bool
@@ -297,14 +302,6 @@ class OffboardingFeishuHealthData(BaseModel):
 
 
 # ── Requests ──
-
-
-class OffboardingDraftCreate(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    leave_category: str = Field("主动离职", max_length=32)
-    leave_reason: str | None = Field(None, max_length=255)
-    expect_leave_date: date | None = None
 
 
 class OffboardingPersonInfoUpdate(BaseModel):
@@ -488,4 +485,11 @@ class OffboardingFeishuHealthApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: OffboardingFeishuHealthData
+    meta: dict[str, Any] | None = None
+
+
+class OffboardingApplyLinkApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: OffboardingApplyLinkData
     meta: dict[str, Any] | None = None

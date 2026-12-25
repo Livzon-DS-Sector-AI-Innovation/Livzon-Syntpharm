@@ -1,13 +1,11 @@
 'use client'
 
-import { useState } from 'react'
-import { Button, DatePicker, Drawer, Form, Input, Select, Typography } from 'antd'
+import Link from 'next/link'
+import { Button, Space, Typography } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
-import dayjs from 'dayjs'
 
 import { DataUnavailable } from '@/components/common/DataUnavailable'
-import { ErrorAlert } from '@/components/common/ErrorAlert'
 import {
   DataTable,
   PageContainer,
@@ -15,8 +13,6 @@ import {
   StatusBadge,
   type DataTableColumn,
 } from '@/components/ui'
-import { createOffboardingDraftAction } from '@/actions/hr'
-import { useListRefresh } from '@/hooks/useListRefresh'
 import { fetchMyOffboardingFlows } from '@/lib/api/client/hr'
 import { getStatusMeta, OFFBOARDING_FLOW_STATUS } from '@/lib/hr/offboarding-status'
 import { queryKeys } from '@/lib/query/keys'
@@ -26,48 +22,21 @@ import OffboardingTabs from './OffboardingTabs'
 interface MyOffboardingClientProps {
   initialItems: OffboardingFlowSummary[]
   initialTotal: number
+  applyUrl: string
 }
 
-export default function MyOffboardingClient({ initialItems, initialTotal }: MyOffboardingClientProps) {
-  const refreshList = useListRefresh()
-  const [drawerOpen, setDrawerOpen] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState<unknown>(null)
-  const [form] = Form.useForm<{
-    leave_category: string
-    expect_leave_date?: dayjs.Dayjs
-    leave_reason?: string
-  }>()
+function fmtTime(val?: string | null): string {
+  if (!val) return '—'
+  return val.slice(0, 16).replace('T', ' ')
+}
 
+export default function MyOffboardingClient({ initialItems, initialTotal, applyUrl }: MyOffboardingClientProps) {
   const query = useQuery({
     queryKey: queryKeys.hrMyOffboardingFlows({ page: 1, page_size: 20 }),
     queryFn: () => fetchMyOffboardingFlows({ page: 1, page_size: 20 }),
     initialData: { items: initialItems, total: initialTotal },
     staleTime: 0,
   })
-
-  const handleCreateDraft = async (values: {
-    leave_category: string
-    expect_leave_date?: dayjs.Dayjs
-    leave_reason?: string
-  }) => {
-    setError(null)
-    setSubmitting(true)
-    try {
-      await createOffboardingDraftAction({
-        leave_category: values.leave_category,
-        expect_leave_date: values.expect_leave_date ? values.expect_leave_date.format('YYYY-MM-DD') : undefined,
-        leave_reason: values.leave_reason,
-      })
-      setDrawerOpen(false)
-      form.resetFields()
-      await refreshList([queryKeys.hrMyOffboardingFlows()])
-    } catch (err) {
-      setError(err)
-    } finally {
-      setSubmitting(false)
-    }
-  }
 
   const columns: DataTableColumn<OffboardingFlowSummary>[] = [
     {
@@ -116,6 +85,30 @@ export default function MyOffboardingClient({ initialItems, initialTotal }: MyOf
           <Typography.Text type="secondary">—</Typography.Text>
         ),
     },
+    {
+      title: '创建时间',
+      key: 'created_at',
+      width: 150,
+      render: (_: unknown, record) => fmtTime(record.created_at),
+    },
+    {
+      title: '更新时间',
+      key: 'updated_at',
+      width: 150,
+      render: (_: unknown, record) => fmtTime(record.updated_at),
+    },
+    {
+      title: '操作',
+      key: 'actions',
+      width: 110,
+      render: (_: unknown, record) => (
+        <Link href={`/hr/offboarding/my/${record.id}`}>
+          <Button type="link" size="small" className="px-0">
+            查看节点
+          </Button>
+        </Link>
+      ),
+    },
   ]
 
   const items = query.data?.items ?? []
@@ -124,7 +117,7 @@ export default function MyOffboardingClient({ initialItems, initialTotal }: MyOf
     <PageContainer variant="list">
       <PageHeader
         title="我的离职"
-        subtitle="查看本人离职进度、历史驳回与撤回记录"
+        subtitle="发起离职审批并查看本人离职流程的节点进度"
         breadcrumbs={[
           { label: '人事管理', href: '/hr' },
           { label: '离职管理', href: '/hr/offboarding' },
@@ -132,8 +125,6 @@ export default function MyOffboardingClient({ initialItems, initialTotal }: MyOf
         ]}
       />
       <OffboardingTabs />
-
-      {Boolean(error) && <ErrorAlert error={error} />}
 
       {query.isError ? (
         <DataUnavailable title="我的离职记录加载失败" onRetry={() => void query.refetch()} />
@@ -144,46 +135,21 @@ export default function MyOffboardingClient({ initialItems, initialTotal }: MyOf
           dataSource={items}
           loading={query.isFetching}
           toolbarExtra={
-            <Button type="primary" icon={<PlusOutlined />} onClick={() => setDrawerOpen(true)}>
-              新建预填草稿
-            </Button>
+            <Space size="small">
+              {applyUrl ? (
+                <Button type="primary" icon={<PlusOutlined />} href={applyUrl} target="_blank">
+                  发起离职审批
+                </Button>
+              ) : (
+                <Button type="primary" icon={<PlusOutlined />} disabled>
+                  发起离职审批
+                </Button>
+              )}
+            </Space>
           }
           pagination={false}
         />
       )}
-
-      <Drawer
-        title="新建离职预填草稿"
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        extra={
-          <Button type="primary" loading={submitting} onClick={() => form.submit()}>
-            保存草稿
-          </Button>
-        }
-      >
-        <Form
-          form={form}
-          layout="vertical"
-          initialValues={{ leave_category: '主动离职' }}
-          onFinish={handleCreateDraft}
-        >
-          <Form.Item name="leave_category" label="离职类别" rules={[{ required: true }]}>
-            <Select
-              options={[
-                { label: '主动离职', value: '主动离职' },
-                { label: '实习生离职', value: '实习生离职' },
-              ]}
-            />
-          </Form.Item>
-          <Form.Item name="expect_leave_date" label="预计最后工作日">
-            <DatePicker className="w-full" />
-          </Form.Item>
-          <Form.Item name="leave_reason" label="离职原因">
-            <Input.TextArea rows={3} placeholder="选填：个人原因说明" />
-          </Form.Item>
-        </Form>
-      </Drawer>
     </PageContainer>
   )
 }
