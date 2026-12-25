@@ -200,6 +200,15 @@ run_lint() {
 
 run_typecheck() {
     echo ""
+    echo "=== Mypy File-Level Directive Check ==="
+    if ! uv run python scripts/ci/check_mypy_directives.py; then
+        log_error "File-level mypy ignore directives are forbidden!"
+        FAILED=1
+    else
+        log_info "No file-level mypy ignore directives found"
+    fi
+
+    echo ""
     echo "=== Mypy Type Check ==="
     rm -rf .mypy_cache
     if ! uv run mypy app tests --explicit-package-bases; then
