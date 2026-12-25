@@ -1,7 +1,12 @@
+import type { operations } from '@/types/generated/schema'
 import type {
-  EquipmentRole, Personnel, PersonnelListResponse, Candidate,
+  EquipmentRole, Personnel, EquipmentPersonnelListResponse, Candidate,
 } from '@/types/equipment-personnel'
 import { apiGet, apiFetchPaginated } from '@/lib/api/client'
+
+type PersonnelListQuery = NonNullable<
+  operations['list_personnel_api_v1_equipment_personnel_get']['parameters']['query']
+>
 
 const API_BASE = '/api/v1'
 
@@ -17,18 +22,14 @@ export async function fetchRole(id: string): Promise<EquipmentRole> {
 
 // ── 人员 API ──
 
-export async function fetchPersonnelList(params?: {
-  role_id?: string[]
-  is_active?: boolean
-  keyword?: string
-  page?: number
-  page_size?: number
-}): Promise<PersonnelListResponse> {
+export async function fetchPersonnelList(
+  params?: PersonnelListQuery,
+): Promise<EquipmentPersonnelListResponse> {
   const searchParams = new URLSearchParams()
   if (params?.role_id?.length) {
     params.role_id.forEach(rid => searchParams.append('role_id', rid))
   }
-  if (params?.is_active !== undefined) searchParams.set('is_active', String(params.is_active))
+  if (params?.is_active !== undefined && params?.is_active !== null) searchParams.set('is_active', String(params.is_active))
   if (params?.keyword) searchParams.set('keyword', params.keyword)
   if (params?.page) searchParams.set('page', String(params.page))
   if (params?.page_size) searchParams.set('page_size', String(params.page_size))

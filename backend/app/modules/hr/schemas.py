@@ -1,10 +1,12 @@
 """HR business request and response schemas live here."""
 
 from datetime import date, datetime
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from app.modules.hr.analysis_schemas import TurnoverAnalysisResponse
 
 # ─── Department Schemas ───
 
@@ -125,8 +127,6 @@ class EmployeeCreate(EmployeeBase):
 
 
 class EmployeeUpdate(BaseModel):
-    model_config = ConfigDict(extra="allow")
-
     employee_number: str | None = Field(None, max_length=32)
     name: str | None = Field(None, max_length=64)
     domain_account: str | None = Field(None, max_length=64)
@@ -364,8 +364,6 @@ class TrainingLedgerCreate(TrainingLedgerBase):
 
 
 class TrainingLedgerUpdate(BaseModel):
-    model_config = ConfigDict(extra="allow")
-
     employee_number: str | None = Field(None, max_length=32)
     training_date: date | None = Field(None)
     training_subject: str | None = Field(None, max_length=256)
@@ -425,8 +423,6 @@ class TrainingSessionCreate(TrainingSessionBase):
 
 
 class TrainingSessionUpdate(BaseModel):
-    model_config = ConfigDict(extra="allow")
-
     factory: str | None = Field(None, max_length=8)
     department: str | None = Field(None, max_length=64)
     training_date: date | None = Field(None)
@@ -815,6 +811,21 @@ class TrainingNotifyResult(BaseModel):
     failed: int = Field(0, description="发送失败人数")
 
 
+class TrainingNotifyJobState(BaseModel):
+    """培训通知发送后台任务状态"""
+
+    job_id: str
+    status: Literal["running", "done", "failed"]
+    result: TrainingNotifyResult | None = None
+    error: str | None = None
+
+
+class TrainingNotifyJobStateApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: TrainingNotifyJobState
+
+
 class TrainingSelectTaskSendResult(BaseModel):
     token: str
     url: str
@@ -876,3 +887,27 @@ class TrainingTeamUpdateResult(BaseModel):
 
     id: UUID
     name: str
+
+
+class TrainingOpenIdsSyncResult(BaseModel):
+    """培训专员飞书 open_id 同步结果。"""
+
+    synced: int
+    failed: int
+
+
+class HrJobState(BaseModel):
+    """HR 后台任务状态（流动分析 / 简历解析 / 飞书同步共用）。"""
+
+    job_id: str
+    status: Literal["running", "done", "failed"]
+    result: TurnoverAnalysisResponse | TrainingOpenIdsSyncResult | dict[str, Any] | None = None
+    error: str | None = None
+
+
+class HrJobStateApiResponse(BaseModel):
+    """HR 后台任务状态响应包装。"""
+
+    code: int = 200
+    message: str = "success"
+    data: HrJobState

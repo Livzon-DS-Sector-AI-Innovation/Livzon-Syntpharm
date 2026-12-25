@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { unwrapResponse } from '@/lib/api/envelope'
 import type { components } from '@/types/generated/schema'
 import {
   RdInitiationCreateSchema,
@@ -87,52 +88,52 @@ export async function deleteRdProject(id: string) {
 export async function createMilestone(projectId: string, data: Partial<RdMilestone>) {
   const result = await createMilestoneApi(projectId, data)
   revalidatePath('/research')
-  return result
+  return unwrapResponse<RdMilestone>(result)
 }
 
 export async function updateMilestone(id: string, data: Partial<RdMilestone>) {
   const result = await updateMilestoneApi(id, data)
   revalidatePath('/research')
-  return result
+  return unwrapResponse<RdMilestone>(result)
 }
 
 // Stages
 export async function createStage(projectId: string, data: Partial<RdStageRecord>) {
   const result = await createStageApi(projectId, data)
   revalidatePath('/research')
-  return result
+  return unwrapResponse<RdStageRecord>(result)
 }
 
 export async function updateStage(id: string, data: Partial<RdStageRecord>) {
   const result = await updateStageApi(id, data)
   revalidatePath('/research')
-  return result
+  return unwrapResponse<RdStageRecord>(result)
 }
 
 // Tracks
 export async function createTrack(projectId: string, data: Partial<RdResearchTrack>) {
   const result = await createTrackApi(projectId, data)
   revalidatePath('/research')
-  return result
+  return unwrapResponse<RdResearchTrack>(result)
 }
 
 export async function updateTrack(id: string, data: Partial<RdResearchTrack>) {
   const result = await updateTrackApi(id, data)
   revalidatePath('/research')
-  return result
+  return unwrapResponse<RdResearchTrack>(result)
 }
 
 // Findings
 export async function createFinding(trackId: string, data: Partial<RdResearchFinding>) {
   const result = await createFindingApi(trackId, data)
   revalidatePath('/research')
-  return result
+  return unwrapResponse<RdResearchFinding>(result)
 }
 
 export async function updateFinding(id: string, data: Partial<RdResearchFinding>) {
   const result = await updateFindingApi(id, data)
   revalidatePath('/research')
-  return result
+  return unwrapResponse<RdResearchFinding>(result)
 }
 
 // Stage Transitions
@@ -273,29 +274,31 @@ export async function publishConclusionVersion(
 }
 
 // AI Report Generation
-export interface ResearchJobState {
-  status: 'running' | 'done' | 'failed'
-  result: { content: string; structure: Record<string, unknown> | null; data_sources: string[] } | null
-  error: string | null
-}
+type ResearchJobState = components['schemas']['ResearchReportJobState']
 
 /** 提交 AI 报告生成后台任务，返回 job_id（结果轮询 fetchResearchReportJob）。 */
-export async function submitReportJob(data: {
-  project_id: string
-  deliverable_type: string
-  template_id?: string
-  additional_context?: string
-}): Promise<string> {
-  const result = await submitReportJobApi(data)
+export async function submitReportJob(
+  data: components['schemas']['RdReportGenerateRequest'],
+): Promise<string> {
+  const result = await submitReportJobApi({
+    project_id: data.project_id,
+    deliverable_type: data.deliverable_type,
+    template_id: data.template_id ?? undefined,
+    additional_context: data.additional_context ?? undefined,
+  })
   revalidatePath('/research')
-  const payload = result as { data?: { job_id?: string } }
-  if (!payload.data?.job_id) {
+  const accepted = unwrapResponse<components['schemas']['AsyncJobAccepted']>(
+    result as components['schemas']['AsyncJobAcceptedResponse'],
+  )
+  if (!accepted?.job_id) {
     throw new Error('报告生成任务提交失败：响应缺少 job_id')
   }
-  return payload.data.job_id
+  return accepted.job_id
 }
 
 export async function fetchResearchReportJob(jobId: string): Promise<ResearchJobState> {
   const result = await fetchResearchJobApi(jobId)
-  return result as ResearchJobState
+  return unwrapResponse<ResearchJobState>(
+    result as components['schemas']['ResearchReportJobStateApiResponse'],
+  )
 }

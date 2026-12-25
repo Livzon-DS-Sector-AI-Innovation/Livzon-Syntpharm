@@ -1,18 +1,12 @@
 /**
- * 登录日志类型。
- *
- * 后端已声明 `response_model=LoginLogListApiResponse`，契约直接从 OpenAPI 生成物派生，
- * 不再手写（手写版曾因后端加字段而漏同步）。
+ * 登录日志类型（绑定 OpenAPI Generated Types）。
  */
-import type { components } from '@/types/generated/schema'
+import type { components, operations } from '@/types/generated/schema'
 
 export type LoginLog = components['schemas']['LoginLogResponse']
 export type LoginLogListResponse = components['schemas']['LoginLogListResponse']
 
-/** 登录日志查询参数（actions 与 lib/api/server 共用一份，避免两层各写一遍）。 */
-export interface LoginLogQuery {
-  page?: number
-  page_size?: number
-  status?: string
-  keyword?: string
-}
+/** 登录日志查询参数（直接取自生成契约）。 */
+export type LoginLogQuery = NonNullable<
+  operations['list_login_logs_api_v1_identity_login_logs_get']['parameters']['query']
+>

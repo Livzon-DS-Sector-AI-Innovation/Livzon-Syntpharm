@@ -5,6 +5,7 @@ import { formatError } from '@/lib/errors'
 import { useState } from 'react'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { toPageResult } from '@/lib/api/page'
+import { unwrapResponse } from '@/lib/api/envelope'
 import {
   Table,
   Button,
@@ -37,6 +38,7 @@ import {
   UnlockOutlined,
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
+import { PageHeader } from '@/components/ui'
 import {
   IPQCInspection,
   IPQCInspectionListItem,
@@ -149,16 +151,17 @@ export default function IPQCPage() {
   const handleEdit = async (record: IPQCInspectionListItem) => {
     try {
       const response = await getIPQCInspection(record.id)
-      if (response.code === 200 || response.code === 0) {
-        setEditingRecord(response.data!)
+      const detail = unwrapResponse<IPQCInspection | undefined>(response)
+      if ((response.code === 200 || response.code === 0) && detail) {
+        setEditingRecord(detail)
         setModalTitle('编辑IPQC检验单')
         editForm.setFieldsValue({
-          ...response.data,
-          sampling_time: response.data?.sampling_time ? dayjs(response.data.sampling_time) : null,
-          production_date: response.data?.production_date ? dayjs(response.data.production_date) : null,
-          inspection_date: response.data?.inspection_date ? dayjs(response.data.inspection_date) : null,
+          ...detail,
+          sampling_time: detail.sampling_time ? dayjs(detail.sampling_time) : null,
+          production_date: detail.production_date ? dayjs(detail.production_date) : null,
+          inspection_date: detail.inspection_date ? dayjs(detail.inspection_date) : null,
         })
-        setItems(response.data?.items?.map((item: IPQCInspectionItem, index: number) => ({
+        setItems(detail.items?.map((item: IPQCInspectionItem, index: number) => ({
           item_no: index + 1,
           inspection_item: item.inspection_item,
           inspection_method: item.inspection_method,
@@ -186,8 +189,9 @@ export default function IPQCPage() {
   const handleView = async (record: IPQCInspectionListItem) => {
     try {
       const response = await getIPQCInspection(record.id)
-      if (response.code === 200 || response.code === 0) {
-        setViewRecord(response.data!)
+      const detail = unwrapResponse<IPQCInspection | undefined>(response)
+      if ((response.code === 200 || response.code === 0) && detail) {
+        setViewRecord(detail)
         setViewModalVisible(true)
       } else {
         message.error(formatError({ message: response.message }, '获取数据失败'))
@@ -216,7 +220,8 @@ export default function IPQCPage() {
   const handleSubmit = async (id: string) => {
     try {
       const response = await submitIPQCInspectionForApproval(id)
-      if (response.code === 200 || response.code === 0 || response.data?.status) {
+      const payload = unwrapResponse<{ status?: string } | undefined>(response)
+      if (response.code === 200 || response.code === 0 || payload?.status) {
         message.success('提交成功')
         void inspectionsQuery.refetch()
       } else {
@@ -233,7 +238,8 @@ export default function IPQCPage() {
       const response = await approveIPQCInspection(id, {
         approval_status: approved ? 'approved' : 'rejected',
       })
-      if (response.code === 200 || response.code === 0 || response.data?.status) {
+      const payload = unwrapResponse<{ status?: string } | undefined>(response)
+      if (response.code === 200 || response.code === 0 || payload?.status) {
         message.success(approved ? '审批通过' : '已驳回')
         void inspectionsQuery.refetch()
       } else {
@@ -292,14 +298,15 @@ export default function IPQCPage() {
 
       setSubmitLoading(true)
 
-      let response: { code?: number; message?: string; data?: { inspection_no?: string; id?: string } }
+      let response: { code: number; message?: string; data?: { inspection_no?: string; id?: string } }
       if (editingRecord) {
         response = await updateIPQCInspection(editingRecord.id, submitData) as typeof response
       } else {
         response = await createIPQCInspection(submitData) as typeof response
       }
 
-      if (response.code === 200 || response.code === 0 || response.data?.inspection_no) {
+      const payload = unwrapResponse<{ inspection_no?: string; id?: string } | undefined>(response)
+      if (response.code === 200 || response.code === 0 || payload?.inspection_no) {
         message.success(editingRecord ? '更新成功' : '创建成功')
         setModalVisible(false)
         void inspectionsQuery.refetch()
@@ -404,6 +411,8 @@ export default function IPQCPage() {
     const newItem: IPQCInspectionItemCreate = {
       item_no: items.length + 1,
       inspection_item: '',
+      is_repeat_test: false,
+      repeat_times: 0,
     }
     setItems([...items, newItem])
   }
@@ -588,7 +597,7 @@ export default function IPQCPage() {
 
   return (
     <div style={{ padding: 24 }}>
-      <h1 className="text-[22px] font-semibold text-[var(--color-charcoal)] mb-4">IPQC</h1>
+      <PageHeader title="IPQC" className="mb-4" />
       <Card>
         <div style={{ marginBottom: 16 }}>
           <Row gutter={16}>

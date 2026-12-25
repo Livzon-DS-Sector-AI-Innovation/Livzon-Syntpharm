@@ -2,8 +2,11 @@
 import { useAppError } from '@/components/common/AppErrorProvider'
 
 import { formatError } from '@/lib/errors'
-import { useState, useCallback } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { PageHeader } from '@/components/ui'
+import { queryKeys } from '@/lib/query/keys'
+import { useListRefresh } from '@/hooks/useListRefresh'
 import {
   Table,
   Button,
@@ -54,6 +57,7 @@ import {
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { HplcReference, HplcReferenceUsage, HPLC_REF_STATUS_OPTIONS, HPLC_REF_SPEC_UNIT_OPTIONS } from '@/types/static-data'
+import PersonSelect from '@/components/common/PersonSelect'
 import {
   createHplcReference,
   updateHplcReference,
@@ -123,35 +127,28 @@ export default function HplcReferencePage() {
   const [usageHistoryOpen, setUsageHistoryOpen] = useState(false)
   const [usageHistoryRecord, setUsageHistoryRecord] = useState<HplcReference | null>(null)
   const [usageHistoryPage, setUsageHistoryPage] = useState(1)
+  const [advancedFilters, setAdvancedFilters] = useState<{
+    cas_no?: string
+    expire_start?: string
+    expire_end?: string
+  }>({})
   // 复标提醒
-  const queryClient = useQueryClient()
-
-  const queryParams = useCallback((): Record<string, unknown> => {
-    const params: Record<string, unknown> = { page, page_size: pageSize }
-    if (searchText) {
-      params.ref_name = searchText
-      params.ref_code = searchText
-    }
-    if (statusFilter !== 'all') {
-      params.ref_status = statusFilter
-    }
-    // Only read the instance while its <Form> is mounted — see chrom-column for the
-    // full explanation. advancedForm lives behind {showAdvanced && ...}, and this
-    // useCallback runs on mount via react-query, which trips antd's
-    // "Instance created by `useForm` is not connected to any Form element" warning.
-    if (showAdvanced) {
-      const adv = advancedForm.getFieldsValue()
-      if (adv.cas_no) params.cas_no = adv.cas_no
-      if (adv.expire_start) params.expire_start = adv.expire_start
-      if (adv.expire_end) params.expire_end = adv.expire_end
-    }
-    return params
-  }, [page, pageSize, searchText, statusFilter, advancedForm, showAdvanced])
+  const refreshList = useListRefresh()
 
   const { data: queryResult, isLoading: loading, refetch: _fetchData } = useQuery({
-    queryKey: ['hplc-reference-list', page, pageSize, searchText, statusFilter],
+    queryKey: queryKeys.hplcReferenceList(page, pageSize, searchText, statusFilter, advancedFilters),
     queryFn: async () => {
-      const params = queryParams()
+      const params: Record<string, unknown> = { page, page_size: pageSize }
+      if (searchText) {
+        params.ref_name = searchText
+        params.ref_code = searchText
+      }
+      if (statusFilter !== 'all') {
+        params.ref_status = statusFilter
+      }
+      if (advancedFilters.cas_no) params.cas_no = advancedFilters.cas_no
+      if (advancedFilters.expire_start) params.expire_start = advancedFilters.expire_start
+      if (advancedFilters.expire_end) params.expire_end = advancedFilters.expire_end
       const res = await listHplcReference(params)
       return { items: (res?.data ?? []) as HplcReference[], total: res?.meta?.total ?? 0 }
     },
@@ -161,7 +158,7 @@ export default function HplcReferencePage() {
   const total = queryResult?.total || 0
 
   const { data: statsData = { all: 0, active: 0, usedUp: 0, expired: 0 } } = useQuery({
-    queryKey: ['hplc-reference-stats'],
+    queryKey: queryKeys.hplcReferenceStats,
     queryFn: async () => {
       let allData: HplcReference[] = []
       let curPage = 1
@@ -184,7 +181,7 @@ export default function HplcReferencePage() {
 
   // 复标提醒：拉取需要复标的对照品列表
   const { data: recalList = [], refetch: _refetchRecal } = useQuery({
-    queryKey: ['hplc-reference-recal-alert'],
+    queryKey: queryKeys.hplcReferenceRecalAlert,
     queryFn: async () => {
       const res = await getHplcReferencesNeedRecal()
       return (res?.data ?? []) as HplcReference[]
@@ -194,15 +191,20 @@ export default function HplcReferencePage() {
   const recalAlertCount = recalList.length
   const recalAlertVisible = recalAlertCount > 0
 
+  // 领用人选择状态（PersonSelect 存储 identity.users.id + 姓名快照）
+  const [usagePersonId, setUsagePersonId] = useState<string | null>(null)
+  const [usagePersonName, setUsagePersonName] = useState<string | null>(null)
+
   // 打开领用 Drawer
   const openUsage = (record: HplcReference) => {
     setUsageRecord(record)
+    setUsagePersonId(null)
+    setUsagePersonName(null)
     usageForm.resetFields()
     const unit = record.remaining_unit || 'mg'
     usageForm.setFieldsValue({
       usage_amount: 0,
       usage_unit: unit,
-      usage_person: '',
       usage_purpose: '',
       remark: '',
     })
@@ -217,15 +219,18 @@ export default function HplcReferencePage() {
       await consumeHplcReference(usageRecord.id, {
         usage_amount: Number(values.usage_amount),
         usage_unit: values.usage_unit || 'mg',
-        usage_person: values.usage_person || undefined,
+        usage_person_id: usagePersonId ?? undefined,
+        usage_person: usagePersonName || undefined,
         usage_purpose: values.usage_purpose || undefined,
         remark: values.remark || undefined,
       })
       message.success('领用成功')
       setUsageDrawerOpen(false)
-      queryClient.invalidateQueries({ queryKey: ['hplc-reference-list'] })
-      queryClient.invalidateQueries({ queryKey: ['hplc-reference-stats'] })
-      queryClient.invalidateQueries({ queryKey: ['hplc-reference-recal-alert'] })
+      await refreshList([
+        queryKeys.hplcReferenceList(),
+        queryKeys.hplcReferenceStats,
+        queryKeys.hplcReferenceRecalAlert,
+      ])
     } catch (e: unknown) {
       if (e && typeof e === "object" && "errorFields" in e) return
       message.error((formatError(e, '领用失败')))
@@ -233,17 +238,19 @@ export default function HplcReferencePage() {
   }
 
   // 拉取领用历史
-  const { data: usageHistoryData = [], isLoading: usageHistoryLoading, refetch: refetchUsageHistory } = useQuery({
-    queryKey: ['hplc-reference-usage-history', usageHistoryRecord?.id, usageHistoryPage],
+  const { data: usageHistoryResult, isLoading: usageHistoryLoading } = useQuery({
+    queryKey: queryKeys.hplcReferenceUsageHistory(usageHistoryRecord?.id, usageHistoryPage),
     queryFn: async () => {
-      if (!usageHistoryRecord) return []
+      if (!usageHistoryRecord) return { items: [] as HplcReferenceUsage[], total: 0 }
       const res = await getHplcReferenceUsageHistory(usageHistoryRecord.id, usageHistoryPage, 20)
-      return (res?.data ?? []) as HplcReferenceUsage[]
+      const items = (res?.data ?? []) as HplcReferenceUsage[]
+      return { items, total: res?.meta?.total ?? items.length }
     },
     enabled: !!usageHistoryRecord && usageHistoryOpen,
   })
 
-  const usageHistoryTotal = usageHistoryData.length
+  const usageHistoryData = usageHistoryResult?.items ?? []
+  const usageHistoryTotal = usageHistoryResult?.total ?? 0
 
   // 打开领用历史 Drawer
   const openUsageHistory = (record: HplcReference) => {
@@ -263,22 +270,36 @@ export default function HplcReferencePage() {
   }
 
   const handleAdvancedSearch = () => {
+    const adv = showAdvanced
+      ? (advancedForm.getFieldsValue() as {
+          cas_no?: string
+          expire_start?: string
+          expire_end?: string
+        })
+      : {}
+    setAdvancedFilters({
+      cas_no: adv.cas_no?.trim() || undefined,
+      expire_start: adv.expire_start || undefined,
+      expire_end: adv.expire_end || undefined,
+    })
     setPage(1)
   }
 
   const handleReset = () => {
     setSearchText('')
     setStatusFilter('all')
-    advancedForm.resetFields()
+    setAdvancedFilters({})
+    if (showAdvanced) {
+      advancedForm.resetFields()
+    }
     setPage(1)
   }
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (id: string) => {
     try {
       await deleteHplcReference(id)
       message.success('删除成功')
-      queryClient.invalidateQueries({ queryKey: ['hplc-reference-list'] })
-      queryClient.invalidateQueries({ queryKey: ['hplc-reference-stats'] })
+      await refreshList([queryKeys.hplcReferenceList(), queryKeys.hplcReferenceStats])
     } catch (e: unknown) {
       message.error((formatError(e, '删除失败')))
     }
@@ -298,8 +319,7 @@ export default function HplcReferencePage() {
         await adjustHplcReferenceQuantity(stockAdjustRecord.id, values.quantity_change)
         message.success('数量调整成功')
         setStockDrawerOpen(false)
-        queryClient.invalidateQueries({ queryKey: ['hplc-reference-list'] })
-      queryClient.invalidateQueries({ queryKey: ['hplc-reference-stats'] })
+        await refreshList([queryKeys.hplcReferenceList(), queryKeys.hplcReferenceStats])
       }
     } catch (e: unknown) {
       if (e && typeof e === "object" && "errorFields" in e) return
@@ -327,7 +347,7 @@ export default function HplcReferencePage() {
   const openDetail = (record: HplcReference) => {
     setIsNew(false)
     setEditingRecord(record)
-    const toDay = (v: string | null) => v ? dayjs(v) : undefined
+    const toDay = (v: string | null | undefined) => v ? dayjs(v) : undefined
     form.setFieldsValue({
       ...record,
       arrival_date: toDay(record.arrival_date),
@@ -358,8 +378,7 @@ export default function HplcReferencePage() {
         message.success('更新成功')
       }
       setDrawerOpen(false)
-      queryClient.invalidateQueries({ queryKey: ['hplc-reference-list'] })
-      queryClient.invalidateQueries({ queryKey: ['hplc-reference-stats'] })
+      await refreshList([queryKeys.hplcReferenceList(), queryKeys.hplcReferenceStats])
     } catch (e: unknown) {
       if (e && typeof e === "object" && "errorFields" in e) return
       message.error((formatError(e, '保存失败')))
@@ -382,7 +401,7 @@ export default function HplcReferencePage() {
       const res = await batchImportHplcReference(file)
       message.success(res.message || '导入成功')
       setImportModalOpen(false)
-      queryClient.invalidateQueries({ queryKey: ['hplc-reference-list'] })
+      await refreshList([queryKeys.hplcReferenceList(), queryKeys.hplcReferenceStats])
     } catch (e: unknown) {
       message.error((formatError(e, '导入失败')))
     }
@@ -559,25 +578,21 @@ export default function HplcReferencePage() {
 
   return (
     <div className="hplc-page">
-      <div className="hplc-header">
-        <div className="hplc-header-left">
-          <div className="hplc-title">
-            <span className="hplc-title-icon">⚗️</span>
-            <div>
-              <h1>液相对照品</h1>
-              <p>管理 HPLC 对照品库存与有效期</p>
-            </div>
-          </div>
-        </div>
-        <div className="hplc-header-right">
-          <Button type="primary" size="large" icon={<PlusOutlined />} onClick={openCreate} className="hplc-add-btn">
-            新建对照品
-          </Button>
-          <Dropdown menu={{ items: moreMenu }} placement="bottomRight">
-            <Button size="large" icon={<MoreOutlined />} />
-          </Dropdown>
-        </div>
-      </div>
+      <PageHeader
+        title="液相对照品"
+        subtitle="管理 HPLC 对照品库存与有效期"
+        className="mb-4"
+        actions={
+          <>
+            <Button type="primary" size="large" icon={<PlusOutlined />} onClick={openCreate} className="hplc-add-btn">
+              新建对照品
+            </Button>
+            <Dropdown menu={{ items: moreMenu }} placement="bottomRight">
+              <Button size="large" icon={<MoreOutlined />} />
+            </Dropdown>
+          </>
+        }
+      />
 
       <div className="hplc-stats">
         <div className="stat-card stat-all" onClick={() => handleStatusFilter('all')}>
@@ -740,7 +755,7 @@ export default function HplcReferencePage() {
           ) : (
             data.map((item, idx) => {
               const meta = STATUS_META[item.ref_status]
-              const days = calcDaysRemaining(item.expire_date)
+              const days = calcDaysRemaining(item.expire_date ?? null)
               const badge = getExpiryBadge(days, item.ref_status)
               const remaining = Number(item.remaining_amount ?? 0)
               const totalAmt = Number(item.total_amount ?? 0)
@@ -1323,8 +1338,17 @@ export default function HplcReferencePage() {
                   </Form.Item>
                 </Col>
               </Row>
-              <Form.Item name="usage_person" label="领用人">
-                <Input placeholder="请输入领用人姓名" />
+              <Form.Item label="领用人">
+                <PersonSelect
+                  value={usagePersonId}
+                  label={usagePersonName}
+                  allowClear
+                  placeholder="搜索姓名选择领用人"
+                  onChange={(person) => {
+                    setUsagePersonId(person?.id ?? null)
+                    setUsagePersonName(person?.name ?? null)
+                  }}
+                />
               </Form.Item>
               <Form.Item name="usage_purpose" label="领用用途/项目">
                 <Input placeholder="如：XX产品含量测定、方法验证等" />
@@ -1404,7 +1428,7 @@ export default function HplcReferencePage() {
                 total: usageHistoryTotal,
                 showSizeChanger: false,
                 showTotal: t => `共 ${t} 条领用记录`,
-                onChange: (_p) => refetchUsageHistory(),
+                onChange: (p) => setUsageHistoryPage(p),
               }}
               columns={[
                 {

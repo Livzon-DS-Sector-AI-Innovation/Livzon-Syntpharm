@@ -1,4 +1,5 @@
 import type { components, operations } from '@/types/generated/schema'
+import type { PaginatedResponse } from '@/types/common'
 import { apiGet, apiGetWithMeta, fetchApi } from '../client'
 
 import {
@@ -24,27 +25,51 @@ import {
   AnnualTrainingPlanListResponse,
   AnnualTrainingPlanItemListResponse,
   SopCatalogListResponse,
-  GenericDataResponse,
-  GenericDataListResponse,
   PrejobTemplateResponse,
   CandidateListParams,
   CandidateListResponse,
+  CandidateResponse,
   EmployeeProfileDetail,
   EmployeeProfileListData,
   EmployeeProfilesPage,
   OrgDepartmentTreeResponse,
 } from '@/types/hr'
 
+type TrainingSelectTaskResponse =
+  operations['get_training_select_task_api_v1_hr_training_select_tasks__token__get']['responses']['200']['content']['application/json; charset=utf-8']
+type TrainingSelectTaskListResponse =
+  operations['list_training_select_tasks_api_v1_hr_training_select_tasks_get']['responses']['200']['content']['application/json; charset=utf-8']
+type TrainingSelectTaskResultResponse =
+  operations['get_training_select_task_result_api_v1_hr_training_select_tasks__token__result_get']['responses']['200']['content']['application/json; charset=utf-8']
+type TrainingSessionSelectTaskListResponse =
+  operations['get_training_session_select_tasks_api_v1_hr_training_sessions__session_id__select_tasks_get']['responses']['200']['content']['application/json; charset=utf-8']
+type TrainingTeamListResponse =
+  operations['list_training_teams_api_v1_hr_training_teams_get']['responses']['200']['content']['application/json; charset=utf-8']
+type TrainingSpecialistListResponse =
+  operations['list_training_specialists_api_v1_hr_training_specialists_get']['responses']['200']['content']['application/json; charset=utf-8']
+type PrejobTemplateFactory = NonNullable<
+  operations['get_prejob_template_api_v1_hr_prejob_training_templates_get']['parameters']['query']['factory']
+>
+
 const API_BASE = '/api/v1'
 
+type QueryOf<Op extends keyof operations> = {
+  [K in keyof NonNullable<operations[Op]['parameters']['query']>]: Exclude<
+    NonNullable<operations[Op]['parameters']['query']>[K],
+    null
+  >
+}
+
+export type EmployeeListQuery = QueryOf<'list_employees_api_v1_hr_employees_get'>
+export type DepartmentListQuery = QueryOf<'list_departments_api_v1_hr_departments_get'>
+export type OnboardingRecordListQuery = QueryOf<'list_onboarding_records_api_v1_hr_onboarding_records_get'>
+export type DepartureRecordListQuery = QueryOf<'list_departure_records_api_v1_hr_departure_records_get'>
+export type TrainingLedgerListQuery = QueryOf<'list_training_ledgers_api_v1_hr_training_ledgers_get'>
+export type AnnualTrainingPlanListQuery = QueryOf<'list_annual_training_plans_api_v1_hr_annual_training_plans_get'>
+export type EmployeeProfileListQuery = QueryOf<'list_employee_profiles_api_v1_hr_people_get'>
+
 export async function fetchEmployees(
-  params?: {
-    department?: string
-    status?: string
-    keyword?: string
-    page?: number
-    page_size?: number
-  }
+  params?: EmployeeListQuery,
 ): Promise<EmployeeListResponse> {
   const searchParams = new URLSearchParams()
   if (params?.department) searchParams.set('department', params.department)
@@ -66,11 +91,7 @@ export async function fetchEmployeeByNumber(employeeNumber: string): Promise<Emp
   })
 }
 
-export async function searchEmployees(params?: {
-  keyword?: string
-  page?: number
-  page_size?: number
-}): Promise<Employee[]> {
+export async function searchEmployees(params?: Pick<EmployeeListQuery, 'keyword' | 'page' | 'page_size'>): Promise<Employee[]> {
   const searchParams = new URLSearchParams()
   if (params?.keyword) searchParams.set('keyword', params.keyword)
   searchParams.set('page', String(params?.page || 1))
@@ -82,11 +103,7 @@ export async function searchEmployees(params?: {
 }
 
 export async function fetchDepartments(
-  params?: {
-    keyword?: string
-    page?: number
-    page_size?: number
-  }
+  params?: DepartmentListQuery,
 ): Promise<DepartmentListResponse> {
   const searchParams = new URLSearchParams()
   if (params?.keyword) searchParams.set('keyword', params.keyword)
@@ -97,13 +114,8 @@ export async function fetchDepartments(
 }
 
 export async function fetchOnboardingRecords(
-  params?: {
-    department?: string
-    keyword?: string
-    page?: number
-    page_size?: number
-  }
-): Promise<{ items: OnboardingRecord[]; total: number }> {
+  params?: OnboardingRecordListQuery,
+): Promise<PaginatedResponse<OnboardingRecord>> {
   const searchParams = new URLSearchParams()
   if (params?.department) searchParams.set('department', params.department)
   if (params?.keyword) searchParams.set('keyword', params.keyword)
@@ -114,17 +126,17 @@ export async function fetchOnboardingRecords(
     `${API_BASE}/hr/onboarding-records?${searchParams.toString()}`,
     { cache: 'no-store' },
   )
-  return { items: data ?? [], total: meta.total ?? 0 }
+  return {
+    items: data ?? [],
+    total: meta.total ?? 0,
+    page: meta.page ?? (params?.page || 1),
+    page_size: meta.page_size ?? (params?.page_size || 20),
+  }
 }
 
 export async function fetchDepartureRecords(
-  params?: {
-    department?: string
-    keyword?: string
-    page?: number
-    page_size?: number
-  }
-): Promise<{ items: DepartureRecord[]; total: number }> {
+  params?: DepartureRecordListQuery,
+): Promise<PaginatedResponse<DepartureRecord>> {
   const searchParams = new URLSearchParams()
   if (params?.department) searchParams.set('department', params.department)
   if (params?.keyword) searchParams.set('keyword', params.keyword)
@@ -135,7 +147,12 @@ export async function fetchDepartureRecords(
     `${API_BASE}/hr/departure-records?${searchParams.toString()}`,
     { cache: 'no-store' },
   )
-  return { items: data ?? [], total: meta.total ?? 0 }
+  return {
+    items: data ?? [],
+    total: meta.total ?? 0,
+    page: meta.page ?? (params?.page || 1),
+    page_size: meta.page_size ?? (params?.page_size || 20),
+  }
 }
 
 // ─── Feishu Sync APIs ───
@@ -242,16 +259,7 @@ export async function fetchTrainingApprovals(
   searchParams.set('page', String(params?.page || 1))
   searchParams.set('page_size', String(params?.page_size || 20))
 
-  try {
-    return fetchApi<TrainingApprovalListResponse>(`${API_BASE}/hr/training-approvals?${searchParams.toString()}`, { cache: 'no-store' })
-  } catch {
-    return {
-      code: 500,
-      message: '服务暂不可用',
-      data: [],
-      meta: { page: params?.page || 1, page_size: params?.page_size || 20, total: 0 },
-    }
-  }
+  return fetchApi<TrainingApprovalListResponse>(`${API_BASE}/hr/training-approvals?${searchParams.toString()}`, { cache: 'no-store' })
 }
 
 export async function fetchTrainingApprovalById(id: string): Promise<TrainingApprovalResponse> {
@@ -260,11 +268,7 @@ export async function fetchTrainingApprovalById(id: string): Promise<TrainingApp
 
 export { fetchTrainingPlanSops as fetchTrainingSops }
 
-export interface HrJobState {
-  status: 'running' | 'done' | 'failed'
-  result: Record<string, unknown> | null
-  error: string | null
-}
+export type HrJobState = components['schemas']['HrJobState']
 
 /** 轮询 HR 后台任务状态（简历解析/出题/流动分析共用 GET /hr/jobs/{job_id}）。 */
 export async function fetchHrJob(jobId: string): Promise<HrJobState> {
@@ -336,13 +340,7 @@ export async function fetchOnboardingEvaluationByEmployeeId(
 // ─── TrainingLedger APIs ───
 
 export async function fetchTrainingLedgers(
-  params?: {
-    employee_number?: string
-    date_from?: string
-    date_to?: string
-    page?: number
-    page_size?: number
-  }
+  params?: TrainingLedgerListQuery,
 ): Promise<TrainingLedgerListResponse> {
   const searchParams = new URLSearchParams()
   if (params?.employee_number) searchParams.set('employee_number', params.employee_number)
@@ -382,12 +380,7 @@ export async function exportTrainingLedger(employeeNumber: string): Promise<void
 // ─── AnnualTrainingPlan APIs ───
 
 export async function fetchAnnualTrainingPlans(
-  params?: {
-    year?: number
-    department?: string
-    page?: number
-    page_size?: number
-  }
+  params?: AnnualTrainingPlanListQuery,
 ): Promise<AnnualTrainingPlanListResponse> {
   const searchParams = new URLSearchParams()
   if (params?.year) searchParams.set('year', String(params.year))
@@ -453,26 +446,25 @@ export async function fetchSopCatalog(params?: {
   return fetchApi<SopCatalogListResponse>(`${API_BASE}/hr/sop-catalog?${sp.toString()}`, { cache: 'no-store' })
 }
 
-export async function fetchCandidateById(_id: string): Promise<GenericDataResponse> {
-  // TODO: backend candidate API not yet implemented
-  return { code: 404, message: '招聘功能暂未实现', data: null }
+export async function fetchCandidateById(id: string): Promise<CandidateResponse> {
+  return fetchApi<CandidateResponse>(`${API_BASE}/hr/candidates/${id}`, { cache: 'no-store' })
 }
 
 // ─── Training Select Task APIs ───
 
-export async function fetchTrainingSelectTaskResult(token: string): Promise<GenericDataResponse> {
-  return fetchApi<GenericDataResponse>(`${API_BASE}/hr/training-select-tasks/${token}/result`, { cache: 'no-store' })
+export async function fetchTrainingSelectTaskResult(token: string): Promise<TrainingSelectTaskResultResponse> {
+  return fetchApi<TrainingSelectTaskResultResponse>(`${API_BASE}/hr/training-select-tasks/${token}/result`, { cache: 'no-store' })
 }
 
-export async function fetchTrainingSelectTasks(_sessionId?: string): Promise<GenericDataListResponse> {
-  return fetchApi<GenericDataListResponse>(`${API_BASE}/hr/training-select-tasks`, { cache: 'no-store' })
+export async function fetchTrainingSelectTasks(_sessionId?: string): Promise<TrainingSelectTaskListResponse> {
+  return fetchApi<TrainingSelectTaskListResponse>(`${API_BASE}/hr/training-select-tasks`, { cache: 'no-store' })
 }
 
 // ─── Prejob Template APIs ───
 
 export async function fetchPrejobTemplate(
   department: string,
-  factory: 'old' | 'new' = 'old'
+  factory: PrejobTemplateFactory = 'old',
 ): Promise<PrejobTemplateResponse> {
   const params = new URLSearchParams({ department, factory })
   return fetchApi<PrejobTemplateResponse>(`${API_BASE}/hr/prejob-training-templates?${params.toString()}`, { cache: 'no-store' })
@@ -480,39 +472,45 @@ export async function fetchPrejobTemplate(
 
 // ─── Additional Training Select Task APIs ───
 
-export async function fetchTrainingSelectTask(token: string): Promise<GenericDataResponse> {
-  return fetchApi<GenericDataResponse>(`${API_BASE}/hr/training-select-tasks/${token}`, { cache: 'no-store' })
+export async function fetchTrainingSelectTask(token: string): Promise<TrainingSelectTaskResponse> {
+  return fetchApi<TrainingSelectTaskResponse>(`${API_BASE}/hr/training-select-tasks/${token}`, { cache: 'no-store' })
 }
 
-export async function fetchTrainingSessionSelectTasks(sessionId: string): Promise<GenericDataListResponse> {
-  return fetchApi<GenericDataListResponse>(`${API_BASE}/hr/training-sessions/${sessionId}/select-tasks`, { cache: 'no-store' })
+/** 轮询飞书培训通知批量发送后台任务状态。 */
+export async function fetchTrainingNotifyJobClient(
+  jobId: string,
+): Promise<components['schemas']['TrainingNotifyJobState']> {
+  return apiGet<components['schemas']['TrainingNotifyJobState']>(
+    `${API_BASE}/hr/training-notifications/jobs/${jobId}`,
+    { cache: 'no-store' },
+  )
+}
+
+export async function fetchTrainingSessionSelectTasks(sessionId: string): Promise<TrainingSessionSelectTaskListResponse> {
+  return fetchApi<TrainingSessionSelectTaskListResponse>(`${API_BASE}/hr/training-sessions/${sessionId}/select-tasks`, { cache: 'no-store' })
 }
 
 // ─── Training Team & Specialist APIs ───
 
-export async function fetchTrainingTeams(factory?: string): Promise<GenericDataListResponse> {
+export async function fetchTrainingTeams(factory?: string): Promise<TrainingTeamListResponse> {
   const sp = new URLSearchParams()
   if (factory) sp.set('factory', factory)
   const qs = sp.toString()
-  return fetchApi<GenericDataListResponse>(
+  return fetchApi<TrainingTeamListResponse>(
     `${API_BASE}/hr/training-teams${qs ? `?${qs}` : ''}`,
     { cache: 'no-store' },
   )
 }
 
-export async function fetchTrainingSpecialists(_factory?: string): Promise<GenericDataListResponse> {
-  return fetchApi<GenericDataListResponse>(`${API_BASE}/hr/training-specialists`, { cache: 'no-store' })
+export async function fetchTrainingSpecialists(_factory?: string): Promise<TrainingSpecialistListResponse> {
+  return fetchApi<TrainingSpecialistListResponse>(`${API_BASE}/hr/training-specialists`, { cache: 'no-store' })
 }
 
 // ── 员工档案（飞书通讯录只读镜像，ticket #198）──
 
-export async function fetchEmployeeProfiles(params?: {
-  department_id?: string
-  status?: string
-  keyword?: string
-  page?: number
-  page_size?: number
-}): Promise<EmployeeProfilesPage> {
+export async function fetchEmployeeProfiles(
+  params?: EmployeeProfileListQuery,
+): Promise<EmployeeProfilesPage> {
   const searchParams = new URLSearchParams()
   if (params?.department_id) searchParams.set('department_id', params.department_id)
   if (params?.status) searchParams.set('status', params.status)

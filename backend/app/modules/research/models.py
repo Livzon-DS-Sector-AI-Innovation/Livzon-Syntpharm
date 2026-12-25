@@ -437,6 +437,7 @@ class RdResearchFinding(BaseModel):
 
     # 实验条件（结构化）
     experiment_date: Mapped[date | None] = mapped_column(Date, nullable=True, comment="实验日期")
+    operator_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True, comment="操作人用户UUID")
     operator: Mapped[str | None] = mapped_column(String(100), nullable=True, comment="操作人")
     experiment_conditions: Mapped[dict[str, Any] | None] = mapped_column(
         JSON, nullable=True, comment="实验条件（温度、溶剂、时间等）"

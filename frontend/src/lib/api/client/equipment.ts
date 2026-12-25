@@ -1,17 +1,16 @@
-import type { components } from '@/types/generated/schema'
 import type { DepartmentOption } from '@/types/equipment/generated-bridge'
 export type { DepartmentOption } from '@/types/equipment/generated-bridge'
 import {
   EquipmentCategory, Location, EquipmentListResponse, EquipmentStatistics,
   FailureCode, WorkOrderFilters, WorkOrderListResponse, WorkOrderStatistics, WorkOrder,
   CalibrationPlanFilters, CalibrationPlanListResponse, CalibrationPlan,
-  CalibrationRecordFilters, CalibrationRecordListResponse,
+  CalibrationRecordFilters, EquipmentCalibrationRecordListResponse,
   SparePartFilters, SparePartListResponse, SparePart, StockWarning, SparePartStockResponse,
   MaintenancePlanFilters, MaintenancePlanListResponse, MaintenancePlan,
   InspectionTemplateFilters, InspectionTemplateListResponse, InspectionTemplate, InspectionTemplateItem,
   MaterialRecord, ClaimTimeoutConfig, Maintainer, WorkOrderImage,
 } from '@/types/equipment/generated-bridge'
-import { apiGet, apiFetchPaginated, fetchApi } from '@/lib/api/client'
+import { apiGet, apiFetchPaginated } from '@/lib/api/client'
 
 const API_BASE = '/api/v1'
 
@@ -89,7 +88,6 @@ export async function fetchWorkOrders(filters: WorkOrderFilters = {}): Promise<W
   if (filters.equipment_id) params.append('equipment_id', filters.equipment_id)
   if (filters.priority) params.append('priority', filters.priority)
   if (filters.order_type) params.append('order_type', filters.order_type)
-  if (filters.exclude_status) params.append('exclude_status', filters.exclude_status)
   if (filters.page) params.append('page', filters.page.toString())
   if (filters.page_size) params.append('page_size', filters.page_size.toString())
 
@@ -137,7 +135,7 @@ export async function fetchCalibrationPlanById(id: string): Promise<CalibrationP
 // ═══════════════════════════════════════════════════════════
 //  校准记录
 // ═══════════════════════════════════════════════════════════
-export async function fetchCalibrationRecords(filters: CalibrationRecordFilters = {}): Promise<CalibrationRecordListResponse> {
+export async function fetchCalibrationRecords(filters: CalibrationRecordFilters = {}): Promise<EquipmentCalibrationRecordListResponse> {
   const params = new URLSearchParams()
   if (filters.equipment_id) params.append('equipment_id', filters.equipment_id)
   if (filters.plan_id) params.append('plan_id', filters.plan_id)
@@ -189,7 +187,6 @@ export async function fetchSparePartStock(id: string): Promise<SparePartStockRes
 export async function fetchMaintenancePlans(filters: MaintenancePlanFilters = {}): Promise<MaintenancePlanListResponse> {
   const params = new URLSearchParams()
   if (filters.equipment_id) params.append('equipment_id', filters.equipment_id)
-  if (filters.category_id) params.append('category_id', filters.category_id)
   if (filters.status) params.append('status', filters.status)
   if (filters.keyword) params.append('keyword', filters.keyword)
   if (filters.page) params.append('page', filters.page.toString())
@@ -299,32 +296,3 @@ export const fetchInspectionTemplatesClient = fetchInspectionTemplates
 export const fetchInspectionTemplateByIdClient = fetchInspectionTemplateById
 export const fetchWorkOrderMaterialsClient = fetchWorkOrderMaterials
 export const fetchDepartmentsClient = fetchDepartments
-/**
- * 批量删除设备
- */
-export async function batchDeleteEquipments(ids: string[]): Promise<void> {
-  return await fetchApi<void>(`${API_BASE}/equipment/equipments/batch-delete`, {
-    method: 'POST',
-    body: JSON.stringify({ ids }),
-  })
-}
-
-/**
- * Excel 批量同步设备（上传 FormData，属上传例外）。
- *
- * 直接返回信封里的 `data`，调用点不再自行判断 `code` / 解包 `.data`；
- * 业务失败（HTTP 200 但 code != 200）在此处转成异常，调用点只需 try/catch。
- */
-export async function syncEquipmentExcel(
-  formData: FormData,
-  dryRun: boolean
-): Promise<components['schemas']['EquipmentSyncResult']> {
-  const url = dryRun
-    ? '/api/v1/equipment/equipments/sync-excel?dry_run=true'
-    : '/api/v1/equipment/equipments/sync-excel'
-  const res = await fetch(url, { method: 'POST', body: formData })
-  if (!res.ok) throw new Error(`服务器响应错误: ${res.status}`)
-  const json = (await res.json()) as components['schemas']['EquipmentSyncResponse']
-  if (json.code !== 200) throw new Error(json.message || '同步业务逻辑失败')
-  return json.data
-}

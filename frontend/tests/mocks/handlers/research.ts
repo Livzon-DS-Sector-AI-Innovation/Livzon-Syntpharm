@@ -580,11 +580,26 @@ export function createResearchHandlers(
       () => ({ code: 200, message: 'success', data: rdProjectDetail }),
       recorder,
     ),
-    // 以下 4 个子接口在后端 OpenAPI 契约中直接返回裸数组（非 DataResponse 信封）
-    mockTypedGet('/api/v1/research/projects/{project_id}/milestones', () => milestones, recorder),
-    mockTypedGet('/api/v1/research/projects/{project_id}/stages', () => stages, recorder),
-    mockTypedGet('/api/v1/research/projects/{project_id}/tracks', () => projectTracks, recorder),
-    mockTypedGet('/api/v1/research/tracks/{track_id}/findings', () => findings, recorder),
+    mockTypedGet(
+      '/api/v1/research/projects/{project_id}/milestones',
+      () => ({ code: 200, message: 'success', data: milestones }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/research/projects/{project_id}/stages',
+      () => ({ code: 200, message: 'success', data: stages }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/research/projects/{project_id}/tracks',
+      () => ({ code: 200, message: 'success', data: projectTracks }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/research/tracks/{track_id}/findings',
+      () => ({ code: 200, message: 'success', data: findings }),
+      recorder,
+    ),
     mockTypedGet(
       '/api/v1/research/tracks',
       () => ({ code: 200, message: 'success', data: allTracks }),
@@ -657,7 +672,17 @@ export function createResearchHandlers(
       ({ url }) => ({
         code: 200,
         message: 'success',
-        data: pilotWorkflows,
+        data: pilotWorkflows.map((wf) => ({
+          id: wf.id,
+          product_name: wf.product_name,
+          scale_up_ratio: wf.scale_up_ratio,
+          equipment_type: wf.equipment_type,
+          equipment_volume: wf.equipment_volume,
+          status: wf.status,
+          created_at: wf.created_at,
+          step_count: wf.steps?.length ?? 0,
+          completed_step_count: (wf.steps ?? []).filter((s) => s.status === 'completed').length,
+        })),
         meta: {
           page: Number(url.searchParams.get('page') ?? 1),
           page_size: Number(url.searchParams.get('page_size') ?? 20),

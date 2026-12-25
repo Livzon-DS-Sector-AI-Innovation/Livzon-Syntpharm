@@ -35,6 +35,7 @@ import {
   LineChartOutlined,
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
+import { PageHeader } from '@/components/ui'
 import {
   StabilityStudy,
   StabilityStudyListItem,
@@ -331,6 +332,7 @@ export default function StabilityStudyPage() {
         node_name: `${month}月`,
         planned_date: plannedDate.format('YYYY-MM-DD'),
         status: SampleNodeStatus.PENDING,
+        reminder_sent: false,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       }
@@ -537,14 +539,14 @@ export default function StabilityStudyPage() {
 
   return (
     <div style={{ padding: 24 }}>
-      <h1 className="text-[22px] font-semibold text-[var(--color-charcoal)] mb-4">稳定性</h1>
+      <PageHeader title="稳定性" className="mb-4" />
       <Card>
         <div style={{ marginBottom: 16 }}>
           <Row gutter={16}>
             <Col span={4}>
               <Input
                 placeholder="方案编号"
-                value={filters.study_no}
+                value={filters.study_no ?? ''}
                 onChange={(e) => setFilters({ ...filters, study_no: e.target.value })}
                 allowClear
               />
@@ -552,7 +554,7 @@ export default function StabilityStudyPage() {
             <Col span={4}>
               <Input
                 placeholder="产品编码"
-                value={filters.product_code}
+                value={filters.product_code ?? ''}
                 onChange={(e) => setFilters({ ...filters, product_code: e.target.value })}
                 allowClear
               />
@@ -560,7 +562,7 @@ export default function StabilityStudyPage() {
             <Col span={4}>
               <Input
                 placeholder="产品名称"
-                value={filters.product_name}
+                value={filters.product_name ?? ''}
                 onChange={(e) => setFilters({ ...filters, product_name: e.target.value })}
                 allowClear
               />

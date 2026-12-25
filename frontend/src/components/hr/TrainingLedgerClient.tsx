@@ -33,6 +33,7 @@ import {
 
 } from '@/lib/api/client/hr'
 import { createTrainingLedger, updateTrainingLedger, deleteTrainingLedger } from '@/actions/hr'
+import { unwrapResponse } from '@/lib/api/envelope'
 
 interface TrainingLedgerClientProps {
   employeeNumber: string
@@ -60,7 +61,7 @@ export default function TrainingLedgerClient({
     setSearching(true)
     try {
       const res = await fetchEmployees({ keyword, page_size: 20 })
-      const emps = res.data || []
+      const emps = unwrapResponse(res) ?? []
       setSearchOptions(emps.map((e: Employee) => ({
         value: e.employee_number,
         label: `${e.employee_number} — ${e.name} (${e.department || ''})`,
@@ -119,6 +120,7 @@ export default function TrainingLedgerClient({
       trainer: '',
       assessment_result: '',
       source_type: 'manual',
+      ledger_type: 'event',
       remarks: ''
     }
     queryClient.setQueryData<TrainingLedgerRecord[]>(['hr-training-ledgers', { employeeNumber, dateFrom, dateTo }], (old) => [newRecord, ...(old || [])])

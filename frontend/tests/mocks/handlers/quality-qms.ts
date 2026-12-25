@@ -1,5 +1,6 @@
 import { http, HttpResponse, type HttpHandler } from 'msw'
 import type { components } from '@/types/generated/schema'
+import type { InspectionTableDetail, TableListItem } from '@/types/inspection-table'
 import { mockTypedGet, type RequestRecorder } from '../../utils/typed-msw'
 
 type Schemas = components['schemas']
@@ -217,13 +218,17 @@ export const DEFAULT_INSTRUMENTS: Schemas['InstrumentListRow'][] = [
   },
 ]
 
-export const DEFAULT_INSTRUMENT_DETAIL: Record<string, unknown> = {
+export const DEFAULT_INSTRUMENT_DETAIL: Schemas['InstrumentResponse'] = {
   ...DEFAULT_INSTRUMENTS[0],
+  category: 'chromatography',
+  status: 'active',
+  created_at: '2025-06-01T08:00:00Z',
+  updated_at: '2026-03-01T08:00:00Z',
   manufacture_date: '2024-05-01',
   remark: '主检HPLC设备',
 }
 
-export const DEFAULT_CALIBRATION_RULES: Record<string, unknown>[] = [
+export const DEFAULT_CALIBRATION_RULES: Schemas['CalibrationRuleResponse'][] = [
   {
     id: 'rule-1',
     instrument_id: 'ins-1',
@@ -236,10 +241,12 @@ export const DEFAULT_CALIBRATION_RULES: Record<string, unknown>[] = [
     is_active: true,
     last_calibration_date: '2026-01-01',
     next_calibration_date: '2027-01-01',
+    created_at: '2026-01-01T08:00:00Z',
+    updated_at: '2026-01-01T08:00:00Z',
   },
 ]
 
-export const DEFAULT_CALIBRATION_RECORDS: Record<string, unknown>[] = [
+export const DEFAULT_CALIBRATION_RECORDS: Schemas['CalibrationRecordListItem'][] = [
   {
     id: 'cal-1',
     calibration_no: 'CAL-2026-001',
@@ -248,18 +255,38 @@ export const DEFAULT_CALIBRATION_RECORDS: Record<string, unknown>[] = [
     instrument_no: 'QC-HPLC-001',
     instrument_name: '安捷伦高效液相色谱仪',
     calibration_date: '2026-01-01',
-    valid_from: '2026-01-01',
     valid_until: '2027-01-01',
     calibration_method: 'external',
     calibration_result: 'qualified',
     status: 'active',
-    calibrator_name: '计量工程师',
     certificate_no: 'CERT-2026-881',
     created_at: '2026-01-02T08:00:00Z',
   },
 ]
 
-export const DEFAULT_INSTRUMENT_REMINDER_CONFIGS: Record<string, unknown>[] = [
+export const DEFAULT_CALIBRATION_RECORD_DETAIL: Schemas['app__modules__quality__qms__instrument_schemas__CalibrationRecordResponse'] = {
+  ...DEFAULT_CALIBRATION_RECORDS[0],
+  calibration_method: 'external',
+  calibration_result: 'qualified',
+  status: 'active',
+  valid_from: '2026-01-01',
+  is_scheduled: true,
+  calibrator_name: '计量工程师',
+  updated_at: '2026-01-02T08:00:00Z',
+}
+
+export const DEFAULT_REMINDER_RECORDS: Schemas['ReminderRecordItem'][] = [
+  {
+    id: 'cal-1',
+    instrument_id: 'ins-1',
+    instrument_no: 'QC-HPLC-001',
+    instrument_name: '安捷伦高效液相色谱仪',
+    valid_until: '2027-01-01',
+    days_until_expiry: 7,
+  },
+]
+
+export const DEFAULT_INSTRUMENT_REMINDER_CONFIGS: Schemas['ReminderConfigResponse'][] = [
   {
     id: 'rcfg-1',
     name: '仪器校准飞书群提醒',
@@ -301,32 +328,16 @@ export const DEFAULT_REAGENTS: Schemas['ReagentResponse'][] = [
   },
 ]
 
-// ── 原料检验数据表（后端 inspection_table_api.py 尚未挂载至 OpenAPI router 的遗留接口）──
+// ── 原料检验数据表（后端 inspection_table_api.py 尚未挂载至 OpenAPI router，故无法通过 mockTypedGet 绑定 schema；类型复用业务层定义）──
 
-export interface LegacyInspectionTableItem {
-  id: string
-  table_name: string
-  table_description?: string | null
-  columns_config: Array<{ key: string; label: string; type: string }>
-  row_count: number
-  is_active: boolean
-  created_at: string
-}
-
-export interface LegacyInspectionTableDetail extends LegacyInspectionTableItem {
-  template_file_name?: string | null
-  rows: Array<{ id: number; row_data: Record<string, unknown> }>
-}
+export type LegacyInspectionTableItem = TableListItem
+export type LegacyInspectionTableDetail = InspectionTableDetail
 
 export const DEFAULT_INSPECTION_TABLES: LegacyInspectionTableItem[] = [
   {
     id: 'tbl-1',
     table_name: '枸橼酸铋钾入厂检验记录表',
     table_description: '按药典方法记录外观与含量',
-    columns_config: [
-      { key: 'batch_no', label: '批号', type: 'text' },
-      { key: 'result', label: '检测结果', type: 'text' },
-    ],
     row_count: 1,
     is_active: true,
     created_at: '2026-03-01T08:00:00Z',
@@ -335,11 +346,18 @@ export const DEFAULT_INSPECTION_TABLES: LegacyInspectionTableItem[] = [
 
 export const DEFAULT_INSPECTION_TABLE_DETAIL: LegacyInspectionTableDetail = {
   ...DEFAULT_INSPECTION_TABLES[0],
-  template_file_name: '枸橼酸铋钾模板.docx',
+  columns_config: [
+    { key: 'batch_no', label: '批号', type: 'text' },
+    { key: 'result', label: '检测结果', type: 'text' },
+  ],
+  template_name: '枸橼酸铋钾模板.docx',
   rows: [
     {
       id: 101,
+      table_id: 'tbl-1',
       row_data: { batch_no: 'RM260301', result: '99.7%（合格）' },
+      sort_order: 0,
+      created_at: '2026-03-01T08:00:00Z',
     },
   ],
 }
@@ -363,11 +381,11 @@ export interface QualityQmsHandlerOverrides {
   standardsTotal?: number
   instruments?: Schemas['InstrumentListRow'][]
   instrumentsTotal?: number
-  instrumentDetail?: Record<string, unknown>
-  calibrationRules?: Record<string, unknown>[]
-  calibrationRecords?: Record<string, unknown>[]
+  instrumentDetail?: Schemas['InstrumentResponse']
+  calibrationRules?: Schemas['CalibrationRuleResponse'][]
+  calibrationRecords?: Schemas['CalibrationRecordListItem'][]
   calibrationRecordsTotal?: number
-  instrumentReminderConfigs?: Record<string, unknown>[]
+  instrumentReminderConfigs?: Schemas['ReminderConfigResponse'][]
   reagents?: Schemas['ReagentResponse'][]
   reagentsTotal?: number
   inspectionTables?: LegacyInspectionTableItem[]
@@ -448,7 +466,11 @@ export function createQualityQmsHandlers(
     ),
     mockTypedGet(
       '/api/v1/quality/stability/studies/{study_id}/sample-nodes',
-      () => overrides.stabilityNodes ?? DEFAULT_STABILITY_SAMPLE_NODES,
+      () => ({
+        code: 200,
+        message: 'success',
+        data: overrides.stabilityNodes ?? DEFAULT_STABILITY_SAMPLE_NODES,
+      }),
       recorder,
     ),
     mockTypedGet(
@@ -463,10 +485,14 @@ export function createQualityQmsHandlers(
     mockTypedGet(
       '/api/v1/quality/stability/studies',
       ({ url }) => ({
-        items: stabilityStudies,
-        total: overrides.stabilityTotal ?? stabilityStudies.length,
-        page: Number(url.searchParams.get('page') ?? '1'),
-        page_size: Number(url.searchParams.get('page_size') ?? '20'),
+        code: 200,
+        message: 'success',
+        data: {
+          items: stabilityStudies,
+          total: overrides.stabilityTotal ?? stabilityStudies.length,
+          page: Number(url.searchParams.get('page') ?? '1'),
+          page_size: Number(url.searchParams.get('page_size') ?? '20'),
+        },
       }),
       recorder,
     ),
@@ -503,9 +529,9 @@ export function createQualityQmsHandlers(
         message: 'success',
         data: {
           overdue: [],
-          upcoming: calRecords,
-          overdue_count: 0,
-          upcoming_count: calRecords.length,
+          upcoming: DEFAULT_REMINDER_RECORDS,
+          total_overdue: 0,
+          total_upcoming: DEFAULT_REMINDER_RECORDS.length,
         },
       }),
       recorder,
@@ -521,7 +547,7 @@ export function createQualityQmsHandlers(
     ),
     mockTypedGet(
       '/api/v1/quality/instrument/records/{record_id}',
-      () => ({ code: 200, message: 'success', data: calRecords[0] ?? {} }),
+      () => ({ code: 200, message: 'success', data: DEFAULT_CALIBRATION_RECORD_DETAIL }),
       recorder,
     ),
     mockTypedGet(

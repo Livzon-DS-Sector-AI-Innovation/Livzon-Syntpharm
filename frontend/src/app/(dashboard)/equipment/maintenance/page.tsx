@@ -3,12 +3,12 @@ import { MaintenancePage } from '@/components/equipment'
 import {
   fetchEquipments, fetchWorkOrders, fetchWorkOrderStatistics, fetchFailureCodes,
   fetchCalibrationPlans, fetchCalibrationRecords,
-  fetchMaintenancePlans,
+  fetchMaintenancePlans, fetchMaintainers,
 } from '@/lib/api/server/equipment'
 import {
 
   Equipment, FailureCode, WorkOrder, WorkOrderStatistics, CalibrationPlan, CalibrationRecord,
-  MaintenancePlan,
+  MaintenancePlan, Maintainer,
 } from '@/types/equipment/generated-bridge'
 import { unwrapResponse } from '@/lib/api/server/base'
 
@@ -50,6 +50,7 @@ export default async function MaintenancePageWrapper() {
   let calibrationRecordTotal = 0
   let maintenancePlans: MaintenancePlan[] = []
   let maintenancePlanTotal = 0
+  let maintainers: Maintainer[] = []
 
   try {
     const result = await Promise.all([
@@ -87,6 +88,13 @@ export default async function MaintenancePageWrapper() {
     throw error
   }
 
+  // 维修班人员列表需要独立权限 equipment:maintenance-staff:read；无权限用户打开工单页时降级空数组，不得触发整页 SSR 报错
+  try {
+    maintainers = await fetchMaintainers()
+  } catch {
+    maintainers = []
+  }
+
   return (
     <MaintenancePage
       initialEquipments={equipments}
@@ -100,6 +108,7 @@ export default async function MaintenancePageWrapper() {
       initialCalibrationRecordTotal={calibrationRecordTotal}
       initialMaintenancePlans={maintenancePlans}
       initialMaintenancePlanTotal={maintenancePlanTotal}
+      initialMaintainers={maintainers}
     />
   )
 }

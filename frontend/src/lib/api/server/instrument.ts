@@ -1,7 +1,7 @@
+import type { components } from '@/types/generated/schema'
 import { apiFetch, apiFetchData } from '@/lib/api/server/base'
 import type {
   Instrument,
-  InstrumentListItem,
   InstrumentListResponse,
   InstrumentCreate,
   InstrumentUpdate,
@@ -14,9 +14,7 @@ import type {
   CalibrationRecordCreate,
   CalibrationRecordUpdate,
   CalibrationRecordFilter,
-  ApprovalRecord,
-  ApprovalCreate,
-  AIRecognizedInstrumentInfo,
+  UpcomingCalibrationPlanItem,
   UpcomingCalibrationResponse,
   ReminderResponse,
   RecordsForReminderResponse,
@@ -24,9 +22,7 @@ import type {
   ReminderConfigListResponse,
   ReminderConfigCreate,
   ReminderConfigUpdate,
-  AutoTriggerResponse,
-  FeishuUser,
-  FeishuDepartment,
+  FeishuResolveUserData,
 } from '@/types/instrument'
 
 export async function getInstruments(params: InstrumentFilter = {}) {
@@ -74,12 +70,8 @@ export async function deactivateInstrument(id: string, reason: string) {
   )
 }
 
-export async function getOverdueInstruments() {
-  return apiFetchData<InstrumentListItem[]>('/api/v1/quality/instrument/overdue')
-}
-
 export async function getUpcomingCalibrations(days: number = 30) {
-  return apiFetchData<InstrumentListItem[]>(`/api/v1/quality/instrument/upcoming?days=${days}`)
+  return apiFetchData<UpcomingCalibrationPlanItem[]>(`/api/v1/quality/instrument/upcoming?days=${days}`)
 }
 
 export async function getCalibrationRules(instrumentId?: string) {
@@ -178,32 +170,13 @@ export async function rejectCalibrationRecord(id: string, comments: string) {
   )
 }
 
-export async function getInstrumentApprovals(instrumentId: string) {
-  return apiFetchData<ApprovalRecord[]>(`/api/v1/quality/instrument/${instrumentId}/approvals`)
-}
 
-export async function getCalibrationRecordApprovals(recordId: string) {
-  return apiFetchData<ApprovalRecord[]>(`/api/v1/quality/instrument/records/${recordId}/approvals`)
-}
-
-export async function approveInstrument(id: string, data: ApprovalCreate) {
-  return apiFetchData<ApprovalRecord>(`/api/v1/quality/instrument/${id}/approve`, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  })
-}
-
-export async function approveCalibrationRecord(id: string, data: ApprovalCreate) {
-  return apiFetchData<ApprovalRecord>(`/api/v1/quality/instrument/records/${id}/approve`, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  })
-}
-
-export async function recognizeInstrumentLabel(file: File): Promise<AIRecognizedInstrumentInfo> {
+export async function submitRecognizeInstrumentLabel(
+  file: File,
+): Promise<components['schemas']['AsyncJobAccepted']> {
   const formData = new FormData()
   formData.append('file', file)
-  return apiFetchData<AIRecognizedInstrumentInfo>('/api/v1/quality/instrument/recognize', {
+  return apiFetchData<components['schemas']['AsyncJobAccepted']>('/api/v1/quality/instrument/recognize', {
     method: 'POST',
     body: formData,
   })
@@ -257,26 +230,27 @@ export async function deleteReminderConfig(id: string): Promise<void> {
   })
 }
 
-export async function autoTriggerReminders(): Promise<AutoTriggerResponse> {
-  return apiFetchData<AutoTriggerResponse>('/api/v1/quality/instrument/reminder/auto-trigger', {
-    method: 'POST',
-  })
+export async function autoTriggerReminders(): Promise<components['schemas']['AsyncJobAccepted']> {
+  return apiFetchData<components['schemas']['AsyncJobAccepted']>(
+    '/api/v1/quality/instrument/reminder/auto-trigger',
+    {
+      method: 'POST',
+    },
+  )
+}
+
+export async function fetchInstrumentJob(
+  jobId: string,
+): Promise<components['schemas']['AsyncJobState']> {
+  return apiFetchData<components['schemas']['AsyncJobState']>(
+    `/api/v1/quality/instrument/jobs/${encodeURIComponent(jobId)}`,
+  )
 }
 
 export async function resolveFeishuUser(mobile?: string, email?: string): Promise<string | null> {
-  const result = await apiFetchData<{ open_id: string | null }>('/api/v1/quality/instrument/feishu-contacts/resolve-user', {
+  const result = await apiFetchData<FeishuResolveUserData>('/api/v1/quality/instrument/feishu-contacts/resolve-user', {
     method: 'POST',
     body: JSON.stringify({ mobile, email }),
   })
   return result.open_id ?? null
-}
-
-export async function getFeishuContactUsers(departmentId: string = '0'): Promise<FeishuUser[]> {
-  const result = await apiFetchData<{ users: FeishuUser[] }>(`/api/v1/quality/instrument/feishu-contacts/users?department_id=${encodeURIComponent(departmentId)}`)
-  return result.users ?? []
-}
-
-export async function getFeishuContactDepartments(parentDepartmentId: string = '0'): Promise<FeishuDepartment[]> {
-  const result = await apiFetchData<{ departments: FeishuDepartment[] }>(`/api/v1/quality/instrument/feishu-contacts/departments?parent_department_id=${encodeURIComponent(parentDepartmentId)}`)
-  return result.departments ?? []
 }

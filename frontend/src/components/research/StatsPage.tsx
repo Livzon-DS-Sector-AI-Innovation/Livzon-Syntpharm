@@ -2,8 +2,7 @@
 
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
-import { useState,
-  useEffect } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
 import {
   Card,
@@ -16,7 +15,9 @@ import {
   Spin,
 } from 'antd'
 import {ProjectOutlined, ExperimentOutlined, CheckCircleOutlined} from '@ant-design/icons'
-import { fetchStatsOverview, fetchProjectProgress, RdStatsOverview, RdProjectProgress } from '@/lib/api/client/research/rd-project'
+import { PageHeader } from '@/components/ui'
+import { queryKeys } from '@/lib/query/keys'
+import { fetchStatsOverview, fetchProjectProgress, RdProjectProgress } from '@/lib/api/client/research/rd-project'
 import { STAGE_LABELS, TRACK_TYPE_LABELS } from '@/types/research/rd-project'
 
 const stageColorMap: Record<string, string> = {
@@ -38,28 +39,25 @@ const _typeColorMap: Record<string, string> = {
 
 export function StatsPage() {
   const { message: msgApi } = useAppError()
-  const [stats, setStats] = useState<RdStatsOverview | null>(null)
-  const [progress, setProgress] = useState<RdProjectProgress[]>([])
-  const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    const loadData = async () => {
-      setLoading(true)
+  const { data, isLoading: loading } = useQuery({
+    queryKey: queryKeys.researchStats,
+    queryFn: async () => {
       try {
-        const [s, p] = await Promise.all([
+        const [stats, progress] = await Promise.all([
           fetchStatsOverview(),
           fetchProjectProgress(),
         ])
-        setStats(s)
-        setProgress(p)
+        return { stats, progress }
       } catch (e: unknown) {
         msgApi.error(formatError(e, '加载统计数据失败'))
-      } finally {
-        setLoading(false)
+        throw e
       }
-    }
-    loadData()
-  }, [msgApi])
+    },
+  })
+
+  const stats = data?.stats ?? null
+  const progress = data?.progress ?? []
 
   if (loading) {
     return (
@@ -72,19 +70,24 @@ export function StatsPage() {
   if (!stats) return null
 
   // Stage distribution table data
-  const stageData = Object.entries(stats.projects.by_stage).map(([stage, count]) => ({
-    key: stage,
-    stage: STAGE_LABELS[stage as keyof typeof STAGE_LABELS] || stage,
-    count,
-    percentage: stats.projects.total > 0 ? Math.round((count / stats.projects.total) * 100) : 0,
-  }))
+  const totalProjects = Number(stats.projects?.total ?? 0)
+  const stageData = Object.entries((stats.projects?.by_stage as Record<string, number> | undefined) ?? {}).map(
+    ([stage, count]) => ({
+      key: stage,
+      stage: STAGE_LABELS[stage as keyof typeof STAGE_LABELS] || stage,
+      count,
+      percentage: totalProjects > 0 ? Math.round((count / totalProjects) * 100) : 0,
+    }),
+  )
 
   // Track type distribution
-  const trackTypeData = Object.entries(stats.tracks.by_type).map(([type, count]) => ({
-    key: type,
-    type: TRACK_TYPE_LABELS[type as keyof typeof TRACK_TYPE_LABELS] || type,
-    count,
-  }))
+  const trackTypeData = Object.entries((stats.tracks?.by_type as Record<string, number> | undefined) ?? {}).map(
+    ([type, count]) => ({
+      key: type,
+      type: TRACK_TYPE_LABELS[type as keyof typeof TRACK_TYPE_LABELS] || type,
+      count,
+    }),
+  )
 
   // Project progress columns
   const progressColumns = [
@@ -162,10 +165,7 @@ export function StatsPage() {
 
   return (
     <div>
-      <div style={{ marginBottom: 16 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 600, margin: 0 }}>研发统计</h1>
-        <p style={{ color: '#666', margin: '4px 0 0 0' }}>研发模块数据概览和项目进度统计</p>
-      </div>
+      <PageHeader title="研发统计" subtitle="研发模块数据概览和项目进度统计" className="mb-4" />
 
       {/* Overview Cards */}
       <Row gutter={16} style={{ marginBottom: 16 }}>

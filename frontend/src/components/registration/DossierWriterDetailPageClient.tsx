@@ -2,9 +2,7 @@
 
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
-import { useState,
-  useCallback,
-  useMemo } from 'react'
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useParams,
   useRouter } from 'next/navigation'
 import {
@@ -36,11 +34,12 @@ import {
   getChapterDocxUrl, fetchAssetCategories, fetchAvailableAssets,
   fetchProductDossier, fetchChapterTree,
 } from '@/lib/api/client/dossier-writer'
-import {uploadTemplates, uploadChapterAsset, deleteChapterAsset, exportDossier, matchAssetsToChapters, fillChapterFields, updateAssetCategory, toggleAssetUsage} from '@/actions/dossier-writer'
-import type { Chapter, ChapterAsset, AssetCategory, AvailableAsset } from '@/types/dossier-writer'
+import {uploadTemplates, uploadChapterAsset, deleteChapterAsset, exportDossier, matchAssetsToChapters, fillChapterFields, fetchDossierAsyncJob, updateAssetCategory, toggleAssetUsage} from '@/actions/dossier-writer'
+import type { Chapter, ChapterAsset, AssetCategory, AvailableAsset, FieldFillResult } from '@/types/dossier-writer'
 import type { UploadResponse } from '@/types/dossier-writer'
 import { AiFillPanel } from './AiFillPanel'
 import { DocxPreview } from './DocxPreview'
+import { PageHeader } from '@/components/ui'
 import ui from './registration-ui.module.css'
 
 const { Text: _Text, Title: _Title, Paragraph: _Paragraph } = Typography
@@ -79,8 +78,8 @@ const _M3_STRUCTURE = [
 
 interface ChapterWithAssets extends Chapter {
   assets: ChapterAsset[]
-  working_file?: string
-  source_file?: string
+  working_file?: string | null
+  source_file?: string | null
 }
 
 export function DossierWriterDetailPageClient() {
@@ -387,29 +386,72 @@ export function DossierWriterDetailPageClient() {
     window.open(url, '_blank')
   }
 
-  // 填充章节字段
+  // 填充章节字段（后台异步任务提交 + 轮询，切章或卸载时自动丢弃陈旧结果）
+  const activeChapterRef = useRef<string | null>(selectedChapterId)
+  const mountedRef = useRef(true)
+  useEffect(() => {
+    activeChapterRef.current = selectedChapterId
+  }, [selectedChapterId])
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
+
   const handleFillFields = async () => {
-    if (!selectedChapterId) {
-      message.warning('请先选择章节')
+    if (!selectedChapterId || filling) {
+      if (!selectedChapterId) message.warning('请先选择章节')
       return
     }
+    const targetChapterId = selectedChapterId
     try {
       setFilling(true)
       message.loading({ content: '正在从素材提取并填充内容...', key: 'filling', duration: 0 })
-      const result = await fillChapterFields(selectedChapterId)
+      const jobId = await fillChapterFields(targetChapterId)
+      const POLL_MS = 1500
+      const TIMEOUT_MS = 10 * 60_000
+      const startedAt = Date.now()
+      let result: FieldFillResult | null = null
+      for (;;) {
+        if (!mountedRef.current || activeChapterRef.current !== targetChapterId) {
+          message.destroy('filling')
+          return
+        }
+        if (Date.now() - startedAt > TIMEOUT_MS) {
+          throw new Error('章节字段填充超时，请稍后重试')
+        }
+        await new Promise((resolve) => setTimeout(resolve, POLL_MS))
+        if (!mountedRef.current || activeChapterRef.current !== targetChapterId) {
+          message.destroy('filling')
+          return
+        }
+        const state = await fetchDossierAsyncJob(jobId)
+        if (state.status === 'failed') {
+          throw new Error(state.error || '填充失败')
+        }
+        if (state.status === 'done') {
+          result = (state.result ?? null) as FieldFillResult | null
+          break
+        }
+      }
       message.destroy('filling')
-      if (result.success) {
+      if (result?.success) {
         message.success({ content: `填充完成：${result.filled_count}/${result.total_fields} 个字段`, duration: 5 })
         setPreviewRefreshKey(prev => prev + 1)
         if (dossierId) await refreshList([queryKeys.registrationDossier(dossierId)])
       } else {
-        message.warning(formatError({ message: result.message }, '生成失败'))
+        message.warning(formatError({ message: result?.message }, '生成失败'))
       }
     } catch (error: unknown) {
       message.destroy('filling')
-      message.error((error instanceof Error ? error.message : null) || '填充失败')
+      if (mountedRef.current) {
+        message.error((error instanceof Error ? error.message : null) || '填充失败')
+      }
     } finally {
-      setFilling(false)
+      if (mountedRef.current) {
+        setFilling(false)
+      }
     }
   }
 
@@ -437,53 +479,57 @@ export function DossierWriterDetailPageClient() {
     <div className={`${ui.tokenScope} h-full flex flex-col`} style={{ height: 'calc(100vh - 64px)' }}>
       {/* Top bar */}
       <div
-        className="flex items-center justify-between px-5 py-2.5 bg-white flex-shrink-0"
+        className="px-5 py-2.5 bg-white flex-shrink-0"
         style={{ borderBottom: '1px solid var(--line)' }}
       >
-        <div className="flex items-center gap-3 min-w-0">
-          <button
-            type="button"
-            className={ui.btn}
-            onClick={() => router.push('/registration/dossier-writer')}
-          >
-            <ArrowLeftOutlined />
-            返回列表
-          </button>
-          <div className="min-w-0">
-            <h1 className="text-lg font-semibold truncate m-0">
-              {currentDossier?.product_name || '加载中...'}
-            </h1>
-            <div className="text-xs" style={{ color: 'var(--ink-3)' }}>
-              {currentDossier?.sterile_type && <span>{currentDossier.sterile_type}</span>}
-              {currentDossier?.manufacturer && <span className="ml-2">{currentDossier.manufacturer}</span>}
-            </div>
-          </div>
-          {currentDossier?.status && (
-            <span className={`${currentDossier.status === 'active' ? ui.tagOk : ui.tagPlain} ml-2`}>
-              {currentDossier.status}
-            </span>
-          )}
-        </div>
-
-        <Space size={8} wrap>
-          <button type="button" className={ui.btn} onClick={handleMatchAssets} disabled={!currentDossier || matching}>
-            {matching ? '匹配中…' : '智能匹配素材'}
-          </button>
-          <button type="button" className={ui.btn} onClick={handleFillFields} disabled={!selectedChapterId || filling}>
-            <ThunderboltOutlined />
-            {filling ? '填充中…' : '提取并填充'}
-          </button>
-          <button type="button" className={ui.btn} onClick={handleExportChapter} disabled={!selectedChapterId || exporting}>
-            导出当前章节
-          </button>
-          <button type="button" className={ui.btnPrimary} onClick={handleExportAll} disabled={!currentDossier || exporting}>
-            {exporting ? '导出中…' : '导出全部'}
-          </button>
-          <button type="button" className={ui.btn} onClick={() => setUploadTemplateOpen(true)}>
-            <UploadOutlined />
-            上传模板
-          </button>
-        </Space>
+        <PageHeader
+          variant="plain"
+          title={currentDossier?.product_name || '加载中...'}
+          badge={
+            currentDossier?.status ? (
+              <span className={currentDossier.status === 'active' ? ui.tagOk : ui.tagPlain}>
+                {currentDossier.status}
+              </span>
+            ) : undefined
+          }
+          subtitle={
+            currentDossier?.sterile_type || currentDossier?.manufacturer ? (
+              <span>
+                {currentDossier?.sterile_type && <span>{currentDossier.sterile_type}</span>}
+                {currentDossier?.manufacturer && <span className="ml-2">{currentDossier.manufacturer}</span>}
+              </span>
+            ) : undefined
+          }
+          actions={
+            <Space size={8} wrap>
+              <button
+                type="button"
+                className={ui.btn}
+                onClick={() => router.push('/registration/dossier-writer')}
+              >
+                <ArrowLeftOutlined />
+                返回列表
+              </button>
+              <button type="button" className={ui.btn} onClick={handleMatchAssets} disabled={!currentDossier || matching}>
+                {matching ? '匹配中…' : '智能匹配素材'}
+              </button>
+              <button type="button" className={ui.btn} onClick={handleFillFields} disabled={!selectedChapterId || filling}>
+                <ThunderboltOutlined />
+                {filling ? '填充中…' : '提取并填充'}
+              </button>
+              <button type="button" className={ui.btn} onClick={handleExportChapter} disabled={!selectedChapterId || exporting}>
+                导出当前章节
+              </button>
+              <button type="button" className={ui.btnPrimary} onClick={handleExportAll} disabled={!currentDossier || exporting}>
+                {exporting ? '导出中…' : '导出全部'}
+              </button>
+              <button type="button" className={ui.btn} onClick={() => setUploadTemplateOpen(true)}>
+                <UploadOutlined />
+                上传模板
+              </button>
+            </Space>
+          }
+        />
       </div>
 
       {/* Main content: left-right split */}

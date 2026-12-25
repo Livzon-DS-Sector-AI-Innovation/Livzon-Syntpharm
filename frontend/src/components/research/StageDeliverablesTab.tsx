@@ -31,7 +31,7 @@ import { createDeliverable, updateDeliverable, deleteDeliverable, uploadDelivera
 import { VersionHistoryDrawer } from './VersionHistoryDrawer'
 import { fetchDeliverableTemplates } from '@/lib/api/client/research/rd-project'
 import { fetchResearchReportJob, submitReportJob } from '@/actions/research/rd-project'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { PERM } from '@/lib/permissions/codes'
 
 interface Props {
@@ -400,7 +400,7 @@ export function StageDeliverablesTab({ projectId, currentStage }: Props) {
                         <DownloadOutlined /> {row.record.file_name}
                       </a>
                       <span style={{ fontSize: 11, color: '#999' }}>
-                        {formatFileSize(row.record.file_size)}
+                        {formatFileSize(row.record.file_size ?? null)}
                       </span>
                     </Space>
                   )

@@ -1,5 +1,4 @@
 import type { components } from '../generated/schema'
-import type { Equipment } from './generated-bridge'
 
 // Re-export request types from generated schema
 export type CreateCategoryInput = components['schemas']['EquipmentCategoryCreate']
@@ -26,10 +25,11 @@ export type {
   PaginatedResponse,
   EquipmentFilters,
   EquipmentStatistics,
+  EquipmentStatus,
+  EquipmentListResponse,
 } from './generated-bridge'
 
-// Enums and utility types not in the bridge
-export type EquipmentStatus = '在用' | '备用' | '维修中' | '停用' | '报废'
+// UI-only utility enums not modeled as OpenAPI enums
 export type EquipmentImportance = '高' | '中' | '低'
 export type EquipmentClass = 'A' | 'B' | 'C'
 
@@ -39,14 +39,6 @@ export type {
   Location,
   Equipment,
 } from './generated-bridge'
-
-// List response wrapper
-export interface EquipmentListResponse {
-  items: Equipment[]
-  total: number
-  page: number
-  page_size: number
-}
 
 // Import result types
 export interface ImportResult {

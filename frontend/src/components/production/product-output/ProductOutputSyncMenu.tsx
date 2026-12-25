@@ -13,7 +13,7 @@ import {
   fetchPullJobState,
   fetchPushJobState,
 } from '@/lib/api/client/product-output'
-import { usePollingJob, type JobState } from '@/hooks/usePollingJob'
+import { usePollingJob, type PollingJobState } from '@/hooks/usePollingJob'
 import { queryKeys } from '@/lib/query/keys'
 import { ProductSyncConfig } from '@/components/production/product'
 import type { components } from '@/types/generated/schema'
@@ -48,7 +48,7 @@ export function ProductOutputSyncMenu({ productId, onSynced }: Props) {
     jobId: activeJob?.id ?? null,
     startedAt: activeJob?.startedAt ?? null,
     queryKey: queryKeys.productOutputSyncJob(activeJob?.kind ?? 'idle', activeJob?.id ?? null),
-    fetchJob: async (jobId): Promise<JobState<SyncJobResult>> => {
+    fetchJob: async (jobId): Promise<PollingJobState<SyncJobResult>> => {
       const kind = activeJob?.kind ?? 'push'
       if (kind === 'preview-push') return fetchPreviewPushJobState(productId, jobId)
       if (kind === 'preview-pull') return fetchPreviewPullJobState(productId, jobId)

@@ -1,26 +1,7 @@
-/**
- * Domain model types (ViewModels) — not in OpenAPI spec.
- * API input types (Create/Update) use @/types/generated/schema.
- */
+import type { components } from '@/types/generated/schema'
 
-// Workshop Product types (for production module)
+// Workshop Product types (for production module, bound to OpenAPI Generated Types)
 
-export interface WorkshopProduct {
-  id: string
-  workshop: string
-  name: string
-  description?: string
-  created_at: string
-  updated_at: string
-}
-
-export interface WorkshopProductCreate {
-  workshop: string
-  name: string
-  description?: string
-}
-
-export interface WorkshopProductUpdate {
-  name?: string
-  description?: string
-}
+export type WorkshopProduct = components['schemas']['ProductResponse']
+export type WorkshopProductCreate = components['schemas']['ProductCreate']
+export type WorkshopProductUpdate = components['schemas']['ProductUpdate']

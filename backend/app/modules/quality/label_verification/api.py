@@ -11,8 +11,10 @@ from uuid import UUID  # noqa: E402
 from fastapi import Depends, Query, UploadFile  # noqa: E402
 from sqlalchemy.ext.asyncio import AsyncSession  # noqa: E402
 
+from app.core import storage  # noqa: E402
 from app.core.database import get_db  # noqa: E402
 from app.core.deps import PermissionContext, RequiredUser, require_permission  # noqa: E402
+from app.core.exceptions import AppException  # noqa: E402
 from app.core.job_store import JobStore, get_job_state_or_404, start_job  # noqa: E402
 from app.core.response import build_response, paginated_response  # noqa: E402
 from app.shared.module_api import create_module_router  # noqa: E402
@@ -20,13 +22,18 @@ from app.shared.module_registry import MODULES_BY_CODE  # noqa: E402
 from app.shared.schemas import (  # noqa: E402
     AsyncJobAccepted,
     AsyncJobAcceptedResponse,
-    AsyncJobStateResponse,
+    DataResponse,
     PageParams,
 )
 
 from .schemas import (  # noqa: E402
+    AutoCompareRequest,
     LabelVerificationCreate,
+    LabelVerificationJobState,
+    LabelVerificationResponse,
+    LabelVerificationStatistics,
     LabelVerificationUpdate,
+    VideoUploadData,
 )
 from .service import LabelVerificationService  # noqa: E402
 
@@ -42,7 +49,11 @@ def get_label_verification_service(
 # ─── LabelVerification Routes ───
 
 
-@router.get("/label-verifications", summary="标签复核记录列表")
+@router.get(
+    "/label-verifications",
+    response_model=DataResponse[list[LabelVerificationResponse]],
+    summary="标签复核记录列表",
+)
 async def get(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:label-verification:read")),
@@ -74,7 +85,11 @@ async def get(
     )
 
 
-@router.post("/label-verifications", summary="创建标签复核记录")
+@router.post(
+    "/label-verifications",
+    response_model=DataResponse[LabelVerificationResponse],
+    summary="创建标签复核记录",
+)
 async def post(
     current_user: RequiredUser,
     payload: LabelVerificationCreate,
@@ -90,7 +105,11 @@ async def post(
     )
 
 
-@router.get("/label-verifications/statistics", summary="标签复核统计")  # type: ignore[no-redef]
+@router.get(
+    "/label-verifications/statistics",
+    response_model=DataResponse[LabelVerificationStatistics],
+    summary="标签复核统计",
+)  # type: ignore[no-redef]
 async def get(  # noqa: F811
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:label-verification:read")),
@@ -103,6 +122,7 @@ async def get(  # noqa: F811
 
 @router.get(
     "/label-verifications/batch/{batch_number}",
+    response_model=DataResponse[list[LabelVerificationResponse]],
     summary="按批号查询历史记录",
 )
 async def handler(
@@ -120,6 +140,7 @@ async def handler(
 
 @router.get(  # type: ignore[no-redef]
     "/label-verifications/{verification_id}",
+    response_model=DataResponse[LabelVerificationResponse],
     summary="标签复核记录详情",
 )
 async def handler(  # noqa: F811
@@ -137,6 +158,7 @@ async def handler(  # noqa: F811
 
 @router.put(  # type: ignore[no-redef]
     "/label-verifications/{verification_id}",
+    response_model=DataResponse[LabelVerificationResponse],
     summary="更新标签复核记录",
 )
 async def handler(  # noqa: F811
@@ -156,6 +178,7 @@ async def handler(  # noqa: F811
 
 @router.delete(  # type: ignore[no-redef]
     "/label-verifications/{verification_id}",
+    response_model=DataResponse[None],
     summary="删除标签复核记录",
 )
 async def handler(  # noqa: F811
@@ -171,6 +194,7 @@ async def handler(  # noqa: F811
 
 @router.post(  # type: ignore[no-redef]
     "/label-verifications/upload-video",
+    response_model=DataResponse[VideoUploadData],
     summary="上传标签复核视频",
 )
 async def handler(  # noqa: F811
@@ -179,38 +203,32 @@ async def handler(  # noqa: F811
     ctx: PermissionContext = Depends(require_permission("quality:label-verification:create")),
     service: LabelVerificationService = Depends(get_label_verification_service),
 ) -> Any:  # noqa: F821  # type: ignore[name-defined]
-    """上传视频文件，返回文件 key 和文件名"""
-
-    import os
+    """上传视频文件至对象存储，返回文件 key 和文件名"""
     from datetime import datetime
+    from pathlib import Path
 
-    from app.core.config import get_settings
-
-    settings = get_settings()
-
-    upload_dir = os.path.join(settings.UPLOAD_DIR, "label-verification")
-
-    os.makedirs(upload_dir, exist_ok=True)
-
-    os.path.splitext(file.filename or ".mp4")[1]
+    if not storage.is_enabled():
+        raise AppException(status_code=503, message="对象存储服务未启用，无法上传视频")
 
     timestamp = int(datetime.now().timestamp())
-
-    safe_name = f"video_{timestamp}_{file.filename or 'unknown'}"
-
-    file_path = os.path.join(upload_dir, safe_name)
+    original_name = Path(file.filename or "video.mp4").name
+    safe_name = f"video_{timestamp}_{original_name}"
+    file_key = f"label-verification/{safe_name}"
 
     content = await file.read()
-
-    with open(file_path, "wb") as f:
-        f.write(content)
-
-    file_key = f"label-verification/{safe_name}"
+    await asyncio.to_thread(
+        storage.upload_object,
+        "quality",
+        file_key,
+        content,
+        len(content),
+        file.content_type or "video/mp4",
+    )
 
     return build_response(
         data={
             "file_key": file_key,
-            "file_name": file.filename or safe_name,
+            "file_name": original_name,
             "file_size": len(content),
         },
         message="视频上传成功",
@@ -219,15 +237,15 @@ async def handler(  # noqa: F811
 
 # ─── 视频分析后台任务（抽帧 + vision LLM 耗时 >5s，改为提交任务 + 轮询） ───
 
-from pydantic import BaseModel, Field  # noqa: E402
-
 _label_job_store = JobStore()
 
 
 async def _run_analyze_video(job_id: str, file_key: str, fps: float) -> dict[str, Any]:
-    """视频标签识别（后台执行）：抽帧 → vision LLM → JSON 解析。"""
+    """视频标签识别（后台执行）：从对象存储取视频 → 抽帧 → vision LLM → JSON 解析。"""
     import json
     import os
+    import tempfile
+    from pathlib import Path
 
     from app.core.config import get_settings
     from app.core.llm import llm_client
@@ -236,13 +254,30 @@ async def _run_analyze_video(job_id: str, file_key: str, fps: float) -> dict[str
     from .video_service import LabelVerificationVideoService
 
     settings = get_settings()
-    video_path = os.path.join(settings.UPLOAD_DIR, file_key)
-    if not os.path.exists(video_path):
-        raise RuntimeError("视频文件不存在")
-
     video_service = LabelVerificationVideoService(settings.UPLOAD_DIR)
-    # OpenCV 抽帧是同步阻塞调用，放线程池执行，避免卡住事件循环（其他请求会一起变慢）
-    frames = await asyncio.to_thread(video_service.extract_frames, video_path, fps, 20)
+
+    # 优先从对象存储读取；历史未迁移记录回退只读本地路径
+    stored = await asyncio.to_thread(storage.get_object, "quality", file_key)
+    temp_file_path: str | None = None
+    try:
+        if stored is not None:
+            data_bytes, _ = stored
+            suffix = Path(file_key).suffix or ".mp4"
+            with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
+                tmp.write(data_bytes)
+                temp_file_path = tmp.name
+            video_path = temp_file_path
+        else:
+            video_path = os.path.join(settings.UPLOAD_DIR, file_key)
+            if not os.path.exists(video_path):
+                raise RuntimeError("视频文件不存在")
+
+        # OpenCV 抽帧是同步阻塞调用，放线程池执行，避免卡住事件循环（其他请求会一起变慢）
+        frames = await asyncio.to_thread(video_service.extract_frames, video_path, fps, 20)
+    finally:
+        if temp_file_path and os.path.exists(temp_file_path):
+            os.unlink(temp_file_path)
+
     if not frames:
         raise RuntimeError("无法从视频中提取帧")
 
@@ -288,7 +323,10 @@ async def _run_analyze_video(job_id: str, file_key: str, fps: float) -> dict[str
     try:
         result = await llm_client.chat_vision(prompt, images_to_analyze)
     except (LLMOutputError, LLMProviderError, LLMRateLimitError) as e:
-        logger.exception("LLM call failed")
+        logger.exception(
+            "LLM call failed during label verification video analysis",
+            extra={"biz_module": "quality", "job_id": job_id, "file_key": file_key, "fps": fps},
+        )
         return {
             "frames_extracted": len(frames),
             "fps_used": fps,
@@ -307,22 +345,6 @@ async def _run_analyze_video(job_id: str, file_key: str, fps: float) -> dict[str
         ai_result = {"raw_response": result, "error": "JSON 解析失败"}
 
     return {"frames_extracted": len(frames), "fps_used": fps, "ai_result": ai_result}
-
-
-class AutoCompareRequest(BaseModel):
-    """自动对比请求体"""
-
-    video_file_key: str = Field(..., description="视频文件 key")
-    batch_number: str = Field(..., description="批号")
-    product_name: str = Field("", description="产品名称")
-    production_date: str = Field("", description="生产日期")
-    expiry_date: str = Field("", description="有效期至")
-    total_barrels: int | None = Field(None, description="总桶数")
-    standard_barrels: int | None = Field(None, description="整桶数")
-    remainder_barrel: int | None = Field(None, description="零头桶数")
-    standard_weight: float | None = Field(None, description="整桶重量")
-    remainder_weight: float | None = Field(None, description="零头重量")
-    total_weight: float | None = Field(None, description="总重量")
 
 
 async def _run_auto_compare(job_id: str, payload: AutoCompareRequest) -> dict[str, Any]:
@@ -408,12 +430,12 @@ async def auto_compare_handler(  # noqa: F811
 
 @router.get(
     "/label-verifications/jobs/{job_id}",
-    response_model=AsyncJobStateResponse,
+    response_model=DataResponse[LabelVerificationJobState],
     summary="查询视频分析/对比任务状态",
 )
 async def get_label_job_status(
     job_id: str,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:label-verification:read")),
-) -> AsyncJobStateResponse:
-    return AsyncJobStateResponse(data=get_job_state_or_404(_label_job_store, job_id))
+) -> Any:
+    return build_response(data=get_job_state_or_404(_label_job_store, job_id))

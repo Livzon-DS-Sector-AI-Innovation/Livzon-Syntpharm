@@ -13,7 +13,7 @@ import { queryKeys } from '@/lib/query/keys'
 
 const { Text } = Typography
 
-interface ProductInfo {
+interface ProductOutputAggregate {
   product_id: string
   product_name: string
   total_weight: number
@@ -37,10 +37,10 @@ export default function AllProductsPage() {
     refetch,
   } = useQuery({
     queryKey: queryKeys.productOutputAllProducts,
-    queryFn: async (): Promise<ProductInfo[]> => {
+    queryFn: async (): Promise<ProductOutputAggregate[]> => {
       // 分页拉全量：单页 200 条会把合计算小
       const records = await fetchAllProductOutputs()
-      const productMap = new Map<string, ProductInfo>()
+      const productMap = new Map<string, ProductOutputAggregate>()
 
       // 聚合用不可变更新：不改已放进 Map 的对象，避免 React DevTools 里状态被"原地改"
       records.forEach((record) => {
@@ -76,7 +76,7 @@ export default function AllProductsPage() {
     p.product_name.toLowerCase().includes(searchText.toLowerCase()),
   )
 
-  const handleProductClick = (product: ProductInfo) => {
+  const handleProductClick = (product: ProductOutputAggregate) => {
     router.push(`/production/product-output/product/${encodeURIComponent(product.product_name)}`)
   }
 
