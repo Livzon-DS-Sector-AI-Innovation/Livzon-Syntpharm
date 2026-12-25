@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """IPQC (In-Process Quality Control) inspection API routes"""
 
 from datetime import datetime

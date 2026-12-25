@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """Safety API — checks endpoints."""
 
 import uuid

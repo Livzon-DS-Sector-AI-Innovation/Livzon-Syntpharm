@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """Safety API — accidents endpoints."""
 
 import uuid
@@ -218,4 +217,4 @@ async def handler(  # noqa: F811
     if not result:
         raise NotFoundException(resource="事故")
     await db.commit()
-    return AccidentApiResponse(code=200, message="删除成功", data=None)  # type: ignore[arg-type]
+    return AccidentApiResponse(code=200, message="删除成功", data=None)

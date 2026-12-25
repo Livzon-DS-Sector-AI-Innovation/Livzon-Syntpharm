@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """Production API routes."""
 
 import uuid

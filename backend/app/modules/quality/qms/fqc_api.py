@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """FQC (Finished Product Quality Control) inspection API routes"""
 
 from datetime import datetime

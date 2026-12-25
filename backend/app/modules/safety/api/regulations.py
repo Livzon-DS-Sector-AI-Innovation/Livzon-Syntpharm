@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """Safety API — regulations endpoints."""
 
 import os
@@ -14,10 +13,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.deps import RequiredUser
 from app.core.exceptions import BadRequestException, NotFoundException
-from app.core.response import build_response  # type: ignore[attr-defined]
+from app.core.response import build_response
 from app.core.storage import is_enabled as minio_enabled
 from app.core.storage import upload_object
-from app.modules.safety.schemas import (
+from app.modules.safety.schemas.regulations import (
     OperationRegulationApiResponse,
     OperationRegulationCreate,
     OperationRegulationListApiResponse,

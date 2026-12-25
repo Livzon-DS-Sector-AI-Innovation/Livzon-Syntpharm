@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """Quality API routes."""
 
 import uuid

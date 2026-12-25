@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """Safety API — daily_risk_reports endpoints."""
 
 import uuid

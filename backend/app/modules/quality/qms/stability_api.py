@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """Stability Study (稳定性试验) API routes"""
 
 from datetime import datetime
