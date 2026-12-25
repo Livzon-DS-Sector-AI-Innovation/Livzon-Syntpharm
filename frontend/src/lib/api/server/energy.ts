@@ -313,3 +313,42 @@ export async function fetchAlertDates(): Promise<string[]> {
   return apiFetchData(`${getApiBaseUrl()}/api/v1/energy/alerts/dates`)
 }
 
+// ─── 单耗目标与 AI 分析 ───
+
+export async function createTarget(
+  data: components['schemas']['UnitConsumptionTargetCreate'],
+): Promise<components['schemas']['UnitConsumptionTargetResponse']> {
+  return apiFetchData<components['schemas']['UnitConsumptionTargetResponse']>(
+    `${getApiBaseUrl()}/api/v1/energy/targets`,
+    {
+      method: 'POST',
+      body: JSON.stringify(data),
+    },
+  )
+}
+
+export async function updateTarget(
+  targetId: string,
+  data: components['schemas']['UnitConsumptionTargetUpdate'],
+): Promise<components['schemas']['UnitConsumptionTargetResponse']> {
+  return apiFetchData<components['schemas']['UnitConsumptionTargetResponse']>(
+    `${getApiBaseUrl()}/api/v1/energy/targets/${targetId}`,
+    {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    },
+  )
+}
+
+export async function submitEnergyAnalysisJob(
+  data: components['schemas']['AIAnalysisRequest'],
+): Promise<components['schemas']['AsyncJobAccepted']> {
+  return apiFetchData<components['schemas']['AsyncJobAccepted']>(
+    `${getApiBaseUrl()}/api/v1/energy/ai-analysis-v2`,
+    {
+      method: 'POST',
+      body: JSON.stringify(data),
+    },
+  )
+}
+
