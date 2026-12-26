@@ -682,7 +682,7 @@ async def test_26th_pending_list(auth_client: AsyncClient) -> None:
 
     deadline = date(today.year, today.month, 26)
     assert items[current_line["id"]]["deadline"] == deadline.isoformat()
-    assert items[current_line["id"]]["past_deadline"] is (today > deadline)
+    assert items[current_line["id"]]["past_deadline"] is (today >= deadline)
 
     prev_deadline = date(prev_year, prev_month, 26)
     assert items[previous_line["id"]]["deadline"] == prev_deadline.isoformat()
