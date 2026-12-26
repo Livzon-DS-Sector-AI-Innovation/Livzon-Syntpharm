@@ -530,3 +530,33 @@ class TestAISuggestionFallback:
 
         assert result["ai_suggestion"] is None
         chat_json.assert_not_awaited()
+
+    async def test_feature_llm_unconfigured_preserves_unit_consumption_and_guides_setup(self) -> None:
+        """模块未配置 AI 模型时，仍返回确定性单耗计算结果，并在 AI 建议区给出明确的配置引导。"""
+        from app.core.llm.exceptions import LLMFeatureConfigError
+        from app.modules.energy.service import analyze_energy_v2
+
+        exc = LLMFeatureConfigError.not_configured("能耗 AI 诊断分析")
+        with (
+            patch(
+                "app.modules.energy.service.get_workshop_by_id",
+                AsyncMock(return_value=SimpleNamespace(name="101车间")),
+            ),
+            patch("app.modules.energy.service.get_target", AsyncMock(return_value=None)),
+            patch("app.modules.energy.service.repo.get_monthly_energy_total", AsyncMock(return_value=30000.0)),
+            patch(
+                "app.modules.energy.service.resolve_feature_llm",
+                AsyncMock(side_effect=exc),
+            ),
+        ):
+            result = await analyze_energy_v2(
+                _mock_db(), uuid4(), "2026-08", self._production_items(), include_ai_suggestion=True
+            )
+
+        assert result["actual_unit_consumption"] == 3.0
+        suggestion = result["ai_suggestion"]
+        assert suggestion is not None
+        assert suggestion.summary == exc.message
+        assert ".env" not in suggestion.summary
+        assert suggestion.confidence_level == "low"
+        assert suggestion.recommendations == []

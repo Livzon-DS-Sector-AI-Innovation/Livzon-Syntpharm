@@ -1047,16 +1047,16 @@ async def analyze_energy_v2(
     # 2. 生成 AI 建议（如果请求）
     ai_suggestion = None
     if include_ai_suggestion:
-        choice = await resolve_feature_llm(
-            "energy",
-            "ENERGY_ANALYSIS_AI_CONFIG",
-            feature_label="能耗 AI 诊断分析",
-            expected_type="text",
-            db=db,
-        )
         prompt = construct_ai_prompt(analysis_data)
         messages = [{"role": "user", "content": prompt}]
         try:
+            choice = await resolve_feature_llm(
+                "energy",
+                "ENERGY_ANALYSIS_AI_CONFIG",
+                feature_label="能耗 AI 诊断分析",
+                expected_type="text",
+                db=db,
+            )
             parsed = await llm_client.chat_json(
                 messages,
                 config_id=choice.config_id,
@@ -1075,8 +1075,20 @@ async def analyze_energy_v2(
                 recommendations=_normalize_recommendations(ai_result.get("recommendations")),
                 confidence_level=_normalize_confidence_level(ai_result.get("confidence_level")),
             )
-        except LLMFeatureConfigError:
-            raise
+        except LLMFeatureConfigError as exc:
+            logger.warning(
+                "能源 AI 诊断分析未配置可用模型，保留单耗计算结果并提示配置: workshop_id=%s month=%s reason=%s",
+                workshop_id,
+                analysis_month,
+                exc.message,
+            )
+            ai_suggestion = AISuggestion(
+                status=analysis_data["deviation_status"],
+                summary=exc.message,
+                detailed_analysis="",
+                recommendations=[],
+                confidence_level="low",
+            )
         except LLMError:
             logger.exception("能源 AI 建议生成失败: workshop_id=%s month=%s", workshop_id, analysis_month)
             ai_suggestion = AISuggestion(

@@ -13,6 +13,7 @@ from .exceptions import LLMConfigError
 
 logger = logging.getLogger(__name__)
 _missing_key_warned = False
+_e2e_ephemeral_fernet: Fernet | None = None
 
 _MISSING_KEY_WRITE_MSG = (
     "ENCRYPTION_KEY 未配置，拒绝将 API key 明文写入数据库。请在部署环境配置合法的 Fernet key（44 位 base64）后重试"
@@ -24,13 +25,21 @@ def _get_fernet(required: bool) -> Fernet | None:
 
     ``required=True``（写入路径）时无密钥直接抛 ``LLMConfigError``；
     ``required=False``（读取路径）时返回 None，由调用方按历史明文兼容处理。
+    仅在 ``APP_ENV == "e2e"`` 且未显式提供 ``ENCRYPTION_KEY`` 时生成进程内临时 Fernet 密钥，
+    避免 E2E 容器无密钥时阻断 LLM 配置管理链路，同时绝不落盘明文。
     """
-    global _missing_key_warned
+    global _missing_key_warned, _e2e_ephemeral_fernet
 
     from app.core.config import get_settings
 
-    key = get_settings().ENCRYPTION_KEY
+    settings = get_settings()
+    key = settings.ENCRYPTION_KEY
     if not key:
+        if settings.APP_ENV == "e2e":
+            if _e2e_ephemeral_fernet is None:
+                _e2e_ephemeral_fernet = Fernet(Fernet.generate_key())
+                logger.info("e2e mode: using ephemeral in-memory Fernet key for LLM API keys")
+            return _e2e_ephemeral_fernet
         if required:
             raise LLMConfigError(_MISSING_KEY_WRITE_MSG)
         if not _missing_key_warned:

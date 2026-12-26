@@ -29,21 +29,24 @@ test.describe('LLM 配置中心化与模块设置页（#239）', () => {
     await modal.getByLabel('API 基础 URL').fill('https://api.e2e-example.invalid/v1')
     await modal.getByLabel('API 密钥').fill('sk-e2e-test-key-123456')
 
-    // 输入可用模型标签
-    const modelInput = modal.locator('.ant-select-selection-search-input').last()
+    // 输入可用模型标签（Ant Design 6 Select tags 渲染 role=combobox 的 .ant-select-input）
+    const modelInput = modal.getByRole('combobox', { name: '可用模型清单' })
+    await modelInput.click()
     await modelInput.fill('e2e-model-a')
     await modelInput.press('Enter')
+    await expect(modal.locator('.ant-select-selection-item-content', { hasText: 'e2e-model-a' })).toBeVisible()
 
-    await modal.getByRole('button', { name: '保存' }).click()
+    // Ant Design 中文双字按钮默认插空（"保 存"），用正则兼容
+    await modal.getByRole('button', { name: /保\s*存/ }).click()
     await expect(modal).toBeHidden({ timeout: 10000 })
 
     // 列表中可见配置名与模型标签
-    const row = page.locator('tr', { hasText: configName })
+    const row = page.locator('tbody tr', { hasText: configName })
     await expect(row).toBeVisible({ timeout: 10000 })
     await expect(row.getByText('e2e-model-a')).toBeVisible()
 
     // 删除前弹出引用影响面确认窗并清理
-    await row.locator('button .anticon-delete').click()
+    await row.locator('button').filter({ has: page.locator('.anticon-delete') }).click()
     const deleteModal = page.getByRole('dialog', { name: new RegExp(configName) })
     await expect(deleteModal).toBeVisible({ timeout: 10000 })
     await deleteModal.getByRole('button', { name: '确认删除' }).click()
