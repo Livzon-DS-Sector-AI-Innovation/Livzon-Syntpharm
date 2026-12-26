@@ -58,6 +58,39 @@ export const ADMIN_ENTRY_PERM = {
   agentAdmin: 'agent:admin:read',
 } as const
 
+/**
+ * 模块自有运行配置权限码（每模块 2 个）：查看 / 修改本模块 `{schema}.module_settings`。
+ * 仅默认授予本模块的「模块负责人」「模块管理员」（与后端 `MODULE_SETTING_PERMISSIONS` 对齐）。
+ */
+export const MODULE_SETTING_PERM = {
+  productionSettingRead: 'production:setting:read',
+  productionSettingUpdate: 'production:setting:update',
+  equipmentSettingRead: 'equipment:setting:read',
+  equipmentSettingUpdate: 'equipment:setting:update',
+  safetySettingRead: 'safety:setting:read',
+  safetySettingUpdate: 'safety:setting:update',
+  environmentSettingRead: 'environment:setting:read',
+  environmentSettingUpdate: 'environment:setting:update',
+  energySettingRead: 'energy:setting:read',
+  energySettingUpdate: 'energy:setting:update',
+  warehouseSettingRead: 'warehouse:setting:read',
+  warehouseSettingUpdate: 'warehouse:setting:update',
+  procurementSettingRead: 'procurement:setting:read',
+  procurementSettingUpdate: 'procurement:setting:update',
+  administrationSettingRead: 'administration:setting:read',
+  administrationSettingUpdate: 'administration:setting:update',
+  hrSettingRead: 'hr:setting:read',
+  hrSettingUpdate: 'hr:setting:update',
+  researchSettingRead: 'research:setting:read',
+  researchSettingUpdate: 'research:setting:update',
+  registrationSettingRead: 'registration:setting:read',
+  registrationSettingUpdate: 'registration:setting:update',
+  qualitySettingRead: 'quality:setting:read',
+  qualitySettingUpdate: 'quality:setting:update',
+  agentSettingRead: 'agent:setting:read',
+  agentSettingUpdate: 'agent:setting:update',
+} as const
+
 /** 研发管理（research）接口级权限码，与后端 RESEARCH_PERMISSIONS 一一对应 */
 export const RESEARCH_PERM = {
   researchProjectRead: 'research:project:read',
@@ -672,6 +705,7 @@ export const PERM = {
   moduleSettingManage: 'platform:module-setting:manage',
   ...MODULE_PERM,
   ...ADMIN_ENTRY_PERM,
+  ...MODULE_SETTING_PERM,
   ...RESEARCH_PERM,
   ...WAREHOUSE_PERM,
   ...PROCUREMENT_PERM,

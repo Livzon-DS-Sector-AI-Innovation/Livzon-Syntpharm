@@ -5,7 +5,6 @@
 """
 
 import hashlib
-from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
@@ -38,14 +37,15 @@ def _request(body: bytes, headers: dict[str, str] | None = None) -> Request:
 
 
 def _patch_settings(monkeypatch: pytest.MonkeyPatch, *, encrypt_key: str = "", token: str = "") -> None:
-    monkeypatch.setattr(
-        hr_api,
-        "get_settings",
-        lambda: SimpleNamespace(
-            HR_FEISHU_APPROVAL_ENCRYPT_KEY=encrypt_key,
-            HR_FEISHU_APPROVAL_VERIFICATION_TOKEN=token,
-        ),
-    )
+    values = {
+        "FEISHU_APPROVAL_ENCRYPT_KEY": encrypt_key,
+        "FEISHU_APPROVAL_VERIFICATION_TOKEN": token,
+    }
+
+    async def _fake_secret(_module: str, key: str, default: str = "", **_kwargs: Any) -> str:
+        return values.get(key, default)
+
+    monkeypatch.setattr("app.shared.module_settings.get_secret_setting", _fake_secret)
 
 
 def _signed_headers(

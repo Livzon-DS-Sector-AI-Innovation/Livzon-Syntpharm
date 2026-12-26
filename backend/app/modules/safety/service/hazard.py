@@ -10,7 +10,6 @@ from typing import Any
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import get_settings
 from app.core.jobs import JobRunner, submit_job, submit_job_safe
 from app.core.storage import delete_object, get_object
 from app.core.storage import is_enabled as minio_enabled
@@ -1565,16 +1564,16 @@ class HazardService:
     # ── AI 服务工厂 ──
 
     async def _get_ai_service(self) -> "AIService":
-        """获取文本模型 AIService（硬编码配置）"""
+        """获取文本模型 AIService"""
         from app.modules.safety.service.config import create_ai_service
 
-        return await create_ai_service("text")  # type: ignore[no-any-return]
+        return await create_ai_service("text")
 
     async def _get_vision_ai_service(self) -> "AIService":
-        """获取视觉模型 AIService（硬编码配置）"""
+        """获取视觉模型 AIService"""
         from app.modules.safety.service.config import create_ai_service
 
-        return await create_ai_service("vision")  # type: ignore[no-any-return]
+        return await create_ai_service("vision")
 
     async def run_hazard_ai_script(self, hazard_id: uuid.UUID, script_number: int) -> HazardReport | None:
         """执行隐患AI工作流脚本（1=AI隐患识别）。
@@ -1718,8 +1717,10 @@ async def _build_verify_card_content(
     level_labels = {1: "（部门负责人）", 2: "（分管领导）", 3: "（检查人员）"}
     level_text = level_labels.get(level, f"{level}级")
 
-    bitable_file_token = get_settings().feishu.safety.bitable_app_token
-    bitable_table_id = get_settings().feishu.safety.hazard_table_id
+    from app.shared.module_settings import get_secret_setting, get_setting
+
+    bitable_file_token = await get_secret_setting("safety", "SAFETY_FEISHU_BITABLE_APP_TOKEN", "")
+    bitable_table_id = await get_setting("safety", "SAFETY_FEISHU_BITABLE_HAZARD_TABLE_ID", "")
     bitable_url = (
         (f"https://www.feishu.cn/base/{bitable_file_token}?table={bitable_table_id}&record={hazard.feishu_record_id}")
         if hazard.feishu_record_id
@@ -2201,8 +2202,10 @@ async def _send_rectification_notification(hazard: HazardReport) -> None:
                 },
             )
 
-        bitable_file_token = get_settings().feishu.safety.bitable_app_token
-        bitable_table_id = get_settings().feishu.safety.hazard_table_id
+        from app.shared.module_settings import get_secret_setting, get_setting
+
+        bitable_file_token = await get_secret_setting("safety", "SAFETY_FEISHU_BITABLE_APP_TOKEN", "")
+        bitable_table_id = await get_setting("safety", "SAFETY_FEISHU_BITABLE_HAZARD_TABLE_ID", "")
         bitable_url = (
             (
                 f"https://www.feishu.cn/base/{bitable_file_token}"

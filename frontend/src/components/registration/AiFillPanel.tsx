@@ -30,9 +30,7 @@ import type {
   PageSplitPreviewResult,
 } from '@/types/dossier-writer'
 import { fetchAssetCategories, fetchSelectedAssets } from '@/lib/api/client/dossier-writer'
-import { unwrapResponse } from '@/lib/api/envelope'
 import { aiConfirmAndFill, aiPreviewJob, aiPreviewSubmit, fetchDossierAsyncJob, splitPreview, splitConfirmAndInsert } from '@/actions/dossier-writer'
-import { testLLMConnection } from '@/actions/settings'
 
 const { Text, Paragraph } = Typography
 
@@ -82,23 +80,6 @@ export function AiFillPanel({ chapterId, chapterCode, assets: _assets, refreshKe
   const [filling, setFilling] = useState(false)
   const [fillDone, setFillDone] = useState(false)
   const [fillResults, setFillResults] = useState<Array<{field_name: string; status: string; message: string}>>([])
-
-  // LLM availability
-
-  const { data: llmTestResult } = useQuery({
-    queryKey: ['llm-connection-test'],
-    queryFn: async () => {
-      try {
-        const res = await testLLMConnection()
-        const payload = unwrapResponse<{ status?: string } | null>(res)
-        return payload?.status === 'ok'
-      } catch {
-        return false
-      }
-    },
-  })
-  const llmAvailable = llmTestResult ?? null
-
 
   // Selected assets (loaded from API)
   // Note: Component remounts when chapterId changes (via key prop in parent)
@@ -462,16 +443,6 @@ export function AiFillPanel({ chapterId, chapterCode, assets: _assets, refreshKe
           showIcon
           title="有素材未分类"
           description="请在素材 Tab 中为每个素材指定分类，否则 AI 提取可能不准确。"
-          className="text-xs"
-        />
-      )}
-
-      {llmAvailable === false && (
-        <Alert
-          type="error"
-          showIcon
-          title="LLM 服务未配置"
-          description="文本字段的 AI 提取将不可用。请在系统设置中配置 LLM 或设置 LLM_API_KEY 环境变量。"
           className="text-xs"
         />
       )}

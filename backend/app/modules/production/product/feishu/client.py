@@ -1,24 +1,20 @@
-"""Production module Feishu client — uses production module independent credentials."""
+"""Production module Feishu client — reads encrypted credentials from `production.module_settings`."""
 
 import logging
 
 import httpx
 
-from app.core.config import get_settings
+from app.shared.module_settings import get_secret_setting, get_setting
 
 logger = logging.getLogger(__name__)
 
 
 async def get_production_tenant_token() -> str:
-    """Get tenant_access_token for the production module Feishu app."""
-    settings = get_settings()
-    app_id = settings.feishu.product.credentials.app_id
-    app_secret = settings.feishu.product.credentials.app_secret
+    """Get tenant_access_token for the production module Feishu app (hot DB read)."""
+    app_id = (await get_setting("production", "FEISHU_PRODUCT_APP_ID", "")).strip()
+    app_secret = (await get_secret_setting("production", "FEISHU_PRODUCT_APP_SECRET", "")).strip()
     if not app_id or not app_secret:
-        raise RuntimeError(
-            "Production module Feishu config missing: set FEISHU__PRODUCT__CREDENTIALS__APP_ID "
-            "and FEISHU__PRODUCT__CREDENTIALS__APP_SECRET"
-        )
+        raise RuntimeError("生产模块飞书机器人未配置：请在生产模块设置页填写 App ID 与 App Secret")
     async with httpx.AsyncClient() as client:
         resp = await client.post(
             "https://open.feishu.cn/open-apis/auth/v3/tenant_access_token/internal",

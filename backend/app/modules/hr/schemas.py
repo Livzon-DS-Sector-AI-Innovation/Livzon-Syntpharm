@@ -730,19 +730,12 @@ class PrejobTemplateResponse(BaseModel):
 
 
 class HrSystemSettingsData(BaseModel):
-    """`GET /hr/system-settings` 的数据体（凭据字段只返回掩码）。"""
+    """`GET /hr/system-settings` 的数据体（仅 HR 与培训飞书机器人凭证，密钥只返回掩码）。"""
 
-    FEISHU__PLATFORM__APP_ID: str = ""
-    FEISHU__PLATFORM__APP_SECRET: str = ""
     FEISHU__HR__CREDENTIALS__APP_ID: str = ""
     FEISHU__HR__CREDENTIALS__APP_SECRET: str = ""
-    FEISHU__VEHICLE__CREDENTIALS__APP_ID: str = ""
-    FEISHU__VEHICLE__CREDENTIALS__APP_SECRET: str = ""
     FEISHU__TRAINING__CREDENTIALS__APP_ID: str = ""
     FEISHU__TRAINING__CREDENTIALS__APP_SECRET: str = ""
-    AI_BASE_URL: str = ""
-    AI_API_KEY: str = ""
-    AI_MODEL: str = ""
 
 
 class HrSystemSettingsApiResponse(BaseModel):
@@ -755,29 +748,14 @@ class HrSystemSettingsApiResponse(BaseModel):
 
 
 class HrSystemSettingsUpdate(BaseModel):
-    """`PUT /hr/system-settings` 的请求体。
-
-    只接受页面实际维护的键；未知键返回 422（`extra="forbid"`），
-    避免配置接口退化成任意键值写入。
-    """
+    """`PUT /hr/system-settings` 的请求体（仅维护 HR 与培训飞书机器人凭证）。"""
 
     model_config = ConfigDict(extra="forbid")
 
-    FEISHU__PLATFORM__APP_ID: str | None = None
-    FEISHU__PLATFORM__APP_SECRET: str | None = None
     FEISHU__HR__CREDENTIALS__APP_ID: str | None = None
     FEISHU__HR__CREDENTIALS__APP_SECRET: str | None = None
-    FEISHU__VEHICLE__CREDENTIALS__APP_ID: str | None = None
-    FEISHU__VEHICLE__CREDENTIALS__APP_SECRET: str | None = None
     FEISHU__TRAINING__CREDENTIALS__APP_ID: str | None = None
     FEISHU__TRAINING__CREDENTIALS__APP_SECRET: str | None = None
-    AI_BASE_URL: str | None = None
-    AI_API_KEY: str | None = None
-    AI_MODEL: str | None = None
-    # 已废弃：保留一个版本，避免旧前端在滚动发布时收到 422；服务端忽略这些键。
-    HR_ORG_SYNC_ROOTS: list[dict[str, Any]] | None = None
-    HR_ORG_SYNC_ROOT_DEPARTMENT_ID: str | None = None
-    HR_ORG_SYNC_ROOT_DEPARTMENT_NAME: str | None = None
 
 
 class HrSystemSettingsSaveData(BaseModel):

@@ -339,10 +339,14 @@ class RegulationService:
     # ==================== AI 辅助方法 ====================
 
     async def _get_ai_client(self) -> AIService:
-        """获取文本模型 AIService（硬编码配置）"""
+        """获取绑定法规修订分析功能键的文本模型 AIService"""
         from app.modules.safety.service.config import create_ai_service
 
-        return await create_ai_service("text")  # type: ignore[no-any-return]
+        return await create_ai_service(
+            "text",
+            text_setting_key="REGULATION_REVISION_AI_CONFIG",
+            feature_label="法规修订分析",
+        )
 
     async def _ai_identify_scope(
         self,
@@ -370,6 +374,8 @@ class RegulationService:
 {{"scope": "process" 或 "safety_requirement" 或 "process,safety_requirement"\
 （两者都有时逗号分隔）, "reasoning": "识别依据说明"}}"""
 
+        from app.core.llm.exceptions import LLMFeatureConfigError
+
         try:
             ai = await self._get_ai_client()
             result = await ai.chat_parsed(
@@ -384,6 +390,8 @@ class RegulationService:
             )
             await ai.close()
             return result.get("scope", "safety_requirement")  # type: ignore[no-any-return]
+        except LLMFeatureConfigError:
+            raise
         except AIOutputError:
             logger.warning("AI 识别修订范围失败，默认标记为安全要求")
             return "safety_requirement"
@@ -416,6 +424,8 @@ class RegulationService:
 
 请直接输出修订后的完整文档内容。"""
 
+        from app.core.llm.exceptions import LLMFeatureConfigError
+
         try:
             ai = await self._get_ai_client()
             messages = [
@@ -433,6 +443,8 @@ class RegulationService:
             )
             await ai.close()
             return result if result else ""
+        except LLMFeatureConfigError:
+            raise
         except Exception as e:
             logger.error(f"AI 生成修订版本失败: {e}")
             raise AIOutputError(f"AI 生成修订版本失败: {e}")
@@ -458,6 +470,8 @@ class RegulationService:
 {{"has_changes": true/false, "changes": [{{"section": "章节/条款号", "old_text": "旧内容摘要", \
 "new_text": "新内容摘要", "change_type": "新增/修改/删除"}}], "summary": "差异摘要说明"}}"""
 
+        from app.core.llm.exceptions import LLMFeatureConfigError
+
         try:
             ai = await self._get_ai_client()
             result = await ai.chat_parsed(
@@ -469,6 +483,8 @@ class RegulationService:
             )
             await ai.close()
             return result
+        except LLMFeatureConfigError:
+            raise
         except Exception as e:
             logger.error(f"AI 差异分析失败: {e}")
             raise AIOutputError(f"AI 差异分析失败: {e}")

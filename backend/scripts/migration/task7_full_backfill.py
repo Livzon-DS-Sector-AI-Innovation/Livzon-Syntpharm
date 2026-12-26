@@ -96,18 +96,20 @@ async def get_pending_documents(db, batch_size: int):
 
 
 async def full_backfill(batch_size: int = 20, dry_run: bool = False):
-    """全量 AI 回填。"""
-    # 验证 LLM 配置
-    api_key = os.getenv("LLM_API_KEY")
-    model = os.getenv("LLM_MODEL")
-    base_url = os.getenv("LLM_BASE_URL")
-    logger.info(
-        f"LLM 配置: model={model}, base_url={base_url}, api_key={'***' + api_key[-6:] if api_key else 'MISSING'}"
-    )
+    """全量 AI 回填。
 
-    if not api_key:
-        logger.error("LLM_API_KEY 未设置！")
-        return None
+    前置条件：需已在「系统管理 → LLM 配置」建立文本模型配置，并在
+    「注册管理 → 模块配置」为 REGULATORY_TRACKER_AI_CONFIG 选定模型。
+    """
+    from app.shared.module_settings import resolve_feature_llm
+
+    choice = await resolve_feature_llm(
+        "registration",
+        "REGULATORY_TRACKER_AI_CONFIG",
+        feature_label="法规追踪 AI 分析",
+        expected_type="text",
+    )
+    logger.info("已从数据库加载中央 LLM 配置: config_id=%s, model=%s", choice.config_id, choice.model_name)
 
     progress_file = os.path.join(_project_root, "task7_backfill_progress.json")
 

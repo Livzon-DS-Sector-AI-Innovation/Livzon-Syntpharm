@@ -471,13 +471,24 @@ class DocCheckService:
         return cleaned[:MAX_DOC_CHARS]
 
     async def _analyze(self, check: SopAiCheckMain, text: str) -> tuple[str, list[dict[str, Any]]]:
+        from app.shared.module_settings import resolve_feature_llm
+
+        choice = await resolve_feature_llm(
+            "quality",
+            "DOC_CHECK_AI_CONFIG",
+            feature_label="QMS 文件审核",
+            expected_type="text",
+            db=self.session,
+        )
         payload = await llm_client.chat_json(
             messages=[
                 {"role": "system", "content": await self._get_system_prompt()},
                 {"role": "user", "content": self._build_prompt(check.file_name or "", check.file_type or "", text)},
             ],
+            config_id=choice.config_id,
+            model_name=choice.model_name,
             expected_keys=["summary", "problems"],
-            temperature=0.3,
+            feature_name=choice.feature_name,
         )
         summary = _clip(payload.get("summary"), 4000) or "AI 未返回总体结论，请人工复核"
         raw_items = payload.get("problems")

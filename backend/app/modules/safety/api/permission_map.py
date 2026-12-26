@@ -44,6 +44,7 @@ SAFETY_RESOURCE_CODES: Final[dict[str, tuple[str, str]]] = {
     "regulations": ("safety:regulation:read", "safety:regulation:manage"),
     "revisions": ("safety:regulation-revision:read", "safety:regulation-revision:manage"),
     "scheduled-tasks": ("safety:scheduled-task:read", "safety:scheduled-task:manage"),
+    "settings": ("safety:setting:read", "safety:setting:update"),
     "special-operation-ledger": ("safety:special-operation-ledger:read", "safety:special-operation-ledger:manage"),
     "special-operation-permits": ("safety:special-operation-permit:read", "safety:special-operation-permit:manage"),
     "special-operation-personnel": (

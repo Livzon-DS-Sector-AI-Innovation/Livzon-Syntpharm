@@ -220,6 +220,9 @@ async def send_inspection_start_notification(
         task: InspectionTask（需已加载 route/equipment/template/assignee 关系）
         db: 数据库会话
     """
+    from app.shared.module_settings import get_setting
+
+    chat_id = (await get_setting("equipment", "FEISHU_CHAT_ID", "", db=db)).strip()
     logger.info(
         "▶ send_inspection_start_notification called: task_no=%s, "
         "status=%s, assignee=%s (feishu_user_id=%s), chat_id=%s",
@@ -227,7 +230,7 @@ async def send_inspection_start_notification(
         task.status,
         task.assignee.name if task.assignee else "N/A",
         task.assignee.feishu_user_id if task.assignee else "N/A",
-        settings.feishu.platform.equipment_chat_id or "(not set)",
+        chat_id or "(not set)",
     )
 
     try:
@@ -295,7 +298,6 @@ async def send_inspection_start_notification(
             )
 
         # 2) 群聊通知
-        chat_id = settings.feishu.platform.equipment_chat_id
         if chat_id:
             logger.info("  Sending group notification to chat_id=%s...", chat_id)
             group_ok = await send_group_card(chat_id, title, content)

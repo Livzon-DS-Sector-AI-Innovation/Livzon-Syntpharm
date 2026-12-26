@@ -12,10 +12,13 @@ export const OTHER_GROUP = '其他'
 
 /** 功能域固定排序；未列出的分组按中文名排在后面，`其他` 永远垫底 */
 const GROUP_ORDER = [
-  '功能开关',
+  'AI 模型选择',
   'AI 模型',
-  '调度任务',
+  '飞书配置',
   '飞书集成',
+  '功能开关',
+  '调度任务',
+  '维保配置',
   '外部数据源',
   '同步设置',
   '文件路径',
@@ -149,9 +152,9 @@ export function buildBatchPayload(
 ): ModuleSettingBatchUpdate {
   return {
     items: settings.map((setting) => ({
-      module: setting.module,
       key: setting.key,
       value,
+      clear_secret: false,
     })),
   }
 }
@@ -302,6 +305,12 @@ export function normalizeImportValue(
     if (!/^[+-]?\d+$/.test(text)) return { error: `「${label}」要求整数，当前是「${raw}」` }
     return { value: String(Number(text)) }
   }
+  if (valueType === 'float') {
+    const text = raw.trim()
+    const num = Number(text)
+    if (!text || Number.isNaN(num)) return { error: `「${label}」要求数字，当前是「${raw}」` }
+    return { value: String(num) }
+  }
   if (valueType === 'json') {
     try {
       JSON.parse(raw)
@@ -383,11 +392,11 @@ export function planImport(text: string, settings: ModuleSetting[], moduleCode: 
 }
 
 /** 导入要提交的批量载荷（分片由调用方按后端上限处理） */
-export function buildImportItems(plan: ImportPlan, moduleCode: string): ModuleSettingBatchUpdate {
+export function buildImportItems(plan: ImportPlan, _moduleCode?: string): ModuleSettingBatchUpdate {
   return {
     items: plan.rows
       .filter((row) => row.action === 'update')
-      .map((row) => ({ module: moduleCode, key: row.key, value: row.incoming })),
+      .map((row) => ({ key: row.key, value: row.incoming, clear_secret: false })),
   }
 }
 

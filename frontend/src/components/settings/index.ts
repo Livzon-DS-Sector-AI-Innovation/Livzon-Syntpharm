@@ -2,6 +2,7 @@
 export { default as AccessRecordsClient } from './AccessRecordsClient'
 export { default as AuditLogsClient } from './AuditLogsClient'
 export { default as LLMConfigClient } from './LLMConfigClient'
+export { default as PlatformSettingsClient } from './PlatformSettingsClient'
 export { default as LoginLogsClient } from './LoginLogsClient'
 export { default as MenuManagerClient } from './MenuManagerClient'
 export { default as PermissionAdminClient } from './PermissionAdminClient'

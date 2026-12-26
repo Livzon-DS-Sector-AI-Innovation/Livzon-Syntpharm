@@ -100,6 +100,7 @@ from app.modules.agent.schemas import (
     JobState,
     ManifestResponse,
     ManifestSlideItem,
+    ModelSource,
     PageImagesState,
     ParseState,
     ParseStatus,
@@ -1190,10 +1191,11 @@ async def script_runtime_state(
 ) -> ScriptRuntime:
     """页面回显用的「现在到底用哪个模型、遵守什么风格」。
 
-    解析失败不抛错：页面详情不该因为 Key 配错了整页打不开，
-    失败时用空模型名 + env 来源表示「待配置」。
+    解析失败不抛错：页面详情不该因为未配置模型整页打不开，
+    失败时用空模型名 + unconfigured 来源表示「待配置」。
     """
     global_config_id, _global_model, global_guide = await ai_config.read_global_settings(session)
+    source: ModelSource
     try:
         model = await ai_config.resolve(session, project, user_id)
         model_name = model.model_name
@@ -1202,7 +1204,7 @@ async def script_runtime_state(
         config_id = model.config_id
     except Exception:  # noqa: BLE001 - 回显失败只降级，不影响详情
         logger.warning("生效模型解析失败，详情页降级展示: project=%s", project.id, exc_info=True)
-        model_name, provider, source, config_id = "", "", "env", None
+        model_name, provider, source, config_id = "", "", "unconfigured", None
 
     guide = await ai_config.resolve_guide(session, project)
     return ScriptRuntime(

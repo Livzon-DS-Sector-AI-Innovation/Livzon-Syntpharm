@@ -22,7 +22,6 @@ from fastapi import Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import get_settings
 from app.core.database import async_session_factory
 from app.core.redis import redis_client
 from app.platform.audit.access_models import (
@@ -269,7 +268,9 @@ async def record_access_event_best_effort(
 
     典型场景：响应已生成、异常即将抛出，用请求 session 写会被回滚，因此必须新开会话。
     """
-    if not get_settings().ACCESS_EVENT_TRACKING_ENABLED:
+    from app.shared.module_settings import get_platform_bool_setting
+
+    if not await get_platform_bool_setting("audit", "ACCESS_EVENT_TRACKING_ENABLED", default=True):
         return
 
     try:

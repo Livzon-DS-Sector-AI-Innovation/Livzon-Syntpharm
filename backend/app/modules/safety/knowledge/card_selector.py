@@ -83,7 +83,6 @@ class KnowledgeCardSelector:
                     {"role": "user", "content": prompt},
                 ],
                 expected_keys=["selected_indices", "reasoning"],
-                temperature=0.05,
             )
 
             indices = result.get("selected_indices", [])

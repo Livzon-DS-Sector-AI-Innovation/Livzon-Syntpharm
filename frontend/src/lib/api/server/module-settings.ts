@@ -1,50 +1,51 @@
 import { apiFetchData, getApiBaseUrl } from '@/lib/api/server/base'
 import type {
+  LLMCatalogItem,
   ModuleSetting,
   ModuleSettingBatchResult,
   ModuleSettingBatchUpdate,
   ModuleSettingUpdate,
 } from '@/types/module-settings'
 
-// 服务端调用统一走 API_BASE_URL（与其它 lib/api/server/* 模块一致），
-// 不依赖 apiFetch 对相对路径的兜底拼接。
-const M = (path: string) => `${getApiBaseUrl()}/api/v1/module-settings${path}`
+const moduleBase = (moduleCode: string, path = '') =>
+  `${getApiBaseUrl()}/api/v1/${encodeURIComponent(moduleCode)}/settings${path}`
 
 export async function getModuleSettings(
   headers: Record<string, string>,
-  module?: string
+  moduleCode: string,
 ): Promise<ModuleSetting[]> {
-  const params = module ? `?module=${module}` : ''
-  return apiFetchData<ModuleSetting[]>(M(params), { headers })
+  return apiFetchData<ModuleSetting[]>(moduleBase(moduleCode), { headers })
 }
 
-export async function getModuleSetting(
+export async function getModuleLLMCatalog(
   headers: Record<string, string>,
-  module: string,
-  key: string
-): Promise<ModuleSetting> {
-  return apiFetchData<ModuleSetting>(M(`/${module}/${key}`), { headers })
+  moduleCode: string,
+  configType?: string,
+): Promise<LLMCatalogItem[]> {
+  const params = configType ? `?config_type=${encodeURIComponent(configType)}` : ''
+  return apiFetchData<LLMCatalogItem[]>(moduleBase(moduleCode, `/llm-catalog${params}`), { headers })
 }
 
 export async function updateModuleSetting(
   headers: Record<string, string>,
-  module: string,
+  moduleCode: string,
   key: string,
-  data: ModuleSettingUpdate
+  data: ModuleSettingUpdate,
 ): Promise<ModuleSetting> {
-  return apiFetchData<ModuleSetting>(M(`/${module}/${key}`), {
+  return apiFetchData<ModuleSetting>(moduleBase(moduleCode, `/${encodeURIComponent(key)}`), {
     method: 'PUT',
     headers,
     body: JSON.stringify(data),
   })
 }
 
-/** 批量更新（布尔项批量启停等），失败项逐条返回原因。 */
+/** 批量更新当前业务模块配置（布尔项批量启停 / 导入），失败项逐条返回原因。 */
 export async function batchUpdateModuleSettings(
   headers: Record<string, string>,
-  data: ModuleSettingBatchUpdate
+  moduleCode: string,
+  data: ModuleSettingBatchUpdate,
 ): Promise<ModuleSettingBatchResult> {
-  return apiFetchData<ModuleSettingBatchResult>(M('/batch'), {
+  return apiFetchData<ModuleSettingBatchResult>(moduleBase(moduleCode, '/batch'), {
     method: 'PUT',
     headers,
     body: JSON.stringify(data),

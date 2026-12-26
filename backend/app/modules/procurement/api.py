@@ -5,7 +5,6 @@ from fastapi import Depends, File, Form, Query, Response, UploadFile
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.deps import PermissionContext, RequiredUser, require_permission
 from app.core.exceptions import AppException, BadRequestException
@@ -67,8 +66,6 @@ from app.shared.module_registry import MODULES_BY_CODE
 
 router = create_module_router(MODULES_BY_CODE["procurement"])
 
-settings = get_settings()
-MAX_INVOICE_PDF_UPLOAD_BYTES = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024
 INVOICE_UPLOAD_CHUNK_SIZE = 1024 * 1024
 
 
@@ -117,6 +114,10 @@ async def _read_upload_file_with_limit(
     *,
     file_label: str = "PDF 文件",
 ) -> bytes:
+    from app.shared.module_settings import get_platform_int_setting
+
+    max_upload_mb = await get_platform_int_setting("system", "MAX_UPLOAD_SIZE_MB", default=50)
+    max_bytes = max_upload_mb * 1024 * 1024
     chunks: list[bytes] = []
     total_size = 0
     while True:
@@ -124,8 +125,8 @@ async def _read_upload_file_with_limit(
         if not chunk:
             break
         total_size += len(chunk)
-        if total_size > MAX_INVOICE_PDF_UPLOAD_BYTES:
-            raise AppException(status_code=413, message=f"{file_label}不能超过 {settings.MAX_UPLOAD_SIZE_MB}MB")
+        if total_size > max_bytes:
+            raise AppException(status_code=413, message=f"{file_label}不能超过 {max_upload_mb}MB")
         chunks.append(chunk)
 
     return b"".join(chunks)

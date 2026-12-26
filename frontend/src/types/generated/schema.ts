@@ -10469,17 +10469,13 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * 获取系统设置
-         * @description 获取所有系统配置。凭据类字段只返回掩码（如 `cli_ab****cd12`），绝不返回明文。
+         * 获取 HR 飞书机器人设置
+         * @description 从 `hr.module_settings` 读取 HR 与培训机器人凭证（密钥仅返回掩码）。
          */
         get: operations["get_system_settings_api_v1_hr_system_settings_get"];
         /**
-         * 保存系统设置
-         * @description 批量保存系统配置到 DB。
-         *
-         *     凭据类字段加密后落库；空值或前端回传的掩码（****）视为「不修改」，
-         *     避免把掩码当成新密钥写进库。未知键由 `HrSystemSettingsUpdate`
-         *     的 `extra="forbid"` 拒绝（422）。运行时不改写部署 `.env`。
+         * 保存 HR 飞书机器人设置
+         * @description 保存 HR 与培训飞书机器人凭证至 `hr.module_settings`（密钥加密存储）。
          */
         put: operations["save_system_settings_api_v1_hr_system_settings_put"];
         post?: never;
@@ -21793,10 +21789,7 @@ export interface paths {
         };
         /**
          * List Configs
-         * @description List all LLM configurations.
-         *
-         *     平台管理页只关心系统预置配置；个人私有 Key 由各业务模块自己的入口管理，
-         *     避免管理员的列表被他人私钥淹没，也避免私钥配置被误删。
+         * @description List all system LLM configurations.
          */
         get: operations["list_configs_api_v1_llm_configs_get"];
         put?: never;
@@ -21820,18 +21813,18 @@ export interface paths {
         };
         /**
          * Get
-         * @description Get a specific LLM configuration.
+         * @description Get a specific system LLM configuration.
          */
         get: operations["get_api_v1_llm_configs__config_id__get"];
         /**
          * Put
-         * @description Update an LLM configuration (admin only).
+         * @description Update a system LLM configuration (admin only).
          */
         put: operations["put_api_v1_llm_configs__config_id__put"];
         post?: never;
         /**
          * Delete
-         * @description Soft delete an LLM configuration (admin only).
+         * @description Soft delete a system LLM configuration (admin only).
          */
         delete: operations["delete_api_v1_llm_configs__config_id__delete"];
         options?: never;
@@ -21839,7 +21832,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/llm/configs/test": {
+    "/api/v1/llm/configs/{config_id}/probe-models": {
         parameters: {
             query?: never;
             header?: never;
@@ -21849,17 +21842,37 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Test LLM connection
-         * @description Test LLM connectivity using active config.
+         * 探测已保存配置可用的模型清单
+         * @description Probe available models from provider using a saved config (never accepts raw keys).
          */
-        post: operations["test_connection_api_v1_llm_configs_test_post"];
+        post: operations["probe_models_api_v1_llm_configs__config_id__probe_models_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/module-settings": {
+    "/api/v1/llm/configs/{config_id}/references": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 查询删除该 LLM 配置会影响的功能清单
+         * @description Return all business module features and agent projects referencing this LLM config.
+         */
+        get: operations["get_references_api_v1_llm_configs__config_id__references_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform-settings": {
         parameters: {
             query?: never;
             header?: never;
@@ -21868,24 +21881,22 @@ export interface paths {
         };
         /**
          * Get
-         * @description List all module settings, optionally filtered by module.
-         *
-         *     修改人姓名用一次批量回查带出，避免逐行回查（N+1）。
+         * @description List platform runtime settings, optionally filtered by domain.
          */
-        get: operations["get_api_v1_module_settings_get"];
+        get: operations["get_api_v1_platform_settings_get"];
         put?: never;
         /**
          * Post
-         * @description Create a new module setting.
+         * @description Create a new platform setting.
          */
-        post: operations["post_api_v1_module_settings_post"];
+        post: operations["post_api_v1_platform_settings_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/module-settings/batch": {
+    "/api/v1/platform-settings/batch": {
         parameters: {
             query?: never;
             header?: never;
@@ -21895,11 +21906,9 @@ export interface paths {
         get?: never;
         /**
          * Put Batch
-         * @description 批量更新配置值（布尔项批量启停复用此接口）。
-         *
-         *     逐条独立校验：成功项统一提交，失败项单独返回原因，互不影响。
+         * @description Batch update platform settings.
          */
-        put: operations["put_batch_api_v1_module_settings_batch_put"];
+        put: operations["put_batch_api_v1_platform_settings_batch_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -21907,7 +21916,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/module-settings/{module}/{key}": {
+    "/api/v1/platform-settings/{module}/{key}": {
         parameters: {
             query?: never;
             header?: never;
@@ -21916,23 +21925,904 @@ export interface paths {
         };
         /**
          * Get One
-         * @description Get a specific setting by module and key.
+         * @description Get a specific platform setting.
          */
-        get: operations["get_one_api_v1_module_settings__module___key__get"];
+        get: operations["get_one_api_v1_platform_settings__module___key__get"];
         /**
          * Put
-         * @description Update a setting value.
-         *
-         *     - 按 ``value_type`` 做服务端校验，非法值直接 400；
-         *     - 密钥类配置传空串表示「保持不变」（界面不回填明文，无法区分「清空」）。
+         * @description Update a platform setting value.
          */
-        put: operations["put_api_v1_module_settings__module___key__put"];
+        put: operations["put_api_v1_platform_settings__module___key__put"];
         post?: never;
         /**
          * Delete
-         * @description Soft delete a module setting.
+         * @description Soft delete a platform setting.
          */
-        delete: operations["delete_api_v1_module_settings__module___key__delete"];
+        delete: operations["delete_api_v1_platform_settings__module___key__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取生产管理模块设置列表 */
+        get: operations["get_settings_list_api_v1_production_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/settings/llm-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取生产管理可选 LLM 模型目录（只读，不含 URL/密钥） */
+        get: operations["get_llm_catalog_api_v1_production_settings_llm_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/settings/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 批量更新生产管理模块设置 */
+        put: operations["put_settings_batch_api_v1_production_settings_batch_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/production/settings/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 更新生产管理单条模块设置 */
+        put: operations["put_setting_item_api_v1_production_settings__key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/equipment/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取设备管理模块设置列表 */
+        get: operations["get_settings_list_api_v1_equipment_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/equipment/settings/llm-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取设备管理可选 LLM 模型目录（只读，不含 URL/密钥） */
+        get: operations["get_llm_catalog_api_v1_equipment_settings_llm_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/equipment/settings/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 批量更新设备管理模块设置 */
+        put: operations["put_settings_batch_api_v1_equipment_settings_batch_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/equipment/settings/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 更新设备管理单条模块设置 */
+        put: operations["put_setting_item_api_v1_equipment_settings__key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/safety/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取安全管理模块设置列表 */
+        get: operations["get_settings_list_api_v1_safety_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/safety/settings/llm-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取安全管理可选 LLM 模型目录（只读，不含 URL/密钥） */
+        get: operations["get_llm_catalog_api_v1_safety_settings_llm_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/safety/settings/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 批量更新安全管理模块设置 */
+        put: operations["put_settings_batch_api_v1_safety_settings_batch_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/safety/settings/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 更新安全管理单条模块设置 */
+        put: operations["put_setting_item_api_v1_safety_settings__key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/environment/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取环保管理模块设置列表 */
+        get: operations["get_settings_list_api_v1_environment_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/environment/settings/llm-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取环保管理可选 LLM 模型目录（只读，不含 URL/密钥） */
+        get: operations["get_llm_catalog_api_v1_environment_settings_llm_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/environment/settings/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 批量更新环保管理模块设置 */
+        put: operations["put_settings_batch_api_v1_environment_settings_batch_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/environment/settings/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 更新环保管理单条模块设置 */
+        put: operations["put_setting_item_api_v1_environment_settings__key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/energy/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取能源管理模块设置列表 */
+        get: operations["get_settings_list_api_v1_energy_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/energy/settings/llm-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取能源管理可选 LLM 模型目录（只读，不含 URL/密钥） */
+        get: operations["get_llm_catalog_api_v1_energy_settings_llm_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/energy/settings/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 批量更新能源管理模块设置 */
+        put: operations["put_settings_batch_api_v1_energy_settings_batch_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/energy/settings/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 更新能源管理单条模块设置 */
+        put: operations["put_setting_item_api_v1_energy_settings__key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouse/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取仓储管理模块设置列表 */
+        get: operations["get_settings_list_api_v1_warehouse_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouse/settings/llm-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取仓储管理可选 LLM 模型目录（只读，不含 URL/密钥） */
+        get: operations["get_llm_catalog_api_v1_warehouse_settings_llm_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouse/settings/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 批量更新仓储管理模块设置 */
+        put: operations["put_settings_batch_api_v1_warehouse_settings_batch_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouse/settings/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 更新仓储管理单条模块设置 */
+        put: operations["put_setting_item_api_v1_warehouse_settings__key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/procurement/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取采购管理模块设置列表 */
+        get: operations["get_settings_list_api_v1_procurement_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/procurement/settings/llm-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取采购管理可选 LLM 模型目录（只读，不含 URL/密钥） */
+        get: operations["get_llm_catalog_api_v1_procurement_settings_llm_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/procurement/settings/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 批量更新采购管理模块设置 */
+        put: operations["put_settings_batch_api_v1_procurement_settings_batch_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/procurement/settings/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 更新采购管理单条模块设置 */
+        put: operations["put_setting_item_api_v1_procurement_settings__key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/administration/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取行政管理模块设置列表 */
+        get: operations["get_settings_list_api_v1_administration_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/administration/settings/llm-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取行政管理可选 LLM 模型目录（只读，不含 URL/密钥） */
+        get: operations["get_llm_catalog_api_v1_administration_settings_llm_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/administration/settings/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 批量更新行政管理模块设置 */
+        put: operations["put_settings_batch_api_v1_administration_settings_batch_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/administration/settings/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 更新行政管理单条模块设置 */
+        put: operations["put_setting_item_api_v1_administration_settings__key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取人事管理模块设置列表 */
+        get: operations["get_settings_list_api_v1_hr_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/settings/llm-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取人事管理可选 LLM 模型目录（只读，不含 URL/密钥） */
+        get: operations["get_llm_catalog_api_v1_hr_settings_llm_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/settings/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 批量更新人事管理模块设置 */
+        put: operations["put_settings_batch_api_v1_hr_settings_batch_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/settings/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 更新人事管理单条模块设置 */
+        put: operations["put_setting_item_api_v1_hr_settings__key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取研发管理模块设置列表 */
+        get: operations["get_settings_list_api_v1_research_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research/settings/llm-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取研发管理可选 LLM 模型目录（只读，不含 URL/密钥） */
+        get: operations["get_llm_catalog_api_v1_research_settings_llm_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research/settings/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 批量更新研发管理模块设置 */
+        put: operations["put_settings_batch_api_v1_research_settings_batch_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/research/settings/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 更新研发管理单条模块设置 */
+        put: operations["put_setting_item_api_v1_research_settings__key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/registration/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取注册管理模块设置列表 */
+        get: operations["get_settings_list_api_v1_registration_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/registration/settings/llm-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取注册管理可选 LLM 模型目录（只读，不含 URL/密钥） */
+        get: operations["get_llm_catalog_api_v1_registration_settings_llm_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/registration/settings/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 批量更新注册管理模块设置 */
+        put: operations["put_settings_batch_api_v1_registration_settings_batch_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/registration/settings/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 更新注册管理单条模块设置 */
+        put: operations["put_setting_item_api_v1_registration_settings__key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取质量管理模块设置列表 */
+        get: operations["get_settings_list_api_v1_quality_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/settings/llm-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取质量管理可选 LLM 模型目录（只读，不含 URL/密钥） */
+        get: operations["get_llm_catalog_api_v1_quality_settings_llm_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/settings/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 批量更新质量管理模块设置 */
+        put: operations["put_settings_batch_api_v1_quality_settings_batch_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/settings/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 更新质量管理单条模块设置 */
+        put: operations["put_setting_item_api_v1_quality_settings__key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取智能体模块设置列表 */
+        get: operations["get_settings_list_api_v1_agent_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent/settings/llm-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取智能体可选 LLM 模型目录（只读，不含 URL/密钥） */
+        get: operations["get_llm_catalog_api_v1_agent_settings_llm_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent/settings/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 批量更新智能体模块设置 */
+        put: operations["put_settings_batch_api_v1_agent_settings_batch_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent/settings/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 更新智能体单条模块设置 */
+        put: operations["put_setting_item_api_v1_agent_settings__key__put"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -33757,6 +34647,21 @@ export interface components {
             data?: components["schemas"]["JobState"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
+        /** DataResponse[LLMConfigReferencesResponse] */
+        DataResponse_LLMConfigReferencesResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["LLMConfigReferencesResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
         /** DataResponse[LLMConfigResponse] */
         DataResponse_LLMConfigResponse_: {
             /**
@@ -33772,8 +34677,8 @@ export interface components {
             data?: components["schemas"]["LLMConfigResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
-        /** DataResponse[LLMHealthResult] */
-        DataResponse_LLMHealthResult_: {
+        /** DataResponse[LLMProbeModelsResponse] */
+        DataResponse_LLMProbeModelsResponse_: {
             /**
              * Code
              * @default 200
@@ -33784,7 +34689,7 @@ export interface components {
              * @default success
              */
             message: string;
-            data?: components["schemas"]["LLMHealthResult"] | null;
+            data?: components["schemas"]["LLMProbeModelsResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[LabelVerificationJobState] */
@@ -33920,6 +34825,36 @@ export interface components {
              */
             message: string;
             data?: components["schemas"]["MessageResult"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[ModuleSettingBatchResult] */
+        DataResponse_ModuleSettingBatchResult_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["ModuleSettingBatchResult"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[ModuleSettingItemResponse] */
+        DataResponse_ModuleSettingItemResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["ModuleSettingItemResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[NextPlanNoResponse] */
@@ -34386,6 +35321,36 @@ export interface components {
              */
             message: string;
             data?: components["schemas"]["PlanWorkshopStepResponse"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[PlatformSettingBatchResult] */
+        DataResponse_PlatformSettingBatchResult_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["PlatformSettingBatchResult"] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[PlatformSettingResponse] */
+        DataResponse_PlatformSettingResponse_: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data?: components["schemas"]["PlatformSettingResponse"] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[PrejobTemplateResponse] */
@@ -36328,6 +37293,22 @@ export interface components {
             data?: components["schemas"]["InternationalReviewResponse"][] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
+        /** DataResponse[list[LLMCatalogItemResponse]] */
+        DataResponse_list_LLMCatalogItemResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["LLMCatalogItemResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
         /** DataResponse[list[LLMConfigResponse]] */
         DataResponse_list_LLMConfigResponse__: {
             /**
@@ -36406,6 +37387,22 @@ export interface components {
             message: string;
             /** Data */
             data?: components["schemas"]["MaterialConsumeResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[list[ModuleSettingItemResponse]] */
+        DataResponse_list_ModuleSettingItemResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["ModuleSettingItemResponse"][] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[list[OptimizationResponse]] */
@@ -36662,6 +37659,22 @@ export interface components {
             message: string;
             /** Data */
             data?: components["schemas"]["PlanWorkshopStepResponse"][] | null;
+            meta?: components["schemas"]["PaginationMeta"] | null;
+        };
+        /** DataResponse[list[PlatformSettingResponse]] */
+        DataResponse_list_PlatformSettingResponse__: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data?: components["schemas"]["PlatformSettingResponse"][] | null;
             meta?: components["schemas"]["PaginationMeta"] | null;
         };
         /** DataResponse[list[ProductCatalogResponse]] */
@@ -47820,19 +48833,9 @@ export interface components {
         };
         /**
          * HrSystemSettingsData
-         * @description `GET /hr/system-settings` 的数据体（凭据字段只返回掩码）。
+         * @description `GET /hr/system-settings` 的数据体（仅 HR 与培训飞书机器人凭证，密钥只返回掩码）。
          */
         HrSystemSettingsData: {
-            /**
-             * Feishu  Platform  App Id
-             * @default
-             */
-            FEISHU__PLATFORM__APP_ID: string;
-            /**
-             * Feishu  Platform  App Secret
-             * @default
-             */
-            FEISHU__PLATFORM__APP_SECRET: string;
             /**
              * Feishu  Hr  Credentials  App Id
              * @default
@@ -47844,16 +48847,6 @@ export interface components {
              */
             FEISHU__HR__CREDENTIALS__APP_SECRET: string;
             /**
-             * Feishu  Vehicle  Credentials  App Id
-             * @default
-             */
-            FEISHU__VEHICLE__CREDENTIALS__APP_ID: string;
-            /**
-             * Feishu  Vehicle  Credentials  App Secret
-             * @default
-             */
-            FEISHU__VEHICLE__CREDENTIALS__APP_SECRET: string;
-            /**
              * Feishu  Training  Credentials  App Id
              * @default
              */
@@ -47863,21 +48856,6 @@ export interface components {
              * @default
              */
             FEISHU__TRAINING__CREDENTIALS__APP_SECRET: string;
-            /**
-             * Ai Base Url
-             * @default
-             */
-            AI_BASE_URL: string;
-            /**
-             * Ai Api Key
-             * @default
-             */
-            AI_API_KEY: string;
-            /**
-             * Ai Model
-             * @default
-             */
-            AI_MODEL: string;
         };
         /** HrSystemSettingsSaveData */
         HrSystemSettingsSaveData: {
@@ -47904,42 +48882,17 @@ export interface components {
         };
         /**
          * HrSystemSettingsUpdate
-         * @description `PUT /hr/system-settings` 的请求体。
-         *
-         *     只接受页面实际维护的键；未知键返回 422（`extra="forbid"`），
-         *     避免配置接口退化成任意键值写入。
+         * @description `PUT /hr/system-settings` 的请求体（仅维护 HR 与培训飞书机器人凭证）。
          */
         HrSystemSettingsUpdate: {
-            /** Feishu  Platform  App Id */
-            FEISHU__PLATFORM__APP_ID?: string | null;
-            /** Feishu  Platform  App Secret */
-            FEISHU__PLATFORM__APP_SECRET?: string | null;
             /** Feishu  Hr  Credentials  App Id */
             FEISHU__HR__CREDENTIALS__APP_ID?: string | null;
             /** Feishu  Hr  Credentials  App Secret */
             FEISHU__HR__CREDENTIALS__APP_SECRET?: string | null;
-            /** Feishu  Vehicle  Credentials  App Id */
-            FEISHU__VEHICLE__CREDENTIALS__APP_ID?: string | null;
-            /** Feishu  Vehicle  Credentials  App Secret */
-            FEISHU__VEHICLE__CREDENTIALS__APP_SECRET?: string | null;
             /** Feishu  Training  Credentials  App Id */
             FEISHU__TRAINING__CREDENTIALS__APP_ID?: string | null;
             /** Feishu  Training  Credentials  App Secret */
             FEISHU__TRAINING__CREDENTIALS__APP_SECRET?: string | null;
-            /** Ai Base Url */
-            AI_BASE_URL?: string | null;
-            /** Ai Api Key */
-            AI_API_KEY?: string | null;
-            /** Ai Model */
-            AI_MODEL?: string | null;
-            /** Hr Org Sync Roots */
-            HR_ORG_SYNC_ROOTS?: {
-                [key: string]: unknown;
-            }[] | null;
-            /** Hr Org Sync Root Department Id */
-            HR_ORG_SYNC_ROOT_DEPARTMENT_ID?: string | null;
-            /** Hr Org Sync Root Department Name */
-            HR_ORG_SYNC_ROOT_DEPARTMENT_NAME?: string | null;
         };
         /**
          * IPQCApprovalCreate
@@ -52327,6 +53280,20 @@ export interface components {
             };
         };
         /**
+         * LLMCatalogItemResponse
+         * @description Read-only LLM catalog entry exposed to module settings pages (no URL / key).
+         */
+        LLMCatalogItemResponse: {
+            /** Id */
+            id: string;
+            /** Config Name */
+            config_name: string;
+            /** Config Type */
+            config_type: string;
+            /** Available Models */
+            available_models: string[];
+        };
+        /**
          * LLMConfigCreate
          * @description Request body for creating LLM config.
          */
@@ -52342,8 +53309,13 @@ export interface components {
             api_base_url: string;
             /** Api Key */
             api_key: string;
-            /** Model Name */
-            model_name: string;
+            /** Available Models */
+            available_models?: string[];
+            /**
+             * Model Name
+             * @default
+             */
+            model_name: string | null;
             /**
              * Temperature
              * @default 0.1
@@ -52354,13 +53326,36 @@ export interface components {
              * @default 120
              */
             timeout_seconds: number;
-            /**
-             * Is Active
-             * @default false
-             */
-            is_active: boolean;
             /** Notes */
             notes?: string | null;
+        };
+        /**
+         * LLMConfigReferenceItem
+         * @description A module feature or project currently referencing an LLM config.
+         */
+        LLMConfigReferenceItem: {
+            /** Module Code */
+            module_code: string;
+            /** Module Name */
+            module_name: string;
+            /** Setting Key */
+            setting_key: string;
+            /** Feature Label */
+            feature_label: string;
+            /** Model Name */
+            model_name?: string | null;
+        };
+        /**
+         * LLMConfigReferencesResponse
+         * @description Impact list returned before deleting an LLM config.
+         */
+        LLMConfigReferencesResponse: {
+            /** Config Id */
+            config_id: string;
+            /** Config Name */
+            config_name: string;
+            /** References */
+            references: components["schemas"]["LLMConfigReferenceItem"][];
         };
         /**
          * LLMConfigResponse
@@ -52377,16 +53372,18 @@ export interface components {
             api_base_url: string;
             /** Api Key Masked */
             api_key_masked: string;
-            /** Model Name */
-            model_name: string;
+            /** Available Models */
+            available_models: string[];
             /** Temperature */
             temperature: number;
             /** Timeout Seconds */
             timeout_seconds: number;
-            /** Is Active */
-            is_active: boolean;
             /** Notes */
             notes: string | null;
+            /** Updated By */
+            updated_by?: string | null;
+            /** Updated By Name */
+            updated_by_name?: string | null;
             /** Created At */
             created_at: string;
             /** Updated At */
@@ -52405,26 +53402,26 @@ export interface components {
             api_base_url?: string | null;
             /** Api Key */
             api_key?: string | null;
+            /** Available Models */
+            available_models?: string[] | null;
             /** Model Name */
             model_name?: string | null;
             /** Temperature */
             temperature?: number | null;
             /** Timeout Seconds */
             timeout_seconds?: number | null;
-            /** Is Active */
-            is_active?: boolean | null;
             /** Notes */
             notes?: string | null;
         };
         /**
-         * LLMHealthResult
-         * @description LLM 连通性探测结果（`llm_client.health_check()` 的显式模型）。
+         * LLMProbeModelsResponse
+         * @description Response body for probing available models of a saved LLM config.
          */
-        LLMHealthResult: {
-            /** Status */
-            status: string;
-            /** Detail */
-            detail?: string | null;
+        LLMProbeModelsResponse: {
+            /** Config Id */
+            config_id: string;
+            /** Models */
+            models: string[];
         };
         /**
          * LabelVerificationCreate
@@ -55150,161 +56147,53 @@ export interface components {
             data: components["schemas"]["ModuleContactsData"];
         };
         /**
-         * ModuleSettingApiResponse
-         * @description Single-item envelope (404 returns data=None).
-         */
-        ModuleSettingApiResponse: {
-            /**
-             * Code
-             * @default 200
-             */
-            code: number;
-            /**
-             * Message
-             * @default success
-             */
-            message: string;
-            data?: components["schemas"]["ModuleSettingResponse"] | null;
-            meta?: components["schemas"]["PaginationMeta"] | null;
-        };
-        /**
-         * ModuleSettingBatchApiResponse
-         * @description Batch envelope.
-         */
-        ModuleSettingBatchApiResponse: {
-            /**
-             * Code
-             * @default 200
-             */
-            code: number;
-            /**
-             * Message
-             * @default success
-             */
-            message: string;
-            data: components["schemas"]["ModuleSettingBatchResult"];
-            meta?: components["schemas"]["PaginationMeta"] | null;
-        };
-        /**
          * ModuleSettingBatchFailure
-         * @description 批量更新中失败的一条。
+         * @description Failed entry in a batch update.
          */
         ModuleSettingBatchFailure: {
-            /** Module */
-            module: string;
             /** Key */
             key: string;
-            /** Label */
-            label?: string | null;
             /** Reason */
             reason: string;
         };
         /**
          * ModuleSettingBatchItem
-         * @description 单条批量更新项。
+         * @description Single item in a batch module settings update.
          */
         ModuleSettingBatchItem: {
-            /** Module */
-            module: string;
             /** Key */
             key: string;
             /** Value */
             value: string;
+            /**
+             * Clear Secret
+             * @default false
+             */
+            clear_secret: boolean;
         };
         /**
          * ModuleSettingBatchResult
-         * @description 批量更新结果：成功的用 ``module:key`` 表示，失败项带原因。
+         * @description Batch update summary.
          */
         ModuleSettingBatchResult: {
-            /** Succeeded */
-            succeeded: string[];
+            /** Updated */
+            updated: number;
             /** Failed */
             failed: components["schemas"]["ModuleSettingBatchFailure"][];
         };
         /**
-         * ModuleSettingBatchUpdate
-         * @description 批量更新请求（布尔项批量启停为主，也接受其他类型）。
+         * ModuleSettingBatchUpdateRequest
+         * @description Request body for batch updating module settings.
          */
-        ModuleSettingBatchUpdate: {
+        ModuleSettingBatchUpdateRequest: {
             /** Items */
             items: components["schemas"]["ModuleSettingBatchItem"][];
         };
         /**
-         * ModuleSettingCreate
-         * @description Request schema for creating a new setting.
+         * ModuleSettingItemResponse
+         * @description Single setting item returned by `/api/v1/{module}/settings`.
          */
-        ModuleSettingCreate: {
-            /**
-             * Module
-             * @description Module name
-             */
-            module: string;
-            /**
-             * Key
-             * @description Setting key
-             */
-            key: string;
-            /**
-             * Value
-             * @description Setting value
-             */
-            value: string;
-            /**
-             * Value Type
-             * @default string
-             */
-            value_type: string;
-            /** Description */
-            description?: string | null;
-            /**
-             * Label
-             * @description 配置项中文名
-             */
-            label?: string | null;
-            /**
-             * Group Name
-             * @description 功能域分组名
-             */
-            group_name?: string | null;
-            /**
-             * Is Secret
-             * @description 是否密钥类配置
-             * @default false
-             */
-            is_secret: boolean;
-            /**
-             * Value Hint
-             * @description 取值提示
-             */
-            value_hint?: string | null;
-        };
-        /**
-         * ModuleSettingListApiResponse
-         * @description List envelope — concrete response model so OpenAPI types `data`.
-         */
-        ModuleSettingListApiResponse: {
-            /**
-             * Code
-             * @default 200
-             */
-            code: number;
-            /**
-             * Message
-             * @default success
-             */
-            message: string;
-            /** Data */
-            data: components["schemas"]["ModuleSettingResponse"][];
-            meta?: components["schemas"]["PaginationMeta"] | null;
-        };
-        /**
-         * ModuleSettingResponse
-         * @description Response schema for a module setting.
-         *
-         *     ``value`` 对密钥类配置返回空串，真实值只以掩码形式出现在 ``value_masked``；
-         *     前端编辑密钥项时留空即表示「保持不变」。
-         */
-        ModuleSettingResponse: {
+        ModuleSettingItemResponse: {
             /** Id */
             id: string;
             /** Module */
@@ -55321,7 +56210,7 @@ export interface components {
             value_masked?: string | null;
             /**
              * Has Value
-             * @default true
+             * @default false
              */
             has_value: boolean;
             /** Value Type */
@@ -55335,6 +56224,8 @@ export interface components {
              * @default false
              */
             is_secret: boolean;
+            /** Updated By */
+            updated_by?: string | null;
             /** Updated By Name */
             updated_by_name?: string | null;
             /**
@@ -55342,21 +56233,25 @@ export interface components {
              * @default false
              */
             manually_adjusted: boolean;
+            /** Model Status */
+            model_status?: ("available" | "not_configured" | "unavailable") | null;
             /** Created At */
             created_at?: string | null;
             /** Updated At */
             updated_at?: string | null;
         };
         /**
-         * ModuleSettingUpdate
-         * @description Request schema for updating a setting value.
+         * ModuleSettingUpdateRequest
+         * @description Request body for updating a single module setting.
          */
-        ModuleSettingUpdate: {
-            /**
-             * Value
-             * @description New value (as string)
-             */
+        ModuleSettingUpdateRequest: {
+            /** Value */
             value: string;
+            /**
+             * Clear Secret
+             * @default false
+             */
+            clear_secret: boolean;
         };
         /** MonthlySummaryApiResponse */
         MonthlySummaryApiResponse: {
@@ -59826,6 +60721,170 @@ export interface components {
             is_active: boolean;
             /** Remark */
             remark?: string | null;
+        };
+        /**
+         * PlatformSettingBatchFailure
+         * @description Failed entry in a batch update.
+         */
+        PlatformSettingBatchFailure: {
+            /** Module */
+            module: string;
+            /** Key */
+            key: string;
+            /** Label */
+            label?: string | null;
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * PlatformSettingBatchItem
+         * @description Single item in a batch platform settings update.
+         */
+        PlatformSettingBatchItem: {
+            /** Module */
+            module: string;
+            /** Key */
+            key: string;
+            /** Value */
+            value: string;
+            /**
+             * Clear Secret
+             * @default false
+             */
+            clear_secret: boolean;
+        };
+        /**
+         * PlatformSettingBatchResult
+         * @description Batch update summary.
+         */
+        PlatformSettingBatchResult: {
+            /** Succeeded */
+            succeeded: string[];
+            /** Failed */
+            failed: components["schemas"]["PlatformSettingBatchFailure"][];
+        };
+        /**
+         * PlatformSettingBatchUpdate
+         * @description Batch update request for platform settings.
+         */
+        PlatformSettingBatchUpdate: {
+            /** Items */
+            items: components["schemas"]["PlatformSettingBatchItem"][];
+        };
+        /**
+         * PlatformSettingCreate
+         * @description Request schema for creating a new platform setting.
+         */
+        PlatformSettingCreate: {
+            /**
+             * Module
+             * @description Platform domain (identity/audit/system/menu)
+             */
+            module: string;
+            /**
+             * Key
+             * @description Setting key
+             */
+            key: string;
+            /**
+             * Value
+             * @description Setting value
+             */
+            value: string;
+            /**
+             * Value Type
+             * @default string
+             */
+            value_type: string;
+            /** Description */
+            description?: string | null;
+            /**
+             * Label
+             * @description 配置项中文名
+             */
+            label?: string | null;
+            /**
+             * Group Name
+             * @description 功能域分组名
+             */
+            group_name?: string | null;
+            /**
+             * Is Secret
+             * @description 是否密钥类配置
+             * @default false
+             */
+            is_secret: boolean;
+            /**
+             * Value Hint
+             * @description 取值提示
+             */
+            value_hint?: string | null;
+        };
+        /**
+         * PlatformSettingResponse
+         * @description Response schema for a platform runtime setting.
+         */
+        PlatformSettingResponse: {
+            /** Id */
+            id: string;
+            /** Module */
+            module: string;
+            /** Key */
+            key: string;
+            /** Label */
+            label?: string | null;
+            /** Group Name */
+            group_name?: string | null;
+            /** Value */
+            value: string;
+            /** Value Masked */
+            value_masked?: string | null;
+            /**
+             * Has Value
+             * @default true
+             */
+            has_value: boolean;
+            /** Value Type */
+            value_type: string;
+            /** Value Hint */
+            value_hint?: string | null;
+            /** Description */
+            description?: string | null;
+            /**
+             * Is Secret
+             * @default false
+             */
+            is_secret: boolean;
+            /** Updated By */
+            updated_by?: string | null;
+            /** Updated By Name */
+            updated_by_name?: string | null;
+            /**
+             * Manually Adjusted
+             * @default false
+             */
+            manually_adjusted: boolean;
+            /** Created At */
+            created_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /**
+         * PlatformSettingUpdate
+         * @description Request schema for updating a platform setting value.
+         */
+        PlatformSettingUpdate: {
+            /**
+             * Value
+             * @description New value (as string)
+             */
+            value: string;
+            /**
+             * Clear Secret
+             * @description Clear a secret setting when true
+             * @default false
+             */
+            clear_secret: boolean;
         };
         /** PointMappingCreate */
         PointMappingCreate: {
@@ -71278,7 +72337,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "project" | "global" | "active" | "env";
+            source: "project" | "global" | "feature" | "unconfigured";
             /** Config Id */
             config_id?: string | null;
             /** Project Config Id */
@@ -134926,11 +135985,13 @@ export interface operations {
             };
         };
     };
-    test_connection_api_v1_llm_configs_test_post: {
+    probe_models_api_v1_llm_configs__config_id__probe_models_post: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                config_id: string;
+            };
             cookie?: {
                 auth_token?: string | null;
             };
@@ -134943,7 +136004,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["DataResponse_LLMHealthResult_"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_LLMProbeModelsResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -134957,10 +136018,43 @@ export interface operations {
             };
         };
     };
-    get_api_v1_module_settings_get: {
+    get_references_api_v1_llm_configs__config_id__references_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                config_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_LLMConfigReferencesResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_api_v1_platform_settings_get: {
         parameters: {
             query?: {
-                /** @description Filter by module name */
+                /** @description Filter by platform domain (identity/audit/system/menu) */
                 module?: string | null;
             };
             header?: never;
@@ -134977,7 +136071,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ModuleSettingListApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_PlatformSettingResponse__"];
                 };
             };
             /** @description Validation Error */
@@ -134991,7 +136085,7 @@ export interface operations {
             };
         };
     };
-    post_api_v1_module_settings_post: {
+    post_api_v1_platform_settings_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -135002,7 +136096,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ModuleSettingCreate"];
+                "application/json": components["schemas"]["PlatformSettingCreate"];
             };
         };
         responses: {
@@ -135012,7 +136106,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ModuleSettingApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlatformSettingResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -135026,7 +136120,7 @@ export interface operations {
             };
         };
     };
-    put_batch_api_v1_module_settings_batch_put: {
+    put_batch_api_v1_platform_settings_batch_put: {
         parameters: {
             query?: never;
             header?: never;
@@ -135037,7 +136131,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ModuleSettingBatchUpdate"];
+                "application/json": components["schemas"]["PlatformSettingBatchUpdate"];
             };
         };
         responses: {
@@ -135047,7 +136141,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ModuleSettingBatchApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlatformSettingBatchResult_"];
                 };
             };
             /** @description Validation Error */
@@ -135061,7 +136155,7 @@ export interface operations {
             };
         };
     };
-    get_one_api_v1_module_settings__module___key__get: {
+    get_one_api_v1_platform_settings__module___key__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -135081,7 +136175,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ModuleSettingApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlatformSettingResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -135095,7 +136189,7 @@ export interface operations {
             };
         };
     };
-    put_api_v1_module_settings__module___key__put: {
+    put_api_v1_platform_settings__module___key__put: {
         parameters: {
             query?: never;
             header?: never;
@@ -135109,7 +136203,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ModuleSettingUpdate"];
+                "application/json": components["schemas"]["PlatformSettingUpdate"];
             };
         };
         responses: {
@@ -135119,7 +136213,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ModuleSettingApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_PlatformSettingResponse_"];
                 };
             };
             /** @description Validation Error */
@@ -135133,7 +136227,7 @@ export interface operations {
             };
         };
     };
-    delete_api_v1_module_settings__module___key__delete: {
+    delete_api_v1_platform_settings__module___key__delete: {
         parameters: {
             query?: never;
             header?: never;
@@ -135148,12 +136242,1778 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_list_api_v1_production_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["ModuleSettingApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_ModuleSettingItemResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_llm_catalog_api_v1_production_settings_llm_catalog_get: {
+        parameters: {
+            query?: {
+                config_type?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_LLMCatalogItemResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_settings_batch_api_v1_production_settings_batch_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuleSettingBatchUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ModuleSettingBatchResult_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_setting_item_api_v1_production_settings__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuleSettingUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ModuleSettingItemResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_list_api_v1_equipment_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_ModuleSettingItemResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_llm_catalog_api_v1_equipment_settings_llm_catalog_get: {
+        parameters: {
+            query?: {
+                config_type?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_LLMCatalogItemResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_settings_batch_api_v1_equipment_settings_batch_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuleSettingBatchUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ModuleSettingBatchResult_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_setting_item_api_v1_equipment_settings__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuleSettingUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ModuleSettingItemResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_list_api_v1_safety_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_ModuleSettingItemResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_llm_catalog_api_v1_safety_settings_llm_catalog_get: {
+        parameters: {
+            query?: {
+                config_type?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_LLMCatalogItemResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_settings_batch_api_v1_safety_settings_batch_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuleSettingBatchUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ModuleSettingBatchResult_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_setting_item_api_v1_safety_settings__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuleSettingUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ModuleSettingItemResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_list_api_v1_environment_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_ModuleSettingItemResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_llm_catalog_api_v1_environment_settings_llm_catalog_get: {
+        parameters: {
+            query?: {
+                config_type?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_LLMCatalogItemResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_settings_batch_api_v1_environment_settings_batch_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuleSettingBatchUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ModuleSettingBatchResult_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_setting_item_api_v1_environment_settings__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuleSettingUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ModuleSettingItemResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_list_api_v1_energy_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_ModuleSettingItemResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_llm_catalog_api_v1_energy_settings_llm_catalog_get: {
+        parameters: {
+            query?: {
+                config_type?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_LLMCatalogItemResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_settings_batch_api_v1_energy_settings_batch_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuleSettingBatchUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ModuleSettingBatchResult_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_setting_item_api_v1_energy_settings__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuleSettingUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ModuleSettingItemResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_list_api_v1_warehouse_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_ModuleSettingItemResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_llm_catalog_api_v1_warehouse_settings_llm_catalog_get: {
+        parameters: {
+            query?: {
+                config_type?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_LLMCatalogItemResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_settings_batch_api_v1_warehouse_settings_batch_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuleSettingBatchUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ModuleSettingBatchResult_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_setting_item_api_v1_warehouse_settings__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuleSettingUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ModuleSettingItemResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_list_api_v1_procurement_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_ModuleSettingItemResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_llm_catalog_api_v1_procurement_settings_llm_catalog_get: {
+        parameters: {
+            query?: {
+                config_type?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_LLMCatalogItemResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_settings_batch_api_v1_procurement_settings_batch_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuleSettingBatchUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ModuleSettingBatchResult_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_setting_item_api_v1_procurement_settings__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuleSettingUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ModuleSettingItemResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_list_api_v1_administration_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_ModuleSettingItemResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_llm_catalog_api_v1_administration_settings_llm_catalog_get: {
+        parameters: {
+            query?: {
+                config_type?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_LLMCatalogItemResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_settings_batch_api_v1_administration_settings_batch_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuleSettingBatchUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ModuleSettingBatchResult_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_setting_item_api_v1_administration_settings__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuleSettingUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ModuleSettingItemResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_list_api_v1_hr_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_ModuleSettingItemResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_llm_catalog_api_v1_hr_settings_llm_catalog_get: {
+        parameters: {
+            query?: {
+                config_type?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_LLMCatalogItemResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_settings_batch_api_v1_hr_settings_batch_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuleSettingBatchUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ModuleSettingBatchResult_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_setting_item_api_v1_hr_settings__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuleSettingUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ModuleSettingItemResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_list_api_v1_research_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_ModuleSettingItemResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_llm_catalog_api_v1_research_settings_llm_catalog_get: {
+        parameters: {
+            query?: {
+                config_type?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_LLMCatalogItemResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_settings_batch_api_v1_research_settings_batch_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuleSettingBatchUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ModuleSettingBatchResult_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_setting_item_api_v1_research_settings__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuleSettingUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ModuleSettingItemResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_list_api_v1_registration_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_ModuleSettingItemResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_llm_catalog_api_v1_registration_settings_llm_catalog_get: {
+        parameters: {
+            query?: {
+                config_type?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_LLMCatalogItemResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_settings_batch_api_v1_registration_settings_batch_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuleSettingBatchUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ModuleSettingBatchResult_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_setting_item_api_v1_registration_settings__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuleSettingUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ModuleSettingItemResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_list_api_v1_quality_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_ModuleSettingItemResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_llm_catalog_api_v1_quality_settings_llm_catalog_get: {
+        parameters: {
+            query?: {
+                config_type?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_LLMCatalogItemResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_settings_batch_api_v1_quality_settings_batch_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuleSettingBatchUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ModuleSettingBatchResult_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_setting_item_api_v1_quality_settings__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuleSettingUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ModuleSettingItemResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_list_api_v1_agent_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_ModuleSettingItemResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_llm_catalog_api_v1_agent_settings_llm_catalog_get: {
+        parameters: {
+            query?: {
+                config_type?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_list_LLMCatalogItemResponse__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_settings_batch_api_v1_agent_settings_batch_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuleSettingBatchUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ModuleSettingBatchResult_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_setting_item_api_v1_agent_settings__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuleSettingUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_ModuleSettingItemResponse_"];
                 };
             };
             /** @description Validation Error */

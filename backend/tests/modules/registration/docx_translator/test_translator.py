@@ -11,6 +11,20 @@ from app.modules.registration.docx_translator.config import TranslateConfig
 from app.modules.registration.docx_translator.engine_models import TextUnit
 from app.modules.registration.docx_translator.glossary import Glossary
 from app.modules.registration.docx_translator.translator import TranslationEngineError, Translator
+from app.shared.module_settings import ResolvedLLMChoice
+
+
+@pytest.fixture(autouse=True)
+def _stub_feature_llm(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def _fake_resolve(*_args: Any, **_kwargs: Any) -> ResolvedLLMChoice:
+        return ResolvedLLMChoice(
+            config_id="cfg-docx-1",
+            model_name="unit-test-model",
+            feature_name="注册文档翻译",
+            config_type="text",
+        )
+
+    monkeypatch.setattr("app.shared.module_settings.resolve_feature_llm", _fake_resolve)
 
 
 def _unit(uid: str, text: str) -> TextUnit:

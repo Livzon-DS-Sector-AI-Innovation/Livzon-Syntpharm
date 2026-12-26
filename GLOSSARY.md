@@ -72,6 +72,24 @@ _Avoid_: CurrentUser, 必选用户
 原"解析身份但不强制登录"的依赖注入别名（含 `CurrentUser`），**已禁止作为路由注解使用**并已从 `app.core.deps` / `app.platform.identity.deps` 移除导出；底层仅保留原语 `get_current_user` 供 `RequiredUser` 复用与测试覆写。
 _Avoid_: 可选用户, 匿名用户, CurrentUser
 
+### LLM 配置与设置体系 (LLM & Settings)
+
+**LLM 配置目录** (LLM Config Catalog):
+存储在 `core.llm_configs` 中的平台级大模型供应商与可用模型清单（支持多套 `text` / `vision` 供应商并存，无单一激活配置或 `.env` 回退），由系统配置页集中维护并支持对已保存配置探测可用模型，API 密钥经 `ENCRYPTION_KEY` 加密存储。
+_Avoid_: 默认 LLM 配置, 全局活跃模型, 环境变量 LLM
+
+**功能模型选择** (Feature Model Choice):
+业务模块在自有 `{schema}.module_settings` 中以 `value_type="llm_choice"` 存储的显式模型绑定（JSON `{ config_id, model_name }`），指向 `LLM 配置目录` 中的某供应商及其可用模型；运行时经 `resolve_feature_llm()` 校验有效性后显式传给 `llm_client`。
+_Avoid_: 硬编码模型名, 隐式默认模型
+
+**平台运行配置** (Platform Settings):
+存储在 `core.platform_settings`、通过 `/api/v1/platform-settings` 管理的跨模块平台级运行参数（如登录锁定、JWT 有效期、审计/访问保留天数、全局上传上限、平台通讯录同步根部门与菜单配置），由平台管理员按 `platform:config:*` 权限维护并热生效。
+_Avoid_: 全局 module_settings, 平台 .env 运行参数
+
+**模块运行配置** (Module Settings):
+存储在各业务模块自有 `{schema}.module_settings` 表、通过 `/api/v1/{module}/settings` 管理的模块专属运行参数（含功能模型选择、业务飞书凭证与多维表 ID、调度开关等），代码机制由 `app/shared/module_settings/` 共享、数据与 `{module}:setting:*` 权限归属各自模块负责人与模块代表。
+_Avoid_: 跨模块共享配置表, 散落 KV 副表
+
 ### 设备台账 (Equipment Ledger)
 
 **增量更新策略** (Incremental Update Strategy):

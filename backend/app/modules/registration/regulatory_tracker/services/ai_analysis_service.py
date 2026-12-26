@@ -513,12 +513,23 @@ def validate_impact_result(result: dict[str, Any]) -> dict[str, Any]:
 
 async def analyze_document(document: RegulatoryDocument) -> dict[str, Any]:
     """使用 AI 分析单个文档的原料药企业影响。"""
+    from app.shared.module_settings import resolve_feature_llm
+
+    choice = await resolve_feature_llm(
+        "registration",
+        "REGULATORY_TRACKER_AI_CONFIG",
+        feature_label="法规追踪 AI 分析",
+        expected_type="text",
+    )
     messages = build_analysis_prompt(document)
 
     try:
         result = await llm_client.chat_json(
             messages,
+            config_id=choice.config_id,
+            model_name=choice.model_name,
             expected_keys=["executive_summary", "impact_score", "impact_level"],
+            feature_name=choice.feature_name,
         )
 
         # 验证和规范化结果

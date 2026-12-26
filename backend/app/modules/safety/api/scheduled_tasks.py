@@ -68,22 +68,22 @@ async def get_feishu_chats(
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     """获取可选的飞书群聊列表（从缓存或配置中读取）"""
-    from app.core.config import get_settings
+    from app.shared.module_settings import get_setting
 
-    settings = get_settings()
     chats: list[dict[str, Any]] = []
-    # Include configured chats
-    if settings.feishu.platform.equipment_chat_id:
+    equipment_chat_id = (await get_setting("equipment", "FEISHU_CHAT_ID", "", db=db)).strip()
+    safety_chat_id = (await get_setting("safety", "FEISHU_CHAT_ID", "", db=db)).strip()
+    if equipment_chat_id:
         chats.append(
             {
-                "chat_id": settings.feishu.platform.equipment_chat_id,
+                "chat_id": equipment_chat_id,
                 "name": "设备管理群",
             }
         )
-    if settings.feishu.platform.safety_chat_id:
+    if safety_chat_id:
         chats.append(
             {
-                "chat_id": settings.feishu.platform.safety_chat_id,
+                "chat_id": safety_chat_id,
                 "name": "安全模块功能测试群",
             }
         )

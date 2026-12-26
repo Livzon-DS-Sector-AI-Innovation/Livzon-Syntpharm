@@ -117,7 +117,16 @@ class Translator:
     # ── LLM 调用 ──────────────────────────────────────────────
 
     async def _call_api(self, system_prompt: str, user_prompt: str) -> str:
-        """调用平台 LLM 客户端；空响应/异常按指数退避重试。"""
+        """调用平台 LLM 客户端；配置缺失直接抛业务异常，空响应/网络异常按指数退避重试。"""
+        from app.core.llm.exceptions import LLMFeatureConfigError
+        from app.shared.module_settings import resolve_feature_llm
+
+        choice = await resolve_feature_llm(
+            "registration",
+            "DOCX_TRANSLATOR_AI_CONFIG",
+            feature_label="注册文档翻译",
+            expected_type="text",
+        )
         messages = [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt},
@@ -127,13 +136,17 @@ class Translator:
             try:
                 content = await llm_client.chat(
                     messages=messages,
+                    config_id=choice.config_id,
+                    model_name=choice.model_name,
                     response_format=None,
-                    temperature=self.config.temperature,
                     max_tokens=16384,
+                    feature_name=choice.feature_name,
                 )
                 if not content or not content.strip():
                     raise LLMError("LLM 返回空内容")
                 return content
+            except LLMFeatureConfigError:
+                raise
             except Exception as e:  # noqa: BLE001 - 需覆盖 SDK/HTTP/业务异常并统一重试
                 last_error = e
                 logger.warning(

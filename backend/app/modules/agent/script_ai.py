@@ -44,6 +44,7 @@ from app.modules.agent.models import (
     PptVideoProject,
     PptVideoSlide,
 )
+from app.shared.module_settings import resolve_feature_llm
 
 logger = logging.getLogger(__name__)
 
@@ -437,6 +438,12 @@ async def generate_for_project(
     language = project.default_language if project.default_language in ("zh", "en") else "zh"
     batch_size = max(1, settings.script_ai_batch_size)
 
+    choice = await resolve_feature_llm(
+        "agent",
+        "SCRIPT_AI_CONFIG",
+        feature_label="配音文稿 AI 生成",
+        expected_type="text",
+    )
     for start in range(0, len(targets), batch_size):
         batch = targets[start : start + batch_size]
         items = [(slide.slide_no, slide.page_text, slide.page_notes) for slide in batch]
@@ -459,7 +466,13 @@ async def generate_for_project(
         )
         try:
             payload = await asyncio.wait_for(
-                llm_client.chat_json(messages, expected_keys=["slides"]),
+                llm_client.chat_json(
+                    messages,
+                    config_id=choice.config_id,
+                    model_name=choice.model_name,
+                    expected_keys=["slides"],
+                    feature_name=choice.feature_name,
+                ),
                 timeout=settings.script_ai_timeout_seconds,
             )
         except (LLMError, TimeoutError) as exc:

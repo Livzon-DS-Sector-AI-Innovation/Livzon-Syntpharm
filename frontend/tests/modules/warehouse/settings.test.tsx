@@ -63,8 +63,7 @@ describe('warehouse/settings/page.tsx（仓储模块配置）数据接线测试'
     await user.click(screen.getByRole('tab', { name: '运行配置' }))
     expect(await screen.findByText('入库台账自动同步')).toBeInTheDocument()
 
-    const settingsCalls = recorder.byPath('/api/v1/module-settings')
+    const settingsCalls = recorder.byPath('/api/v1/warehouse/settings')
     expect(settingsCalls.length).toBeGreaterThanOrEqual(1)
-    expect(settingsCalls[0].searchParams.get('module')).toBe('warehouse')
   })
 })

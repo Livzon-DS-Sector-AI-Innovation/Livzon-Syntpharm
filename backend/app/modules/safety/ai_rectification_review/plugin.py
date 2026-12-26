@@ -198,12 +198,15 @@ class AIRectificationReviewer:
             {"role": "system", "content": SYSTEM_ROLE},
             {"role": "user", "content": prompt},
         ]
+        from app.core.llm.exceptions import LLMFeatureConfigError
+
         try:
             return await self.ai_service.chat_parsed(  # type: ignore[no-any-return]
                 messages=messages,
                 expected_keys=expected_keys,
-                temperature=self.config.temperature,
             )
+        except LLMFeatureConfigError:
+            raise
         except Exception as e:
             logger.error("文本 AI 调用失败: %s", e)
             raise ReviewError(f"AI 文本分析失败: {e}") from e
@@ -224,6 +227,8 @@ class AIRectificationReviewer:
             has_photos=True,
         )
         expected_keys = get_expected_keys()
+        from app.core.llm.exceptions import LLMFeatureConfigError
+
         try:
             # 组装图片列表：原始缺陷图片 + 整改后图片
             all_images = list(input_data.original_defect_photos) + list(input_data.rectification_photos)
@@ -239,7 +244,6 @@ class AIRectificationReviewer:
                     ),
                     image_urls=all_images,
                     expected_keys=expected_keys,
-                    temperature=self.config.temperature,
                 )
             # Fallback: 将图片信息嵌入文本 prompt
             logger.warning("AI 服务不支持 vision，降级为纯文本模式")
@@ -266,6 +270,8 @@ class AIRectificationReviewer:
                 department=input_data.department,
             )
             return await self._call_text_ai(fallback_input)
+        except LLMFeatureConfigError:
+            raise
         except Exception as e:
             logger.error("多模态 AI 调用失败: %s", e)
             raise ReviewError(f"AI 视觉分析失败: {e}") from e

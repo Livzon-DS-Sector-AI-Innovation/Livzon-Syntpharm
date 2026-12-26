@@ -461,17 +461,10 @@ export function buildHrSystemSettings(
   overrides?: Partial<HrSystemSettingsDataSchema>,
 ): HrSystemSettingsDataSchema {
   return {
-    FEISHU__PLATFORM__APP_ID: 'cli_plat_001',
-    FEISHU__PLATFORM__APP_SECRET: 'sec_****001',
     FEISHU__HR__CREDENTIALS__APP_ID: 'cli_hr_test_001',
     FEISHU__HR__CREDENTIALS__APP_SECRET: 'sec_****hr1',
-    FEISHU__VEHICLE__CREDENTIALS__APP_ID: 'cli_veh_test_002',
-    FEISHU__VEHICLE__CREDENTIALS__APP_SECRET: 'sec_****veh',
     FEISHU__TRAINING__CREDENTIALS__APP_ID: 'cli_trn_test_003',
     FEISHU__TRAINING__CREDENTIALS__APP_SECRET: 'sec_****trn',
-    AI_BASE_URL: 'https://llm.example.com/v1',
-    AI_API_KEY: 'sk-****test',
-    AI_MODEL: 'gpt-test',
     ...overrides,
   }
 }

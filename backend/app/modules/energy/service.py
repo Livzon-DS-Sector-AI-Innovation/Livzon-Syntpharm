@@ -12,8 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestException, DuplicateException, NotFoundException
-from app.core.llm import LLMError, LLMOutputError, llm_client
-from app.core.llm.client import LLMClient
+from app.core.llm import LLMError, LLMFeatureConfigError, LLMOutputError, llm_client
 from app.modules.energy import repository as repo
 from app.modules.energy.adapters import ADAPTERS
 from app.modules.energy.models import (
@@ -37,6 +36,7 @@ from app.modules.energy.schemas import (
     EnergyWorkshopCreate,
     EnergyWorkshopUpdate,
 )
+from app.shared.module_settings import resolve_feature_llm
 
 logger = logging.getLogger(__name__)
 
@@ -658,7 +658,12 @@ async def analyze_energy_with_ai(
     weather_info: str = "",
 ) -> dict[str, Any]:
     """调用 LLM 进行能耗偏差分析"""
-    client = LLMClient()
+    choice = await resolve_feature_llm(
+        "energy",
+        "ENERGY_ANALYSIS_AI_CONFIG",
+        feature_label="能耗 AI 诊断分析",
+        expected_type="text",
+    )
 
     prompt = (
         f"你是一位专业的能源管理专家。请根据以下数据进行分析：\n"
@@ -675,7 +680,12 @@ async def analyze_energy_with_ai(
     messages = [{"role": "user", "content": prompt}]
 
     try:
-        response_text = await client.chat(messages, temperature=0.3)
+        response_text = await llm_client.chat(
+            messages,
+            config_id=choice.config_id,
+            model_name=choice.model_name,
+            feature_name=choice.feature_name,
+        )
         content = response_text.replace("```json", "").replace("```", "").strip()
         try:
             result: dict[str, Any] = json.loads(content)
@@ -683,25 +693,37 @@ async def analyze_energy_with_ai(
         except json.JSONDecodeError as e:
             logger.error(f"LLM JSON 解析失败: {e}, 原始内容: {content[:200]}")
             return {"error": "AI 响应格式错误", "summary": "请稍后重试"}
+    except LLMFeatureConfigError:
+        raise
     except Exception as e:
         return {"error": f"AI 分析失败: {str(e)}", "summary": "分析过程中出现错误。"}
 
 
 async def analyze_energy_with_vision(image_base64: str, prompt: str) -> dict[str, Any]:
     """利用多模态大模型分析能耗图表截图"""
-    client = LLMClient()
+    choice = await resolve_feature_llm(
+        "energy",
+        "ENERGY_VISION_AI_CONFIG",
+        feature_label="能耗视觉识别",
+        expected_type="vision",
+    )
 
-    # 构造 Data URI 格式的图片 URL
     image_url = f"data:image/png;base64,{image_base64}"
 
     try:
-        # 调用专门的多模态接口
-        response_text = await client.chat_vision(text_prompt=prompt, image_urls=[image_url])
+        response_text = await llm_client.chat_vision(
+            text_prompt=prompt,
+            image_urls=[image_url],
+            config_id=choice.config_id,
+            model_name=choice.model_name,
+            feature_name=choice.feature_name,
+        )
 
-        # 尝试解析 JSON 结果
         cleaned = response_text.replace("```json", "").replace("```", "").strip()
         result: dict[str, Any] = json.loads(cleaned)
         return result
+    except LLMFeatureConfigError:
+        raise
     except Exception as e:
         return {"error": f"视觉分析失败: {str(e)}", "summary": "无法解析图表内容。"}
 
@@ -1028,9 +1050,19 @@ async def analyze_energy_v2(
         prompt = construct_ai_prompt(analysis_data)
         messages = [{"role": "user", "content": prompt}]
         try:
-            # 不传 expected_keys：模型偶发漏掉 confidence_level 等可选字段时，已有的 summary/详细分析仍然可用，
-            # 只有完全拿不到结论文本时才降级。
-            parsed = await llm_client.chat_json(messages, temperature=0.3)
+            choice = await resolve_feature_llm(
+                "energy",
+                "ENERGY_ANALYSIS_AI_CONFIG",
+                feature_label="能耗 AI 诊断分析",
+                expected_type="text",
+                db=db,
+            )
+            parsed = await llm_client.chat_json(
+                messages,
+                config_id=choice.config_id,
+                model_name=choice.model_name,
+                feature_name=choice.feature_name,
+            )
             ai_result = _unwrap_ai_payload(parsed)
             summary = str(ai_result.get("summary") or "").strip()
             detailed_analysis = str(ai_result.get("detailed_analysis") or "").strip()
@@ -1042,6 +1074,20 @@ async def analyze_energy_v2(
                 detailed_analysis=detailed_analysis,
                 recommendations=_normalize_recommendations(ai_result.get("recommendations")),
                 confidence_level=_normalize_confidence_level(ai_result.get("confidence_level")),
+            )
+        except LLMFeatureConfigError as exc:
+            logger.warning(
+                "能源 AI 诊断分析未配置可用模型，保留单耗计算结果并提示配置: workshop_id=%s month=%s reason=%s",
+                workshop_id,
+                analysis_month,
+                exc.message,
+            )
+            ai_suggestion = AISuggestion(
+                status=analysis_data["deviation_status"],
+                summary=exc.message,
+                detailed_analysis="",
+                recommendations=[],
+                confidence_level="low",
             )
         except LLMError:
             logger.exception("能源 AI 建议生成失败: workshop_id=%s month=%s", workshop_id, analysis_month)

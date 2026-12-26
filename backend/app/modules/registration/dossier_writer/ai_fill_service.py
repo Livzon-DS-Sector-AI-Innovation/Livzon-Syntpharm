@@ -9,7 +9,8 @@ from docx import Document
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.llm import LLMConfigError, LLMError, get_active_config, llm_client
+from app.core.llm import LLMError, LLMFeatureConfigError, llm_client
+from app.shared.module_settings import resolve_feature_llm
 
 from .ai_prompts import (
     build_extract_fields_prompt,
@@ -249,20 +250,25 @@ class AIFillService:
                 product_name=dossier.product_name,
             )
 
+            choice = await resolve_feature_llm(
+                "registration",
+                "DOSSIER_WRITER_AI_CONFIG",
+                feature_label="申报资料 AI 填充",
+                expected_type="text",
+                db=self.db,
+            )
             try:
-                llm_config = await get_active_config("text")
-                if not llm_config:
-                    from app.core.llm.config import get_env_config
-
-                    llm_config = get_env_config()
-                if not llm_config:
-                    raise LLMConfigError("LLM 服务未配置，请在系统设置中配置 LLM 或设置 LLM_API_KEY 环境变量。")
-                parsed_result = await self.llm.chat_json(messages)
+                parsed_result = await self.llm.chat_json(
+                    messages,
+                    config_id=choice.config_id,
+                    model_name=choice.model_name,
+                    feature_name=choice.feature_name,
+                )
+            except LLMFeatureConfigError:
+                raise
             except LLMError as e:
                 llm_error_occurred = True
                 error_msg = str(e)
-                if isinstance(e, LLMConfigError):
-                    error_msg = f"LLM 服务未配置，文本字段的 AI 提取将不可用。（{e}）"
                 for m in non_table_fields:
                     results.append(
                         {
@@ -406,8 +412,20 @@ class AIFillService:
                 template_tables=template_tables,
                 extracted_fields=text_fields,
             )
+            choice = await resolve_feature_llm(
+                "registration",
+                "DOSSIER_WRITER_AI_CONFIG",
+                feature_label="申报资料 AI 填充",
+                expected_type="text",
+                db=self.db,
+            )
             try:
-                parsed_result = await self.llm.chat_json(messages)
+                parsed_result = await self.llm.chat_json(
+                    messages,
+                    config_id=choice.config_id,
+                    model_name=choice.model_name,
+                    feature_name=choice.feature_name,
+                )
                 fill_instructions = parsed_result.get("fills", [])
                 logger.info(
                     "Received AI fill location instructions",
@@ -417,6 +435,8 @@ class AIFillService:
                         "instruction_count": len(fill_instructions),
                     },
                 )
+            except LLMFeatureConfigError:
+                raise
             except LLMError:
                 logger.warning(
                     "AI fill location prompt failed",
@@ -574,8 +594,22 @@ class AIFillService:
             available_appendix_slots=available_appendix_slots,
         )
 
+        choice = await resolve_feature_llm(
+            "registration",
+            "DOSSIER_WRITER_AI_CONFIG",
+            feature_label="申报资料 AI 填充",
+            expected_type="text",
+            db=self.db,
+        )
         try:
-            parsed_result = await self.llm.chat_json(messages)
+            parsed_result = await self.llm.chat_json(
+                messages,
+                config_id=choice.config_id,
+                model_name=choice.model_name,
+                feature_name=choice.feature_name,
+            )
+        except LLMFeatureConfigError:
+            raise
         except LLMError as e:
             return {"success": False, "message": f"AI 拆分失败: {e}"}
 

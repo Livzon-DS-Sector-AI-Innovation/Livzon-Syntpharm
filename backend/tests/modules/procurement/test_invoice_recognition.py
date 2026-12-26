@@ -195,7 +195,7 @@ async def test_recognize_and_store_invoice_pdf_rejects_duplicate_invoice() -> No
 async def test_recognize_invoice_api_rejects_oversized_pdf(
     auth_client: AsyncClient,
 ) -> None:
-    with patch("app.modules.procurement.api.MAX_INVOICE_PDF_UPLOAD_BYTES", 8):
+    with patch("app.shared.module_settings.get_platform_int_setting", AsyncMock(return_value=0)):
         response = await auth_client.post(
             "/api/v1/procurement/invoices/recognize",
             files={"file": ("invoice.pdf", b"0123456789", "application/pdf")},

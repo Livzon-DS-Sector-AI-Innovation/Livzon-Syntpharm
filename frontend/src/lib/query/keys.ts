@@ -27,7 +27,10 @@ export const queryKeys = {
   // 模块配置 · 权限 / 运行时配置
   permissionTree: ['permission-tree'] as QueryKey,
   permissionRoles: ['permission-roles'] as QueryKey,
+  llmConfigs: ['llm-configs'] as QueryKey,
+  platformSettings: ['platform-settings'] as QueryKey,
   moduleSettings: (moduleCode: string): QueryKey => ['module-settings', moduleCode],
+  moduleLlmCatalog: (moduleCode: string): QueryKey => ['module-llm-catalog', moduleCode],
   moduleRoles: (moduleCode: string): QueryKey => ['module-roles', moduleCode],
   moduleGrants: (moduleCode: string): QueryKey => ['module-grants', moduleCode],
 

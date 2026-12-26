@@ -320,8 +320,23 @@ async def _run_analyze_video(job_id: str, file_key: str, fps: float) -> dict[str
     if len(frames) > 1:
         images_to_analyze.append(frames[-1])
 
+    from app.shared.module_settings import resolve_feature_llm
+
+    choice = await resolve_feature_llm(
+        "quality",
+        "LABEL_VERIFICATION_AI_CONFIG",
+        feature_label="标签复核",
+        expected_type="vision",
+    )
+
     try:
-        result = await llm_client.chat_vision(prompt, images_to_analyze)
+        result = await llm_client.chat_vision(
+            prompt,
+            images_to_analyze,
+            config_id=choice.config_id,
+            model_name=choice.model_name,
+            feature_name=choice.feature_name,
+        )
     except (LLMOutputError, LLMProviderError, LLMRateLimitError) as e:
         logger.exception(
             "LLM call failed during label verification video analysis",
@@ -381,11 +396,22 @@ async def _run_auto_compare(job_id: str, payload: AutoCompareRequest) -> dict[st
         "total_weight": payload.total_weight,
     }
 
+    from app.shared.module_settings import resolve_feature_llm
+
+    choice = await resolve_feature_llm(
+        "quality",
+        "LABEL_VERIFICATION_AI_CONFIG",
+        feature_label="标签复核",
+        expected_type="vision",
+    )
     video_service = LabelVerificationVideoService(settings.UPLOAD_DIR)
     return await video_service.analyze_and_compare(
         video_path=video_path,
         form_data=form_data,
         ai_service=llm_client,
+        config_id=choice.config_id,
+        model_name=choice.model_name,
+        feature_name=choice.feature_name,
     )
 
 

@@ -31,7 +31,6 @@ from app.modules.equipment.models.inspection_template import (
     InspectionTemplate,
     InspectionTemplateItem,
 )
-from app.modules.equipment.models.maintenance_config import MaintenanceConfig
 from app.modules.equipment.models.maintenance_plan import MaintenancePlan
 from app.modules.equipment.models.personnel import (
     EquipmentPersonnel,
@@ -77,7 +76,6 @@ __all__ = [
     "SparePart",
     "SparePartStock",
     "SparePartTransaction",
-    "MaintenanceConfig",
     "WorkOrder",
     "WorkOrderImage",
 ]

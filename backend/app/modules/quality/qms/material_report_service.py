@@ -257,22 +257,33 @@ class MaterialReportService:
         import json
         import re
 
+        from app.core.llm import LLMFeatureConfigError, llm_client
         from app.core.storage import save_upload_file
-        from app.modules.quality.ai.minimax_util import get_vision_util
+        from app.modules.quality.ai import prepare_vision_image_urls
+        from app.shared.module_settings import resolve_feature_llm
 
         # 1. 保存上传的图片
         file_url = await save_upload_file(file, sub_dir="report-images")
         full_url = f"/uploads/{file_url}" if not file_url.startswith("/") else file_url
 
-        # 2. 调用AI识别
-        vision_util = get_vision_util()
+        # 2. 调用统一视觉 LLM 识别
+        choice = await resolve_feature_llm(
+            "quality",
+            "MATERIAL_REPORT_OCR_AI_CONFIG",
+            feature_label="原料报告单识别",
+            expected_type="vision",
+        )
         ai_response = None
         parsed_result = None
 
         try:
-            ai_response = await vision_util.recognize_image(
-                image_urls=[full_url],
-                prompt=self.SYSTEM_PROMPT_REPORT_IMAGE,
+            image_data_urls = prepare_vision_image_urls([full_url])
+            ai_response = await llm_client.chat_vision(
+                text_prompt=self.SYSTEM_PROMPT_REPORT_IMAGE,
+                image_urls=image_data_urls,
+                config_id=choice.config_id,
+                model_name=choice.model_name,
+                feature_name=choice.feature_name,
             )
 
             # 解析AI响应
@@ -314,6 +325,8 @@ class MaterialReportService:
                 except json.JSONDecodeError:
                     parsed_result = {"items": [], "error": "解析失败"}
 
+        except LLMFeatureConfigError:
+            raise
         except Exception as e:
             logger.exception("Failed to recognize report image via AI for material report")
             safe_print(f"[ERROR] AI识别异常: {e}")  # type: ignore[no-untyped-call]

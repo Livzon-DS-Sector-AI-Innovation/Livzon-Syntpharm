@@ -31,6 +31,7 @@ export const RESOURCE_TO_MENU: Record<string, string> = {
   // ── 生产管理 ──
   'production:module': '@module',
   'production:admin': 'production-settings',
+  'production:setting': 'production-settings',
   'production:batches': 'batches',
   'production:materials': 'batches',
   'production:plans': 'plan',
@@ -70,6 +71,7 @@ export const RESOURCE_TO_MENU: Record<string, string> = {
   // ── 设备管理 ──
   'equipment:module': '@module',
   'equipment:admin': 'equipment-settings',
+  'equipment:setting': 'equipment-settings',
   'equipment:equipment': 'assets',
   'equipment:batch-import': 'assets',
   'equipment:spare-part': 'spare-parts',
@@ -86,6 +88,7 @@ export const RESOURCE_TO_MENU: Record<string, string> = {
   // ── 安全管理 ──
   'safety:module': '@module',
   'safety:admin': 'safety-settings',
+  'safety:setting': 'safety-settings',
   'safety:feishu': 'safety-settings',
   'safety:accident': 'accident-ledger',
   'safety:ai-workflow-config': 'safety-settings',
@@ -116,10 +119,12 @@ export const RESOURCE_TO_MENU: Record<string, string> = {
   // ── 环保管理 ──
   'environment:module': '@module',
   'environment:admin': 'environment-settings',
+  'environment:setting': 'environment-settings',
 
   // ── 能源管理 ──
   'energy:module': '@module',
   'energy:admin': 'energy-settings',
+  'energy:setting': 'energy-settings',
   'energy:platform': 'overview',
   'energy:overview': 'overview',
   'energy:sync': 'overview',
@@ -137,6 +142,7 @@ export const RESOURCE_TO_MENU: Record<string, string> = {
   // ── 仓储管理 ──
   'warehouse:module': '@module',
   'warehouse:admin': 'warehouse-settings',
+  'warehouse:setting': 'warehouse-settings',
   'warehouse:raw-material': 'raw-material',
   'warehouse:packaging-material': 'packaging',
   'warehouse:product': 'product',
@@ -152,6 +158,7 @@ export const RESOURCE_TO_MENU: Record<string, string> = {
   // ── 采购管理 ──
   'procurement:module': '@module',
   'procurement:admin': 'procurement-settings',
+  'procurement:setting': 'procurement-settings',
   'procurement:invoice': 'invoice-recognition',
   'procurement:supplier': 'supplier',
   'procurement:invoice-record': 'invoice-recognition',
@@ -162,10 +169,12 @@ export const RESOURCE_TO_MENU: Record<string, string> = {
   // ── 行政管理 ──
   'administration:module': '@module',
   'administration:admin': 'administration-settings',
+  'administration:setting': 'administration-settings',
 
   // ── 人事管理 ──
   'hr:module': '@module',
   'hr:admin': 'hr-settings',
+  'hr:setting': 'hr-settings',
   'hr:ai-exam': 'training-ai-exam',
   'hr:annual-training-plans': 'training-annual-plan',
   'hr:candidates': 'recruitment',
@@ -192,6 +201,7 @@ export const RESOURCE_TO_MENU: Record<string, string> = {
   // ── 研发管理 ──
   'research:module': '@module',
   'research:admin': 'research-settings',
+  'research:setting': 'research-settings',
   'research:deliverable-template': 'deliverable-templates',
   'research:experiment-log': '@other',
   'research:ich': 'ich-analysis',
@@ -211,6 +221,7 @@ export const RESOURCE_TO_MENU: Record<string, string> = {
   // ── 注册管理 ──
   'registration:module': '@module',
   'registration:admin': 'registration-settings',
+  'registration:setting': 'registration-settings',
   'registration:project': 'registration-projects',
   'registration:drug': 'review',
   'registration:certificate': 'ledger',
@@ -227,6 +238,7 @@ export const RESOURCE_TO_MENU: Record<string, string> = {
   // ── 质量管理 ──
   'quality:module': '@module',
   'quality:admin': 'quality-settings',
+  'quality:setting': 'quality-settings',
   'quality:ai-log': 'ai-log',
   'quality:capa': '@other',
   'quality:cpv': 'cpv',
@@ -252,8 +264,8 @@ export const RESOURCE_TO_MENU: Record<string, string> = {
 
   // ── 智能体 ──
   'agent:module': '@module',
-  // 智能体没有「模块配置」菜单，管理入口码归入「其他权限」
-  'agent:admin': '@other',
+  'agent:admin': 'agent-settings',
+  'agent:setting': 'agent-settings',
   'agent:ppt-video': 'ppt-videos',
 }
 

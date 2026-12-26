@@ -382,67 +382,68 @@ class SopAiCheckService:
         return []
 
     async def _ai_conflict_check(self, text: str) -> list[dict[str, Any]]:
-        """AI 冲突检测
+        """AI 冲突检测"""
+        from app.core.llm import LLMFeatureConfigError, llm_client
+        from app.shared.module_settings import resolve_feature_llm
 
-        Args:
-            text: 文件文本
+        params = self._extract_params(text)
+        if not params:
+            return []
 
-        Returns:
-            冲突问题列表
-        """
+        choice = await resolve_feature_llm(
+            "quality",
+            "SOP_AI_CONFIG",
+            feature_label="SOP AI 文件校验",
+            expected_type="text",
+            db=self.session,
+        )
         try:
-            from app.modules.quality.ai.minimax_util import get_ai_util
-
-            ai_util = get_ai_util()
-
-            # 提取关键参数
-            params = self._extract_params(text)
-
-            if not params:
-                return []
-
-            # 调用 AI 检测
             user_message = f"请分析以下参数是否存在冲突：\n{json.dumps(params, ensure_ascii=False, indent=2)}"
-
-            result = ai_util.chat(
-                system_prompt=SYSTEM_PROMPT_CONFLICT,
-                user_message=user_message,
+            result = await llm_client.chat(
+                [
+                    {"role": "system", "content": SYSTEM_PROMPT_CONFLICT},
+                    {"role": "user", "content": user_message},
+                ],
+                config_id=choice.config_id,
+                model_name=choice.model_name,
+                response_format=None,
+                feature_name=choice.feature_name,
             )
-
-            # 解析结果
             return self._parse_ai_result(result, ProblemType.CONFLICT)
-
+        except LLMFeatureConfigError:
+            raise
         except Exception as e:
             logger.error(f"AI 冲突检测失败: {e}")
             return []
 
     async def _ai_compliance_check(self, text: str) -> list[dict[str, Any]]:
-        """AI 合规检测
+        """AI 合规检测"""
+        from app.core.llm import LLMFeatureConfigError, llm_client
+        from app.shared.module_settings import resolve_feature_llm
 
-        Args:
-            text: 文件文本
-
-        Returns:
-            合规问题列表
-        """
+        choice = await resolve_feature_llm(
+            "quality",
+            "SOP_AI_CONFIG",
+            feature_label="SOP AI 文件校验",
+            expected_type="text",
+            db=self.session,
+        )
         try:
-            from app.modules.quality.ai.minimax_util import get_ai_util
-
-            ai_util = get_ai_util()
-
-            # 截取前 2000 字符（AI 输入限制）
             truncated_text = text[:2000]
-
             user_message = f"请检测以下文件内容是否符合 GMP 要求：\n{truncated_text}"
-
-            result = ai_util.chat(
-                system_prompt=SYSTEM_PROMPT_COMPLIANCE,
-                user_message=user_message,
+            result = await llm_client.chat(
+                [
+                    {"role": "system", "content": SYSTEM_PROMPT_COMPLIANCE},
+                    {"role": "user", "content": user_message},
+                ],
+                config_id=choice.config_id,
+                model_name=choice.model_name,
+                response_format=None,
+                feature_name=choice.feature_name,
             )
-
-            # 解析结果
             return self._parse_ai_result(result, ProblemType.COMPLIANCE)
-
+        except LLMFeatureConfigError:
+            raise
         except Exception as e:
             logger.error(f"AI 合规检测失败: {e}")
             return []

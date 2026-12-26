@@ -90,9 +90,15 @@ class EmployeeBitableDataSource:
     """
 
     def __init__(self) -> None:
-        # HR 员工多维表格：app_token / table_id 均来自运行时配置，不再内置默认值。
-        self.client = BitableClient(app_token=_settings.feishu.hr_bitable.app_token)
-        self.table_id = _settings.feishu.hr_bitable.employee_table_id
+        self.client = BitableClient(app_token="")
+        self.table_id = ""
+
+    async def _refresh_config(self) -> None:
+        from app.shared.module_settings import get_secret_setting, get_setting
+
+        app_token = await get_secret_setting("hr", "FEISHU_BITABLE_APP_TOKEN", "")
+        self.client = BitableClient(app_token=app_token)
+        self.table_id = await get_setting("hr", "FEISHU_BITABLE_EMPLOYEE_TABLE_ID", "")
 
     def _is_enabled(self) -> bool:
         return bool(self.client.app_token)
@@ -105,6 +111,7 @@ class EmployeeBitableDataSource:
         filter_str: str | None = None,
         page_size: int = 500,
     ) -> list[dict[str, Any]]:
+        await self._refresh_config()
         if not self._is_enabled():
             raise RuntimeError("Bitable not configured")
         return await self.client.search_records(

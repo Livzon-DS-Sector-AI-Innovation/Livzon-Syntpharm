@@ -7,17 +7,29 @@ logger = logging.getLogger(__name__)
 
 from app.core.llm import llm_client  # noqa: E402
 from app.core.llm.exceptions import LLMOutputError, LLMProviderError, LLMRateLimitError  # noqa: E402
+from app.shared.module_settings import resolve_feature_llm  # noqa: E402
 
 
 async def call_llm(prompt: str, system_prompt: str = "") -> dict[str, Any]:
-    """调用 LLM API - 使用 core.llm 统一客户端"""
+    """调用 LLM API - 使用 core.llm 统一客户端与研发模块显式模型选择"""
+    choice = await resolve_feature_llm(
+        "research",
+        "RESEARCH_ANALYSIS_AI_CONFIG",
+        feature_label="研发智能分析",
+        expected_type="text",
+    )
     messages = []
     if system_prompt:
         messages.append({"role": "system", "content": system_prompt})
     messages.append({"role": "user", "content": prompt})
 
     try:
-        return await llm_client.chat_json(messages)
+        return await llm_client.chat_json(
+            messages,
+            config_id=choice.config_id,
+            model_name=choice.model_name,
+            feature_name=choice.feature_name,
+        )
     except (LLMOutputError, LLMProviderError, LLMRateLimitError) as e:
         logger.exception("LLM call failed")
         return {"error": f"AI 分析暂时不可用，请人工审核: {e}"}

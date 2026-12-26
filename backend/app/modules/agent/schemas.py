@@ -219,7 +219,7 @@ class ProjectListResponse(BaseModel):
     items: list[ProjectSummary]
 
 
-ModelSource = Literal["project", "global", "active", "env"]
+ModelSource = Literal["project", "global", "feature", "unconfigured"]
 
 
 class ScriptRuntime(BaseModel):

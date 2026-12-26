@@ -84,8 +84,8 @@ export type RewriteMode =
   /** 覆盖度补全：按漏讲要点重写指定页，保留原有内容 */
   | 'fill_missing'
 
-/** 模型来源：项目覆盖 / 全局默认 / 系统活跃配置 / 环境变量兜底 */
-export type ModelSource = 'project' | 'global' | 'active' | 'env'
+/** 模型来源：项目覆盖 / 全局默认 / 模块功能配置 / 未配置 */
+export type ModelSource = 'project' | 'global' | 'feature' | 'unconfigured'
 
 /** 页序列差异状态 */
 export type DiffStatus = 'unchanged' | 'changed' | 'added' | 'removed'
@@ -93,15 +93,15 @@ export type DiffStatus = 'unchanged' | 'changed' | 'added' | 'removed'
 export const MODEL_SOURCE_LABEL: Record<ModelSource, string> = {
   project: '项目覆盖',
   global: '全局默认',
-  active: '系统配置',
-  env: '环境变量',
+  feature: '模块配置',
+  unconfigured: '待配置',
 }
 
 export const MODEL_SOURCE_HINT: Record<ModelSource, string> = {
   project: '本项目单独指定，优先于全局设置',
   global: '在「AI 配置」里设定的全局默认模型',
-  active: '沿用平台管理后台启用的文本模型',
-  env: '尚未配置任何模型，暂时读取部署环境变量',
+  feature: '沿用智能体「模块配置」中选定的讲稿模型',
+  unconfigured: '尚未选择模型，请在智能体模块配置或本项目 AI 配置中选择',
 }
 
 export const REWRITE_MODE_LABEL: Record<RewriteMode, string> = {

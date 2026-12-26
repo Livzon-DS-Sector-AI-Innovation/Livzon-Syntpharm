@@ -14,6 +14,7 @@ import_module("app.platform.audit.models")
 import_module("app.platform.identity.models")
 import_module("app.platform.permission.models")
 import_module("app.platform.workbench.models")
+import_module("app.core.config_model")
 import_module("app.core.llm.config")
 import_module("app.modules.registration.dossier_writer.models")
 import_module("app.modules.quality.ai.models")
@@ -21,6 +22,7 @@ import_module("app.modules.quality.ai.config_model")
 import_module("app.modules.production.product.sync_operation_log_model")
 for module in BUSINESS_MODULES:
     import_module(f"app.modules.{module.code}.models")
+    import_module(f"app.modules.{module.code}.settings_model")
 
 config = context.config
 if config.config_file_name is not None:

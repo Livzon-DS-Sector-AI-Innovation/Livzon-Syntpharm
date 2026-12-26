@@ -6,14 +6,14 @@ from typing import Any
 from fastapi import APIRouter, Depends, Form, UploadFile
 from fastapi.responses import StreamingResponse
 
-from app.core.database import async_session_factory
 from app.core.deps import PermissionContext, RequiredUser, require_permission
 from app.core.exceptions import AppException, BadRequestException
 from app.core.job_store import start_job
+from app.core.llm.exceptions import LLMFeatureConfigError
 from app.modules.hr.ai_exam.schemas import ExamExportRequest
 from app.modules.hr.ai_exam.service import export_exam, generate_exam
-from app.modules.hr.ai_exam.settings import load_ai_settings
 from app.modules.hr.job_store import hr_job_store
+from app.shared.module_settings import resolve_feature_llm
 from app.shared.schemas import AsyncJobAccepted, AsyncJobAcceptedResponse
 
 logger = logging.getLogger(__name__)
@@ -49,14 +49,25 @@ async def post(
         "multi_choice_count": multi_choice_count,
         "fill_blank_count": fill_blank_count,
     }
+    # 先校验功能模型选择（未配置/不可用直接由全局异常处理器返回 400，不进后台任务）
+    choice = await resolve_feature_llm(
+        "hr",
+        "AI_EXAM_AI_CONFIG",
+        feature_label="AI 试题生成",
+        expected_type="text",
+    )
     content = await file.read()
 
     async def _run(_job: str) -> dict[str, Any]:
         try:
-            async with async_session_factory() as db:
-                ai = await load_ai_settings(db)
-            result = await generate_exam(content, file.filename or "", config, ai)
-        except ValueError as e:
+            result = await generate_exam(
+                content,
+                file.filename or "",
+                config,
+                config_id=choice.config_id,
+                model_name=choice.model_name,
+            )
+        except (ValueError, LLMFeatureConfigError) as e:
             raise RuntimeError(str(e)) from e
         except Exception as e:
             logger.exception("AI 出题失败")

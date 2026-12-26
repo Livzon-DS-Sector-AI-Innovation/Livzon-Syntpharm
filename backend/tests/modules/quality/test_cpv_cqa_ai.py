@@ -9,6 +9,20 @@ import pytest
 
 from app.core.llm.exceptions import LLMConfigError, LLMOutputError
 from app.modules.quality.cpv.service import cpv_cqa_ai
+from app.shared.module_settings import ResolvedLLMChoice
+
+
+@pytest.fixture(autouse=True)
+def _stub_feature_llm(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def _fake_resolve(*_args: object, **_kwargs: object) -> ResolvedLLMChoice:
+        return ResolvedLLMChoice(
+            config_id="cfg-cpv-1",
+            model_name="unit-test-model",
+            feature_name="CPV 关键质量属性分析",
+            config_type="text",
+        )
+
+    monkeypatch.setattr("app.shared.module_settings.resolve_feature_llm", _fake_resolve)
 
 
 def _fake_analysis(sample_count: int = 100) -> SimpleNamespace:
