@@ -372,9 +372,7 @@ MODULE_SETTING_PERMISSIONS: tuple[PermissionDef, ...] = tuple(
 )
 
 # 管理入口与模块设置码集合：岗位角色不得包含其中任何一项
-ADMIN_ENTRY_CODES: frozenset[str] = frozenset(
-    p.code for p in (MODULE_ADMIN_PERMISSIONS + MODULE_SETTING_PERMISSIONS)
-)
+ADMIN_ENTRY_CODES: frozenset[str] = frozenset(p.code for p in (MODULE_ADMIN_PERMISSIONS + MODULE_SETTING_PERMISSIONS))
 
 
 # ── 业务模块细粒度权限码：safety（安全管理）───────────────────

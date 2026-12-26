@@ -317,9 +317,7 @@ async def probe_models(
     config = await _get_system_config_or_404(db, config_id)
     api_key = decrypt_api_key(config.encrypted_api_key)
     models = await llm_client.probe_models(config.api_base_url, api_key)
-    return DataResponse[LLMProbeModelsResponse](
-        data=LLMProbeModelsResponse(config_id=str(config.id), models=models)
-    )
+    return DataResponse[LLMProbeModelsResponse](data=LLMProbeModelsResponse(config_id=str(config.id), models=models))
 
 
 @router.get(

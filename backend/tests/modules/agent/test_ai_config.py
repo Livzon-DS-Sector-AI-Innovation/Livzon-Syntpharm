@@ -477,7 +477,7 @@ async def test_delete_personal_clears_global_model(db_session: AsyncSession, use
     owner, _ = users
     config = await _add_config(db_session, "to-delete", owner_id=owner.id)
     await ai_config.save_setting(db_session, ai_config.SETTING_GLOBAL_CONFIG_ID, str(config.id))
-    await ai_config.save_setting(db_session, ai_config.SETTING_GLOBAL_MODEL, config.model_name)
+    await ai_config.save_setting(db_session, ai_config.SETTING_GLOBAL_MODEL, config.model_name or "")
 
     await ai_config.delete_personal(db_session, config, owner.id)
 

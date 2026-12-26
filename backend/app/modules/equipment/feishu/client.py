@@ -44,12 +44,7 @@ async def get_equipment_tenant_token(client: lark.Client) -> str:
 
     req = (
         InternalTenantAccessTokenRequest.builder()
-        .request_body(
-            InternalTenantAccessTokenRequestBody.builder()
-            .app_id(app_id)
-            .app_secret(app_secret)
-            .build()
-        )
+        .request_body(InternalTenantAccessTokenRequestBody.builder().app_id(app_id).app_secret(app_secret).build())
         .build()
     )
     resp = await client.auth.v3.tenant_access_token.ainternal(req)

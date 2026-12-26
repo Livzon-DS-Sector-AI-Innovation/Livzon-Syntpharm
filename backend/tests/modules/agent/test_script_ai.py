@@ -24,6 +24,20 @@ from app.modules.agent.models import (
     PptVideoProject,
     PptVideoSlide,
 )
+from app.shared.module_settings import ResolvedLLMChoice
+
+
+@pytest.fixture(autouse=True)
+def _stub_feature_llm(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def _fake_resolve(*_args: Any, **_kwargs: Any) -> ResolvedLLMChoice:
+        return ResolvedLLMChoice(
+            config_id="cfg-agent-1",
+            model_name="unit-test-model",
+            feature_name="配音文稿 AI 生成",
+            config_type="text",
+        )
+
+    monkeypatch.setattr(script_ai, "resolve_feature_llm", _fake_resolve)
 
 
 def test_is_blank_script_treats_whitespace_as_empty() -> None:
@@ -257,7 +271,9 @@ async def test_generate_only_fills_blank_pages(db_session: AsyncSession, monkeyp
 
     seen: list[set[int]] = []
 
-    async def fake_chat_json(messages: list[dict[str, str]], expected_keys: list[str] | None = None) -> dict[str, Any]:
+    async def fake_chat_json(
+        messages: list[dict[str, str]], expected_keys: list[str] | None = None, **_kwargs: Any
+    ) -> dict[str, Any]:
         seen.append({1, 2})  # 记录调用次数用
         return {
             "slides": [
@@ -324,7 +340,7 @@ async def test_generate_writes_coverage_fields(db_session: AsyncSession, monkeyp
     }
     await db_session.flush()
 
-    async def fake_chat_json(messages, expected_keys=None) -> dict[str, Any]:
+    async def fake_chat_json(messages: Any, expected_keys: Any = None, **_kwargs: Any) -> dict[str, Any]:
         return {"slides": [{"slide_no": 1, "script": "本页只讲收率提升。"}]}
 
     monkeypatch.setattr(llm_client, "chat_json", fake_chat_json)
@@ -365,7 +381,9 @@ async def test_generate_partial_when_one_batch_fails(db_session: AsyncSession, m
     _add_slide(db_session, project, 2, text="第二页文字")
     await db_session.flush()
 
-    async def flaky_chat_json(messages: list[dict[str, str]], expected_keys: list[str] | None = None) -> dict[str, Any]:
+    async def flaky_chat_json(
+        messages: list[dict[str, str]], expected_keys: list[str] | None = None, **_kwargs: Any
+    ) -> dict[str, Any]:
         # batch_size=1：第一次失败、第二次成功
         if "幻灯片 1" in messages[1]["content"]:
             raise LLMProviderError("上游 502")
@@ -394,7 +412,7 @@ async def test_generate_failed_when_all_batches_fail(db_session: AsyncSession, m
     await db_session.flush()
 
     async def broken_chat_json(
-        messages: list[dict[str, str]], expected_keys: list[str] | None = None
+        messages: list[dict[str, str]], expected_keys: list[str] | None = None, **_kwargs: Any
     ) -> dict[str, Any]:
         raise LLMProviderError("模型不可用")
 

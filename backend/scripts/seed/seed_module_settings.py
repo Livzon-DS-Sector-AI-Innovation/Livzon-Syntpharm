@@ -21,7 +21,6 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 # Import models to ensure tables are registered
 from sqlalchemy import select
 
-from app.core.config_model import ModuleSetting
 from app.core.database import async_session_factory
 from app.platform.identity.models import User  # noqa: F401
 
@@ -1044,7 +1043,9 @@ async def backfill_metadata() -> None:
         guessed_secret = 0
         scanned = 0
 
-        platform_rows = list((await session.execute(select(PlatformSetting).where(~PlatformSetting.is_deleted))).scalars().all())
+        platform_rows = list(
+            (await session.execute(select(PlatformSetting).where(~PlatformSetting.is_deleted))).scalars().all()
+        )
         for setting in platform_rows:
             scanned += 1
             meta = SETTING_METADATA.get((setting.module, setting.key))

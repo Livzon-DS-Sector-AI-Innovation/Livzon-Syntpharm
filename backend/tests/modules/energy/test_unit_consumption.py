@@ -17,6 +17,7 @@ from app.modules.energy.service import (
     determine_deviation_status,
     prepare_ai_analysis_data,
 )
+from app.shared.module_settings import ResolvedLLMChoice
 
 
 class TestUnitConsumptionCalculation:
@@ -136,6 +137,17 @@ def _patched_energy_source(total_energy: float) -> Iterator[None]:
         patch(
             "app.modules.energy.service.repo.get_monthly_energy_total",
             AsyncMock(return_value=total_energy),
+        ),
+        patch(
+            "app.modules.energy.service.resolve_feature_llm",
+            AsyncMock(
+                return_value=ResolvedLLMChoice(
+                    config_id="cfg-energy-1",
+                    model_name="unit-test-model",
+                    feature_name="能耗 AI 诊断分析",
+                    config_type="text",
+                )
+            ),
         ),
     ):
         yield

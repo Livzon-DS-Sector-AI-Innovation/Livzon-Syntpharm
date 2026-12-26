@@ -105,10 +105,7 @@ async def _load_system_catalog_map(db: AsyncSession) -> dict[str, tuple[str, lis
             LLMConfigModel.is_deleted.is_(False),
         )
     )
-    return {
-        str(row[0]): (str(row[1]), parse_available_models(row[2], row[3]))
-        for row in result.all()
-    }
+    return {str(row[0]): (str(row[1]), parse_available_models(row[2], row[3])) for row in result.all()}
 
 
 def _evaluate_model_status(

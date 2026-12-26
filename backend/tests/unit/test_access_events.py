@@ -180,13 +180,13 @@ def test_classify_download_post_requires_attachment() -> None:
 async def test_best_effort_skips_when_switch_off(monkeypatch: Any) -> None:
     """采集总开关关闭时不打开数据库会话（一键停采集）。"""
 
-    class _Settings:
-        ACCESS_EVENT_TRACKING_ENABLED = False
+    async def _disabled(*_args: Any, **_kwargs: Any) -> bool:
+        return False
 
     def _boom() -> None:
         raise AssertionError("开关关闭时不应创建数据库会话")
 
-    monkeypatch.setattr(access_service, "get_settings", cast(Any, lambda: _Settings()))
+    monkeypatch.setattr("app.shared.module_settings.get_platform_bool_setting", _disabled)
     monkeypatch.setattr(access_service, "async_session_factory", cast(Any, _boom))
 
     await access_service.record_access_event_best_effort(event_type="download", user_id=uuid.uuid4())

@@ -182,6 +182,7 @@ async def test_llm_config_write_requires_manage_permission(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """User lacking platform:llm-config:manage receives HTTP 403 on write operations."""
+
     async def deny_manage(_db: Any, _user: Any, perm_code: str) -> Any:
         if perm_code == "platform:llm-config:manage":
             raise ForbiddenException("需要平台模型配置管理权限")

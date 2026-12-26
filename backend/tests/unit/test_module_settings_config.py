@@ -61,9 +61,7 @@ class _FakeSession:
         mod_param = next((v for k, v in params.items() if k.startswith("module_")), None)
         if key_param is not None:
             matched = [
-                it
-                for it in self._items
-                if it.key == key_param and (mod_param is None or it.module == mod_param)
+                it for it in self._items if it.key == key_param and (mod_param is None or it.module == mod_param)
             ]
             return _FakeResult(matched)
         return _FakeResult(self._items)

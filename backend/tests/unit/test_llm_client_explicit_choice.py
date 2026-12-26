@@ -80,7 +80,7 @@ async def test_llm_client_rejects_model_not_in_available_models(monkeypatch: pyt
         available_models=["deepseek-chat"],
     )
 
-    async def fake_get_config_by_id(_config_id: str, *_args, **_kwargs):  # type: ignore[no-untyped-def]
+    async def fake_get_config_by_id(_config_id: str, *_args, **_kwargs):
         return cfg
 
     monkeypatch.setattr("app.core.llm.client.get_config_by_id", fake_get_config_by_id)
@@ -122,10 +122,10 @@ async def test_resolve_feature_llm_states(monkeypatch: pytest.MonkeyPatch) -> No
     current_raw = ""
     current_cfg: LLMConfigData | None = cfg_data
 
-    async def fake_get_setting(_module: str, _key: str, default: str = "", *, db=None) -> str:  # type: ignore[no-untyped-def]
+    async def fake_get_setting(_module: str, _key: str, default: str = "", *, db=None) -> str:
         return current_raw or default
 
-    async def fake_get_config_by_id(_cid: str, *_args, **_kwargs):  # type: ignore[no-untyped-def]
+    async def fake_get_config_by_id(_cid: str, *_args, **_kwargs):
         return current_cfg
 
     monkeypatch.setattr(settings_reader, "get_setting", fake_get_setting)

@@ -64,11 +64,16 @@ def test_delegate_has_same_permissions_as_owner() -> None:
 
 def test_admin_entry_codes_are_one_per_module() -> None:
     assert len(MODULE_ADMIN_PERMISSIONS) == len(MODULE_CODES)
-    assert ADMIN_ENTRY_CODES == {f"{code}:admin:read" for code in MODULE_CODES}
-    # 每模块恰好一个管理入口被 owner 持有
+    expected_codes = {
+        perm
+        for code in MODULE_CODES
+        for perm in (f"{code}:admin:read", f"{code}:setting:read", f"{code}:setting:update")
+    }
+    assert ADMIN_ENTRY_CODES == expected_codes
+    # 每模块的管理入口与模块设置码仅由本模块 owner 持有
     for code in MODULE_CODES:
-        held = [c for c in BUILTIN_ROLE_PERMISSIONS[f"{code}:owner"] if c in ADMIN_ENTRY_CODES]
-        assert held == [f"{code}:admin:read"]
+        held = {c for c in BUILTIN_ROLE_PERMISSIONS[f"{code}:owner"] if c in ADMIN_ENTRY_CODES}
+        assert held == {f"{code}:admin:read", f"{code}:setting:read", f"{code}:setting:update"}
 
 
 def test_role_permission_mapping_references_known_codes() -> None:

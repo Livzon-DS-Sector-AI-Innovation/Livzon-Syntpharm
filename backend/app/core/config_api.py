@@ -317,9 +317,7 @@ async def put_batch(
             "elapsed_ms": elapsed_ms,
         },
     )
-    return DataResponse[PlatformSettingBatchResult](
-        data=PlatformSettingBatchResult(succeeded=succeeded, failed=failed)
-    )
+    return DataResponse[PlatformSettingBatchResult](data=PlatformSettingBatchResult(succeeded=succeeded, failed=failed))
 
 
 @router.get("/{module}/{key}", response_model=DataResponse[PlatformSettingResponse])
