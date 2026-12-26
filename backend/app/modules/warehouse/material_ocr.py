@@ -23,6 +23,7 @@ from app.core.job_store import JobStore, start_job
 from app.core.llm.client import llm_client
 from app.modules.warehouse.schemas import MaterialOcrResultPayload
 from app.shared.config_reader import get_module_setting, get_module_setting_int
+from app.shared.module_settings import resolve_feature_llm
 
 logger = logging.getLogger(__name__)
 
@@ -205,7 +206,20 @@ async def _extract_by_vision[T: BaseModel](
 ) -> T:
     encoded = base64.b64encode(data).decode("ascii")
     image_url = f"data:{mime};base64,{encoded}"
-    raw = await llm_client.chat_vision_json(prompt, [image_url], expected_keys=expected_keys)
+    choice = await resolve_feature_llm(
+        "warehouse",
+        "MATERIAL_OCR_VISION_AI_CONFIG",
+        feature_label="物料单据视觉识别",
+        expected_type="vision",
+    )
+    raw = await llm_client.chat_vision_json(
+        prompt,
+        [image_url],
+        config_id=choice.config_id,
+        model_name=choice.model_name,
+        expected_keys=expected_keys,
+        feature_name=choice.feature_name,
+    )
     return payload_model.model_validate(raw)
 
 
@@ -253,7 +267,19 @@ async def _extract_by_text[T: BaseModel](
         {"role": "system", "content": prompt},
         {"role": "user", "content": f"以下是文档识别出的文本：\n{text[:12000]}"},
     ]
-    raw = await llm_client.chat_json(messages, expected_keys=expected_keys)
+    choice = await resolve_feature_llm(
+        "warehouse",
+        "MATERIAL_OCR_TEXT_AI_CONFIG",
+        feature_label="物料信息文本解析",
+        expected_type="text",
+    )
+    raw = await llm_client.chat_json(
+        messages,
+        config_id=choice.config_id,
+        model_name=choice.model_name,
+        expected_keys=expected_keys,
+        feature_name=choice.feature_name,
+    )
     return payload_model.model_validate(raw)
 
 

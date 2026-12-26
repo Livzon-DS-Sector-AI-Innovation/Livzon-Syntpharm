@@ -13,9 +13,9 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import get_settings
 from app.core.redis import get_redis
 from app.platform.identity.models import User
+from app.shared.module_settings import get_platform_int_setting
 
 logger = logging.getLogger(__name__)
 
@@ -24,8 +24,9 @@ USER_SESSIONS_PREFIX = "user_sessions:"
 REVOKED_PREFIX = "revoked_jti:"
 
 
-def _ttl() -> int:
-    return int(get_settings().JWT_EXPIRE_SECONDS)
+async def _ttl() -> int:
+    val = await get_platform_int_setting("identity", "JWT_EXPIRE_SECONDS", default=86400)
+    return max(60, val)
 
 
 def _session_data(jti: str, user: User, ip_address: str | None, user_agent: str | None) -> dict[str, Any]:
@@ -43,7 +44,7 @@ def _session_data(jti: str, user: User, ip_address: str | None, user_agent: str 
 async def record_session(*, jti: str, user: User, ip_address: str | None, user_agent: str | None) -> None:
     """登录成功后登记一个在线会话（jti 索引）。"""
     r = await get_redis()
-    ttl = _ttl()
+    ttl = await _ttl()
     payload = json.dumps(_session_data(jti, user, ip_address, user_agent), ensure_ascii=False)
     await r.set(f"{SESSION_PREFIX}{jti}", payload, ex=ttl)
     await r.sadd(f"{USER_SESSIONS_PREFIX}{user.id}", jti)
@@ -90,7 +91,7 @@ async def _record_revocation_persistent(jti: str, user_id: str | None) -> None:
     from app.core.database import async_session_factory
     from app.platform.identity.models import RevokedSession
 
-    expires_at = datetime.now(UTC) + timedelta(seconds=_ttl())
+    expires_at = datetime.now(UTC) + timedelta(seconds=await _ttl())
     async with async_session_factory() as db:
         exists = await db.scalar(select(RevokedSession.id).where(RevokedSession.jti == jti))
         if not exists:
@@ -117,7 +118,7 @@ async def revoke_session(jti: str) -> None:
         if user_id:
             await r.srem(f"{USER_SESSIONS_PREFIX}{user_id}", jti)
     await r.delete(f"{SESSION_PREFIX}{jti}")
-    await r.set(f"{REVOKED_PREFIX}{jti}", "1", ex=_ttl())
+    await r.set(f"{REVOKED_PREFIX}{jti}", "1", ex=await _ttl())
 
     # 吊销记录落库：失败不阻塞吊销（Redis 黑名单仍是主存储），只记日志
     try:

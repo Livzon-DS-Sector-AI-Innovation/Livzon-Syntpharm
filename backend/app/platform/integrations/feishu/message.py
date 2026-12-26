@@ -115,9 +115,11 @@ async def send_work_order_card(
     claim_url: str,
 ) -> bool:
     """发送工单通知卡片到设备部群聊"""
-    chat_id = settings.feishu.platform.equipment_chat_id
+    from app.shared.module_settings import get_setting
+
+    chat_id = (await get_setting("equipment", "FEISHU_CHAT_ID", "")).strip()
     if not chat_id:
-        logger.warning("FEISHU_EQUIPMENT_CHAT_ID not configured, skip push")
+        logger.warning("equipment FEISHU_CHAT_ID not configured, skip push")
         return False
 
     title = f"🔧 新维修工单 {work_order_no}"
@@ -146,7 +148,9 @@ async def send_work_order_card(
 
 async def send_claim_notification(work_order_no: str, claimer_name: str) -> bool:
     """工单被抢后通知群聊"""
-    chat_id = settings.feishu.platform.equipment_chat_id
+    from app.shared.module_settings import get_setting
+
+    chat_id = (await get_setting("equipment", "FEISHU_CHAT_ID", "")).strip()
     if not chat_id:
         return False
 
@@ -159,7 +163,9 @@ async def send_claim_notification(work_order_no: str, claimer_name: str) -> bool
 
 async def send_timeout_notification(work_order_no: str, equipment_name: str, leader_name: str) -> bool:
     """超时未接单通知主管"""
-    chat_id = settings.feishu.platform.equipment_chat_id
+    from app.shared.module_settings import get_setting
+
+    chat_id = (await get_setting("equipment", "FEISHU_CHAT_ID", "")).strip()
     if not chat_id:
         return False
 

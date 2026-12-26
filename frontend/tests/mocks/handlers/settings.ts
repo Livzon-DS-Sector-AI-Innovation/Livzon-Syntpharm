@@ -121,11 +121,12 @@ export function buildLLMConfig(overrides?: Partial<LLMConfigSchema>): LLMConfigS
     config_type: 'text',
     api_base_url: 'https://api.deepseek.com/v1',
     api_key_masked: 'sk-****1234',
-    model_name: 'deepseek-chat',
+    available_models: ['deepseek-chat'],
     temperature: 0.2,
     timeout_seconds: 60,
-    is_active: true,
     notes: '平台统一文本模型',
+    updated_by: null,
+    updated_by_name: '系统管理员',
     created_at: '2026-10-01T00:00:00Z',
     updated_at: '2026-12-01T00:00:00Z',
     ...overrides,
@@ -166,6 +167,7 @@ export interface SettingsMockFixtures {
   health?: ComponentHealthSchema[]
   systemInfo?: SystemInfoDataSchema
   llmConfigs?: LLMConfigSchema[]
+  platformSettings?: components['schemas']['PlatformSettingResponse'][]
   feishuConfig?: FeishuConfigSchema
   permissions?: PermissionItemSchema[]
 }
@@ -193,6 +195,27 @@ export function createSettingsHandlers(
     dependencies: [{ name: 'fastapi', version: '0.115.0' }],
   }
   const llmConfigs = fixtures.llmConfigs ?? [buildLLMConfig()]
+  const platformSettings = fixtures.platformSettings ?? [
+    {
+      id: 'plat-1',
+      module: 'identity',
+      key: 'LOGIN_MAX_FAILURES',
+      label: '登录连续失败锁定阈值',
+      group_name: '登录与安全',
+      value: '5',
+      value_masked: null,
+      has_value: true,
+      value_type: 'int',
+      value_hint: '1-20',
+      description: '连续登录失败达到该次数后锁定账号',
+      is_secret: false,
+      updated_by: null,
+      updated_by_name: null,
+      manually_adjusted: false,
+      created_at: '2026-12-01T00:00:00Z',
+      updated_at: '2026-12-01T00:00:00Z',
+    },
+  ]
   const feishuConfig = fixtures.feishuConfig ?? buildFeishuConfig()
   const permissions = fixtures.permissions ?? [
     {
@@ -292,6 +315,15 @@ export function createSettingsHandlers(
         code: 200,
         message: 'success',
         data: llmConfigs,
+      }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/platform-settings',
+      () => ({
+        code: 200,
+        message: 'success',
+        data: platformSettings,
       }),
       recorder,
     ),

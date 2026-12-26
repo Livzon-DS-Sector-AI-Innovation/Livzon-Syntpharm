@@ -277,8 +277,10 @@ async def post(  # noqa: F811
     import shutil
     from pathlib import Path
 
-    from app.modules.quality.ai.minimax_util import get_vision_util
+    from app.core.llm import llm_client
+    from app.modules.quality.ai import prepare_vision_image_urls
     from app.modules.quality.qms.inspection_table_service import InspectionTableService
+    from app.shared.module_settings import resolve_feature_llm
 
     # 获取数据表配置
     service = InspectionTableService(session)
@@ -334,13 +336,22 @@ async def post(  # noqa: F811
 4. 如果是数字字段，只保留数字部分
 5. 返回的JSON必须可以被Python/JS解析"""
 
+    choice = await resolve_feature_llm(
+        "quality",
+        "INSPECTION_TABLE_OCR_AI_CONFIG",
+        feature_label="检验表识别",
+        expected_type="vision",
+        db=session,
+    )
     try:
-        # 调用 AI 识别
-        vision_util = get_vision_util()
-        result = await vision_util.recognize_image(
-            image_urls=[f"/uploads/inspection/{saved_filename}"],
-            prompt=prompt,
+        image_data_urls = prepare_vision_image_urls([f"/uploads/inspection/{saved_filename}"])
+        result = await llm_client.chat_vision(
+            text_prompt=prompt,
+            image_urls=image_data_urls,
+            config_id=choice.config_id,
+            model_name=choice.model_name,
             max_tokens=4096,
+            feature_name=choice.feature_name,
         )
 
         logger.info(f"AI recognition result: {result}")
@@ -383,8 +394,10 @@ async def post(  # noqa: F811
     import uuid
     from pathlib import Path
 
-    from app.modules.quality.ai.minimax_util import get_vision_util
+    from app.core.llm import llm_client
+    from app.modules.quality.ai import prepare_vision_image_urls
     from app.modules.quality.qms.inspection_table_service import InspectionTableService
+    from app.shared.module_settings import resolve_feature_llm
 
     # 获取数据表配置
     service = InspectionTableService(session)
@@ -459,14 +472,23 @@ async def post(  # noqa: F811
 7. 如果是数字字段，只保留数字部分
 8. 返回的JSON必须可以被Python/JS解析"""
 
+    choice = await resolve_feature_llm(
+        "quality",
+        "INSPECTION_TABLE_OCR_AI_CONFIG",
+        feature_label="检验表识别",
+        expected_type="vision",
+        db=session,
+    )
     try:
-        # 调用 AI 识别（一次性传入所有图片）
         logger.info(f"[DEBUG] Calling AI with {len(image_urls)} images")
-        vision_util = get_vision_util()
-        result = await vision_util.recognize_image(
-            image_urls=image_urls,
-            prompt=prompt,
+        image_data_urls = prepare_vision_image_urls(image_urls)
+        result = await llm_client.chat_vision(
+            text_prompt=prompt,
+            image_urls=image_data_urls,
+            config_id=choice.config_id,
+            model_name=choice.model_name,
             max_tokens=8192,
+            feature_name=choice.feature_name,
         )
 
         logger.info(f"[DEBUG] AI recognition result length: {len(result) if result else 0}")

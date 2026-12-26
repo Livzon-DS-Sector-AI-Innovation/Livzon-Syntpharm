@@ -12,7 +12,7 @@ from fastapi import Body, Depends, File, Form, Query, Request, UploadFile
 from fastapi.responses import StreamingResponse
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import flag_modified
 
@@ -24,7 +24,7 @@ from app.core.job_store import get_job_state_or_404, start_job
 from app.core.jobs import submit_job
 from app.core.redis import cache_get, cache_set
 from app.core.response import build_response, paginated_response
-from app.core.secrets import decrypt_secret, encrypt_secret, mask_secret
+from app.core.secrets import decrypt_secret, mask_secret
 from app.modules.hr.analysis_api import router as analysis_router
 from app.modules.hr.departure_api import router as departure_router
 from app.modules.hr.directory_api import router as directory_router
@@ -442,14 +442,15 @@ async def _verify_feishu_approval_callback(request: Request, payload: dict) -> N
     签名校验复用 identity 模块的 `verify_feishu_callback_signature`（通过 public_api），
     不在 HR 模块内重复实现 HMAC 逻辑。
     """
-    settings = get_settings()
-    encrypt_key = settings.HR_FEISHU_APPROVAL_ENCRYPT_KEY
-    verification_token = settings.HR_FEISHU_APPROVAL_VERIFICATION_TOKEN
+    from app.shared.module_settings import get_secret_setting
+
+    encrypt_key = (await get_secret_setting("hr", "FEISHU_APPROVAL_ENCRYPT_KEY", "")).strip()
+    verification_token = (await get_secret_setting("hr", "FEISHU_APPROVAL_VERIFICATION_TOKEN", "")).strip()
 
     if not encrypt_key and not verification_token:
         logger.error(
-            "HR 飞书审批回调未配置校验凭据（HR_FEISHU_APPROVAL_ENCRYPT_KEY / "
-            "HR_FEISHU_APPROVAL_VERIFICATION_TOKEN），已拒绝回调",
+            "HR 飞书审批回调未配置校验凭据（hr.module_settings: FEISHU_APPROVAL_ENCRYPT_KEY / "
+            "FEISHU_APPROVAL_VERIFICATION_TOKEN），已拒绝回调",
             extra={"biz_module": "hr"},
         )
         raise AppException(status_code=503, message="飞书审批回调未配置校验凭据")
@@ -2774,94 +2775,62 @@ async def save_prejob_template(  # type: ignore[no-untyped-def]
     )
 
 
-# ─── System Settings ───
+# ─── System Settings (backed by hr.module_settings) ───
 
-# 所有模块凭证使用嵌套键名（FEISHU__{MODULE}__{FIELD}），与 .env / core/config.py 一致。
-SETTING_KEYS = [
-    "FEISHU__PLATFORM__APP_ID",
-    "FEISHU__PLATFORM__APP_SECRET",
-    "FEISHU__HR__CREDENTIALS__APP_ID",
-    "FEISHU__HR__CREDENTIALS__APP_SECRET",
-    "FEISHU__VEHICLE__CREDENTIALS__APP_ID",
-    "FEISHU__VEHICLE__CREDENTIALS__APP_SECRET",
-    "FEISHU__TRAINING__CREDENTIALS__APP_ID",
-    "FEISHU__TRAINING__CREDENTIALS__APP_SECRET",
-    "AI_BASE_URL",
-    "AI_API_KEY",
-    "AI_MODEL",
-]
-# 历史页面使用的扁平键名 -> 实际落库/环境变量键名。
-# 仅用于兼容已有的 hr.system_settings 行与旧前端请求，新代码一律使用嵌套键。
-SETTING_KEY_ALIASES = {
-    "FEISHU_VEHICLE_APP_ID": "FEISHU__VEHICLE__CREDENTIALS__APP_ID",
-    "FEISHU_VEHICLE_APP_SECRET": "FEISHU__VEHICLE__CREDENTIALS__APP_SECRET",
-    "FEISHU_TRAINING_APP_ID": "FEISHU__TRAINING__CREDENTIALS__APP_ID",
-    "FEISHU_TRAINING_APP_SECRET": "FEISHU__TRAINING__CREDENTIALS__APP_SECRET",
+# 仅保留 HR 与培训机器人凭证（已下线 vehicle 死键、重复 platform 键与旧 AI_* 键已移除）。
+_HR_SYSTEM_SETTING_MAP: dict[str, tuple[str, bool]] = {
+    "FEISHU__HR__CREDENTIALS__APP_ID": ("FEISHU_HR_APP_ID", False),
+    "FEISHU__HR__CREDENTIALS__APP_SECRET": ("FEISHU_HR_APP_SECRET", True),
+    "FEISHU__TRAINING__CREDENTIALS__APP_ID": ("FEISHU_TRAINING_APP_ID", False),
+    "FEISHU__TRAINING__CREDENTIALS__APP_SECRET": ("FEISHU_TRAINING_APP_SECRET", True),
 }
-
-
-def _canonical_setting_key(key: str) -> str:
-    return SETTING_KEY_ALIASES.get(key, key)
-
-
-# 凭据类键：落库前加密（app.core.secrets.encrypt_secret），读出后一律按掩码返回。
-SECRET_SETTING_KEYS: frozenset[str] = frozenset(
-    key for key in SETTING_KEYS if "SECRET" in key or key.endswith("_API_KEY")
-)
-# 前端回传的「未修改」占位符：拿到掩码后原样提交时不能把掩码当成新密钥写库。
 MASK_PLACEHOLDER = "****"
 
 
-def _get_db_setting(db_settings: dict[str, str], key: str) -> str:
-    """取 DB 中的设置值；凭据类先解密（兼容历史明文行）。"""
-    raw = db_settings.get(_canonical_setting_key(key)) or db_settings.get(key)
-    if not raw:
-        return ""
-    try:
-        return decrypt_secret(raw)
-    except RuntimeError:
-        logger.exception(
-            "HR 系统设置解密失败 key=%s（ENCRYPTION_KEY 不匹配？）",
-            key,
-            extra={"biz_module": "hr", "setting_key": key},
-        )
-        return ""
-
-
-def _get_setting_value(settings, key: str) -> str:
-    parts = _canonical_setting_key(key).lower().split("__")
-    value = settings
-    for part in parts:
-        value = getattr(value, part, None)
-        if value is None:
-            return ""
-    return str(value) if value else ""
-
-
-@router.get("/system-settings", summary="获取系统设置", response_model=HrSystemSettingsApiResponse)
+@router.get("/system-settings", summary="获取 HR 飞书机器人设置", response_model=HrSystemSettingsApiResponse)
 async def get_system_settings(  # type: ignore[no-untyped-def]
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("hr:system-settings:read")),
     session: AsyncSession = Depends(get_db),
 ):
-    """获取所有系统配置。凭据类字段只返回掩码（如 `cli_ab****cd12`），绝不返回明文。"""
-    from sqlalchemy import text as sql_text
+    """从 `hr.module_settings` 读取 HR 与培训机器人凭证（密钥仅返回掩码）。"""
+    from app.modules.hr.settings_model import HrModuleSetting
 
-    r = await session.execute(sql_text("SELECT key, value FROM hr.system_settings"))
-    db_settings = {row[0]: row[1] for row in r.fetchall()}
+    storage_keys = [k for k, _ in _HR_SYSTEM_SETTING_MAP.values()]
+    rows = (
+        await session.execute(
+            select(HrModuleSetting.key, HrModuleSetting.value).where(
+                HrModuleSetting.key.in_(storage_keys),
+                HrModuleSetting.is_deleted.is_(False),
+            )
+        )
+    ).all()
+    by_key = {str(k): str(v or "") for k, v in rows}
 
-    values = {key: _get_db_setting(db_settings, key) for key in SETTING_KEYS}
-    for key in SECRET_SETTING_KEYS:
-        values[key] = mask_secret(values.get(key, ""))
+    values: dict[str, str] = {}
+    for api_key, (storage_key, is_secret) in _HR_SYSTEM_SETTING_MAP.items():
+        raw = by_key.get(storage_key, "")
+        if is_secret:
+            if not raw:
+                values[api_key] = ""
+            else:
+                try:
+                    plain = decrypt_secret(raw)
+                except RuntimeError:
+                    logger.warning("HR 设置解密失败", extra={"biz_module": "hr", "setting_key": storage_key})
+                    plain = ""
+                values[api_key] = mask_secret(plain)
+        else:
+            values[api_key] = raw
+
     data = HrSystemSettingsData(**values)
-
     return build_response(data=data.model_dump(mode="json"))
 
 
 @router.put(
     "/system-settings",
     response_model=HrSystemSettingsSaveResponse,
-    summary="保存系统设置",
+    summary="保存 HR 飞书机器人设置",
 )
 async def save_system_settings(  # type: ignore[no-untyped-def]
     current_user: RequiredUser,
@@ -2869,44 +2838,29 @@ async def save_system_settings(  # type: ignore[no-untyped-def]
     payload: HrSystemSettingsUpdate = Body(...),
     session: AsyncSession = Depends(get_db),
 ):
-    """批量保存系统配置到 DB。
-
-    凭据类字段加密后落库；空值或前端回传的掩码（****）视为「不修改」，
-    避免把掩码当成新密钥写进库。未知键由 `HrSystemSettingsUpdate`
-    的 `extra="forbid"` 拒绝（422）。运行时不改写部署 `.env`。
-    """
-    from sqlalchemy import text as sql_text
+    """保存 HR 与培训飞书机器人凭证至 `hr.module_settings`（密钥加密存储）。"""
+    from app.shared.module_settings import upsert_setting
 
     updated: list[str] = []
     payload_data = payload.model_dump(exclude_unset=True)
-    # Deprecated org-scope keys are accepted for one release but ignored: the
-    # sync roots now come from the Feishu app's contact scope.
-    for deprecated_key in (
-        "HR_ORG_SYNC_ROOTS",
-        "HR_ORG_SYNC_ROOT_DEPARTMENT_ID",
-        "HR_ORG_SYNC_ROOT_DEPARTMENT_NAME",
-    ):
-        payload_data.pop(deprecated_key, None)
 
-    for key, raw_value in payload_data.items():
-        canonical_key = _canonical_setting_key(key)
-        if key not in SETTING_KEYS and canonical_key not in SETTING_KEYS:
+    for api_key, raw_value in payload_data.items():
+        mapping = _HR_SYSTEM_SETTING_MAP.get(api_key)
+        if mapping is None:
             continue
-        value_text = "" if raw_value is None else str(raw_value)
-        if key in SECRET_SETTING_KEYS:
-            if not value_text or MASK_PLACEHOLDER in value_text:
-                continue
-            stored_value = encrypt_secret(value_text)
-        else:
-            stored_value = value_text
-        await session.execute(
-            sql_text(
-                "INSERT INTO hr.system_settings (key, value, updated_at) VALUES (:k, :v, now()) "
-                "ON CONFLICT (key) DO UPDATE SET value = :v, updated_at = now()"
-            ),
-            {"k": canonical_key, "v": stored_value},
+        storage_key, is_secret = mapping
+        value_text = "" if raw_value is None else str(raw_value).strip()
+        if is_secret and (not value_text or MASK_PLACEHOLDER in value_text):
+            continue
+        await upsert_setting(
+            session,
+            "hr",
+            storage_key,
+            value_text,
+            is_secret=is_secret,
+            updated_by=current_user.id,
         )
-        updated.append(key)
+        updated.append(api_key)
     await session.commit()
 
     return build_response(data={"updated": updated}, message=f"已保存 {len(updated)} 项设置")

@@ -37,6 +37,11 @@ async def upload_images(
     upload_dir = os.path.join(settings.UPLOAD_DIR, "work-orders", str(work_order_id))
     os.makedirs(upload_dir, exist_ok=True)
 
+    from app.shared.module_settings import get_platform_int_setting
+
+    max_upload_mb = await get_platform_int_setting("system", "MAX_UPLOAD_SIZE_MB", default=50, db=db)
+    max_bytes = max_upload_mb * 1024 * 1024
+
     images = []
     for file in files:
         ext = os.path.splitext(file.filename or "")[1].lower()
@@ -46,9 +51,8 @@ async def upload_images(
         file_size = file.size
         if file_size is None:
             raise AppException(message="无法获取文件大小")
-        max_bytes = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024
         if file_size > max_bytes:
-            raise AppException(message=f"文件大小超过限制（{settings.MAX_UPLOAD_SIZE_MB}MB）")
+            raise AppException(message=f"文件大小超过限制（{max_upload_mb}MB）")
 
         stored_name = f"{uuid.uuid4()}{ext}"
         content = await file.read()

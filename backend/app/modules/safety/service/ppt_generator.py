@@ -293,9 +293,20 @@ class PptGeneratorService:
 文档内容：
 {article.content[:3000] if article.content else ""}"""
 
+        from app.shared.module_settings import resolve_feature_llm
+
+        choice = await resolve_feature_llm(
+            "safety",
+            "PPT_GEN_AI_CONFIG",
+            feature_label="安全培训 PPT 生成",
+            expected_type="text",
+        )
         response = await llm_client.chat_json(
             messages=[{"role": "user", "content": prompt}],
+            config_id=choice.config_id,
+            model_name=choice.model_name,
             expected_keys=["title", "slides"],
+            feature_name=choice.feature_name,
         )
         return response
 

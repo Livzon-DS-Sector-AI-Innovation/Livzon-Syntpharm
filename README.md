@@ -87,9 +87,12 @@
    ```
    
    需要配置的关键项：
-   - 数据库密码（POSTGRES_PASSWORD）
-   - MinIO 访问密钥（MINIO_ROOT_USER、MINIO_ROOT_PASSWORD）
-   - 其他服务配置
+   - 数据库密码（`POSTGRES_PASSWORD`）
+   - MinIO 访问密钥（`MINIO_ROOT_USER`、`MINIO_ROOT_PASSWORD`）
+   - 加密主密钥（`ENCRYPTION_KEY`，用于加密数据库中的 LLM 与飞书密钥）
+   - 登录用平台飞书凭证（`FEISHU__PLATFORM__APP_ID`、`FEISHU__PLATFORM__APP_SECRET`）
+
+   > **LLM 与三层设置初始化**：所有 LLM 供应商、平台运行参数与业务模块配置均在 Web 界面配置并热生效，不再通过 `.env` 配置 LLM。首次部署与旧环境升级请务必阅读 [LLM 配置与三层设置部署指南](docs/deployment/llm-and-settings-setup.md)。
 
 ### 第五步：构建并启动容器
 

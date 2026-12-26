@@ -982,16 +982,16 @@ class SafetyService:
     # ── AI 集成 ──
 
     async def _get_ai_service(self) -> AIService:
-        """获取文本模型 AIService（硬编码配置）"""
+        """获取文本模型 AIService"""
         from app.modules.safety.service.config import create_ai_service
 
-        return await create_ai_service("text")  # type: ignore[no-any-return]
+        return await create_ai_service("text")
 
     async def _get_vision_ai_service(self) -> AIService:
-        """获取视觉模型 AIService（硬编码配置）"""
+        """获取视觉模型 AIService"""
         from app.modules.safety.service.config import create_ai_service
 
-        return await create_ai_service("vision")  # type: ignore[no-any-return]
+        return await create_ai_service("vision")
 
     def _build_context(self, script_number: int, item: Any) -> str:
         """从当前记录构建供 AI 使用的上下文字符串"""
@@ -1461,6 +1461,8 @@ class SafetyService:
             "只返回 JSON，不要任何其他文字。没有匹配的字段不返回。\n"
             '示例输出: {"department":"原料药车间","risk_level":"level_1"}'
         )
+        from app.core.llm.exceptions import LLMFeatureConfigError
+
         try:
             ai = await self._get_ai_service()
             messages = [
@@ -1470,6 +1472,8 @@ class SafetyService:
             response_text = await ai.chat(messages, response_format="json_object")
             result = json.loads(response_text)
             return {k: v for k, v in result.items() if v is not None}
+        except LLMFeatureConfigError:
+            raise
         except Exception as e:
             logger.warning("AI 自然语言解析失败(hazard-identification): %s", e)
             return {

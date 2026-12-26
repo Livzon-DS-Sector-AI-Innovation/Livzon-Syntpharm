@@ -159,7 +159,7 @@ export default function AiConfigDrawer({
       ? { model: runtime.model_name, source: runtime.source }
       : globalItem
         ? { model: globalModel, source: 'global' }
-        : { model: '平台默认模型', source: 'active' }
+        : { model: '', source: 'unconfigured' }
 
   const handleSelectGlobal = async (selection: { configId: string; modelName: string } | null) => {
     setSaving(true)
@@ -180,7 +180,7 @@ export default function AiConfigDrawer({
     }
     setData(result.data)
     onConfigsChange?.(result.data)
-    message.success(selection ? '全局默认模型已更新' : '已改为沿用平台默认模型')
+    message.success(selection ? '全局默认模型已更新' : '已改为沿用模块默认模型')
   }
 
   const handleSelectProject = async (selection: { configId: string; modelName: string } | null) => {

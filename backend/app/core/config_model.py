@@ -1,4 +1,8 @@
-"""Module runtime configuration settings — database-backed."""
+"""Platform runtime configuration settings — database-backed (`core.platform_settings`).
+
+`core.module_settings` 迁出全部业务模块行后同表更名为 `core.platform_settings`，
+仅存放平台级运行时设置（identity / audit / system / menu 等）。
+"""
 
 import sqlalchemy as sa
 from sqlalchemy import Boolean, String, Text
@@ -7,30 +11,26 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.shared.base_model import BaseModel
 
 
-class ModuleSetting(BaseModel):
-    """Runtime configuration setting for a module.
+class PlatformSetting(BaseModel):
+    """Platform-level runtime configuration setting (`core.platform_settings`)."""
 
-    Each setting belongs to a specific module and has a key-value pair.
-    The value is stored as a string with a type hint for proper parsing.
-    """
-
-    __tablename__ = "module_settings"
+    __tablename__ = "platform_settings"
     __table_args__ = (
-        sa.UniqueConstraint("module", "key", name="uq_module_setting"),
-        {"schema": "core", "comment": "Module runtime configuration settings"},
+        sa.UniqueConstraint("module", "key", name="uq_platform_setting"),
+        {"schema": "core", "comment": "Platform-level runtime configuration settings"},
     )
 
     module: Mapped[str] = mapped_column(
         String(50),
         nullable=False,
         index=True,
-        comment="Module name (safety, equipment, energy, hr, registration)",
+        comment="Platform domain (identity, audit, system, menu)",
     )
     key: Mapped[str] = mapped_column(
         String(100),
         nullable=False,
         index=True,
-        comment="Setting key (e.g., SAFETY_AI_TEXT_MODEL)",
+        comment="Setting key (e.g., LOGIN_MAX_FAILURES)",
     )
     value: Mapped[str] = mapped_column(
         Text,
@@ -42,7 +42,7 @@ class ModuleSetting(BaseModel):
         default="string",
         server_default="string",
         nullable=False,
-        comment="Type hint: string, int, bool, json",
+        comment="Type hint: string, int, float, bool, json",
     )
     description: Mapped[str | None] = mapped_column(
         Text,
@@ -71,3 +71,7 @@ class ModuleSetting(BaseModel):
         nullable=True,
         comment="取值提示 / 取值范围（界面在编辑框中提示）",
     )
+
+
+# 兼容别名（仅限平台层过渡引用，业务模块严禁使用）
+ModuleSetting = PlatformSetting

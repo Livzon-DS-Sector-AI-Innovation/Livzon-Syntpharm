@@ -8,7 +8,6 @@ from datetime import datetime, timedelta, timezone
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import get_settings
 from app.core.database import async_session_factory
 from app.modules.energy import repository as repo
 from app.modules.energy.adapters import ADAPTERS
@@ -219,98 +218,83 @@ async def energy_collection_loop() -> None:
 
 
 async def bitable_monthly_sync_loop() -> None:
-    """每日定时从飞书多维表格同步月度数据。
-
-    在 ENERGY_BITABLE_SYNC_HOUR 指定的小时执行同步（默认17点）。
-    每天只执行一次，通过 last_sync_date 防止重复。
-    """
-    # 运行时配置优先（core.module_settings），未配置时使用种子默认值（关闭）
-    auto_sync_enabled = await get_module_setting_bool(
-        "energy",
-        "ENERGY_BITABLE_AUTO_SYNC_ENABLED",
-        default=False,
-    )
-
-    if not auto_sync_enabled:
-        logger.info("飞书多维表格月度同步已关闭（ENERGY_BITABLE_AUTO_SYNC_ENABLED=false）")
-        return
-
-    sync_hour = await get_module_setting_int(
-        "energy",
-        "ENERGY_BITABLE_SYNC_HOUR",
-        default=17,
-    )
-    logger.info("飞书多维表格月度同步任务已启动", extra={"sync_hour": sync_hour})
+    """每日定时从飞书多维表格同步月度数据（开关与触发小时每轮热读 energy.module_settings）。"""
+    logger.info("飞书多维表格月度同步任务已启动（热读 ENERGY_BITABLE_AUTO_SYNC_ENABLED / ENERGY_BITABLE_SYNC_HOUR）")
 
     last_sync_date: str | None = None
 
     while not stop_bitable_sync_flag.is_set():
         try:
-            now = datetime.now(CST)
-            today_str = now.strftime("%Y-%m-%d")
+            auto_sync_enabled = await get_module_setting_bool(
+                "energy",
+                "ENERGY_BITABLE_AUTO_SYNC_ENABLED",
+                default=False,
+            )
+            if auto_sync_enabled:
+                sync_hour = await get_module_setting_int(
+                    "energy",
+                    "ENERGY_BITABLE_SYNC_HOUR",
+                    default=17,
+                )
+                now = datetime.now(CST)
+                today_str = now.strftime("%Y-%m-%d")
 
-            # 检查是否到达同步时间且今天尚未同步
-            if now.hour == sync_hour and last_sync_date != today_str:
-                # 计算当月表名（格式：YYYY-MM）
-                month_table = now.strftime("%Y-%m")
-                logger.info("开始同步飞书多维表格月度数据", extra={"month_table": month_table})
+                # 检查是否到达同步时间且今天尚未同步
+                if now.hour == sync_hour and last_sync_date != today_str:
+                    month_table = now.strftime("%Y-%m")
+                    logger.info("开始同步飞书多维表格月度数据", extra={"month_table": month_table})
 
-                # 重试机制：最多尝试 3 次
-                max_retries = 3
-                for attempt in range(1, max_retries + 1):
-                    try:
-                        async with async_session_factory() as db:
-                            from app.modules.energy.bitable_cross_import import (
-                                EnergyBitableCrossImport,
-                            )
+                    max_retries = 3
+                    for attempt in range(1, max_retries + 1):
+                        try:
+                            async with async_session_factory() as db:
+                                from app.modules.energy.bitable_cross_import import (
+                                    EnergyBitableCrossImport,
+                                )
 
-                            importer = EnergyBitableCrossImport()
-                            result = await importer.import_month(db, month_table)
+                                importer = EnergyBitableCrossImport()
+                                result = await importer.import_month(db, month_table)
 
-                            logger.info(
-                                "月度数据同步完成 (尝试 %d/%d)",
+                                logger.info(
+                                    "月度数据同步完成 (尝试 %d/%d)",
+                                    attempt,
+                                    max_retries,
+                                    extra={
+                                        "month_table": month_table,
+                                        "created": result.get("total_created", 0),
+                                        "updated": result.get("total_updated", 0),
+                                        "errors": len(result.get("errors", [])),
+                                    },
+                                )
+
+                                last_sync_date = today_str
+                                break
+
+                        except Exception as e:
+                            logger.warning(
+                                "月度数据同步失败 (尝试 %d/%d): %s",
                                 attempt,
                                 max_retries,
-                                extra={
-                                    "month_table": month_table,
-                                    "created": result.get("total_created", 0),
-                                    "updated": result.get("total_updated", 0),
-                                    "errors": len(result.get("errors", [])),
-                                },
+                                str(e),
+                                extra={"month_table": month_table},
                             )
-
-                            # 标记今天已同步
-                            last_sync_date = today_str
-                            break  # 成功则跳出重试循环
-
-                    except Exception as e:
-                        logger.warning(
-                            "月度数据同步失败 (尝试 %d/%d): %s",
-                            attempt,
-                            max_retries,
-                            str(e),
-                            extra={"month_table": month_table},
-                        )
-                        if attempt < max_retries:
-                            # 指数退避（60s / 120s / 240s …），避免对方限流时固定间隔硬撞
-                            backoff_seconds = 60 * (2 ** (attempt - 1))
-                            logger.warning(
-                                "月度数据同步 %d 秒后重试",
-                                backoff_seconds,
-                                extra={"month_table": month_table, "attempt": attempt},
-                            )
-                            await asyncio.sleep(backoff_seconds)
-                        else:
-                            logger.exception("月度数据同步最终失败", extra={"month_table": month_table})
+                            if attempt < max_retries:
+                                backoff_seconds = 60 * (2 ** (attempt - 1))
+                                logger.warning(
+                                    "月度数据同步 %d 秒后重试",
+                                    backoff_seconds,
+                                    extra={"month_table": month_table, "attempt": attempt},
+                                )
+                                await asyncio.sleep(backoff_seconds)
+                            else:
+                                logger.exception("月度数据同步最终失败", extra={"month_table": month_table})
 
         except Exception:
             logger.exception("飞书多维表格同步循环异常")
 
-        # 等待60秒后再次检查
         try:
             await asyncio.wait_for(stop_bitable_sync_flag.wait(), timeout=60)
         except TimeoutError:
-            # 正常等待 60 秒下一轮，属控制流而非异常
             pass
 
     logger.info("飞书多维表格月度同步任务已停止")
@@ -320,19 +304,18 @@ stop_bitable_daily_sync_flag = asyncio.Event()
 
 
 async def bitable_daily_sync_loop() -> None:
-    """每日定时从飞书表格导入数据并检查预警。
-
-    在 FEISHU_BITABLE_DAILY_SYNC_HOUR 指定的小时执行同步（默认17点）。
-    每天只执行一次，通过 last_sync_date 防止重复。
-    """
-    settings = get_settings()
-    sync_hour = settings.feishu.energy.daily_sync_hour
-    logger.info("飞书多维表格每日同步任务已启动", extra={"sync_hour": sync_hour})
+    """每日定时从飞书表格导入数据并检查预警（每轮热读 energy.module_settings.ENERGY_BITABLE_DAILY_SYNC_HOUR）。"""
+    logger.info("飞书多维表格每日同步任务已启动（热读 ENERGY_BITABLE_DAILY_SYNC_HOUR）")
 
     last_sync_date: str | None = None
 
     while not stop_bitable_daily_sync_flag.is_set():
         try:
+            sync_hour = await get_module_setting_int(
+                "energy",
+                "ENERGY_BITABLE_DAILY_SYNC_HOUR",
+                default=17,
+            )
             now = datetime.now(CST)
             today_str = now.strftime("%Y-%m-%d")
 
@@ -377,6 +360,6 @@ async def bitable_daily_sync_loop() -> None:
         try:
             await asyncio.wait_for(stop_bitable_daily_sync_flag.wait(), timeout=60)
         except TimeoutError:
-            logger.warning("忽略异常 @ %s", "bitable_daily_sync_loop", exc_info=True)
+            pass
 
     logger.info("飞书多维表格每日同步任务已停止")

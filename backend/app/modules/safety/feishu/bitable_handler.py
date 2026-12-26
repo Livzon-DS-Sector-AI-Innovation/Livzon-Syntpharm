@@ -16,7 +16,6 @@ import uuid as _uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from app.core.config import get_settings
 from app.core.jobs import submit_job, submit_job_safe
 from app.core.redis import redis_client
 from app.modules.safety.feishu.bitable_client import SafetyBitableClient
@@ -1874,12 +1873,16 @@ async def push_hazard_to_bitable(hazard: Any) -> bool:
 
 
 # Bitable 目标凭证
-def _get_target_file_token() -> str:
-    return get_settings().feishu.safety.bitable_app_token
+async def _get_target_file_token() -> str:
+    from app.shared.module_settings import get_secret_setting
+
+    return (await get_secret_setting("safety", "SAFETY_FEISHU_BITABLE_APP_TOKEN", "")).strip()
 
 
-def _get_target_table_id() -> str:
-    return get_settings().feishu.safety.hazard_table_id
+async def _get_target_table_id() -> str:
+    from app.shared.module_settings import get_setting
+
+    return (await get_setting("safety", "SAFETY_FEISHU_BITABLE_HAZARD_TABLE_ID", "")).strip()
 
 
 # field_id → field_name 缓存（用于解析 action_list 中的 after_value）
@@ -2069,7 +2072,8 @@ async def ensure_bitable_subscribed() -> bool:
     飞书要求：在接收 Bitable 事件之前，必须先调用 /drive/v1/files/:file_token/subscribe
     订阅文档事件。此订阅持久存在于飞书侧，只需调用一次，但每次启动时重试无害。
     """
-    if not _get_target_file_token():
+    target_token = await _get_target_file_token()
+    if not target_token:
         logger.warning("Bitable file_token 未配置，跳过文档事件订阅")
         return False
 
@@ -2081,13 +2085,13 @@ async def ensure_bitable_subscribed() -> bool:
         token = await get_safety_tenant_token()
         async with httpx.AsyncClient(timeout=15) as http:
             resp = await http.post(
-                f"https://open.feishu.cn/open-apis/drive/v1/files/{_get_target_file_token()}/subscribe",
+                f"https://open.feishu.cn/open-apis/drive/v1/files/{target_token}/subscribe",
                 headers={"Authorization": f"Bearer {token}"},
                 params={"file_type": "bitable"},
             )
             data = resp.json()
             if data.get("code") == 0:
-                logger.info("Bitable 文档事件订阅成功: file_token=%s", _get_target_file_token())
+                logger.info("Bitable 文档事件订阅成功: file_token=%s", target_token)
                 return True
             logger.error(
                 "Bitable 文档事件订阅失败: code=%s msg=%s",
@@ -2100,11 +2104,13 @@ async def ensure_bitable_subscribed() -> bool:
         return False
 
 
-def _match_target(file_token: str, table_id: str) -> bool:
+async def _match_target(file_token: str, table_id: str) -> bool:
     """检查事件是否属于目标 Bitable 表格。"""
-    if file_token and file_token != _get_target_file_token():
-        return  # type: ignore[return-value]
-    if table_id and table_id != _get_target_table_id():
+    target_token = await _get_target_file_token()
+    target_table = await _get_target_table_id()
+    if file_token and file_token != target_token:
+        return False
+    if table_id and table_id != target_table:
         return False
     return True
 
@@ -2331,7 +2337,7 @@ async def handle_bitable_record_changed(event: dict[str, Any]) -> None:  # type:
     table_id = event.get("table_id", "")
 
     # ── 校验目标表格 ──
-    if not _match_target(file_token, table_id):
+    if not await _match_target(file_token, table_id):
         logger.debug("忽略非目标表格事件: file_token=%s table_id=%s", file_token, table_id)
         return
 
@@ -2427,7 +2433,7 @@ async def handle_bitable_field_changed(event: dict[str, Any]) -> None:  # type: 
     file_token = event.get("file_token", "")
     table_id = event.get("table_id", "")
 
-    if not _match_target(file_token, table_id):
+    if not await _match_target(file_token, table_id):
         return
 
     # 确保字段定义已加载（field_id → field_name 转换依赖此缓存）

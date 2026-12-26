@@ -168,9 +168,25 @@ async def generate_analysis(
             paragraphs=_rule_based(result),
         )
 
+    from app.core.llm.exceptions import LLMFeatureConfigError
+    from app.shared.module_settings import resolve_feature_llm
+
+    choice = await resolve_feature_llm(
+        "quality",
+        "CPV_CQA_AI_CONFIG",
+        feature_label="CPV 关键质量属性分析",
+        expected_type="text",
+        db=db,
+    )
+
     try:
         payload = await asyncio.wait_for(
-            llm_client.chat_json(_build_prompt(result), temperature=0.2),
+            llm_client.chat_json(
+                _build_prompt(result),
+                config_id=choice.config_id,
+                model_name=choice.model_name,
+                feature_name=choice.feature_name,
+            ),
             timeout=LLM_TIMEOUT_SECONDS,
         )
         paragraphs = _from_llm(payload)
@@ -181,6 +197,8 @@ async def generate_analysis(
             extra={"cpv_product_id": str(cpv_product_id), "cqa_name": cqa_name, "source": "llm"},
         )
         return CpvCqaAiAnalysis(**base, source="llm", degraded=False, reason=None, paragraphs=paragraphs)
+    except LLMFeatureConfigError:
+        raise
     except TimeoutError:
         logger.warning(
             "cpv cqa ai timeout, fallback to rule",

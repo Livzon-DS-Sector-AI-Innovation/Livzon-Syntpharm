@@ -6,10 +6,10 @@ import re
 from io import BytesIO
 from typing import Any
 
-import httpx
 from docx import Document as DocxDocument
 
-from app.modules.hr.ai_exam.settings import AiSettings
+from app.core.llm import llm_client
+from app.shared.module_settings import resolve_feature_llm
 
 logger = logging.getLogger(__name__)
 
@@ -116,9 +116,11 @@ async def generate_exam(
     file_bytes: bytes,
     filename: str,
     config: dict[str, Any] | None,
-    ai: AiSettings,
+    *,
+    config_id: str | None = None,
+    model_name: str | None = None,
 ) -> dict[str, Any]:
-    """Generate exam questions from uploaded file."""
+    """Generate exam questions from uploaded file via unified llm_client."""
     content = _parse_file(file_bytes, filename)
     if not content["full_text"].strip():
         raise ValueError("文件中未检测到文本内容")
@@ -132,34 +134,32 @@ async def generate_exam(
         config,
     )
 
-    if not ai.api_key:
-        raise ValueError("AI_API_KEY 未配置，无法调用 AI")
+    if config_id and model_name:
+        cid, model, label = config_id, model_name, "AI 试题生成"
+    else:
+        choice = await resolve_feature_llm(
+            "hr",
+            "AI_EXAM_AI_CONFIG",
+            feature_label="AI 试题生成",
+            expected_type="text",
+        )
+        cid, model, label = choice.config_id, choice.model_name, choice.feature_name
 
     prompt = _build_prompt(content["full_text"], bold_texts, config)
-
-    async with httpx.AsyncClient(timeout=120) as client:
-        resp = await client.post(
-            f"{ai.base_url.rstrip('/')}/chat/completions",
-            headers={
-                "Authorization": f"Bearer {ai.api_key}",
-                "Content-Type": "application/json",
+    raw = await llm_client.chat(
+        [
+            {
+                "role": "system",
+                "content": "你是一名严谨的考核出题老师，只输出 JSON。",
             },
-            json={
-                "model": ai.model,
-                "messages": [
-                    {
-                        "role": "system",
-                        "content": "你是一名严谨的考核出题老师，只输出 JSON。",
-                    },
-                    {"role": "user", "content": prompt},
-                ],
-                "temperature": 0.7,
-                "max_tokens": 4096,
-            },
-        )
-        resp.raise_for_status()
-        data = resp.json()
-        raw = data["choices"][0]["message"]["content"]
+            {"role": "user", "content": prompt},
+        ],
+        config_id=cid,
+        model_name=model,
+        response_format="json_object",
+        max_tokens=4096,
+        feature_name=label,
+    )
 
     json_match = re.search(r"\{[\s\S]*\}", raw)
     if not json_match:

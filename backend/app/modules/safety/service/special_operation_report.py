@@ -278,16 +278,24 @@ class SpecialOperationReportService:
     # ── AI 判定 ──
 
     async def _get_ai_service(self) -> "AIService":
-        """获取文本模型 AIService（硬编码配置）"""
+        """获取绑定特殊作业报告功能键的文本模型 AIService"""
         from app.modules.safety.service.config import create_ai_service
 
-        return await create_ai_service("text")  # type: ignore[no-any-return]
+        return await create_ai_service(
+            "text",
+            text_setting_key="SPECIAL_OP_REPORT_AI_CONFIG",
+            feature_label="特殊作业报告生成",
+        )
 
     async def _identify_critical(self, report: "SpecialOperationReport") -> tuple[bool, str | None]:
         """判定报备是否为关键作业（AI 优先，失败时基于规则 fallback）"""
+        from app.core.llm.exceptions import LLMFeatureConfigError
+
         try:
             ai = await self._get_ai_service()
             return await self._ai_identify_critical(ai, report)
+        except LLMFeatureConfigError:
+            raise
         except Exception as e:
             logger.warning("AI 关键作业判定失败，使用规则 fallback: %s", e)
             return self._rule_based_identify_critical(report)
@@ -411,6 +419,8 @@ class SpecialOperationReportService:
         # 使用硬编码提示词构建 prompt
         prompt = NATURAL_QUERY_PARSE_PROMPT + "\n\n用户查询：" + natural_query
 
+        from app.core.llm.exceptions import LLMFeatureConfigError
+
         try:
             ai = await self._get_ai_service()
             messages = [
@@ -428,6 +438,8 @@ class SpecialOperationReportService:
                     result["operation_type"] = op_type_labels[op_type]
             # 清除 None 值
             return {k: v for k, v in result.items() if v is not None}
+        except LLMFeatureConfigError:
+            raise
         except Exception as e:
             logger.warning("AI 自然语言解析失败: %s", e)
             # 回退：尝试从自然语言中提取作业类型

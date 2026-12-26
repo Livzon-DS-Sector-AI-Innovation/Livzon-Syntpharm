@@ -107,7 +107,7 @@ class KnowledgeService:
     async def generate_card(self, article_id: uuid.UUID) -> dict[str, Any]:
         """使用 AI 从文章内容生成知识卡片"""
         from app.core.llm import llm_client
-        from app.core.llm.exceptions import LLMConfigError
+        from app.shared.module_settings import resolve_feature_llm
 
         article = await self.repo.get_knowledge_article_by_id(article_id)
         if not article:
@@ -115,6 +115,13 @@ class KnowledgeService:
         if not article.content:
             raise ValueError("文章内容为空，无法生成知识卡片")
 
+        choice = await resolve_feature_llm(
+            "safety",
+            "KNOWLEDGE_AI_CONFIG",
+            feature_label="安全知识卡片与摘要",
+            expected_type="text",
+            db=self.session,
+        )
         try:
             prompt = f"""请为以下法规文档生成一张结构化知识卡片（JSON 格式）。
 
@@ -136,24 +143,12 @@ class KnowledgeService:
 }}"""
             card = await llm_client.chat_json(
                 messages=[{"role": "user", "content": prompt}],
+                config_id=choice.config_id,
+                model_name=choice.model_name,
                 expected_keys=["title", "key_points", "summary"],
+                feature_name=choice.feature_name,
             )
             return {"card": card, "message": "知识卡片生成成功"}
-        except LLMConfigError:
-            # 降级方案：提取基础信息
-            card = {
-                "title": article.title,
-                "key_points": [],
-                "summary": article.content[:500] if article.content else "",
-                "message": "AI 服务未配置，已生成基础卡片",
-            }
-            if article.content:
-                for sep in ["。", "；", ";", ".", "\n"]:
-                    last_sep = card["summary"].rfind(sep)
-                    if last_sep > 100:
-                        card["summary"] = card["summary"][: last_sep + 1]
-                        break
-            return card
         except Exception:
             logger.exception("知识卡片生成失败: article_id=%s", article_id)
             raise
@@ -161,7 +156,7 @@ class KnowledgeService:
     async def generate_summary(self, article_id: uuid.UUID) -> dict[str, Any]:
         """使用 AI 从文章内容生成摘要"""
         from app.core.llm import llm_client
-        from app.core.llm.exceptions import LLMConfigError
+        from app.shared.module_settings import resolve_feature_llm
 
         article = await self.repo.get_knowledge_article_by_id(article_id)
         if not article:
@@ -169,6 +164,13 @@ class KnowledgeService:
         if not article.content:
             raise ValueError("文章内容为空，无法生成摘要")
 
+        choice = await resolve_feature_llm(
+            "safety",
+            "KNOWLEDGE_AI_CONFIG",
+            feature_label="安全知识卡片与摘要",
+            expected_type="text",
+            db=self.session,
+        )
         try:
             prompt = f"""请为以下法规文档生成结构化摘要。
 
@@ -186,18 +188,16 @@ class KnowledgeService:
 直接返回摘要文本，不需要 JSON 格式。"""
             summary = await llm_client.chat(
                 messages=[{"role": "user", "content": prompt}],
+                config_id=choice.config_id,
+                model_name=choice.model_name,
                 response_format=None,
+                feature_name=choice.feature_name,
             )
             await self.repo.update_knowledge_article(article_id, {"summary": summary})
             return {"summary": summary, "message": "摘要生成成功"}
-        except LLMConfigError:
-            # 降级方案：提取前 500 字符作为摘要
-            summary = article.content[:500]
-            for sep in ["。", "；", ";", ".", "\n"]:
-                last_sep = summary.rfind(sep)
-                if last_sep > 100:
-                    summary = summary[: last_sep + 1]
-                    break
+        except Exception:
+            logger.exception("摘要生成失败: article_id=%s", article_id)
+            raise
             if len(article.content) > 500:
                 summary += "..."
             await self.repo.update_knowledge_article(article_id, {"summary": summary})

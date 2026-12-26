@@ -205,12 +205,15 @@ class BasePlugin[TInput: BaseModel, TOutput: BaseModel](ABC):
             {"role": "user", "content": prompt},
         ]
 
+        from app.core.llm.exceptions import LLMFeatureConfigError
+
         try:
             return await self.ai_service.chat_parsed(  # type: ignore[no-any-return]
                 messages=messages,
                 expected_keys=self._get_expected_keys(),
-                temperature=self.config.temperature,
             )
+        except LLMFeatureConfigError:
+            raise
         except Exception as e:
             logger.error("[%s] AI 调用失败: %s", self.__class__.__name__, e)
             raise PluginError(f"AI 分析失败: {e}") from e

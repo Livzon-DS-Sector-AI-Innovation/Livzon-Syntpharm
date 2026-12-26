@@ -69,6 +69,7 @@ class TaskDefinition:
         repr=False,
     )
     settings_toggle_key: str = ""
+    db_toggle: tuple[str, str] | None = None
     timeout_seconds: int = 300
     enabled: bool = True
     module: str = ""

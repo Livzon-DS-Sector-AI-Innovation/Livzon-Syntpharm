@@ -16,41 +16,56 @@ from typing import Any, cast
 import pytest
 
 from app.core.config_api import (
-    ModuleSettingBatchItem,
-    ModuleSettingBatchUpdate,
+    PlatformSettingBatchItem,
+    PlatformSettingBatchUpdate,
     _mask_secret,
     _normalize_value,
     _to_response,
     put_batch,
 )
-from app.core.config_model import ModuleSetting
+from app.core.config_model import PlatformSetting
 from app.core.exceptions import BadRequestException
 
 
 class _FakeScalars:
-    def __init__(self, items: list[ModuleSetting]) -> None:
+    def __init__(self, items: list[PlatformSetting]) -> None:
         self._items = items
 
-    def all(self) -> list[ModuleSetting]:
+    def all(self) -> list[PlatformSetting]:
         return self._items
 
 
 class _FakeResult:
-    def __init__(self, items: list[ModuleSetting]) -> None:
+    def __init__(self, items: list[PlatformSetting]) -> None:
         self._items = items
 
     def scalars(self) -> _FakeScalars:
         return _FakeScalars(self._items)
 
+    def scalar_one_or_none(self) -> PlatformSetting | None:
+        return self._items[0] if self._items else None
+
 
 class _FakeSession:
     """只实现 ``execute`` / ``commit`` 的会话替身。"""
 
-    def __init__(self, items: list[ModuleSetting]) -> None:
+    def __init__(self, items: list[PlatformSetting]) -> None:
         self._items = items
         self.committed = False
 
-    async def execute(self, _stmt: Any) -> _FakeResult:
+    async def execute(self, stmt: Any) -> _FakeResult:
+        # Match by (module, key) from WHERE clauses when called per-item in put_batch
+        compiled = stmt.compile()
+        params = compiled.params
+        key_param = next((v for k, v in params.items() if k.startswith("key_")), None)
+        mod_param = next((v for k, v in params.items() if k.startswith("module_")), None)
+        if key_param is not None:
+            matched = [
+                it
+                for it in self._items
+                if it.key == key_param and (mod_param is None or it.module == mod_param)
+            ]
+            return _FakeResult(matched)
         return _FakeResult(self._items)
 
     async def commit(self) -> None:
@@ -69,8 +84,8 @@ def _setting(
     label: str | None = None,
     updated_by: uuid.UUID | None = None,
     module: str = "safety",
-) -> ModuleSetting:
-    return ModuleSetting(
+) -> PlatformSetting:
+    return PlatformSetting(
         id=uuid.uuid4(),
         module=module,
         key=key,
@@ -170,16 +185,16 @@ def _user() -> Any:
 
 
 async def test_put_batch_splits_success_and_failure() -> None:
-    enabled = _setting("ENERGY_AUTO_COLLECT_ENABLED", "false", "bool")
-    secret = _setting("SAFETY_FEISHU_BITABLE_APP_TOKEN", "old-token", is_secret=True)
+    enabled = _setting("H5_LOGIN_ENABLED", "false", "bool", module="identity")
+    secret = _setting("FEISHU_SECRET_KEY", "old-token", is_secret=True, module="identity")
     session = _FakeSession([enabled, secret])
 
     response = await put_batch(
-        ModuleSettingBatchUpdate(
+        PlatformSettingBatchUpdate(
             items=[
-                ModuleSettingBatchItem(module="safety", key="ENERGY_AUTO_COLLECT_ENABLED", value="启用"),
-                ModuleSettingBatchItem(module="safety", key="SAFETY_FEISHU_BITABLE_APP_TOKEN", value=""),
-                ModuleSettingBatchItem(module="safety", key="MISSING_KEY", value="true"),
+                PlatformSettingBatchItem(module="identity", key="H5_LOGIN_ENABLED", value="启用"),
+                PlatformSettingBatchItem(module="identity", key="FEISHU_SECRET_KEY", value=""),
+                PlatformSettingBatchItem(module="identity", key="MISSING_KEY", value="true"),
             ]
         ),
         current_user=_user(),
@@ -188,28 +203,30 @@ async def test_put_batch_splits_success_and_failure() -> None:
     )
 
     result = response.data
-    assert result.succeeded == ["safety:ENERGY_AUTO_COLLECT_ENABLED"]
+    assert result is not None
+    assert result.succeeded == ["identity:H5_LOGIN_ENABLED"]
     assert enabled.value == "true"
     reasons = {item.key: item.reason for item in result.failed}
-    assert "密钥类配置不能为空" in reasons["SAFETY_FEISHU_BITABLE_APP_TOKEN"]
+    assert "密钥类配置不能为空" in reasons["FEISHU_SECRET_KEY"]
     assert reasons["MISSING_KEY"] == "配置项不存在"
     assert session.committed is True
 
 
 async def test_put_batch_reports_validation_error_per_item() -> None:
-    hour = _setting("ENERGY_BITABLE_SYNC_HOUR", "17", "int")
+    hour = _setting("LOGIN_MAX_FAILURES", "5", "int", module="identity")
     session = _FakeSession([hour])
 
     response = await put_batch(
-        ModuleSettingBatchUpdate(
-            items=[ModuleSettingBatchItem(module="safety", key="ENERGY_BITABLE_SYNC_HOUR", value="晚上")]
+        PlatformSettingBatchUpdate(
+            items=[PlatformSettingBatchItem(module="identity", key="LOGIN_MAX_FAILURES", value="晚上")]
         ),
         current_user=_user(),
         ctx=cast(Any, None),
         db=cast(Any, session),
     )
 
+    assert response.data is not None
     assert response.data.succeeded == []
     assert "整数" in response.data.failed[0].reason
-    assert hour.value == "17"
+    assert hour.value == "5"
     assert session.committed is False

@@ -201,11 +201,7 @@ describe('safety AI 工作流配置、定时任务与模块设置数据接线（
     expect(await screen.findByText('隐患超期预警天数')).toBeInTheDocument()
 
     await waitFor(() => {
-      expect(
-        recorder
-          .byPath('/api/v1/module-settings')
-          .some((r) => r.searchParams.get('module') === 'safety'),
-      ).toBe(true)
+      expect(recorder.byPath('/api/v1/safety/settings').length).toBeGreaterThanOrEqual(1)
     })
   })
 

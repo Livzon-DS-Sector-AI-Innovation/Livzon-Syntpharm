@@ -118,6 +118,7 @@ PLATFORM_PERMISSIONS: tuple[PermissionDef, ...] = (
 PLATFORM_DOMAIN_LABEL = "平台管理"
 
 RESOURCE_LABELS: dict[str, str] = {
+    "setting": "模块设置",
     # 每个业务模块各有一个 `<module>:module:read`（菜单可见性 + 页面准入），
     # 资源码统一为 "module"，这里叫「模块准入」，避免资源节点显示成重复的模块名或英文码
     "module": "模块准入",
@@ -345,8 +346,35 @@ MODULE_ADMIN_PERMISSIONS: tuple[PermissionDef, ...] = tuple(
     for module in BUSINESS_MODULES
 )
 
-# 管理入口码集合：岗位角色不得包含其中任何一项
-ADMIN_ENTRY_CODES: frozenset[str] = frozenset(p.code for p in MODULE_ADMIN_PERMISSIONS)
+# ── 模块设置权限码（每个业务模块自有设置表）────────────────────────
+# 仅模块负责人 / 模块代表内置角色持有，岗位角色不可勾选。
+MODULE_SETTING_PERMISSIONS: tuple[PermissionDef, ...] = tuple(
+    perm
+    for module in BUSINESS_MODULES
+    for perm in (
+        PermissionDef(
+            code=f"{module.code}:setting:read",
+            name=f"{module.name} - 查看模块设置",
+            module=module.code,
+            resource="setting",
+            action="read",
+            description="查看本模块运行时设置、功能模型选择与只读模型目录（仅模块负责人/模块代表内置角色持有）",
+        ),
+        PermissionDef(
+            code=f"{module.code}:setting:update",
+            name=f"{module.name} - 修改模块设置",
+            module=module.code,
+            resource="setting",
+            action="update",
+            description="修改本模块运行时设置、功能模型选择与飞书配置（仅模块负责人/模块代表内置角色持有）",
+        ),
+    )
+)
+
+# 管理入口与模块设置码集合：岗位角色不得包含其中任何一项
+ADMIN_ENTRY_CODES: frozenset[str] = frozenset(
+    p.code for p in (MODULE_ADMIN_PERMISSIONS + MODULE_SETTING_PERMISSIONS)
+)
 
 
 # ── 业务模块细粒度权限码：safety（安全管理）───────────────────
@@ -1314,6 +1342,7 @@ ALL_PERMISSIONS: tuple[PermissionDef, ...] = (
     PLATFORM_PERMISSIONS
     + BUSINESS_MODULE_PERMISSIONS
     + MODULE_ADMIN_PERMISSIONS
+    + MODULE_SETTING_PERMISSIONS
     + SAFETY_PERMISSIONS
     + RESEARCH_PERMISSIONS
     + WAREHOUSE_PERMISSIONS
@@ -1388,12 +1417,21 @@ ALL_BUILTIN_ROLES: tuple[RoleDef, ...] = PLATFORM_ROLES + MODULE_BUILTIN_ROLES
 # 两者的区别不在权限集合，而在**任命关系**：负责人由系统管理员任命，
 # 代表由本模块负责人任命；模块负责人不能被本模块其他人移除。
 # 权限集合严格限定在本模块内，不夹带任何平台级码：授权页的选人下拉只要求登录。
+def _module_admin_codes_of(module_code: str) -> tuple[str, ...]:
+    """某模块的管理员专属码（入口码 + 模块设置读写码）。"""
+    return (
+        admin_entry_code(module_code),
+        f"{module_code}:setting:read",
+        f"{module_code}:setting:update",
+    )
+
+
 BUILTIN_ROLE_PERMISSIONS: dict[str, tuple[str, ...]] = {
     role_code: codes
     for module in BUSINESS_MODULES
     for role_code, codes in (
-        (f"{module.code}:owner", _business_codes_of(module.code) + (admin_entry_code(module.code),)),
-        (f"{module.code}:delegate", _business_codes_of(module.code) + (admin_entry_code(module.code),)),
+        (f"{module.code}:owner", _business_codes_of(module.code) + _module_admin_codes_of(module.code)),
+        (f"{module.code}:delegate", _business_codes_of(module.code) + _module_admin_codes_of(module.code)),
     )
 }
 
@@ -1438,14 +1476,26 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("platform:llm-config:manage", "POST", "/api/v1/llm/configs"),
     ApiBindingDef("platform:llm-config:manage", "PUT", "/api/v1/llm/configs/{config_id}"),
     ApiBindingDef("platform:llm-config:manage", "DELETE", "/api/v1/llm/configs/{config_id}"),
-    ApiBindingDef("platform:llm-config:manage", "POST", "/api/v1/llm/configs/test"),
-    # 模块运行时配置
-    ApiBindingDef("platform:module-setting:read", "GET", "/api/v1/module-settings"),
-    ApiBindingDef("platform:module-setting:read", "GET", "/api/v1/module-settings/{module}/{key}"),
-    ApiBindingDef("platform:module-setting:manage", "POST", "/api/v1/module-settings"),
-    ApiBindingDef("platform:module-setting:manage", "PUT", "/api/v1/module-settings/batch"),
-    ApiBindingDef("platform:module-setting:manage", "PUT", "/api/v1/module-settings/{module}/{key}"),
-    ApiBindingDef("platform:module-setting:manage", "DELETE", "/api/v1/module-settings/{module}/{key}"),
+    ApiBindingDef("platform:llm-config:manage", "POST", "/api/v1/llm/configs/{config_id}/probe-models"),
+    ApiBindingDef("platform:llm-config:manage", "GET", "/api/v1/llm/configs/{config_id}/references"),
+    # 平台运行时配置（core.platform_settings）
+    ApiBindingDef("platform:config:read", "GET", "/api/v1/platform-settings"),
+    ApiBindingDef("platform:config:read", "GET", "/api/v1/platform-settings/{module}/{key}"),
+    ApiBindingDef("platform:config:manage", "POST", "/api/v1/platform-settings"),
+    ApiBindingDef("platform:config:manage", "PUT", "/api/v1/platform-settings/batch"),
+    ApiBindingDef("platform:config:manage", "PUT", "/api/v1/platform-settings/{module}/{key}"),
+    ApiBindingDef("platform:config:manage", "DELETE", "/api/v1/platform-settings/{module}/{key}"),
+    # 各业务模块自有设置表（13 模块 × 4 路由）
+    *(
+        binding
+        for module in BUSINESS_MODULES
+        for binding in (
+            ApiBindingDef(f"{module.code}:setting:read", "GET", f"/api/v1/{module.code}/settings"),
+            ApiBindingDef(f"{module.code}:setting:read", "GET", f"/api/v1/{module.code}/settings/llm-catalog"),
+            ApiBindingDef(f"{module.code}:setting:update", "PUT", f"/api/v1/{module.code}/settings/batch"),
+            ApiBindingDef(f"{module.code}:setting:update", "PUT", f"/api/v1/{module.code}/settings/{{key}}"),
+        )
+    ),
     # 操作记录
     ApiBindingDef("platform:audit:read", "GET", "/api/v1/audit/logs"),
     # Livzon 助手飞书配置与通讯录同步

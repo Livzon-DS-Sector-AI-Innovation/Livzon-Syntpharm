@@ -77,8 +77,18 @@ class EnergyBitableCrossImport:
 
     def __init__(self, app_token: str | None = None) -> None:
         self.client = FeishuClient()
-        self.app_token = app_token or _settings.feishu.energy.app_token
+        self._explicit_app_token = app_token
+        self.app_token = app_token or ""
         self._alias_map: dict[str, str] | None = None
+
+    async def _resolve_app_token(self) -> str:
+        if self._explicit_app_token:
+            return self._explicit_app_token
+        from app.shared.module_settings import get_secret_setting
+
+        token = await get_secret_setting("energy", "FEISHU_ENERGY_APP_TOKEN", "")
+        self.app_token = token
+        return token
 
     async def _get_alias_map(self) -> dict[str, str]:
         """取别名表，每次导入只加载一次。"""
@@ -92,7 +102,8 @@ class EnergyBitableCrossImport:
 
     async def list_tables(self) -> list[dict[str, Any]]:
         """获取多维表格中的所有数据表（自动分页）。"""
-        path = f"/bitable/v1/apps/{self.app_token}/tables"
+        app_token = await self._resolve_app_token()
+        path = f"/bitable/v1/apps/{app_token}/tables"
         all_tables: list[dict[str, Any]] = []
         page_token = None
 

@@ -81,19 +81,20 @@ export default function ImportSettingsModal({
     if (items.length === 0) return
 
     setSubmitting(true)
+    const labelByKey = new Map(settings.map((s) => [s.key, s.label?.trim() || s.key]))
     const collected: SubmitFailure[] = []
     let succeeded = 0
     try {
       for (let index = 0; index < items.length; index += BATCH_LIMIT) {
         const chunk = items.slice(index, index + BATCH_LIMIT)
-        const data = await batchUpdateModuleSettings({ items: chunk })
-        succeeded += data.succeeded.length
+        const data = await batchUpdateModuleSettings(moduleCode, { items: chunk })
+        succeeded += data.updated
         collected.push(
           ...data.failed.map((item) => ({
             key: item.key,
-            label: item.label ?? item.key,
+            label: labelByKey.get(item.key) ?? item.key,
             reason: item.reason,
-          }))
+          })),
         )
       }
     } catch (error) {

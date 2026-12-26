@@ -1,22 +1,30 @@
-"""设备模块飞书客户端 — 使用设备交互机器人独立凭证。"""
+"""设备模块飞书客户端 — 从 `equipment.module_settings` 热读取独立机器人凭证。"""
 
 import json
 import logging
 
 import lark_oapi as lark
 
-from app.core.config import get_settings
+from app.shared.module_settings import get_secret_setting, get_setting
 
 logger = logging.getLogger(__name__)
-settings = get_settings()
+
+
+async def _load_equipment_credentials() -> tuple[str, str]:
+    app_id = (await get_setting("equipment", "FEISHU_EQUIPMENT_APP_ID", "")).strip()
+    app_secret = (await get_secret_setting("equipment", "FEISHU_EQUIPMENT_APP_SECRET", "")).strip()
+    return app_id, app_secret
 
 
 async def get_equipment_feishu_client() -> lark.Client:
-    """获取设备模块飞书客户端（使用设备机器人凭证）。"""
+    """获取设备模块飞书客户端（热读设备机器人凭证）。"""
+    app_id, app_secret = await _load_equipment_credentials()
+    if not app_id or not app_secret:
+        raise RuntimeError("设备模块飞书机器人未配置：请在设备模块设置页填写 App ID 与 App Secret")
     return (
         lark.Client.builder()
-        .app_id(settings.feishu.equipment.credentials.app_id)
-        .app_secret(settings.feishu.equipment.credentials.app_secret)
+        .app_id(app_id)
+        .app_secret(app_secret)
         .domain(lark.FEISHU_DOMAIN)
         .app_type(lark.AppType.SELF)
         .build()
@@ -30,12 +38,16 @@ async def get_equipment_tenant_token(client: lark.Client) -> str:
         InternalTenantAccessTokenRequestBody,
     )
 
+    app_id, app_secret = await _load_equipment_credentials()
+    if not app_id or not app_secret:
+        raise RuntimeError("设备模块飞书机器人未配置：请在设备模块设置页填写 App ID 与 App Secret")
+
     req = (
         InternalTenantAccessTokenRequest.builder()
         .request_body(
             InternalTenantAccessTokenRequestBody.builder()
-            .app_id(settings.feishu.equipment.credentials.app_id)
-            .app_secret(settings.feishu.equipment.credentials.app_secret)
+            .app_id(app_id)
+            .app_secret(app_secret)
             .build()
         )
         .build()

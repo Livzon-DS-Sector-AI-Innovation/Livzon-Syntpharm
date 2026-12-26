@@ -733,7 +733,7 @@ async def list_versions(
 # 路由刻意放在 /ai-configs 而不是 /ppt-videos/ai-config：
 # /ppt-videos/{project_id} 是 UUID 路径参数，会把 ai-config 先吃掉返回 422。
 
-PERM_GLOBAL_SETTING = "platform:module-setting:manage"
+PERM_GLOBAL_SETTING = "agent:setting:update"
 
 
 async def _can_manage_global(db: AsyncSession, user: User) -> bool:
@@ -749,18 +749,16 @@ async def _require_global_manage(db: AsyncSession, user: User) -> None:
 
 def _ai_config_item(row: LLMConfigModel, owner_id: uuid.UUID | None) -> AiConfigItem:
     visibility = (row.visibility or "system").strip() or "system"
-    # 系统预置保持一配置一模型；只有个人 Key 才可能勾选多个
-    models = (
-        [row.model_name] if visibility == "system" else parse_available_models(row.available_models, row.model_name)
-    )
+    models = parse_available_models(row.available_models, row.model_name)
+    display_model = (row.model_name or "").strip() or (models[0] if models else "")
     return AiConfigItem(
         id=row.id,
         config_name=row.config_name,
-        model_name=row.model_name,
+        model_name=display_model,
         available_models=models,
         api_base_url=row.api_base_url,
         visibility=visibility,
-        is_active=bool(row.is_active),
+        is_active=False,
         masked_api_key=ai_config.masked_key(row) if visibility == "personal" else "系统预置",
         temperature=float(row.temperature or 0.7),
         timeout_seconds=int(row.timeout_seconds or 60),

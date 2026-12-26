@@ -1,6 +1,7 @@
-"""AI 客户端 — 使用 core.llm 统一客户端。"""
+"""AI 客户端 — 使用 core.llm 统一客户端与设备模块显式模型选择。"""
 
 from app.core.llm import LLMProviderError, llm_client
+from app.shared.module_settings import resolve_feature_llm
 
 
 class AIAnalysisError(Exception):
@@ -22,52 +23,51 @@ async def analyze_image(
     image_mime_type: str,
     system_prompt: str,
     user_prompt: str,
-    temperature: float = 0.1,
 ) -> str:
-    """发送多模态请求，返回 AI 响应文本。
-
-    Args:
-        image_base64: 图片的 base64 编码（不含 data:xxx;base64, 前缀）
-        image_mime_type: 图片 MIME 类型，如 image/jpeg
-        system_prompt: 系统提示词
-        user_prompt: 用户提示词
-        temperature: 温度参数
-    """
-    # Combine system and user prompts for vision API
+    """发送多模态请求，返回 AI 响应文本。"""
     combined_prompt = f"{system_prompt}\n\n{user_prompt}"
+    choice = await resolve_feature_llm(
+        "equipment",
+        "INSPECTION_VISION_AI_CONFIG",
+        feature_label="设备巡检图片识别",
+        expected_type="vision",
+    )
 
     try:
         return await llm_client.chat_vision(
             text_prompt=combined_prompt,
             image_urls=[f"data:{image_mime_type};base64,{image_base64}"],
-            temperature=temperature,
+            config_id=choice.config_id,
+            model_name=choice.model_name,
+            feature_name=choice.feature_name,
         )
-    except LLMProviderError as e:
-        raise AIAnalysisError(f"AI API 返回错误 (HTTP {e.status_code}): {e.raw_response or ''}") from e
+    except LLMProviderError as exc:
+        raise AIAnalysisError(f"AI API 返回错误 (HTTP {exc.status_code}): {exc.raw_response or ''}") from exc
 
 
 async def parse_correction(
     system_prompt: str,
     user_prompt: str,
-    temperature: float = 0.1,
 ) -> str:
-    """发送纯文本修正请求，返回 AI 响应文本。
-
-    Args:
-        system_prompt: 系统提示词
-        user_prompt: 用户提示词（含当前结果和修改说明）
-        temperature: 温度参数
-    """
+    """发送纯文本修正请求，返回 AI 响应文本。"""
     messages = [
         {"role": "system", "content": system_prompt},
         {"role": "user", "content": user_prompt},
     ]
+    choice = await resolve_feature_llm(
+        "equipment",
+        "INSPECTION_TEXT_AI_CONFIG",
+        feature_label="设备巡检文本分析",
+        expected_type="text",
+    )
 
     try:
         return await llm_client.chat(
             messages=messages,
+            config_id=choice.config_id,
+            model_name=choice.model_name,
             response_format="json_object",
-            temperature=temperature,
+            feature_name=choice.feature_name,
         )
-    except LLMProviderError as e:
-        raise AIAnalysisError(f"AI API 返回错误 (HTTP {e.status_code}): {e.raw_response or ''}") from e
+    except LLMProviderError as exc:
+        raise AIAnalysisError(f"AI API 返回错误 (HTTP {exc.status_code}): {exc.raw_response or ''}") from exc

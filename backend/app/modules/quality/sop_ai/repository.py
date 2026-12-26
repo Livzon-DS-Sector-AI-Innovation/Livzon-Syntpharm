@@ -10,6 +10,7 @@ from typing import Any
 from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.quality.settings_model import QualityModuleSetting
 from app.modules.quality.sop_ai.models import (
     CheckStatus,
     HandleStatus,
@@ -20,22 +21,58 @@ from app.modules.quality.sop_ai.models import (
 
 logger = logging.getLogger(__name__)
 
+_SOP_AI_PREFIX = "SOP_AI_"
+_LLM_CHOICE_KEY = "SOP_AI_CONFIG"
+
+
+def _to_sop_ai_config(row: QualityModuleSetting) -> SopAiConfig:
+    return SopAiConfig(
+        id=str(row.id),
+        config_key=row.key.removeprefix(_SOP_AI_PREFIX),
+        config_value=row.value,
+        description=row.description,
+        operator=None,
+        is_deleted=row.is_deleted,
+        is_enabled=True,
+        sort_order=0,
+        created_at=row.created_at,
+        updated_at=row.updated_at,
+    )
+
+
+def _storage_key(config_key: str) -> str:
+    return config_key if config_key.startswith(_SOP_AI_PREFIX) else f"{_SOP_AI_PREFIX}{config_key}"
+
 
 class SopAiConfigRepository:
-    """配置数据访问层"""
+    """配置数据访问层（底层存储于 `quality.module_settings`，前缀 `SOP_AI_`）。"""
 
     def __init__(self, session: AsyncSession):
         self.session = session
 
     async def get_by_key(self, config_key: str) -> SopAiConfig | None:
         """根据键获取配置"""
-        result = await self.session.execute(select(SopAiConfig).where(SopAiConfig.config_key == config_key))
-        return result.scalars().first()
+        result = await self.session.execute(
+            select(QualityModuleSetting).where(
+                QualityModuleSetting.key == _storage_key(config_key),
+                QualityModuleSetting.is_deleted.is_(False),
+            )
+        )
+        row = result.scalars().first()
+        return _to_sop_ai_config(row) if row is not None else None
 
     async def get_all(self) -> list[SopAiConfig]:
-        """获取所有配置"""
-        result = await self.session.execute(select(SopAiConfig).order_by(SopAiConfig.created_at.desc()))
-        return list(result.scalars().all())
+        """获取所有 SOP AI 参数配置"""
+        result = await self.session.execute(
+            select(QualityModuleSetting)
+            .where(
+                QualityModuleSetting.key.like(f"{_SOP_AI_PREFIX}%"),
+                QualityModuleSetting.key != _LLM_CHOICE_KEY,
+                QualityModuleSetting.is_deleted.is_(False),
+            )
+            .order_by(QualityModuleSetting.created_at.desc())
+        )
+        return [_to_sop_ai_config(r) for r in result.scalars().all()]
 
     async def create(
         self,
@@ -45,15 +82,18 @@ class SopAiConfigRepository:
         operator: str | None = None,
     ) -> SopAiConfig:
         """创建配置"""
-        config = SopAiConfig(
-            config_key=config_key,
-            config_value=config_value,
+        row = QualityModuleSetting(
+            key=_storage_key(config_key),
+            value=config_value,
+            value_type="string",
+            label=f"SOP AI · {config_key}",
+            group_name="SOP AI 参数",
             description=description,
-            operator=operator,
         )
-        self.session.add(config)
+        self.session.add(row)
         await self.session.flush()
-        return config
+        await self.session.refresh(row)
+        return _to_sop_ai_config(row)
 
     async def update(
         self,
@@ -63,16 +103,21 @@ class SopAiConfigRepository:
         operator: str | None = None,
     ) -> SopAiConfig | None:
         """更新配置"""
-        config = await self.get_by_key(config_key)
-        if config:
-            config.config_value = config_value
-            if description is not None:
-                config.description = description
-            if operator is not None:
-                config.operator = operator
-            config.updated_at = datetime.now()
-            await self.session.flush()
-        return config
+        result = await self.session.execute(
+            select(QualityModuleSetting).where(
+                QualityModuleSetting.key == _storage_key(config_key),
+                QualityModuleSetting.is_deleted.is_(False),
+            )
+        )
+        row = result.scalars().first()
+        if row is None:
+            return None
+        row.value = config_value
+        if description is not None:
+            row.description = description
+        await self.session.flush()
+        await self.session.refresh(row)
+        return _to_sop_ai_config(row)
 
     async def upsert(
         self,
@@ -82,9 +127,9 @@ class SopAiConfigRepository:
         operator: str | None = None,
     ) -> SopAiConfig:
         """创建或更新配置"""
-        config = await self.get_by_key(config_key)
-        if config:
-            return await self.update(config_key, config_value, description, operator)  # type: ignore[return-value]
+        existing = await self.update(config_key, config_value, description, operator)
+        if existing is not None:
+            return existing
         return await self.create(config_key, config_value, description, operator)
 
 

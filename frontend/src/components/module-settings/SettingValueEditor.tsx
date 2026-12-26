@@ -18,7 +18,8 @@ import {
 } from 'antd'
 import { CheckOutlined, CloseOutlined, EditOutlined, FormatPainterOutlined, KeyOutlined } from '@ant-design/icons'
 import { updateModuleSetting } from '@/actions/module-settings'
-import type { ModuleSetting } from '@/types/module-settings'
+import type { LLMCatalogItem, ModuleSetting } from '@/types/module-settings'
+import FeatureModelSelector from './FeatureModelSelector'
 import JsonObjectEditor, { isFlatStringObject } from './JsonObjectEditor'
 import { describeChange, formatFullTime, isBoolEnabled, summarizeJsonValue } from './runtimeSettingsMeta'
 
@@ -27,6 +28,7 @@ const { TextArea } = Input
 
 interface SettingValueEditorProps {
   setting: ModuleSetting
+  llmCatalog?: LLMCatalogItem[]
   canManage: boolean
   onSaved: () => void
 }
@@ -53,7 +55,12 @@ function prefersDrawer(setting: ModuleSetting): boolean {
  * - JSON / 长文本：抽屉内编辑，实时校验，非法内容禁止保存；
  * - 密钥：服务端只下发掩码，因此不提供「查看明文」，只能「重新设置」。
  */
-export default function SettingValueEditor({ setting, canManage, onSaved }: SettingValueEditorProps) {
+export default function SettingValueEditor({
+  setting,
+  llmCatalog = [],
+  canManage,
+  onSaved,
+}: SettingValueEditorProps) {
   const { message, modal } = useAppError()
   const [saving, setSaving] = useState(false)
   const [inlineEditing, setInlineEditing] = useState(false)
@@ -69,10 +76,10 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
   const isBool = setting.value_type === 'bool'
   const enabled = isBoolEnabled(setting)
 
-  const save = async (value: string) => {
+  const save = async (value: string, clearSecret = false) => {
     setSaving(true)
     try {
-      await updateModuleSetting(setting.module, setting.key, { value })
+      await updateModuleSetting(setting.module, setting.key, { value, clear_secret: clearSecret })
       message.success('配置已保存')
       setInlineEditing(false)
       setDrawerOpen(false)
@@ -113,6 +120,18 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
     </Tooltip>
   )
 
+  // ── AI 功能模型选择（llm_choice）──
+  if (setting.value_type === 'llm_choice') {
+    return (
+      <FeatureModelSelector
+        setting={setting}
+        llmCatalog={llmCatalog}
+        canManage={canManage}
+        onSaved={onSaved}
+      />
+    )
+  }
+
   // ── 密钥类：只展示掩码 + 重新设置 ──
   if (isSecret) {
     return (
@@ -133,16 +152,33 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
           title={`设置「${setting.label || setting.key}」`}
           open={secretOpen}
           onCancel={() => setSecretOpen(false)}
-          onOk={() => {
-            if (!secretDraft.trim()) {
-              message.warning('请输入新的密钥值')
-              return
-            }
-            void save(secretDraft)
-          }}
           confirmLoading={saving}
-          okText="保存"
-          cancelText="取消"
+          footer={[
+            <Button key="cancel" onClick={() => setSecretOpen(false)}>
+              取消
+            </Button>,
+            ...(setting.has_value
+              ? [
+                  <Button key="clear" danger loading={saving} onClick={() => void save('', true)}>
+                    清空密钥
+                  </Button>,
+                ]
+              : []),
+            <Button
+              key="ok"
+              type="primary"
+              loading={saving}
+              onClick={() => {
+                if (!secretDraft.trim()) {
+                  message.warning('请输入新的密钥值')
+                  return
+                }
+                void save(secretDraft)
+              }}
+            >
+              保存
+            </Button>,
+          ]}
           width="min(520px, calc(100vw - 24px))"
         >
           <Text type="secondary" className="text-[length:var(--fs-caption)]">
@@ -216,10 +252,11 @@ export default function SettingValueEditor({ setting, canManage, onSaved }: Sett
     return (
       <div className="flex flex-col items-start gap-1 md:items-end">
         <Space.Compact size="small">
-          {setting.value_type === 'int' ? (
+          {setting.value_type === 'int' || setting.value_type === 'float' ? (
             <InputNumber
               size="small"
               autoFocus
+              step={setting.value_type === 'float' ? 0.1 : 1}
               style={{ width: 160 }}
               value={draft === '' ? null : Number(draft)}
               onChange={(value) => setDraft(value === null || value === undefined ? '' : String(value))}

@@ -68,7 +68,10 @@ async def main():
     print("=" * 60)
 
     if not success2:
-        print("\n提示: 如果 AI 解析预览失败，请检查 .env 文件中的 LLM_API_KEY 是否已配置")
+        print(
+            "\n提示: 如果 AI 解析预览失败，请确认已在「系统管理 → LLM 配置」创建模型配置，"
+            "并在「注册管理 → 模块配置」中为「申报资料 AI 填充（DOSSIER_WRITER_AI_CONFIG）」选择模型"
+        )
 
 
 if __name__ == "__main__":

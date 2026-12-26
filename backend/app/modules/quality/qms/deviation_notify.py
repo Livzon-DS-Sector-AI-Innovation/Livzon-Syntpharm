@@ -28,8 +28,8 @@ from .deviation_flow import HandlerRef
 
 logger = logging.getLogger(__name__)
 
-MODULE = "quality-deviation"
-SETTING_KEY = "NOTIFY"
+MODULE = "quality"
+SETTING_KEY = "DEVIATION_NOTIFY"
 DETAIL_PATH = "/quality/deviation/{ledger_id}"
 #: 详情页审批区锚点（``ReviewCard`` 的 ``id="review"``），点开即定位到待审批操作
 REVIEW_ANCHOR = "#review"

@@ -303,16 +303,20 @@ async def _effective_feishu_credentials(
         )
     except RuntimeError as exc:
         raise _secret_runtime_error(exc) from exc
+    from app.shared.module_settings import get_platform_setting
+
+    platform_root = await get_platform_setting("identity", "FEISHU_SYNC_ROOT_DEPT_ID", "", db=db)
+    platform_member = await get_platform_setting("identity", "FEISHU_SYNC_MEMBER_DEPT_ID", "", db=db)
     root_id = (
         (payload.sync_root_department_id if payload else None)
         or (stored.sync_root_department_id if stored else None)
-        or settings.feishu.platform.sync_root_dept_id
+        or platform_root
         or "0"
     )
     member_id = (
         (payload.sync_member_department_id if payload else None)
         or (stored.sync_member_department_id if stored else None)
-        or settings.feishu.platform.sync_member_dept_id
+        or platform_member
         or root_id
     )
     if not app_id or not app_secret:
@@ -1582,12 +1586,12 @@ async def handle_oauth_callback(
     user.last_login_at = datetime.now(UTC)
     await db.commit()
 
-    # 4. Generate JWT
-    token = generate_jwt(user)
+    # 4. Generate JWT (hot-reads JWT_EXPIRE_SECONDS from core.platform_settings)
+    token = await issue_jwt(user, db)
     return user, token
 
 
-def generate_jwt(user: User) -> str:
+def generate_jwt(user: User, *, expire_seconds: int = 86400) -> str:
     """Generate a JWT token for the given user.
 
     含 `jti`（token 唯一 ID）：会话管理据此在 Redis 索引 / 吊销（踢下线）。
@@ -1601,9 +1605,17 @@ def generate_jwt(user: User) -> str:
         "auth_source": user.auth_source,
         "jti": str(uuid4()),
         "iat": now,
-        "exp": now + timedelta(seconds=settings.JWT_EXPIRE_SECONDS),
+        "exp": now + timedelta(seconds=expire_seconds),
     }
     return jwt.encode(payload, settings.SECRET_KEY, algorithm="HS256")
+
+
+async def issue_jwt(user: User, db: AsyncSession | None = None) -> str:
+    """热读取 `core.platform_settings` 中的 `JWT_EXPIRE_SECONDS` 并签发 JWT。"""
+    from app.shared.module_settings import get_platform_int_setting
+
+    expire_seconds = await get_platform_int_setting("identity", "JWT_EXPIRE_SECONDS", default=86400, db=db)
+    return generate_jwt(user, expire_seconds=max(60, expire_seconds))
 
 
 async def ensure_identity_user(db: AsyncSession, employee_profile_id: UUID) -> User:
@@ -1691,14 +1703,13 @@ async def get_or_create_e2e_user(db: AsyncSession) -> User:
     return user
 
 
-def lockout_policy() -> tuple[int, int]:
-    """登录失败锁定策略：(最大失败次数, 锁定秒数)。
+async def get_lockout_policy(db: AsyncSession | None = None) -> tuple[int, int]:
+    """热读取 `core.platform_settings` 中的登录失败锁定策略：(最大失败次数, 锁定秒数)。"""
+    from app.shared.module_settings import get_platform_int_setting
 
-    从配置读取（`LOGIN_MAX_FAILURES` / `LOGIN_LOCKOUT_SECONDS`），默认 5 次 / 900 秒，
-    与原硬编码一致；运维可只改环境变量调整，不需要改代码。
-    """
-    settings = get_settings()
-    return settings.LOGIN_MAX_FAILURES, settings.LOGIN_LOCKOUT_SECONDS
+    max_failures = await get_platform_int_setting("identity", "LOGIN_MAX_FAILURES", default=5, db=db)
+    lockout_seconds = await get_platform_int_setting("identity", "LOGIN_LOCKOUT_SECONDS", default=900, db=db)
+    return max(1, max_failures), max(60, lockout_seconds)
 
 
 async def authenticate_local_user(db: AsyncSession, *, username: str, password: str) -> tuple[User, str]:
@@ -1710,7 +1721,7 @@ async def authenticate_local_user(db: AsyncSession, *, username: str, password: 
     if user.locked_until is not None and user.locked_until > now:
         raise AppException(status_code=423, message="登录失败次数过多，账号已临时锁定，请稍后再试")
 
-    max_failures, lockout_seconds = lockout_policy()
+    max_failures, lockout_seconds = await get_lockout_policy(db)
     if not verify_password(password, user.password_hash):
         user.failed_login_attempts = (user.failed_login_attempts or 0) + 1
         if user.failed_login_attempts >= max_failures:
@@ -1726,7 +1737,7 @@ async def authenticate_local_user(db: AsyncSession, *, username: str, password: 
     user.locked_until = None
     user.last_login_at = now
     await db.flush()
-    return user, generate_jwt(user)
+    return user, await issue_jwt(user, db)
 
 
 # 飞书身份字段（绑定/解绑时整体搬迁或清空）

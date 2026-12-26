@@ -1,42 +1,81 @@
-"""Unified LLM client interface."""
+"""Unified LLM client interface — explicit config_id + model_name required."""
 
 import asyncio
 import json
+from collections.abc import AsyncIterator
 from typing import Any
 
 import httpx
 
-from .config import LLMConfigData, get_config, get_config_by_id
-from .exceptions import LLMConfigError, LLMOutputError, LLMProviderError, LLMRateLimitError
+from .config import LLMConfigData, get_config_by_id
+from .exceptions import (
+    LLMFeatureConfigError,
+    LLMOutputError,
+    LLMProviderError,
+    LLMRateLimitError,
+)
+
+_MAX_MODEL_NAME_CHARS = 128
+_PROBE_TIMEOUT_SECONDS = 10.0
+
+
+def extract_provider_models(payload: object) -> list[str]:
+    """从供应商 OpenAI 兼容 `/models` 响应中提取去重排序的模型名列表。"""
+    raw_items: list[object] = []
+    if isinstance(payload, dict):
+        for key in ("data", "models"):
+            value = payload.get(key)
+            if isinstance(value, list):
+                raw_items = value
+                break
+    elif isinstance(payload, list):
+        raw_items = payload
+
+    seen: set[str] = set()
+    models: list[str] = []
+    for item in raw_items:
+        name: object = None
+        if isinstance(item, str):
+            name = item
+        elif isinstance(item, dict):
+            name = item.get("id") or item.get("name") or item.get("model")
+        if isinstance(name, str):
+            cleaned = name.strip()[:_MAX_MODEL_NAME_CHARS]
+            if cleaned and cleaned not in seen:
+                seen.add(cleaned)
+                models.append(cleaned)
+    return sorted(models)
 
 
 class LLMClient:
     """Unified LLM client for all modules.
 
-    Usage:
-        from app.core.llm import llm_client
-
-        result = await llm_client.chat([{"role": "user", "content": "Hello"}])
+    All calls must explicitly provide `config_id` and `model_name` resolved from
+    the calling feature's module settings (`{FEATURE}_AI_CONFIG`). There is no
+    default active config, no `.env` fallback, and no per-call temperature override.
     """
 
     async def _get_client_and_config(
         self,
-        config_type: str = "text",
-        config_id: str | None = None,
+        *,
+        config_type: str,
+        config_id: str | None,
+        model_name: str | None,
         owner_user_id: str | None = None,
-    ) -> tuple[httpx.AsyncClient, LLMConfigData]:
-        """Get HTTP client and config.
+        feature_name: str | None = None,
+    ) -> tuple[httpx.AsyncClient, LLMConfigData, str]:
+        label = (feature_name or "AI 功能").strip()
+        cid = (config_id or "").strip()
+        model = (model_name or "").strip()
 
-        传入 config_id 时优先使用该配置（项目级覆盖），否则沿用全局活跃配置 + 环境变量兜底。
-        指定配置不可用（已删除/越权/类型不符）时直接报错，避免静默用错模型。
-        """
-        config: LLMConfigData | None
-        if config_id:
-            config = await get_config_by_id(config_id, config_type, owner_user_id)
-            if config is None:
-                raise LLMConfigError(f"指定的模型配置不可用：{config_id}")
-        else:
-            config = await get_config(config_type)
+        if not cid or not model:
+            if config_type == "vision":
+                raise LLMFeatureConfigError.vision_not_configured(label)
+            raise LLMFeatureConfigError.not_configured(label)
+
+        config = await get_config_by_id(cid, config_type, owner_user_id)
+        if config is None or model not in config.available_models:
+            raise LLMFeatureConfigError.unavailable(label)
 
         client = httpx.AsyncClient(
             base_url=config.api_base_url.rstrip("/"),
@@ -46,59 +85,45 @@ class LLMClient:
             },
             timeout=config.timeout_seconds,
         )
-        return client, config
+        return client, config, model
 
     async def chat(
         self,
         messages: list[dict[str, Any]],
+        *,
+        config_id: str,
+        model_name: str,
         response_format: str | None = "json_object",
-        temperature: float | None = None,
         max_tokens: int = 16384,
         config_type: str = "text",
-        config_id: str | None = None,
         owner_user_id: str | None = None,
+        feature_name: str | None = None,
     ) -> str:
-        """Send a chat completion request and return the response text.
-
-        Args:
-            messages: List of message dicts with 'role' and 'content'
-            response_format: "json_object" or None
-            temperature: Override config temperature
-            max_tokens: Max tokens in response
-            config_type: "text" or "vision"
-            config_id: 指定配置 id（项目级模型覆盖）；空=全局活跃配置
-            owner_user_id: 调用方用户 id，用于校验个人私有配置
-
-        Returns:
-            Response text from LLM
-
-        Raises:
-            LLMProviderError: If provider returns error
-            LLMRateLimitError: If rate limit exceeded
-        """
-        client, config = await self._get_client_and_config(config_type, config_id, owner_user_id)
+        """Send a chat completion request using an explicit (config_id, model_name)."""
+        client, config, model = await self._get_client_and_config(
+            config_type=config_type,
+            config_id=config_id,
+            model_name=model_name,
+            owner_user_id=owner_user_id,
+            feature_name=feature_name,
+        )
 
         try:
-            # Use config temperature if not overridden
-            temp = temperature if temperature is not None else config.temperature
-
-            # For json_object format, ensure "json" appears in the prompt
             msgs = [dict(m) for m in messages]
-            if response_format == "json_object":
+            if response_format == "json_object" and msgs:
                 last = msgs[-1]
                 if isinstance(last.get("content"), str) and "json" not in last["content"].lower():
                     last["content"] = last["content"] + "\n\n请以 JSON 格式返回结果。"
 
-            body = {
-                "model": config.model_name,
+            body: dict[str, Any] = {
+                "model": model,
                 "messages": msgs,
-                "temperature": temp,
+                "temperature": config.temperature,
                 "max_tokens": max_tokens,
             }
             if response_format:
                 body["response_format"] = {"type": response_format}
 
-            # Retry logic for transient errors (max 3 retries = 4 total attempts)
             last_error: Exception | None = None
             for attempt in range(4):
                 try:
@@ -118,15 +143,13 @@ class LLMClient:
                     data = resp.json()
                     return data["choices"][0]["message"]["content"]  # type: ignore[no-any-return]
 
-                except (LLMRateLimitError, httpx.ConnectError, httpx.ReadTimeout, httpx.WriteTimeout) as e:
-                    last_error = e
+                except (LLMRateLimitError, httpx.ConnectError, httpx.ReadTimeout, httpx.WriteTimeout) as exc:
+                    last_error = exc
                     if attempt < 3:
-                        # Exponential backoff: 1s, 2s, 4s
                         await asyncio.sleep(2**attempt)
                         continue
                     raise
 
-            # Should not reach here, but just in case
             if last_error:
                 raise last_error
             raise LLMProviderError("LLM request failed after 4 attempts")
@@ -137,38 +160,27 @@ class LLMClient:
     async def chat_json(
         self,
         messages: list[dict[str, Any]],
+        *,
+        config_id: str,
+        model_name: str,
         expected_keys: list[str] | None = None,
-        temperature: float | None = None,
+        max_tokens: int = 16384,
         config_type: str = "text",
-        config_id: str | None = None,
         owner_user_id: str | None = None,
+        feature_name: str | None = None,
     ) -> dict[str, Any]:
-        """Chat + parse JSON response.
-
-        Args:
-            messages: List of message dicts
-            expected_keys: Optional list of keys to validate
-            temperature: Override config temperature
-            config_type: "text" or "vision"
-            config_id: 指定配置 id（项目级模型覆盖）
-            owner_user_id: 调用方用户 id，用于校验个人私有配置
-
-        Returns:
-            Parsed JSON dict
-
-        Raises:
-            LLMOutputError: If response is not valid JSON or missing keys
-        """
+        """Chat + parse JSON response."""
         raw = await self.chat(
             messages,
-            response_format="json_object",
-            temperature=temperature,
-            config_type=config_type,
             config_id=config_id,
+            model_name=model_name,
+            response_format="json_object",
+            max_tokens=max_tokens,
+            config_type=config_type,
             owner_user_id=owner_user_id,
+            feature_name=feature_name,
         )
 
-        # Strip markdown code fences if present
         cleaned = raw.strip()
         if cleaned.startswith("```"):
             lines = cleaned.split("\n")
@@ -181,15 +193,14 @@ class LLMClient:
 
         try:
             parsed = json.loads(cleaned)
-        except json.JSONDecodeError as e:
-            raise LLMOutputError("LLM response is not valid JSON", raw) from e
+        except json.JSONDecodeError as exc:
+            raise LLMOutputError("LLM response is not valid JSON", raw) from exc
 
-        # Handle array responses - merge into single dict
         if isinstance(parsed, list):
             if len(parsed) == 0:
                 raise LLMOutputError("LLM returned empty list", raw)
             if isinstance(parsed[0], dict):
-                merged = {}  # type: ignore[var-annotated]
+                merged: dict[str, Any] = {}
                 for item in parsed:
                     for k, v in item.items():
                         if k in merged and isinstance(v, str):
@@ -200,12 +211,10 @@ class LLMClient:
             else:
                 parsed = {"_raw": raw}
 
-        # Coerce boolean strings
         for k, v in parsed.items():
             if isinstance(v, str) and v.lower() in ("true", "false"):
                 parsed[k] = v.lower() == "true"
 
-        # Validate expected keys
         if expected_keys:
             missing = [k for k in expected_keys if k not in parsed]
             if missing:
@@ -217,33 +226,31 @@ class LLMClient:
         self,
         text_prompt: str,
         image_urls: list[str],
-        temperature: float | None = None,
+        *,
+        config_id: str,
+        model_name: str,
         max_tokens: int = 16384,
+        owner_user_id: str | None = None,
+        feature_name: str | None = None,
     ) -> str:
-        """Send a multimodal chat request with images.
-
-        Args:
-            text_prompt: Text prompt
-            image_urls: List of image URLs (can be data: URIs or http URLs)
-            temperature: Override config temperature
-            max_tokens: Max tokens in response
-
-        Returns:
-            Response text from LLM
-        """
-        client, config = await self._get_client_and_config("vision")
+        """Send a multimodal chat request with images using an explicit vision config + model."""
+        client, config, model = await self._get_client_and_config(
+            config_type="vision",
+            config_id=config_id,
+            model_name=model_name,
+            owner_user_id=owner_user_id,
+            feature_name=feature_name,
+        )
 
         try:
-            temp = temperature if temperature is not None else config.temperature
-
-            content_parts = [{"type": "text", "text": text_prompt}]
+            content_parts: list[dict[str, Any]] = [{"type": "text", "text": text_prompt}]
             for url in image_urls:
-                content_parts.append({"type": "image_url", "image_url": {"url": url}})  # type: ignore[dict-item]
+                content_parts.append({"type": "image_url", "image_url": {"url": url}})
 
-            body = {
-                "model": config.model_name,
+            body: dict[str, Any] = {
+                "model": model,
                 "messages": [{"role": "user", "content": content_parts}],
-                "temperature": temp,
+                "temperature": config.temperature,
                 "max_tokens": max_tokens,
             }
 
@@ -270,27 +277,25 @@ class LLMClient:
         self,
         text_prompt: str,
         image_urls: list[str],
+        *,
+        config_id: str,
+        model_name: str,
         expected_keys: list[str] | None = None,
-        temperature: float | None = None,
+        max_tokens: int = 16384,
+        owner_user_id: str | None = None,
+        feature_name: str | None = None,
     ) -> dict[str, Any]:
-        """Vision chat + parse JSON response.
-
-        Args:
-            text_prompt: Text prompt
-            image_urls: List of image URLs
-            expected_keys: Optional list of keys to validate
-            temperature: Override config temperature
-
-        Returns:
-            Parsed JSON dict
-        """
+        """Vision chat + parse JSON response."""
         raw = await self.chat_vision(
             text_prompt,
             image_urls,
-            temperature=temperature,
+            config_id=config_id,
+            model_name=model_name,
+            max_tokens=max_tokens,
+            owner_user_id=owner_user_id,
+            feature_name=feature_name,
         )
 
-        # Strip markdown code fences
         cleaned = raw.strip()
         if cleaned.startswith("```"):
             lines = cleaned.split("\n")
@@ -303,10 +308,9 @@ class LLMClient:
 
         try:
             parsed = json.loads(cleaned)
-        except json.JSONDecodeError as e:
-            raise LLMOutputError("Vision LLM response is not valid JSON", raw) from e
+        except json.JSONDecodeError as exc:
+            raise LLMOutputError("Vision LLM response is not valid JSON", raw) from exc
 
-        # Coerce boolean strings
         for k, v in parsed.items():
             if isinstance(v, str) and v.lower() in ("true", "false"):
                 parsed[k] = v.lower() == "true"
@@ -318,63 +322,34 @@ class LLMClient:
 
         return parsed  # type: ignore[no-any-return]
 
-    async def health_check(self) -> dict[str, Any]:
-        """Check LLM connectivity.
-
-        Returns:
-            Dict with 'status' and optional 'detail'
-        """
-        try:
-            config = await get_config("text")
-            client = httpx.AsyncClient(
-                base_url=config.api_base_url.rstrip("/"),
-                headers={"Authorization": f"Bearer {config.api_key}"},
-                timeout=5.0,
-            )
-            try:
-                resp = await client.get("/models")
-                return {
-                    "status": "ok" if resp.is_success else "error",
-                    "detail": f"HTTP {resp.status_code}",
-                }
-            finally:
-                await client.aclose()
-        except Exception as e:
-            return {"status": "error", "detail": str(e)}
-
     async def stream_chat(
         self,
         messages: list[dict[str, Any]],
-        temperature: float | None = None,
+        *,
+        config_id: str,
+        model_name: str,
         max_tokens: int = 4096,
-    ) -> Any:
-        """Stream chat completion tokens.
+        owner_user_id: str | None = None,
+        feature_name: str | None = None,
+    ) -> AsyncIterator[dict[str, str]]:
+        """Stream chat completion tokens using an explicit (config_id, model_name)."""
+        client, config, model = await self._get_client_and_config(
+            config_type="text",
+            config_id=config_id,
+            model_name=model_name,
+            owner_user_id=owner_user_id,
+            feature_name=feature_name,
+        )
 
-        Yields dicts with keys:
-            - type: "reasoning" | "content"
-            - text: the token text
-        """
-        import json as json_module
-
-        config = await get_config("text")
-        temp = temperature if temperature is not None else config.temperature
-
-        body = {
-            "model": config.model_name,
+        body: dict[str, Any] = {
+            "model": model,
             "messages": messages,
-            "temperature": temp,
+            "temperature": config.temperature,
             "max_tokens": max_tokens,
             "stream": True,
         }
 
-        async with httpx.AsyncClient(
-            base_url=config.api_base_url.rstrip("/"),
-            headers={
-                "Authorization": f"Bearer {config.api_key}",
-                "Content-Type": "application/json",
-            },
-            timeout=config.timeout_seconds,
-        ) as client:
+        try:
             async with client.stream("POST", "/chat/completions", json=body) as resp:
                 if resp.status_code == 429:
                     raise LLMRateLimitError("Rate limit exceeded", status_code=429)
@@ -390,12 +365,12 @@ class LLMClient:
                     if not line or not line.startswith("data: "):
                         continue
 
-                    data = line[6:]  # Remove "data: " prefix
+                    data = line[6:]
                     if data == "[DONE]":
                         break
 
                     try:
-                        chunk = json_module.loads(data)
+                        chunk = json.loads(data)
                         if not chunk.get("choices"):
                             continue
 
@@ -407,8 +382,55 @@ class LLMClient:
                             yield {"type": "reasoning", "text": reasoning}
                         if content:
                             yield {"type": "content", "text": content}
-                    except json_module.JSONDecodeError:
+                    except json.JSONDecodeError:
                         continue
+        finally:
+            await client.aclose()
+
+    async def probe_models(
+        self,
+        api_base_url: str,
+        api_key: str,
+        *,
+        timeout_seconds: float = _PROBE_TIMEOUT_SECONDS,
+    ) -> list[str]:
+        """Probe available models from a saved provider config via GET /models."""
+        base = api_base_url.strip().rstrip("/")
+        if base.endswith("/chat/completions"):
+            base = base[: -len("/chat/completions")]
+        url = base if base.endswith("/models") else f"{base}/models"
+
+        async with httpx.AsyncClient(timeout=timeout_seconds) as client:
+            try:
+                resp = await client.get(
+                    url,
+                    headers={
+                        "Authorization": f"Bearer {api_key}",
+                        "Content-Type": "application/json",
+                    },
+                )
+            except httpx.TimeoutException as exc:
+                raise LLMProviderError(f"探测模型超时（超过 {timeout_seconds:.0f} 秒），请检查接口地址或网络") from exc
+            except httpx.HTTPError as exc:
+                raise LLMProviderError(f"探测模型网络失败：{exc.__class__.__name__}") from exc
+
+        if resp.status_code in (401, 403):
+            raise LLMProviderError("供应商鉴权失败，请检查已保存的 API Key", status_code=resp.status_code)
+        if resp.status_code == 404:
+            raise LLMProviderError("供应商接口不支持 /models 探测，请手动维护模型清单", status_code=404)
+        if resp.is_error:
+            raise LLMProviderError(
+                f"供应商返回错误 HTTP {resp.status_code}",
+                status_code=resp.status_code,
+                raw_response=resp.text[:200],
+            )
+
+        try:
+            payload = resp.json()
+        except ValueError as exc:
+            raise LLMOutputError("供应商 /models 响应不是合法 JSON", resp.text[:200]) from exc
+
+        return extract_provider_models(payload)
 
 
 # Global singleton instance

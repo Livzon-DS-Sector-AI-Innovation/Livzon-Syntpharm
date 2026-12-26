@@ -1377,10 +1377,22 @@ class DeviationLedgerService:
         if kind not in constants.AI_ANALYSIS_TYPES:
             raise BadRequestException("分析类型不合法")
 
+        from app.shared.module_settings import resolve_feature_llm
+
+        choice = await resolve_feature_llm(
+            "quality",
+            "DEVIATION_LEDGER_AI_CONFIG",
+            feature_label="偏差台账 AI 分析",
+            expected_type="text",
+            db=self.db,
+        )
         messages = _build_ai_messages(row, kind)
         result = await llm_client.chat_json(
             messages,
+            config_id=choice.config_id,
+            model_name=choice.model_name,
             expected_keys=["description", "reason", "risk_assessment", "capa_suggestion"],
+            feature_name=choice.feature_name,
         )
         return AiAnalysisData(
             description=_text(result.get("description")),
@@ -1389,7 +1401,7 @@ class DeviationLedgerService:
             capa_suggestion=_text(result.get("capa_suggestion")),
             issues=_normalize_issues(result.get("issues")),
             analysis_type=kind,
-            model="default",
+            model=choice.model_name,
             generated_at=datetime.now(UTC),
         )
 

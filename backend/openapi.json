@@ -50186,8 +50186,8 @@
         "tags": [
           "\u4eba\u4e8b\u7ba1\u7406"
         ],
-        "summary": "\u83b7\u53d6\u7cfb\u7edf\u8bbe\u7f6e",
-        "description": "\u83b7\u53d6\u6240\u6709\u7cfb\u7edf\u914d\u7f6e\u3002\u51ed\u636e\u7c7b\u5b57\u6bb5\u53ea\u8fd4\u56de\u63a9\u7801\uff08\u5982 `cli_ab****cd12`\uff09\uff0c\u7edd\u4e0d\u8fd4\u56de\u660e\u6587\u3002",
+        "summary": "\u83b7\u53d6 HR \u98de\u4e66\u673a\u5668\u4eba\u8bbe\u7f6e",
+        "description": "\u4ece `hr.module_settings` \u8bfb\u53d6 HR \u4e0e\u57f9\u8bad\u673a\u5668\u4eba\u51ed\u8bc1\uff08\u5bc6\u94a5\u4ec5\u8fd4\u56de\u63a9\u7801\uff09\u3002",
         "operationId": "get_system_settings_api_v1_hr_system_settings_get",
         "parameters": [
           {
@@ -50234,8 +50234,8 @@
         "tags": [
           "\u4eba\u4e8b\u7ba1\u7406"
         ],
-        "summary": "\u4fdd\u5b58\u7cfb\u7edf\u8bbe\u7f6e",
-        "description": "\u6279\u91cf\u4fdd\u5b58\u7cfb\u7edf\u914d\u7f6e\u5230 DB\u3002\n\n\u51ed\u636e\u7c7b\u5b57\u6bb5\u52a0\u5bc6\u540e\u843d\u5e93\uff1b\u7a7a\u503c\u6216\u524d\u7aef\u56de\u4f20\u7684\u63a9\u7801\uff08****\uff09\u89c6\u4e3a\u300c\u4e0d\u4fee\u6539\u300d\uff0c\n\u907f\u514d\u628a\u63a9\u7801\u5f53\u6210\u65b0\u5bc6\u94a5\u5199\u8fdb\u5e93\u3002\u672a\u77e5\u952e\u7531 `HrSystemSettingsUpdate`\n\u7684 `extra=\"forbid\"` \u62d2\u7edd\uff08422\uff09\u3002\u8fd0\u884c\u65f6\u4e0d\u6539\u5199\u90e8\u7f72 `.env`\u3002",
+        "summary": "\u4fdd\u5b58 HR \u98de\u4e66\u673a\u5668\u4eba\u8bbe\u7f6e",
+        "description": "\u4fdd\u5b58 HR \u4e0e\u57f9\u8bad\u98de\u4e66\u673a\u5668\u4eba\u51ed\u8bc1\u81f3 `hr.module_settings`\uff08\u5bc6\u94a5\u52a0\u5bc6\u5b58\u50a8\uff09\u3002",
         "operationId": "save_system_settings_api_v1_hr_system_settings_put",
         "parameters": [
           {
@@ -106666,7 +106666,7 @@
           "LLM Configuration"
         ],
         "summary": "List Configs",
-        "description": "List all LLM configurations.\n\n\u5e73\u53f0\u7ba1\u7406\u9875\u53ea\u5173\u5fc3\u7cfb\u7edf\u9884\u7f6e\u914d\u7f6e\uff1b\u4e2a\u4eba\u79c1\u6709 Key \u7531\u5404\u4e1a\u52a1\u6a21\u5757\u81ea\u5df1\u7684\u5165\u53e3\u7ba1\u7406\uff0c\n\u907f\u514d\u7ba1\u7406\u5458\u7684\u5217\u8868\u88ab\u4ed6\u4eba\u79c1\u94a5\u6df9\u6ca1\uff0c\u4e5f\u907f\u514d\u79c1\u94a5\u914d\u7f6e\u88ab\u8bef\u5220\u3002",
+        "description": "List all system LLM configurations.",
         "operationId": "list_configs_api_v1_llm_configs_get",
         "parameters": [
           {
@@ -106793,7 +106793,7 @@
           "LLM Configuration"
         ],
         "summary": "Get",
-        "description": "Get a specific LLM configuration.",
+        "description": "Get a specific system LLM configuration.",
         "operationId": "get_api_v1_llm_configs__config_id__get",
         "parameters": [
           {
@@ -106851,7 +106851,7 @@
           "LLM Configuration"
         ],
         "summary": "Put",
-        "description": "Update an LLM configuration (admin only).",
+        "description": "Update a system LLM configuration (admin only).",
         "operationId": "put_api_v1_llm_configs__config_id__put",
         "parameters": [
           {
@@ -106919,7 +106919,7 @@
           "LLM Configuration"
         ],
         "summary": "Delete",
-        "description": "Soft delete an LLM configuration (admin only).",
+        "description": "Soft delete a system LLM configuration (admin only).",
         "operationId": "delete_api_v1_llm_configs__config_id__delete",
         "parameters": [
           {
@@ -106965,16 +106965,25 @@
         }
       }
     },
-    "/api/v1/llm/configs/test": {
+    "/api/v1/llm/configs/{config_id}/probe-models": {
       "post": {
         "tags": [
           "LLM\u914d\u7f6e",
           "LLM Configuration"
         ],
-        "summary": "Test LLM connection",
-        "description": "Test LLM connectivity using active config.",
-        "operationId": "test_connection_api_v1_llm_configs_test_post",
+        "summary": "\u63a2\u6d4b\u5df2\u4fdd\u5b58\u914d\u7f6e\u53ef\u7528\u7684\u6a21\u578b\u6e05\u5355",
+        "description": "Probe available models from provider using a saved config (never accepts raw keys).",
+        "operationId": "probe_models_api_v1_llm_configs__config_id__probe_models_post",
         "parameters": [
+          {
+            "name": "config_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Config Id"
+            }
+          },
           {
             "name": "auth_token",
             "in": "cookie",
@@ -106998,7 +107007,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/DataResponse_LLMHealthResult_"
+                  "$ref": "#/components/schemas/DataResponse_LLMProbeModelsResponse_"
                 }
               }
             }
@@ -107016,15 +107025,75 @@
         }
       }
     },
-    "/api/v1/module-settings": {
+    "/api/v1/llm/configs/{config_id}/references": {
       "get": {
         "tags": [
-          "\u6a21\u5757\u914d\u7f6e",
-          "Module Settings"
+          "LLM\u914d\u7f6e",
+          "LLM Configuration"
+        ],
+        "summary": "\u67e5\u8be2\u5220\u9664\u8be5 LLM \u914d\u7f6e\u4f1a\u5f71\u54cd\u7684\u529f\u80fd\u6e05\u5355",
+        "description": "Return all business module features and agent projects referencing this LLM config.",
+        "operationId": "get_references_api_v1_llm_configs__config_id__references_get",
+        "parameters": [
+          {
+            "name": "config_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Config Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_LLMConfigReferencesResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/platform-settings": {
+      "get": {
+        "tags": [
+          "\u5e73\u53f0\u914d\u7f6e",
+          "Platform Settings"
         ],
         "summary": "Get",
-        "description": "List all module settings, optionally filtered by module.\n\n\u4fee\u6539\u4eba\u59d3\u540d\u7528\u4e00\u6b21\u6279\u91cf\u56de\u67e5\u5e26\u51fa\uff0c\u907f\u514d\u9010\u884c\u56de\u67e5\uff08N+1\uff09\u3002",
-        "operationId": "get_api_v1_module_settings_get",
+        "description": "List platform runtime settings, optionally filtered by domain.",
+        "operationId": "get_api_v1_platform_settings_get",
         "parameters": [
           {
             "name": "module",
@@ -107039,10 +107108,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Filter by module name",
+              "description": "Filter by platform domain (identity/audit/system/menu)",
               "title": "Module"
             },
-            "description": "Filter by module name"
+            "description": "Filter by platform domain (identity/audit/system/menu)"
           },
           {
             "name": "auth_token",
@@ -107067,7 +107136,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ModuleSettingListApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_list_PlatformSettingResponse__"
                 }
               }
             }
@@ -107086,12 +107155,12 @@
       },
       "post": {
         "tags": [
-          "\u6a21\u5757\u914d\u7f6e",
-          "Module Settings"
+          "\u5e73\u53f0\u914d\u7f6e",
+          "Platform Settings"
         ],
         "summary": "Post",
-        "description": "Create a new module setting.",
-        "operationId": "post_api_v1_module_settings_post",
+        "description": "Create a new platform setting.",
+        "operationId": "post_api_v1_platform_settings_post",
         "parameters": [
           {
             "name": "auth_token",
@@ -107115,7 +107184,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ModuleSettingCreate"
+                "$ref": "#/components/schemas/PlatformSettingCreate"
               }
             }
           }
@@ -107126,7 +107195,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ModuleSettingApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_PlatformSettingResponse_"
                 }
               }
             }
@@ -107144,15 +107213,15 @@
         }
       }
     },
-    "/api/v1/module-settings/batch": {
+    "/api/v1/platform-settings/batch": {
       "put": {
         "tags": [
-          "\u6a21\u5757\u914d\u7f6e",
-          "Module Settings"
+          "\u5e73\u53f0\u914d\u7f6e",
+          "Platform Settings"
         ],
         "summary": "Put Batch",
-        "description": "\u6279\u91cf\u66f4\u65b0\u914d\u7f6e\u503c\uff08\u5e03\u5c14\u9879\u6279\u91cf\u542f\u505c\u590d\u7528\u6b64\u63a5\u53e3\uff09\u3002\n\n\u9010\u6761\u72ec\u7acb\u6821\u9a8c\uff1a\u6210\u529f\u9879\u7edf\u4e00\u63d0\u4ea4\uff0c\u5931\u8d25\u9879\u5355\u72ec\u8fd4\u56de\u539f\u56e0\uff0c\u4e92\u4e0d\u5f71\u54cd\u3002",
-        "operationId": "put_batch_api_v1_module_settings_batch_put",
+        "description": "Batch update platform settings.",
+        "operationId": "put_batch_api_v1_platform_settings_batch_put",
         "parameters": [
           {
             "name": "auth_token",
@@ -107176,7 +107245,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ModuleSettingBatchUpdate"
+                "$ref": "#/components/schemas/PlatformSettingBatchUpdate"
               }
             }
           }
@@ -107187,7 +107256,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ModuleSettingBatchApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_PlatformSettingBatchResult_"
                 }
               }
             }
@@ -107205,15 +107274,15 @@
         }
       }
     },
-    "/api/v1/module-settings/{module}/{key}": {
+    "/api/v1/platform-settings/{module}/{key}": {
       "get": {
         "tags": [
-          "\u6a21\u5757\u914d\u7f6e",
-          "Module Settings"
+          "\u5e73\u53f0\u914d\u7f6e",
+          "Platform Settings"
         ],
         "summary": "Get One",
-        "description": "Get a specific setting by module and key.",
-        "operationId": "get_one_api_v1_module_settings__module___key__get",
+        "description": "Get a specific platform setting.",
+        "operationId": "get_one_api_v1_platform_settings__module___key__get",
         "parameters": [
           {
             "name": "module",
@@ -107256,7 +107325,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ModuleSettingApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_PlatformSettingResponse_"
                 }
               }
             }
@@ -107275,12 +107344,12 @@
       },
       "put": {
         "tags": [
-          "\u6a21\u5757\u914d\u7f6e",
-          "Module Settings"
+          "\u5e73\u53f0\u914d\u7f6e",
+          "Platform Settings"
         ],
         "summary": "Put",
-        "description": "Update a setting value.\n\n- \u6309 ``value_type`` \u505a\u670d\u52a1\u7aef\u6821\u9a8c\uff0c\u975e\u6cd5\u503c\u76f4\u63a5 400\uff1b\n- \u5bc6\u94a5\u7c7b\u914d\u7f6e\u4f20\u7a7a\u4e32\u8868\u793a\u300c\u4fdd\u6301\u4e0d\u53d8\u300d\uff08\u754c\u9762\u4e0d\u56de\u586b\u660e\u6587\uff0c\u65e0\u6cd5\u533a\u5206\u300c\u6e05\u7a7a\u300d\uff09\u3002",
-        "operationId": "put_api_v1_module_settings__module___key__put",
+        "description": "Update a platform setting value.",
+        "operationId": "put_api_v1_platform_settings__module___key__put",
         "parameters": [
           {
             "name": "module",
@@ -107322,7 +107391,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ModuleSettingUpdate"
+                "$ref": "#/components/schemas/PlatformSettingUpdate"
               }
             }
           }
@@ -107333,7 +107402,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ModuleSettingApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_PlatformSettingResponse_"
                 }
               }
             }
@@ -107352,12 +107421,12 @@
       },
       "delete": {
         "tags": [
-          "\u6a21\u5757\u914d\u7f6e",
-          "Module Settings"
+          "\u5e73\u53f0\u914d\u7f6e",
+          "Platform Settings"
         ],
         "summary": "Delete",
-        "description": "Soft delete a module setting.",
-        "operationId": "delete_api_v1_module_settings__module___key__delete",
+        "description": "Soft delete a platform setting.",
+        "operationId": "delete_api_v1_platform_settings__module___key__delete",
         "parameters": [
           {
             "name": "module",
@@ -107395,12 +107464,3151 @@
           }
         ],
         "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/production/settings": {
+      "get": {
+        "tags": [
+          "\u751f\u4ea7\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u83b7\u53d6\u751f\u4ea7\u7ba1\u7406\u6a21\u5757\u8bbe\u7f6e\u5217\u8868",
+        "operationId": "get_settings_list_api_v1_production_settings_get",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/ModuleSettingApiResponse"
+                  "$ref": "#/components/schemas/DataResponse_list_ModuleSettingItemResponse__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/production/settings/llm-catalog": {
+      "get": {
+        "tags": [
+          "\u751f\u4ea7\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u83b7\u53d6\u751f\u4ea7\u7ba1\u7406\u53ef\u9009 LLM \u6a21\u578b\u76ee\u5f55\uff08\u53ea\u8bfb\uff0c\u4e0d\u542b URL/\u5bc6\u94a5\uff09",
+        "operationId": "get_llm_catalog_api_v1_production_settings_llm_catalog_get",
+        "parameters": [
+          {
+            "name": "config_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(text|vision)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Config Type"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_list_LLMCatalogItemResponse__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/production/settings/batch": {
+      "put": {
+        "tags": [
+          "\u751f\u4ea7\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u6279\u91cf\u66f4\u65b0\u751f\u4ea7\u7ba1\u7406\u6a21\u5757\u8bbe\u7f6e",
+        "operationId": "put_settings_batch_api_v1_production_settings_batch_put",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleSettingBatchUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_ModuleSettingBatchResult_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/production/settings/{key}": {
+      "put": {
+        "tags": [
+          "\u751f\u4ea7\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u66f4\u65b0\u751f\u4ea7\u7ba1\u7406\u5355\u6761\u6a21\u5757\u8bbe\u7f6e",
+        "operationId": "put_setting_item_api_v1_production_settings__key__put",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleSettingUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_ModuleSettingItemResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/equipment/settings": {
+      "get": {
+        "tags": [
+          "\u8bbe\u5907\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u83b7\u53d6\u8bbe\u5907\u7ba1\u7406\u6a21\u5757\u8bbe\u7f6e\u5217\u8868",
+        "operationId": "get_settings_list_api_v1_equipment_settings_get",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_list_ModuleSettingItemResponse__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/equipment/settings/llm-catalog": {
+      "get": {
+        "tags": [
+          "\u8bbe\u5907\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u83b7\u53d6\u8bbe\u5907\u7ba1\u7406\u53ef\u9009 LLM \u6a21\u578b\u76ee\u5f55\uff08\u53ea\u8bfb\uff0c\u4e0d\u542b URL/\u5bc6\u94a5\uff09",
+        "operationId": "get_llm_catalog_api_v1_equipment_settings_llm_catalog_get",
+        "parameters": [
+          {
+            "name": "config_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(text|vision)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Config Type"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_list_LLMCatalogItemResponse__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/equipment/settings/batch": {
+      "put": {
+        "tags": [
+          "\u8bbe\u5907\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u6279\u91cf\u66f4\u65b0\u8bbe\u5907\u7ba1\u7406\u6a21\u5757\u8bbe\u7f6e",
+        "operationId": "put_settings_batch_api_v1_equipment_settings_batch_put",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleSettingBatchUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_ModuleSettingBatchResult_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/equipment/settings/{key}": {
+      "put": {
+        "tags": [
+          "\u8bbe\u5907\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u66f4\u65b0\u8bbe\u5907\u7ba1\u7406\u5355\u6761\u6a21\u5757\u8bbe\u7f6e",
+        "operationId": "put_setting_item_api_v1_equipment_settings__key__put",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleSettingUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_ModuleSettingItemResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/safety/settings": {
+      "get": {
+        "tags": [
+          "\u5b89\u5168\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u83b7\u53d6\u5b89\u5168\u7ba1\u7406\u6a21\u5757\u8bbe\u7f6e\u5217\u8868",
+        "operationId": "get_settings_list_api_v1_safety_settings_get",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_list_ModuleSettingItemResponse__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/safety/settings/llm-catalog": {
+      "get": {
+        "tags": [
+          "\u5b89\u5168\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u83b7\u53d6\u5b89\u5168\u7ba1\u7406\u53ef\u9009 LLM \u6a21\u578b\u76ee\u5f55\uff08\u53ea\u8bfb\uff0c\u4e0d\u542b URL/\u5bc6\u94a5\uff09",
+        "operationId": "get_llm_catalog_api_v1_safety_settings_llm_catalog_get",
+        "parameters": [
+          {
+            "name": "config_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(text|vision)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Config Type"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_list_LLMCatalogItemResponse__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/safety/settings/batch": {
+      "put": {
+        "tags": [
+          "\u5b89\u5168\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u6279\u91cf\u66f4\u65b0\u5b89\u5168\u7ba1\u7406\u6a21\u5757\u8bbe\u7f6e",
+        "operationId": "put_settings_batch_api_v1_safety_settings_batch_put",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleSettingBatchUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_ModuleSettingBatchResult_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/safety/settings/{key}": {
+      "put": {
+        "tags": [
+          "\u5b89\u5168\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u66f4\u65b0\u5b89\u5168\u7ba1\u7406\u5355\u6761\u6a21\u5757\u8bbe\u7f6e",
+        "operationId": "put_setting_item_api_v1_safety_settings__key__put",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleSettingUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_ModuleSettingItemResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/environment/settings": {
+      "get": {
+        "tags": [
+          "\u73af\u4fdd\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u83b7\u53d6\u73af\u4fdd\u7ba1\u7406\u6a21\u5757\u8bbe\u7f6e\u5217\u8868",
+        "operationId": "get_settings_list_api_v1_environment_settings_get",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_list_ModuleSettingItemResponse__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/environment/settings/llm-catalog": {
+      "get": {
+        "tags": [
+          "\u73af\u4fdd\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u83b7\u53d6\u73af\u4fdd\u7ba1\u7406\u53ef\u9009 LLM \u6a21\u578b\u76ee\u5f55\uff08\u53ea\u8bfb\uff0c\u4e0d\u542b URL/\u5bc6\u94a5\uff09",
+        "operationId": "get_llm_catalog_api_v1_environment_settings_llm_catalog_get",
+        "parameters": [
+          {
+            "name": "config_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(text|vision)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Config Type"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_list_LLMCatalogItemResponse__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/environment/settings/batch": {
+      "put": {
+        "tags": [
+          "\u73af\u4fdd\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u6279\u91cf\u66f4\u65b0\u73af\u4fdd\u7ba1\u7406\u6a21\u5757\u8bbe\u7f6e",
+        "operationId": "put_settings_batch_api_v1_environment_settings_batch_put",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleSettingBatchUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_ModuleSettingBatchResult_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/environment/settings/{key}": {
+      "put": {
+        "tags": [
+          "\u73af\u4fdd\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u66f4\u65b0\u73af\u4fdd\u7ba1\u7406\u5355\u6761\u6a21\u5757\u8bbe\u7f6e",
+        "operationId": "put_setting_item_api_v1_environment_settings__key__put",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleSettingUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_ModuleSettingItemResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/energy/settings": {
+      "get": {
+        "tags": [
+          "\u80fd\u6e90\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u83b7\u53d6\u80fd\u6e90\u7ba1\u7406\u6a21\u5757\u8bbe\u7f6e\u5217\u8868",
+        "operationId": "get_settings_list_api_v1_energy_settings_get",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_list_ModuleSettingItemResponse__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/energy/settings/llm-catalog": {
+      "get": {
+        "tags": [
+          "\u80fd\u6e90\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u83b7\u53d6\u80fd\u6e90\u7ba1\u7406\u53ef\u9009 LLM \u6a21\u578b\u76ee\u5f55\uff08\u53ea\u8bfb\uff0c\u4e0d\u542b URL/\u5bc6\u94a5\uff09",
+        "operationId": "get_llm_catalog_api_v1_energy_settings_llm_catalog_get",
+        "parameters": [
+          {
+            "name": "config_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(text|vision)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Config Type"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_list_LLMCatalogItemResponse__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/energy/settings/batch": {
+      "put": {
+        "tags": [
+          "\u80fd\u6e90\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u6279\u91cf\u66f4\u65b0\u80fd\u6e90\u7ba1\u7406\u6a21\u5757\u8bbe\u7f6e",
+        "operationId": "put_settings_batch_api_v1_energy_settings_batch_put",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleSettingBatchUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_ModuleSettingBatchResult_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/energy/settings/{key}": {
+      "put": {
+        "tags": [
+          "\u80fd\u6e90\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u66f4\u65b0\u80fd\u6e90\u7ba1\u7406\u5355\u6761\u6a21\u5757\u8bbe\u7f6e",
+        "operationId": "put_setting_item_api_v1_energy_settings__key__put",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleSettingUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_ModuleSettingItemResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/warehouse/settings": {
+      "get": {
+        "tags": [
+          "\u4ed3\u50a8\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u83b7\u53d6\u4ed3\u50a8\u7ba1\u7406\u6a21\u5757\u8bbe\u7f6e\u5217\u8868",
+        "operationId": "get_settings_list_api_v1_warehouse_settings_get",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_list_ModuleSettingItemResponse__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/warehouse/settings/llm-catalog": {
+      "get": {
+        "tags": [
+          "\u4ed3\u50a8\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u83b7\u53d6\u4ed3\u50a8\u7ba1\u7406\u53ef\u9009 LLM \u6a21\u578b\u76ee\u5f55\uff08\u53ea\u8bfb\uff0c\u4e0d\u542b URL/\u5bc6\u94a5\uff09",
+        "operationId": "get_llm_catalog_api_v1_warehouse_settings_llm_catalog_get",
+        "parameters": [
+          {
+            "name": "config_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(text|vision)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Config Type"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_list_LLMCatalogItemResponse__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/warehouse/settings/batch": {
+      "put": {
+        "tags": [
+          "\u4ed3\u50a8\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u6279\u91cf\u66f4\u65b0\u4ed3\u50a8\u7ba1\u7406\u6a21\u5757\u8bbe\u7f6e",
+        "operationId": "put_settings_batch_api_v1_warehouse_settings_batch_put",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleSettingBatchUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_ModuleSettingBatchResult_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/warehouse/settings/{key}": {
+      "put": {
+        "tags": [
+          "\u4ed3\u50a8\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u66f4\u65b0\u4ed3\u50a8\u7ba1\u7406\u5355\u6761\u6a21\u5757\u8bbe\u7f6e",
+        "operationId": "put_setting_item_api_v1_warehouse_settings__key__put",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleSettingUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_ModuleSettingItemResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/procurement/settings": {
+      "get": {
+        "tags": [
+          "\u91c7\u8d2d\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u83b7\u53d6\u91c7\u8d2d\u7ba1\u7406\u6a21\u5757\u8bbe\u7f6e\u5217\u8868",
+        "operationId": "get_settings_list_api_v1_procurement_settings_get",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_list_ModuleSettingItemResponse__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/procurement/settings/llm-catalog": {
+      "get": {
+        "tags": [
+          "\u91c7\u8d2d\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u83b7\u53d6\u91c7\u8d2d\u7ba1\u7406\u53ef\u9009 LLM \u6a21\u578b\u76ee\u5f55\uff08\u53ea\u8bfb\uff0c\u4e0d\u542b URL/\u5bc6\u94a5\uff09",
+        "operationId": "get_llm_catalog_api_v1_procurement_settings_llm_catalog_get",
+        "parameters": [
+          {
+            "name": "config_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(text|vision)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Config Type"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_list_LLMCatalogItemResponse__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/procurement/settings/batch": {
+      "put": {
+        "tags": [
+          "\u91c7\u8d2d\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u6279\u91cf\u66f4\u65b0\u91c7\u8d2d\u7ba1\u7406\u6a21\u5757\u8bbe\u7f6e",
+        "operationId": "put_settings_batch_api_v1_procurement_settings_batch_put",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleSettingBatchUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_ModuleSettingBatchResult_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/procurement/settings/{key}": {
+      "put": {
+        "tags": [
+          "\u91c7\u8d2d\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u66f4\u65b0\u91c7\u8d2d\u7ba1\u7406\u5355\u6761\u6a21\u5757\u8bbe\u7f6e",
+        "operationId": "put_setting_item_api_v1_procurement_settings__key__put",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleSettingUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_ModuleSettingItemResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/administration/settings": {
+      "get": {
+        "tags": [
+          "\u884c\u653f\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u83b7\u53d6\u884c\u653f\u7ba1\u7406\u6a21\u5757\u8bbe\u7f6e\u5217\u8868",
+        "operationId": "get_settings_list_api_v1_administration_settings_get",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_list_ModuleSettingItemResponse__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/administration/settings/llm-catalog": {
+      "get": {
+        "tags": [
+          "\u884c\u653f\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u83b7\u53d6\u884c\u653f\u7ba1\u7406\u53ef\u9009 LLM \u6a21\u578b\u76ee\u5f55\uff08\u53ea\u8bfb\uff0c\u4e0d\u542b URL/\u5bc6\u94a5\uff09",
+        "operationId": "get_llm_catalog_api_v1_administration_settings_llm_catalog_get",
+        "parameters": [
+          {
+            "name": "config_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(text|vision)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Config Type"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_list_LLMCatalogItemResponse__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/administration/settings/batch": {
+      "put": {
+        "tags": [
+          "\u884c\u653f\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u6279\u91cf\u66f4\u65b0\u884c\u653f\u7ba1\u7406\u6a21\u5757\u8bbe\u7f6e",
+        "operationId": "put_settings_batch_api_v1_administration_settings_batch_put",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleSettingBatchUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_ModuleSettingBatchResult_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/administration/settings/{key}": {
+      "put": {
+        "tags": [
+          "\u884c\u653f\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u66f4\u65b0\u884c\u653f\u7ba1\u7406\u5355\u6761\u6a21\u5757\u8bbe\u7f6e",
+        "operationId": "put_setting_item_api_v1_administration_settings__key__put",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleSettingUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_ModuleSettingItemResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hr/settings": {
+      "get": {
+        "tags": [
+          "\u4eba\u4e8b\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u83b7\u53d6\u4eba\u4e8b\u7ba1\u7406\u6a21\u5757\u8bbe\u7f6e\u5217\u8868",
+        "operationId": "get_settings_list_api_v1_hr_settings_get",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_list_ModuleSettingItemResponse__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hr/settings/llm-catalog": {
+      "get": {
+        "tags": [
+          "\u4eba\u4e8b\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u83b7\u53d6\u4eba\u4e8b\u7ba1\u7406\u53ef\u9009 LLM \u6a21\u578b\u76ee\u5f55\uff08\u53ea\u8bfb\uff0c\u4e0d\u542b URL/\u5bc6\u94a5\uff09",
+        "operationId": "get_llm_catalog_api_v1_hr_settings_llm_catalog_get",
+        "parameters": [
+          {
+            "name": "config_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(text|vision)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Config Type"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_list_LLMCatalogItemResponse__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hr/settings/batch": {
+      "put": {
+        "tags": [
+          "\u4eba\u4e8b\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u6279\u91cf\u66f4\u65b0\u4eba\u4e8b\u7ba1\u7406\u6a21\u5757\u8bbe\u7f6e",
+        "operationId": "put_settings_batch_api_v1_hr_settings_batch_put",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleSettingBatchUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_ModuleSettingBatchResult_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hr/settings/{key}": {
+      "put": {
+        "tags": [
+          "\u4eba\u4e8b\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u66f4\u65b0\u4eba\u4e8b\u7ba1\u7406\u5355\u6761\u6a21\u5757\u8bbe\u7f6e",
+        "operationId": "put_setting_item_api_v1_hr_settings__key__put",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleSettingUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_ModuleSettingItemResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/research/settings": {
+      "get": {
+        "tags": [
+          "\u7814\u53d1\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u83b7\u53d6\u7814\u53d1\u7ba1\u7406\u6a21\u5757\u8bbe\u7f6e\u5217\u8868",
+        "operationId": "get_settings_list_api_v1_research_settings_get",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_list_ModuleSettingItemResponse__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/research/settings/llm-catalog": {
+      "get": {
+        "tags": [
+          "\u7814\u53d1\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u83b7\u53d6\u7814\u53d1\u7ba1\u7406\u53ef\u9009 LLM \u6a21\u578b\u76ee\u5f55\uff08\u53ea\u8bfb\uff0c\u4e0d\u542b URL/\u5bc6\u94a5\uff09",
+        "operationId": "get_llm_catalog_api_v1_research_settings_llm_catalog_get",
+        "parameters": [
+          {
+            "name": "config_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(text|vision)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Config Type"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_list_LLMCatalogItemResponse__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/research/settings/batch": {
+      "put": {
+        "tags": [
+          "\u7814\u53d1\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u6279\u91cf\u66f4\u65b0\u7814\u53d1\u7ba1\u7406\u6a21\u5757\u8bbe\u7f6e",
+        "operationId": "put_settings_batch_api_v1_research_settings_batch_put",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleSettingBatchUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_ModuleSettingBatchResult_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/research/settings/{key}": {
+      "put": {
+        "tags": [
+          "\u7814\u53d1\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u66f4\u65b0\u7814\u53d1\u7ba1\u7406\u5355\u6761\u6a21\u5757\u8bbe\u7f6e",
+        "operationId": "put_setting_item_api_v1_research_settings__key__put",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleSettingUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_ModuleSettingItemResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/registration/settings": {
+      "get": {
+        "tags": [
+          "\u6ce8\u518c\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u83b7\u53d6\u6ce8\u518c\u7ba1\u7406\u6a21\u5757\u8bbe\u7f6e\u5217\u8868",
+        "operationId": "get_settings_list_api_v1_registration_settings_get",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_list_ModuleSettingItemResponse__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/registration/settings/llm-catalog": {
+      "get": {
+        "tags": [
+          "\u6ce8\u518c\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u83b7\u53d6\u6ce8\u518c\u7ba1\u7406\u53ef\u9009 LLM \u6a21\u578b\u76ee\u5f55\uff08\u53ea\u8bfb\uff0c\u4e0d\u542b URL/\u5bc6\u94a5\uff09",
+        "operationId": "get_llm_catalog_api_v1_registration_settings_llm_catalog_get",
+        "parameters": [
+          {
+            "name": "config_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(text|vision)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Config Type"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_list_LLMCatalogItemResponse__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/registration/settings/batch": {
+      "put": {
+        "tags": [
+          "\u6ce8\u518c\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u6279\u91cf\u66f4\u65b0\u6ce8\u518c\u7ba1\u7406\u6a21\u5757\u8bbe\u7f6e",
+        "operationId": "put_settings_batch_api_v1_registration_settings_batch_put",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleSettingBatchUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_ModuleSettingBatchResult_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/registration/settings/{key}": {
+      "put": {
+        "tags": [
+          "\u6ce8\u518c\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u66f4\u65b0\u6ce8\u518c\u7ba1\u7406\u5355\u6761\u6a21\u5757\u8bbe\u7f6e",
+        "operationId": "put_setting_item_api_v1_registration_settings__key__put",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleSettingUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_ModuleSettingItemResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/settings": {
+      "get": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u83b7\u53d6\u8d28\u91cf\u7ba1\u7406\u6a21\u5757\u8bbe\u7f6e\u5217\u8868",
+        "operationId": "get_settings_list_api_v1_quality_settings_get",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_list_ModuleSettingItemResponse__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/settings/llm-catalog": {
+      "get": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u83b7\u53d6\u8d28\u91cf\u7ba1\u7406\u53ef\u9009 LLM \u6a21\u578b\u76ee\u5f55\uff08\u53ea\u8bfb\uff0c\u4e0d\u542b URL/\u5bc6\u94a5\uff09",
+        "operationId": "get_llm_catalog_api_v1_quality_settings_llm_catalog_get",
+        "parameters": [
+          {
+            "name": "config_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(text|vision)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Config Type"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_list_LLMCatalogItemResponse__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/settings/batch": {
+      "put": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u6279\u91cf\u66f4\u65b0\u8d28\u91cf\u7ba1\u7406\u6a21\u5757\u8bbe\u7f6e",
+        "operationId": "put_settings_batch_api_v1_quality_settings_batch_put",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleSettingBatchUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_ModuleSettingBatchResult_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/settings/{key}": {
+      "put": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u66f4\u65b0\u8d28\u91cf\u7ba1\u7406\u5355\u6761\u6a21\u5757\u8bbe\u7f6e",
+        "operationId": "put_setting_item_api_v1_quality_settings__key__put",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleSettingUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_ModuleSettingItemResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agent/settings": {
+      "get": {
+        "tags": [
+          "\u667a\u80fd\u4f53 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u83b7\u53d6\u667a\u80fd\u4f53\u6a21\u5757\u8bbe\u7f6e\u5217\u8868",
+        "operationId": "get_settings_list_api_v1_agent_settings_get",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_list_ModuleSettingItemResponse__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agent/settings/llm-catalog": {
+      "get": {
+        "tags": [
+          "\u667a\u80fd\u4f53 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u83b7\u53d6\u667a\u80fd\u4f53\u53ef\u9009 LLM \u6a21\u578b\u76ee\u5f55\uff08\u53ea\u8bfb\uff0c\u4e0d\u542b URL/\u5bc6\u94a5\uff09",
+        "operationId": "get_llm_catalog_api_v1_agent_settings_llm_catalog_get",
+        "parameters": [
+          {
+            "name": "config_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(text|vision)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Config Type"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_list_LLMCatalogItemResponse__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agent/settings/batch": {
+      "put": {
+        "tags": [
+          "\u667a\u80fd\u4f53 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u6279\u91cf\u66f4\u65b0\u667a\u80fd\u4f53\u6a21\u5757\u8bbe\u7f6e",
+        "operationId": "put_settings_batch_api_v1_agent_settings_batch_put",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleSettingBatchUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_ModuleSettingBatchResult_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agent/settings/{key}": {
+      "put": {
+        "tags": [
+          "\u667a\u80fd\u4f53 - \u6a21\u5757\u8bbe\u7f6e"
+        ],
+        "summary": "\u66f4\u65b0\u667a\u80fd\u4f53\u5355\u6761\u6a21\u5757\u8bbe\u7f6e",
+        "operationId": "put_setting_item_api_v1_agent_settings__key__put",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleSettingUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_ModuleSettingItemResponse_"
                 }
               }
             }
@@ -133644,6 +136852,42 @@
         "type": "object",
         "title": "DataResponse[JobState]"
       },
+      "DataResponse_LLMConfigReferencesResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LLMConfigReferencesResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[LLMConfigReferencesResponse]"
+      },
       "DataResponse_LLMConfigResponse_": {
         "properties": {
           "code": {
@@ -133680,7 +136924,7 @@
         "type": "object",
         "title": "DataResponse[LLMConfigResponse]"
       },
-      "DataResponse_LLMHealthResult_": {
+      "DataResponse_LLMProbeModelsResponse_": {
         "properties": {
           "code": {
             "type": "integer",
@@ -133695,7 +136939,7 @@
           "data": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/LLMHealthResult"
+                "$ref": "#/components/schemas/LLMProbeModelsResponse"
               },
               {
                 "type": "null"
@@ -133714,7 +136958,7 @@
           }
         },
         "type": "object",
-        "title": "DataResponse[LLMHealthResult]"
+        "title": "DataResponse[LLMProbeModelsResponse]"
       },
       "DataResponse_LabelVerificationJobState_": {
         "properties": {
@@ -134039,6 +137283,78 @@
         },
         "type": "object",
         "title": "DataResponse[MessageResult]"
+      },
+      "DataResponse_ModuleSettingBatchResult_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModuleSettingBatchResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[ModuleSettingBatchResult]"
+      },
+      "DataResponse_ModuleSettingItemResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModuleSettingItemResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[ModuleSettingItemResponse]"
       },
       "DataResponse_NextPlanNoResponse_": {
         "properties": {
@@ -135149,6 +138465,78 @@
         },
         "type": "object",
         "title": "DataResponse[PlanWorkshopStepResponse]"
+      },
+      "DataResponse_PlatformSettingBatchResult_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlatformSettingBatchResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[PlatformSettingBatchResult]"
+      },
+      "DataResponse_PlatformSettingResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlatformSettingResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[PlatformSettingResponse]"
       },
       "DataResponse_PrejobTemplateResponse_": {
         "properties": {
@@ -139874,6 +143262,46 @@
         "type": "object",
         "title": "DataResponse[list[InternationalReviewResponse]]"
       },
+      "DataResponse_list_LLMCatalogItemResponse__": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/LLMCatalogItemResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[list[LLMCatalogItemResponse]]"
+      },
       "DataResponse_list_LLMConfigResponse__": {
         "properties": {
           "code": {
@@ -140073,6 +143501,46 @@
         },
         "type": "object",
         "title": "DataResponse[list[MaterialConsumeResponse]]"
+      },
+      "DataResponse_list_ModuleSettingItemResponse__": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ModuleSettingItemResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[list[ModuleSettingItemResponse]]"
       },
       "DataResponse_list_OptimizationResponse__": {
         "properties": {
@@ -140713,6 +144181,46 @@
         },
         "type": "object",
         "title": "DataResponse[list[PlanWorkshopStepResponse]]"
+      },
+      "DataResponse_list_PlatformSettingResponse__": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PlatformSettingResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginationMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DataResponse[list[PlatformSettingResponse]]"
       },
       "DataResponse_list_ProductCatalogResponse__": {
         "properties": {
@@ -166905,16 +170413,6 @@
       },
       "HrSystemSettingsData": {
         "properties": {
-          "FEISHU__PLATFORM__APP_ID": {
-            "type": "string",
-            "title": "Feishu  Platform  App Id",
-            "default": ""
-          },
-          "FEISHU__PLATFORM__APP_SECRET": {
-            "type": "string",
-            "title": "Feishu  Platform  App Secret",
-            "default": ""
-          },
           "FEISHU__HR__CREDENTIALS__APP_ID": {
             "type": "string",
             "title": "Feishu  Hr  Credentials  App Id",
@@ -166923,16 +170421,6 @@
           "FEISHU__HR__CREDENTIALS__APP_SECRET": {
             "type": "string",
             "title": "Feishu  Hr  Credentials  App Secret",
-            "default": ""
-          },
-          "FEISHU__VEHICLE__CREDENTIALS__APP_ID": {
-            "type": "string",
-            "title": "Feishu  Vehicle  Credentials  App Id",
-            "default": ""
-          },
-          "FEISHU__VEHICLE__CREDENTIALS__APP_SECRET": {
-            "type": "string",
-            "title": "Feishu  Vehicle  Credentials  App Secret",
             "default": ""
           },
           "FEISHU__TRAINING__CREDENTIALS__APP_ID": {
@@ -166944,26 +170432,11 @@
             "type": "string",
             "title": "Feishu  Training  Credentials  App Secret",
             "default": ""
-          },
-          "AI_BASE_URL": {
-            "type": "string",
-            "title": "Ai Base Url",
-            "default": ""
-          },
-          "AI_API_KEY": {
-            "type": "string",
-            "title": "Ai Api Key",
-            "default": ""
-          },
-          "AI_MODEL": {
-            "type": "string",
-            "title": "Ai Model",
-            "default": ""
           }
         },
         "type": "object",
         "title": "HrSystemSettingsData",
-        "description": "`GET /hr/system-settings` \u7684\u6570\u636e\u4f53\uff08\u51ed\u636e\u5b57\u6bb5\u53ea\u8fd4\u56de\u63a9\u7801\uff09\u3002"
+        "description": "`GET /hr/system-settings` \u7684\u6570\u636e\u4f53\uff08\u4ec5 HR \u4e0e\u57f9\u8bad\u98de\u4e66\u673a\u5668\u4eba\u51ed\u8bc1\uff0c\u5bc6\u94a5\u53ea\u8fd4\u56de\u63a9\u7801\uff09\u3002"
       },
       "HrSystemSettingsSaveData": {
         "properties": {
@@ -167016,28 +170489,6 @@
       },
       "HrSystemSettingsUpdate": {
         "properties": {
-          "FEISHU__PLATFORM__APP_ID": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Feishu  Platform  App Id"
-          },
-          "FEISHU__PLATFORM__APP_SECRET": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Feishu  Platform  App Secret"
-          },
           "FEISHU__HR__CREDENTIALS__APP_ID": {
             "anyOf": [
               {
@@ -167060,28 +170511,6 @@
             ],
             "title": "Feishu  Hr  Credentials  App Secret"
           },
-          "FEISHU__VEHICLE__CREDENTIALS__APP_ID": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Feishu  Vehicle  Credentials  App Id"
-          },
-          "FEISHU__VEHICLE__CREDENTIALS__APP_SECRET": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Feishu  Vehicle  Credentials  App Secret"
-          },
           "FEISHU__TRAINING__CREDENTIALS__APP_ID": {
             "anyOf": [
               {
@@ -167103,82 +170532,12 @@
               }
             ],
             "title": "Feishu  Training  Credentials  App Secret"
-          },
-          "AI_BASE_URL": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ai Base Url"
-          },
-          "AI_API_KEY": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ai Api Key"
-          },
-          "AI_MODEL": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ai Model"
-          },
-          "HR_ORG_SYNC_ROOTS": {
-            "anyOf": [
-              {
-                "items": {
-                  "additionalProperties": true,
-                  "type": "object"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Hr Org Sync Roots"
-          },
-          "HR_ORG_SYNC_ROOT_DEPARTMENT_ID": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Hr Org Sync Root Department Id"
-          },
-          "HR_ORG_SYNC_ROOT_DEPARTMENT_NAME": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Hr Org Sync Root Department Name"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "HrSystemSettingsUpdate",
-        "description": "`PUT /hr/system-settings` \u7684\u8bf7\u6c42\u4f53\u3002\n\n\u53ea\u63a5\u53d7\u9875\u9762\u5b9e\u9645\u7ef4\u62a4\u7684\u952e\uff1b\u672a\u77e5\u952e\u8fd4\u56de 422\uff08`extra=\"forbid\"`\uff09\uff0c\n\u907f\u514d\u914d\u7f6e\u63a5\u53e3\u9000\u5316\u6210\u4efb\u610f\u952e\u503c\u5199\u5165\u3002"
+        "description": "`PUT /hr/system-settings` \u7684\u8bf7\u6c42\u4f53\uff08\u4ec5\u7ef4\u62a4 HR \u4e0e\u57f9\u8bad\u98de\u4e66\u673a\u5668\u4eba\u51ed\u8bc1\uff09\u3002"
       },
       "IPQCApprovalCreate": {
         "properties": {
@@ -177490,11 +180849,44 @@
         "title": "KnowledgeGraphStats",
         "description": "\u56fe\u8c31\u7edf\u8ba1"
       },
+      "LLMCatalogItemResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "config_name": {
+            "type": "string",
+            "title": "Config Name"
+          },
+          "config_type": {
+            "type": "string",
+            "title": "Config Type"
+          },
+          "available_models": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Available Models"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "config_name",
+          "config_type",
+          "available_models"
+        ],
+        "title": "LLMCatalogItemResponse",
+        "description": "Read-only LLM catalog entry exposed to module settings pages (no URL / key)."
+      },
       "LLMConfigCreate": {
         "properties": {
           "config_name": {
             "type": "string",
             "maxLength": 128,
+            "minLength": 1,
             "title": "Config Name"
           },
           "config_type": {
@@ -177506,17 +180898,34 @@
           "api_base_url": {
             "type": "string",
             "maxLength": 500,
+            "minLength": 1,
             "title": "Api Base Url"
           },
           "api_key": {
             "type": "string",
             "maxLength": 500,
+            "minLength": 1,
             "title": "Api Key"
           },
+          "available_models": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Available Models"
+          },
           "model_name": {
-            "type": "string",
-            "maxLength": 128,
-            "title": "Model Name"
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Name",
+            "default": ""
           },
           "temperature": {
             "type": "number",
@@ -177531,11 +180940,6 @@
             "minimum": 10.0,
             "title": "Timeout Seconds",
             "default": 120
-          },
-          "is_active": {
-            "type": "boolean",
-            "title": "Is Active",
-            "default": false
           },
           "notes": {
             "anyOf": [
@@ -177553,11 +180957,77 @@
         "required": [
           "config_name",
           "api_base_url",
-          "api_key",
-          "model_name"
+          "api_key"
         ],
         "title": "LLMConfigCreate",
         "description": "Request body for creating LLM config."
+      },
+      "LLMConfigReferenceItem": {
+        "properties": {
+          "module_code": {
+            "type": "string",
+            "title": "Module Code"
+          },
+          "module_name": {
+            "type": "string",
+            "title": "Module Name"
+          },
+          "setting_key": {
+            "type": "string",
+            "title": "Setting Key"
+          },
+          "feature_label": {
+            "type": "string",
+            "title": "Feature Label"
+          },
+          "model_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "module_code",
+          "module_name",
+          "setting_key",
+          "feature_label"
+        ],
+        "title": "LLMConfigReferenceItem",
+        "description": "A module feature or project currently referencing an LLM config."
+      },
+      "LLMConfigReferencesResponse": {
+        "properties": {
+          "config_id": {
+            "type": "string",
+            "title": "Config Id"
+          },
+          "config_name": {
+            "type": "string",
+            "title": "Config Name"
+          },
+          "references": {
+            "items": {
+              "$ref": "#/components/schemas/LLMConfigReferenceItem"
+            },
+            "type": "array",
+            "title": "References"
+          }
+        },
+        "type": "object",
+        "required": [
+          "config_id",
+          "config_name",
+          "references"
+        ],
+        "title": "LLMConfigReferencesResponse",
+        "description": "Impact list returned before deleting an LLM config."
       },
       "LLMConfigResponse": {
         "properties": {
@@ -177581,9 +181051,12 @@
             "type": "string",
             "title": "Api Key Masked"
           },
-          "model_name": {
-            "type": "string",
-            "title": "Model Name"
+          "available_models": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Available Models"
           },
           "temperature": {
             "type": "number",
@@ -177592,10 +181065,6 @@
           "timeout_seconds": {
             "type": "integer",
             "title": "Timeout Seconds"
-          },
-          "is_active": {
-            "type": "boolean",
-            "title": "Is Active"
           },
           "notes": {
             "anyOf": [
@@ -177607,6 +181076,28 @@
               }
             ],
             "title": "Notes"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          },
+          "updated_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By Name"
           },
           "created_at": {
             "type": "string",
@@ -177624,10 +181115,9 @@
           "config_type",
           "api_base_url",
           "api_key_masked",
-          "model_name",
+          "available_models",
           "temperature",
           "timeout_seconds",
-          "is_active",
           "notes",
           "created_at",
           "updated_at"
@@ -177641,7 +181131,8 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 128
+                "maxLength": 128,
+                "minLength": 1
               },
               {
                 "type": "null"
@@ -177665,7 +181156,8 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 500
+                "maxLength": 500,
+                "minLength": 1
               },
               {
                 "type": "null"
@@ -177684,6 +181176,20 @@
               }
             ],
             "title": "Api Key"
+          },
+          "available_models": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Models"
           },
           "model_name": {
             "anyOf": [
@@ -177723,17 +181229,6 @@
             ],
             "title": "Timeout Seconds"
           },
-          "is_active": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Is Active"
-          },
           "notes": {
             "anyOf": [
               {
@@ -177750,30 +181245,27 @@
         "title": "LLMConfigUpdate",
         "description": "Request body for updating LLM config."
       },
-      "LLMHealthResult": {
+      "LLMProbeModelsResponse": {
         "properties": {
-          "status": {
+          "config_id": {
             "type": "string",
-            "title": "Status"
+            "title": "Config Id"
           },
-          "detail": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Detail"
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Models"
           }
         },
         "type": "object",
         "required": [
-          "status"
+          "config_id",
+          "models"
         ],
-        "title": "LLMHealthResult",
-        "description": "LLM \u8fde\u901a\u6027\u63a2\u6d4b\u7ed3\u679c\uff08`llm_client.health_check()` \u7684\u663e\u5f0f\u6a21\u578b\uff09\u3002"
+        "title": "LLMProbeModelsResponse",
+        "description": "Response body for probing available models of a saved LLM config."
       },
       "LabelVerificationCreate": {
         "properties": {
@@ -183622,96 +187114,11 @@
         ],
         "title": "ModuleContactsResponse"
       },
-      "ModuleSettingApiResponse": {
-        "properties": {
-          "code": {
-            "type": "integer",
-            "title": "Code",
-            "default": 200
-          },
-          "message": {
-            "type": "string",
-            "title": "Message",
-            "default": "success"
-          },
-          "data": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ModuleSettingResponse"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "meta": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PaginationMeta"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "type": "object",
-        "title": "ModuleSettingApiResponse",
-        "description": "Single-item envelope (404 returns data=None)."
-      },
-      "ModuleSettingBatchApiResponse": {
-        "properties": {
-          "code": {
-            "type": "integer",
-            "title": "Code",
-            "default": 200
-          },
-          "message": {
-            "type": "string",
-            "title": "Message",
-            "default": "success"
-          },
-          "data": {
-            "$ref": "#/components/schemas/ModuleSettingBatchResult"
-          },
-          "meta": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PaginationMeta"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "type": "object",
-        "required": [
-          "data"
-        ],
-        "title": "ModuleSettingBatchApiResponse",
-        "description": "Batch envelope."
-      },
       "ModuleSettingBatchFailure": {
         "properties": {
-          "module": {
-            "type": "string",
-            "title": "Module"
-          },
           "key": {
             "type": "string",
             "title": "Key"
-          },
-          "label": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Label"
           },
           "reason": {
             "type": "string",
@@ -183720,47 +187127,43 @@
         },
         "type": "object",
         "required": [
-          "module",
           "key",
           "reason"
         ],
         "title": "ModuleSettingBatchFailure",
-        "description": "\u6279\u91cf\u66f4\u65b0\u4e2d\u5931\u8d25\u7684\u4e00\u6761\u3002"
+        "description": "Failed entry in a batch update."
       },
       "ModuleSettingBatchItem": {
         "properties": {
-          "module": {
-            "type": "string",
-            "maxLength": 50,
-            "title": "Module"
-          },
           "key": {
             "type": "string",
             "maxLength": 100,
+            "minLength": 1,
             "title": "Key"
           },
           "value": {
             "type": "string",
             "title": "Value"
+          },
+          "clear_secret": {
+            "type": "boolean",
+            "title": "Clear Secret",
+            "default": false
           }
         },
         "type": "object",
         "required": [
-          "module",
           "key",
           "value"
         ],
         "title": "ModuleSettingBatchItem",
-        "description": "\u5355\u6761\u6279\u91cf\u66f4\u65b0\u9879\u3002"
+        "description": "Single item in a batch module settings update."
       },
       "ModuleSettingBatchResult": {
         "properties": {
-          "succeeded": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Succeeded"
+          "updated": {
+            "type": "integer",
+            "title": "Updated"
           },
           "failed": {
             "items": {
@@ -183772,13 +187175,13 @@
         },
         "type": "object",
         "required": [
-          "succeeded",
+          "updated",
           "failed"
         ],
         "title": "ModuleSettingBatchResult",
-        "description": "\u6279\u91cf\u66f4\u65b0\u7ed3\u679c\uff1a\u6210\u529f\u7684\u7528 ``module:key`` \u8868\u793a\uff0c\u5931\u8d25\u9879\u5e26\u539f\u56e0\u3002"
+        "description": "Batch update summary."
       },
-      "ModuleSettingBatchUpdate": {
+      "ModuleSettingBatchUpdateRequest": {
         "properties": {
           "items": {
             "items": {
@@ -183794,138 +187197,10 @@
         "required": [
           "items"
         ],
-        "title": "ModuleSettingBatchUpdate",
-        "description": "\u6279\u91cf\u66f4\u65b0\u8bf7\u6c42\uff08\u5e03\u5c14\u9879\u6279\u91cf\u542f\u505c\u4e3a\u4e3b\uff0c\u4e5f\u63a5\u53d7\u5176\u4ed6\u7c7b\u578b\uff09\u3002"
+        "title": "ModuleSettingBatchUpdateRequest",
+        "description": "Request body for batch updating module settings."
       },
-      "ModuleSettingCreate": {
-        "properties": {
-          "module": {
-            "type": "string",
-            "maxLength": 50,
-            "title": "Module",
-            "description": "Module name"
-          },
-          "key": {
-            "type": "string",
-            "maxLength": 100,
-            "title": "Key",
-            "description": "Setting key"
-          },
-          "value": {
-            "type": "string",
-            "title": "Value",
-            "description": "Setting value"
-          },
-          "value_type": {
-            "type": "string",
-            "pattern": "^(string|int|bool|json)$",
-            "title": "Value Type",
-            "default": "string"
-          },
-          "description": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description"
-          },
-          "label": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 100
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Label",
-            "description": "\u914d\u7f6e\u9879\u4e2d\u6587\u540d"
-          },
-          "group_name": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 50
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Group Name",
-            "description": "\u529f\u80fd\u57df\u5206\u7ec4\u540d"
-          },
-          "is_secret": {
-            "type": "boolean",
-            "title": "Is Secret",
-            "description": "\u662f\u5426\u5bc6\u94a5\u7c7b\u914d\u7f6e",
-            "default": false
-          },
-          "value_hint": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 200
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Value Hint",
-            "description": "\u53d6\u503c\u63d0\u793a"
-          }
-        },
-        "type": "object",
-        "required": [
-          "module",
-          "key",
-          "value"
-        ],
-        "title": "ModuleSettingCreate",
-        "description": "Request schema for creating a new setting."
-      },
-      "ModuleSettingListApiResponse": {
-        "properties": {
-          "code": {
-            "type": "integer",
-            "title": "Code",
-            "default": 200
-          },
-          "message": {
-            "type": "string",
-            "title": "Message",
-            "default": "success"
-          },
-          "data": {
-            "items": {
-              "$ref": "#/components/schemas/ModuleSettingResponse"
-            },
-            "type": "array",
-            "title": "Data"
-          },
-          "meta": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PaginationMeta"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "type": "object",
-        "required": [
-          "data"
-        ],
-        "title": "ModuleSettingListApiResponse",
-        "description": "List envelope \u2014 concrete response model so OpenAPI types `data`."
-      },
-      "ModuleSettingResponse": {
+      "ModuleSettingItemResponse": {
         "properties": {
           "id": {
             "type": "string",
@@ -183979,7 +187254,7 @@
           "has_value": {
             "type": "boolean",
             "title": "Has Value",
-            "default": true
+            "default": false
           },
           "value_type": {
             "type": "string",
@@ -184012,6 +187287,17 @@
             "title": "Is Secret",
             "default": false
           },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          },
           "updated_by_name": {
             "anyOf": [
               {
@@ -184027,6 +187313,22 @@
             "type": "boolean",
             "title": "Manually Adjusted",
             "default": false
+          },
+          "model_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "available",
+                  "not_configured",
+                  "unavailable"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Status"
           },
           "created_at": {
             "anyOf": [
@@ -184059,23 +187361,27 @@
           "value",
           "value_type"
         ],
-        "title": "ModuleSettingResponse",
-        "description": "Response schema for a module setting.\n\n``value`` \u5bf9\u5bc6\u94a5\u7c7b\u914d\u7f6e\u8fd4\u56de\u7a7a\u4e32\uff0c\u771f\u5b9e\u503c\u53ea\u4ee5\u63a9\u7801\u5f62\u5f0f\u51fa\u73b0\u5728 ``value_masked``\uff1b\n\u524d\u7aef\u7f16\u8f91\u5bc6\u94a5\u9879\u65f6\u7559\u7a7a\u5373\u8868\u793a\u300c\u4fdd\u6301\u4e0d\u53d8\u300d\u3002"
+        "title": "ModuleSettingItemResponse",
+        "description": "Single setting item returned by `/api/v1/{module}/settings`."
       },
-      "ModuleSettingUpdate": {
+      "ModuleSettingUpdateRequest": {
         "properties": {
           "value": {
             "type": "string",
-            "title": "Value",
-            "description": "New value (as string)"
+            "title": "Value"
+          },
+          "clear_secret": {
+            "type": "boolean",
+            "title": "Clear Secret",
+            "default": false
           }
         },
         "type": "object",
         "required": [
           "value"
         ],
-        "title": "ModuleSettingUpdate",
-        "description": "Request schema for updating a setting value."
+        "title": "ModuleSettingUpdateRequest",
+        "description": "Request body for updating a single module setting."
       },
       "MonthlySummaryApiResponse": {
         "properties": {
@@ -194097,6 +197403,376 @@
           "block"
         ],
         "title": "PlanWorkshopUpsert"
+      },
+      "PlatformSettingBatchFailure": {
+        "properties": {
+          "module": {
+            "type": "string",
+            "title": "Module"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "module",
+          "key",
+          "reason"
+        ],
+        "title": "PlatformSettingBatchFailure",
+        "description": "Failed entry in a batch update."
+      },
+      "PlatformSettingBatchItem": {
+        "properties": {
+          "module": {
+            "type": "string",
+            "maxLength": 50,
+            "title": "Module"
+          },
+          "key": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Key"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "clear_secret": {
+            "type": "boolean",
+            "title": "Clear Secret",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "module",
+          "key",
+          "value"
+        ],
+        "title": "PlatformSettingBatchItem",
+        "description": "Single item in a batch platform settings update."
+      },
+      "PlatformSettingBatchResult": {
+        "properties": {
+          "succeeded": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Succeeded"
+          },
+          "failed": {
+            "items": {
+              "$ref": "#/components/schemas/PlatformSettingBatchFailure"
+            },
+            "type": "array",
+            "title": "Failed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "succeeded",
+          "failed"
+        ],
+        "title": "PlatformSettingBatchResult",
+        "description": "Batch update summary."
+      },
+      "PlatformSettingBatchUpdate": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PlatformSettingBatchItem"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "PlatformSettingBatchUpdate",
+        "description": "Batch update request for platform settings."
+      },
+      "PlatformSettingCreate": {
+        "properties": {
+          "module": {
+            "type": "string",
+            "maxLength": 50,
+            "title": "Module",
+            "description": "Platform domain (identity/audit/system/menu)"
+          },
+          "key": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Key",
+            "description": "Setting key"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value",
+            "description": "Setting value"
+          },
+          "value_type": {
+            "type": "string",
+            "pattern": "^(string|int|float|bool|json)$",
+            "title": "Value Type",
+            "default": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label",
+            "description": "\u914d\u7f6e\u9879\u4e2d\u6587\u540d"
+          },
+          "group_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Name",
+            "description": "\u529f\u80fd\u57df\u5206\u7ec4\u540d"
+          },
+          "is_secret": {
+            "type": "boolean",
+            "title": "Is Secret",
+            "description": "\u662f\u5426\u5bc6\u94a5\u7c7b\u914d\u7f6e",
+            "default": false
+          },
+          "value_hint": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Hint",
+            "description": "\u53d6\u503c\u63d0\u793a"
+          }
+        },
+        "type": "object",
+        "required": [
+          "module",
+          "key",
+          "value"
+        ],
+        "title": "PlatformSettingCreate",
+        "description": "Request schema for creating a new platform setting."
+      },
+      "PlatformSettingResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "module": {
+            "type": "string",
+            "title": "Module"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "group_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Name"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "value_masked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Masked"
+          },
+          "has_value": {
+            "type": "boolean",
+            "title": "Has Value",
+            "default": true
+          },
+          "value_type": {
+            "type": "string",
+            "title": "Value Type"
+          },
+          "value_hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Hint"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "is_secret": {
+            "type": "boolean",
+            "title": "Is Secret",
+            "default": false
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          },
+          "updated_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By Name"
+          },
+          "manually_adjusted": {
+            "type": "boolean",
+            "title": "Manually Adjusted",
+            "default": false
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "module",
+          "key",
+          "value",
+          "value_type"
+        ],
+        "title": "PlatformSettingResponse",
+        "description": "Response schema for a platform runtime setting."
+      },
+      "PlatformSettingUpdate": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "Value",
+            "description": "New value (as string)"
+          },
+          "clear_secret": {
+            "type": "boolean",
+            "title": "Clear Secret",
+            "description": "Clear a secret setting when true",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "value"
+        ],
+        "title": "PlatformSettingUpdate",
+        "description": "Request schema for updating a platform setting value."
       },
       "PointMappingCreate": {
         "properties": {
@@ -220604,8 +224280,8 @@
             "enum": [
               "project",
               "global",
-              "active",
-              "env"
+              "feature",
+              "unconfigured"
             ],
             "title": "Source"
           },

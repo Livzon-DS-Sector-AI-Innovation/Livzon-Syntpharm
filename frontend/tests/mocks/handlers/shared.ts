@@ -3,7 +3,8 @@ import type { components } from '@/types/generated/schema'
 import { mockTypedGet, type RequestRecorder } from '../../utils/typed-msw'
 
 export type UserSchema = components['schemas']['UserResponse']
-export type ModuleSettingSchema = components['schemas']['ModuleSettingResponse']
+export type ModuleSettingSchema = components['schemas']['ModuleSettingItemResponse']
+export type LLMCatalogItemSchema = components['schemas']['LLMCatalogItemResponse']
 export type RoleDetailSchema = components['schemas']['RoleDetailResponse']
 export type GrantSchema = components['schemas']['GrantResponse']
 export type PermissionTreeNodeSchema = components['schemas']['PermissionTreeNode']
@@ -30,12 +31,16 @@ export function buildModuleSetting(overrides?: Partial<ModuleSettingSchema>): Mo
     label: '每日同步小时数',
     group_name: '采集与同步',
     value: '17',
+    value_masked: null,
     has_value: true,
     value_type: 'int',
+    value_hint: null,
     description: '每日自动同步能耗数据的小时数',
     is_secret: false,
-    manually_adjusted: false,
+    updated_by: null,
     updated_by_name: '系统管理员',
+    manually_adjusted: false,
+    model_status: null,
     created_at: '2026-12-01T00:00:00Z',
     updated_at: '2026-12-10T08:00:00Z',
     ...overrides,
@@ -90,10 +95,43 @@ export interface SharedAuthOptions {
     owners?: components['schemas']['ModuleContactItem'][]
   }
   moduleSettings?: ModuleSettingSchema[]
+  llmCatalog?: LLMCatalogItemSchema[]
   roles?: RoleDetailSchema[]
   grants?: GrantSchema[]
   permissionTree?: PermissionTreeNodeSchema[]
 }
+
+const MODULE_SETTINGS_PATHS = [
+  '/api/v1/production/settings',
+  '/api/v1/equipment/settings',
+  '/api/v1/safety/settings',
+  '/api/v1/environment/settings',
+  '/api/v1/energy/settings',
+  '/api/v1/warehouse/settings',
+  '/api/v1/procurement/settings',
+  '/api/v1/administration/settings',
+  '/api/v1/hr/settings',
+  '/api/v1/research/settings',
+  '/api/v1/registration/settings',
+  '/api/v1/quality/settings',
+  '/api/v1/agent/settings',
+] as const
+
+const MODULE_CATALOG_PATHS = [
+  '/api/v1/production/settings/llm-catalog',
+  '/api/v1/equipment/settings/llm-catalog',
+  '/api/v1/safety/settings/llm-catalog',
+  '/api/v1/environment/settings/llm-catalog',
+  '/api/v1/energy/settings/llm-catalog',
+  '/api/v1/warehouse/settings/llm-catalog',
+  '/api/v1/procurement/settings/llm-catalog',
+  '/api/v1/administration/settings/llm-catalog',
+  '/api/v1/hr/settings/llm-catalog',
+  '/api/v1/research/settings/llm-catalog',
+  '/api/v1/registration/settings/llm-catalog',
+  '/api/v1/quality/settings/llm-catalog',
+  '/api/v1/agent/settings/llm-catalog',
+] as const
 
 /** 跨模块身份/权限/菜单/模块配置页复用的类型化 MSW handlers。 */
 export function createSharedAuthHandlers(
@@ -104,6 +142,7 @@ export function createSharedAuthHandlers(
   const roles = options.roles ?? [buildRole()]
   const grants = options.grants ?? [buildGrant()]
   const moduleSettings = options.moduleSettings ?? [buildModuleSetting()]
+  const llmCatalog = options.llmCatalog ?? []
   const tree = options.permissionTree ?? []
 
   return [
@@ -122,7 +161,7 @@ export function createSharedAuthHandlers(
         code: 200,
         message: 'success',
         data: {
-          permissions: options.permissions ?? ['energy:admin:read', 'platform:module-setting:manage'],
+          permissions: options.permissions ?? ['energy:admin:read', 'energy:setting:read', 'energy:setting:update'],
           is_superuser: options.isSuperuser ?? true,
         },
       }),
@@ -156,19 +195,27 @@ export function createSharedAuthHandlers(
       }),
       recorder,
     ),
-    mockTypedGet(
-      '/api/v1/module-settings',
-      () => ({
-        code: 200,
-        message: 'success',
-        data: moduleSettings,
-        meta: {
-          page: 1,
-          page_size: 20,
-          total: moduleSettings.length,
-        },
-      }),
-      recorder,
+    ...MODULE_SETTINGS_PATHS.map((path) =>
+      mockTypedGet(
+        path,
+        () => ({
+          code: 200,
+          message: 'success',
+          data: moduleSettings,
+        }),
+        recorder,
+      ),
+    ),
+    ...MODULE_CATALOG_PATHS.map((path) =>
+      mockTypedGet(
+        path,
+        () => ({
+          code: 200,
+          message: 'success',
+          data: llmCatalog,
+        }),
+        recorder,
+      ),
     ),
     mockTypedGet(
       '/api/v1/permission/roles',

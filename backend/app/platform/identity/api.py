@@ -141,7 +141,7 @@ async def test_login(
     if x_e2e_secret != expected_secret:
         raise AppException(status_code=404)
 
-    from app.platform.identity.service import generate_jwt, get_or_create_e2e_user
+    from app.platform.identity.service import get_or_create_e2e_user, issue_jwt
     from app.platform.permission.public_api import ensure_superadmin
 
     user = await get_or_create_e2e_user(db)
@@ -150,7 +150,7 @@ async def test_login(
     if user.username:
         await ensure_superadmin(db, user.username)
     await db.commit()
-    token = generate_jwt(user)
+    token = await issue_jwt(user, db)
     return TestLoginResponse(token=token, user=TestLoginUser(id=user.id, name=user.name))
 
 
@@ -168,8 +168,8 @@ async def local_login(
 
     from app.platform.identity.repository import LoginLogRepository
     from app.platform.identity.service import (
-        generate_jwt,
-        lockout_policy,
+        get_lockout_policy,
+        issue_jwt,
         verify_password,
     )
 
@@ -199,7 +199,7 @@ async def local_login(
     if user.locked_until is not None and user.locked_until > datetime.now(UTC):
         raise UnauthorizedException("登录失败次数过多，账号已临时锁定，请稍后再试")
 
-    max_failures, lockout_seconds = lockout_policy()
+    max_failures, lockout_seconds = await get_lockout_policy(db)
     if not verify_password(payload.password, user.password_hash):
         user.failed_login_attempts = (user.failed_login_attempts or 0) + 1
         if user.failed_login_attempts >= max_failures:
@@ -221,7 +221,7 @@ async def local_login(
     user.failed_login_attempts = 0
     user.locked_until = None
     user.last_login_at = datetime.now(UTC)
-    token = generate_jwt(user)
+    token = await issue_jwt(user, db)
     await _record_login_session(token, user, ip_address, user_agent)
     await log_repo.create(
         db,
@@ -683,7 +683,9 @@ async def trigger_sync_departments(
     """POST 触发一次飞书组织架构同步，后台执行不阻塞，立即返回。"""
     # root_id 允许为空：为空时由 get_all_departments 自动从「应用可见范围内的部门」出发
     # （应用可见范围通常不含根部门 "0"，硬编码 "0" 会报 40004 no dept authority error）
-    root_id = settings.feishu.platform.sync_root_dept_id or None
+    from app.shared.module_settings import get_platform_setting
+
+    root_id = (await get_platform_setting("identity", "FEISHU_SYNC_ROOT_DEPT_ID", "")).strip() or None
 
     from app.platform.integrations.feishu.sync import sync_departments
 
@@ -705,7 +707,9 @@ async def trigger_sync_members(
 ) -> Any:
     """POST 触发一次飞书成员同步，后台执行不阻塞，立即返回。"""
     # target_id 允许为空：为空时由 sync_members 自动从「应用可见范围内的部门」出发
-    target_id = settings.feishu.platform.sync_member_dept_id or None
+    from app.shared.module_settings import get_platform_setting
+
+    target_id = (await get_platform_setting("identity", "FEISHU_SYNC_MEMBER_DEPT_ID", "")).strip() or None
 
     from app.platform.integrations.feishu.sync import sync_members
 

@@ -241,6 +241,10 @@ class LabelVerificationVideoService:
         ai_service,
         initial_fps: float = 1.0,
         max_retry_fps: float = 0.3,
+        *,
+        config_id: str,
+        model_name: str,
+        feature_name: str = "标签复核",
     ) -> dict[str, Any]:
         """
         核心方法：分析视频并与表单数据自动对比。
@@ -257,6 +261,8 @@ class LabelVerificationVideoService:
             "reasons": { 各项判断理由 },
         }
         """
+        from app.core.llm.exceptions import LLMFeatureConfigError
+
         retry_count = 0
         current_fps = initial_fps
 
@@ -275,8 +281,16 @@ class LabelVerificationVideoService:
             prompt = self._build_detailed_prompt(form_data)
 
             try:
-                raw_response = await ai_service.chat_vision(prompt, selected_frames)
+                raw_response = await ai_service.chat_vision(
+                    prompt,
+                    selected_frames,
+                    config_id=config_id,
+                    model_name=model_name,
+                    feature_name=feature_name,
+                )
                 result = self._parse_ai_response(raw_response)
+            except LLMFeatureConfigError:
+                raise
             except Exception as e:
                 logger.warning(f"AI 分析失败 (FPS={current_fps}): {e}")
                 result = {"error": str(e), "confidence": 0}

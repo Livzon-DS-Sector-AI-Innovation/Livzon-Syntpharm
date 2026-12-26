@@ -122,6 +122,14 @@ class SchedulerEngine:
         if not is_due(task.schedule, last, now):
             return
 
+        if task.db_toggle:
+            from app.shared.module_settings import get_platform_bool_setting
+
+            domain, key = task.db_toggle
+            if not await get_platform_bool_setting(domain, key, default=True):
+                self._last_run[task.name] = now
+                return
+
         # Mark before execution — prevents double-fire within a tick
         # and keeps cron / fixed-time from re-triggering during a long run.
         self._last_run[task.name] = now

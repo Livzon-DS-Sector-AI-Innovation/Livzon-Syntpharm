@@ -8,12 +8,11 @@
 - `test_connection(...)`：保存前一键自测连通性
 - `discover_models(...)`：按接口地址远程拉取该 Key 可用的模型清单
 
-隐藏的实现是四级模型回落：
+隐藏的实现是三级显式模型解析（已移除已废除的平台活跃配置与环境变量兜底）：
 
-    project.llm_config_id  →  全局默认（模块配置）  →  平台活跃配置  →  环境变量
+    project.llm_config_id  →  全局默认（agent.module_settings）  →  功能模型选择 SCRIPT_AI_CONFIG
 
-任何一级不可用（已删除、类型不符、越权）都静默跳到下一级，最后一层都没有才报错。
-这样「管理员换了平台配置」「用户删了自己的 Key」都不会让项目卡死。
+未配置或所选不可用时显式抛出业务异常。
 """
 
 from __future__ import annotations
@@ -28,19 +27,18 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config_model import ModuleSetting
 from app.core.llm.config import (
     LLMConfigData,
     LLMConfigModel,
-    get_active_config,
     get_config_by_id,
-    get_env_config,
     parse_available_models,
 )
 from app.core.llm.encryption import encrypt_api_key
-from app.core.llm.exceptions import LLMConfigError
+from app.core.llm.exceptions import LLMFeatureConfigError
 from app.modules.agent.config import SCRIPT_GUIDE_MAX_CHARS
 from app.modules.agent.models import PptVideoProject
+from app.modules.agent.settings_model import AgentModuleSetting
+from app.shared.module_settings import resolve_feature_llm
 
 logger = logging.getLogger(__name__)
 
@@ -82,7 +80,7 @@ __all__ = [
     "visible_configs",
 ]
 
-ModelSource = Literal["project", "global", "active", "env"]
+ModelSource = Literal["project", "global", "feature"]
 
 
 @dataclass(frozen=True)
@@ -148,10 +146,9 @@ def pick_model(selected: str | None, models: Iterable[str] | None, default: str)
 
 async def _read_setting(session: AsyncSession, key: str) -> str:
     result = await session.execute(
-        select(ModuleSetting).where(
-            ModuleSetting.module == MODULE,
-            ModuleSetting.key == key,
-            ~ModuleSetting.is_deleted,
+        select(AgentModuleSetting).where(
+            AgentModuleSetting.key == key,
+            ~AgentModuleSetting.is_deleted,
         )
     )
     row = result.scalar_one_or_none()
@@ -168,12 +165,11 @@ async def read_global_settings(session: AsyncSession) -> tuple[str, str, str]:
 
 
 async def save_setting(session: AsyncSession, key: str, value: str, description: str = "") -> None:
-    """模块配置 upsert。走 ModuleSetting 而不是新增表，保持与平台配置页一致。"""
+    """模块配置 upsert（归属 agent.module_settings）。"""
     result = await session.execute(
-        select(ModuleSetting).where(
-            ModuleSetting.module == MODULE,
-            ModuleSetting.key == key,
-            ~ModuleSetting.is_deleted,
+        select(AgentModuleSetting).where(
+            AgentModuleSetting.key == key,
+            ~AgentModuleSetting.is_deleted,
         )
     )
     row = result.scalar_one_or_none()
@@ -183,8 +179,7 @@ async def save_setting(session: AsyncSession, key: str, value: str, description:
             row.description = description
         return
     session.add(
-        ModuleSetting(
-            module=MODULE,
+        AgentModuleSetting(
             key=key,
             value=value,
             value_type="string",
@@ -226,24 +221,23 @@ async def resolve(session: AsyncSession, project: PptVideoProject, user_id: uuid
         config = await get_config_by_id(global_id, "text", owner)
         if config:
             return _resolve_from_config(config, selected_model=global_model, source="global")
-        logger.warning("全局默认模型配置不可用，回落到平台活跃配置: config=%s", global_id)
+        logger.warning("全局默认模型配置不可用: config=%s", global_id)
 
-    active = await get_active_config("text")
-    if active:
-        return _resolve_from_config(active, selected_model=None, source="active")
-
-    try:
-        env = get_env_config()
-    except LLMConfigError as exc:
-        raise LLMConfigError("未配置任何可用的文本模型，请先在「AI 配置」中选择或添加") from exc
-    if env is None:
-        raise LLMConfigError("未配置任何可用的文本模型，请先在「AI 配置」中选择或添加")
-
+    choice = await resolve_feature_llm(
+        "agent",
+        "SCRIPT_AI_CONFIG",
+        feature_label="配音文稿 AI 改写",
+        expected_type="text",
+        db=session,
+    )
+    config = await get_config_by_id(choice.config_id, "text", owner)
+    if config is None:
+        raise LLMFeatureConfigError.unavailable("配音文稿 AI 改写")
     return ResolvedModel(
-        config_id=None,
-        model_name=pick_model(None, env.available_models, env.model_name),
-        provider=env.api_base_url,
-        source="env",
+        config_id=config.id,
+        model_name=choice.model_name,
+        provider=config.api_base_url,
+        source="feature",
     )
 
 
@@ -311,7 +305,6 @@ def masked_key(config: LLMConfigModel) -> str:
 async def delete_personal(session: AsyncSession, config: LLMConfigModel, user_id: uuid.UUID) -> None:
     """软删除个人配置；同时从全局默认里摘掉，避免指向一条已删的 Key。"""
     config.is_deleted = True
-    config.is_active = False
     config.updated_by = user_id
     if await _read_setting(session, SETTING_GLOBAL_CONFIG_ID) == str(config.id):
         await save_setting(session, SETTING_GLOBAL_CONFIG_ID, "", "全局默认讲稿模型配置 id")
@@ -358,7 +351,6 @@ async def create_personal(session: AsyncSession, user_id: uuid.UUID, data: Any) 
         available_models=models,
         temperature=data.temperature,
         timeout_seconds=data.timeout_seconds,
-        is_active=False,
         notes=data.notes,
         visibility="personal",
         owner_user_id=user_id,

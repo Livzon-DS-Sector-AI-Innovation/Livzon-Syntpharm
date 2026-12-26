@@ -25,11 +25,12 @@ if not os.environ.get("ENCRYPTION_KEY"):
     os.environ["ENCRYPTION_KEY"] = Fernet.generate_key().decode()
     get_settings.cache_clear()
 from app.core.llm.encryption import encrypt_api_key
-from app.core.llm.exceptions import LLMConfigError
+from app.core.llm.exceptions import LLMFeatureConfigError
 from app.modules.agent import ai_config
 from app.modules.agent.ai_config import ResolvedGuide, compose_guide_block, masked_key
 from app.modules.agent.models import PptVideoProject
 from app.platform.identity.models import User
+from app.shared.module_settings import ResolvedLLMChoice
 
 OWNER = uuid.uuid4()
 OTHER = uuid.uuid4()
@@ -98,7 +99,7 @@ def _config_row(model_name: str, **overrides) -> LLMConfigModel:
         api_base_url="http://unit.test/v1",
         encrypted_api_key=overrides.pop("encrypted_api_key", _stored("sk-1234567890abcdef")),
         model_name=model_name,
-        is_active=overrides.pop("is_active", False),
+        available_models=overrides.pop("available_models", [model_name]),
         visibility=overrides.pop("visibility", "system"),
         owner_user_id=overrides.pop("owner_user_id", None),
         **overrides,
@@ -139,21 +140,27 @@ async def _make_project(session: AsyncSession, llm_config_id: uuid.UUID | None =
     return project
 
 
-def _patch_lookup(monkeypatch: pytest.MonkeyPatch, rows: dict[str, LLMConfigModel], active=None):
+def _patch_lookup(
+    monkeypatch: pytest.MonkeyPatch,
+    rows: dict[str, LLMConfigModel],
+    feature_choice: ResolvedLLMChoice | None = None,
+):
     async def fake_by_id(config_id, config_type="text", owner_user_id=None):
         row = rows.get(str(config_id))
         return row if row and row.config_type == config_type else None
 
-    async def fake_active(config_type="text"):
-        return active
+    async def fake_resolve_feature(_module, _key, **_kwargs):
+        if feature_choice is None:
+            raise LLMFeatureConfigError.not_configured("配音文稿 AI 改写")
+        return feature_choice
 
     monkeypatch.setattr(ai_config, "get_config_by_id", fake_by_id)
-    monkeypatch.setattr(ai_config, "get_active_config", fake_active)
+    monkeypatch.setattr(ai_config, "resolve_feature_llm", fake_resolve_feature)
 
 
 async def test_resolve_prefers_project_config(db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     project_cfg = _config_row("project-model")
-    _patch_lookup(monkeypatch, {str(project_cfg.id): project_cfg}, active=_config_row("active-model"))
+    _patch_lookup(monkeypatch, {str(project_cfg.id): project_cfg})
     project = await _make_project(db_session, llm_config_id=project_cfg.id)
 
     resolved = await ai_config.resolve(db_session, project, OWNER)
@@ -164,41 +171,36 @@ async def test_resolve_prefers_project_config(db_session: AsyncSession, monkeypa
 
 async def test_resolve_falls_back_to_global_setting(db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
     global_cfg = _config_row("global-model")
-    _patch_lookup(monkeypatch, {str(global_cfg.id): global_cfg}, active=_config_row("active-model"))
+    _patch_lookup(monkeypatch, {str(global_cfg.id): global_cfg})
     await ai_config.save_setting(db_session, ai_config.SETTING_GLOBAL_CONFIG_ID, str(global_cfg.id))
     project = await _make_project(db_session, llm_config_id=uuid.uuid4())
 
     resolved = await ai_config.resolve(db_session, project, OWNER)
 
-    # 项目配置已删除 → 静默降级到全局默认，不让项目卡死
+    # 项目配置已删除 → 降级到全局默认
     assert (resolved.model_name, resolved.source) == ("global-model", "global")
 
 
-async def test_resolve_falls_back_to_active_then_env(db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-    active_cfg = _config_row("active-model")
-    _patch_lookup(monkeypatch, {}, active=active_cfg)
+async def test_resolve_falls_back_to_feature_setting(db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    feature_cfg = _config_row("feature-model")
+    choice = ResolvedLLMChoice(
+        config_id=str(feature_cfg.id),
+        model_name="feature-model",
+        feature_name="配音文稿 AI 改写",
+        config_type="text",
+    )
+    _patch_lookup(monkeypatch, {str(feature_cfg.id): feature_cfg}, feature_choice=choice)
     project = await _make_project(db_session)
 
     resolved = await ai_config.resolve(db_session, project, OWNER)
-    assert (resolved.model_name, resolved.source) == ("active-model", "active")
-
-    _patch_lookup(monkeypatch, {}, active=None)
-    monkeypatch.setattr(ai_config, "get_env_config", lambda: _config_row("env-model"))
-
-    resolved = await ai_config.resolve(db_session, project, OWNER)
-    assert (resolved.model_name, resolved.source) == ("env-model", "env")
-    assert resolved.config_id is None
+    assert (resolved.model_name, resolved.source) == ("feature-model", "feature")
+    assert str(resolved.config_id) == str(feature_cfg.id)
 
 
 async def test_resolve_raises_when_nothing_available(db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
-    _patch_lookup(monkeypatch, {}, active=None)
+    _patch_lookup(monkeypatch, {}, feature_choice=None)
 
-    def boom():
-        raise LLMConfigError("no env")
-
-    monkeypatch.setattr(ai_config, "get_env_config", boom)
-
-    with pytest.raises(LLMConfigError):
+    with pytest.raises(LLMFeatureConfigError):
         await ai_config.resolve(db_session, await _make_project(db_session), OWNER)
 
 
@@ -212,7 +214,6 @@ async def test_resolve_passes_owner_for_personal_key(db_session: AsyncSession, m
         return personal
 
     monkeypatch.setattr(ai_config, "get_config_by_id", fake_by_id)
-    monkeypatch.setattr(ai_config, "get_active_config", lambda *a, **k: None)
     project = await _make_project(db_session, llm_config_id=personal.id)
 
     await ai_config.resolve(db_session, project, OWNER)
@@ -295,8 +296,6 @@ async def test_create_personal_forces_private_and_encrypts(db_session: AsyncSess
 
     assert created.visibility == "personal"
     assert created.owner_user_id == owner.id
-    # 个人 Key 不参与「平台启用」，也不该被当成全局默认
-    assert created.is_active is False
     assert created.config_name == "我的 Key"
     assert created.encrypted_api_key != "sk-abcdefghijklmnop"
 
@@ -376,7 +375,7 @@ def test_parse_available_models_handles_legacy_shapes() -> None:
     assert parse_available_models(None, "only") == ["only"]
     assert parse_available_models('["a", "b"]', "a") == ["a", "b"]
     assert parse_available_models("a,b", "b") == ["a", "b"]
-    assert parse_available_models("   ", "a") == ["a"]
+    assert parse_available_models("   ", "a") == []
 
 
 async def test_resolve_uses_project_selected_model(db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -603,7 +602,6 @@ async def test_delete_personal_clears_global_default(db_session: AsyncSession, u
     await ai_config.delete_personal(db_session, config, owner.id)
 
     assert config.is_deleted is True
-    assert config.is_active is False
     # 全局默认不能指向一条已删的 Key
     assert await ai_config._read_setting(db_session, ai_config.SETTING_GLOBAL_CONFIG_ID) == ""
 

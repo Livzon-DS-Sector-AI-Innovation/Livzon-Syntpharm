@@ -15,8 +15,6 @@ from urllib.parse import parse_qs, urlparse
 import httpx
 import websockets
 
-from app.core.config import get_settings
-
 logger = logging.getLogger(__name__)
 
 # 事件类型 → 处理器列表
@@ -67,11 +65,11 @@ async def _dispatch(event_type: str, event_data: dict[str, Any]) -> Any:
 
 
 async def _get_ws_url_and_config() -> tuple[str | None, int]:
-    """获取 WebSocket URL 并解析 service_id + PingInterval。
+    """获取 WebSocket URL 并解析 service_id + PingInterval（热读 safety.module_settings）。"""
+    from app.modules.safety.feishu.client import get_safety_feishu_credentials
 
-    返回 (url, service_id)。
-    """
-    if not get_settings().feishu.safety.credentials.app_id or not get_settings().feishu.safety.credentials.app_secret:
+    app_id, app_secret = await get_safety_feishu_credentials()
+    if not app_id or not app_secret:
         logger.error("安全模块飞书配置缺失，无法获取 WebSocket URL")
         return None, 0
 
@@ -79,8 +77,8 @@ async def _get_ws_url_and_config() -> tuple[str | None, int]:
         resp = await client.post(
             WS_ENDPOINT_URL,
             json={
-                "AppID": get_settings().feishu.safety.credentials.app_id,
-                "AppSecret": get_settings().feishu.safety.credentials.app_secret,
+                "AppID": app_id,
+                "AppSecret": app_secret,
             },
         )
         if resp.status_code == 200:
@@ -291,17 +289,20 @@ async def start_ws() -> None:
     与设备交互机器人一致：无限重连模式，连接断开后自动重试，不设重试上限。
     仅当显式调用 stop_ws() 或 restart_ws() 时才会停止。
     """
-    global _stop, _ws_task
+    global _stop, _ws_task, _subscription_ok
     _stop = asyncio.Event()
     _ws_task = asyncio.current_task()
 
-    if not get_settings().feishu.safety.credentials.app_id or not get_settings().feishu.safety.credentials.app_secret:
-        logger.warning("安全模块飞书配置缺失（feishu.safety.credentials），跳过事件订阅")
+    from app.modules.safety.feishu.client import get_safety_feishu_credentials
+
+    app_id, app_secret = await get_safety_feishu_credentials()
+    if not app_id or not app_secret:
+        logger.warning("安全模块飞书机器人未配置，跳过事件订阅")
         return
 
     logger.info(
         "启动安全模块飞书事件订阅 (app_id=%s, 无限重连模式)",
-        get_settings().feishu.safety.credentials.app_id,
+        app_id,
     )
 
     attempt = 0
@@ -443,26 +444,55 @@ async def stop_ws() -> None:
 
 
 async def restart_ws() -> dict[str, Any]:
-    """手动重启 WS 连接（先停止旧连接，再启动新连接）。"""
+    """重启 WS 连接（先停止旧连接，再按最新凭证启动新连接；凭证为空时保持停止）。"""
     global _stop, _ws_task
 
     if _stop:
         _stop.set()
-    if _ws_task and not _ws_task.done():
+    if _ws_task and not _ws_task.done() and _ws_task is not asyncio.current_task():
         _ws_task.cancel()
         try:
             await _ws_task
         except asyncio.CancelledError:
             pass  # 正常控制流（等待超时/主动取消），不是异常
 
-    _ws_task = asyncio.create_task(start_ws())
-    logger.info("安全飞书 WebSocket 已通过 restart_ws() 手动恢复")
+    from app.modules.safety.feishu.client import get_safety_feishu_credentials
+
+    app_id, app_secret = await get_safety_feishu_credentials()
+    if app_id and app_secret:
+        _ws_task = asyncio.create_task(start_ws())
+        logger.info("安全飞书 WebSocket 已按最新凭证重新启动")
+        msg = "安全飞书 WebSocket 连接已重新启动"
+    else:
+        _ws_task = None
+        logger.info("安全飞书凭证已清空，WebSocket 保持停止状态")
+        msg = "安全飞书凭证已清空，连接已停止"
 
     return {
         "status": "ok",
-        "message": "安全飞书 WebSocket 连接已重新启动",
+        "message": msg,
         "registered_events": list[Any](_handlers.keys()),
     }
+
+
+_SAFETY_WS_CREDENTIAL_KEYS: frozenset[str] = frozenset(
+    {
+        "FEISHU_SAFETY_APP_ID",
+        "FEISHU_SAFETY_APP_SECRET",
+        "SAFETY_FEISHU_BITABLE_APP_TOKEN",
+        "SAFETY_FEISHU_BITABLE_HAZARD_TABLE_ID",
+    }
+)
+
+
+async def _on_safety_settings_changed(changed_keys: set[str]) -> None:
+    if changed_keys & _SAFETY_WS_CREDENTIAL_KEYS:
+        await restart_ws()
+
+
+from app.shared.module_settings import register_settings_change_hook  # noqa: E402
+
+register_settings_change_hook("safety", _on_safety_settings_changed)
 
 
 # 订阅状态（由 start_ws 在连接成功后设置）

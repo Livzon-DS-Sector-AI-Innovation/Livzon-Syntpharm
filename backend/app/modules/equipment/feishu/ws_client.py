@@ -14,22 +14,36 @@ from urllib.parse import parse_qs, urlparse
 import httpx
 import websockets
 
-from app.core.config import get_settings
+from app.shared.module_settings import (
+    get_bool_setting,
+    get_secret_setting,
+    get_setting,
+    register_settings_change_hook,
+)
 
 logger = logging.getLogger(__name__)
-settings = get_settings()
 
 FEISHU_DOMAIN = "https://open.feishu.cn"
 WS_ENDPOINT_URL = f"{FEISHU_DOMAIN}/callback/ws/endpoint"
 
 _stop: asyncio.Event | None = None
+_ws_task: asyncio.Task[None] | None = None
 _ping_interval: int = 120
+_WS_CREDENTIAL_KEYS: frozenset[str] = frozenset(
+    {"FEISHU_EQUIPMENT_APP_ID", "FEISHU_EQUIPMENT_APP_SECRET", "EQUIPMENT_FEISHU_WS_ENABLED"}
+)
+
+
+async def _load_equipment_ws_config() -> tuple[bool, str, str]:
+    enabled = await get_bool_setting("equipment", "EQUIPMENT_FEISHU_WS_ENABLED", False)
+    app_id = (await get_setting("equipment", "FEISHU_EQUIPMENT_APP_ID", "")).strip()
+    app_secret = (await get_secret_setting("equipment", "FEISHU_EQUIPMENT_APP_SECRET", "")).strip()
+    return enabled, app_id, app_secret
 
 
 async def _get_ws_url_and_config() -> tuple[str | None, str]:
     """获取 WS URL 并解析 service_id。返回 (url, service_id)。"""
-    app_id = settings.feishu.equipment.credentials.app_id
-    app_secret = settings.feishu.equipment.credentials.app_secret
+    _enabled, app_id, app_secret = await _load_equipment_ws_config()
 
     if not app_id or not app_secret:
         logger.error("设备机器人 APP_ID/APP_SECRET 未配置")
@@ -122,9 +136,10 @@ def _build_ack_frame(frame: Any, biz_rt: int) -> bytes:
 
 
 async def start_equipment_ws() -> None:
-    """启动设备模块飞书 WebSocket 连接（asyncio task）。"""
-    global _stop
+    """启动设备模块飞书 WebSocket 连接（热读 equipment.module_settings）。"""
+    global _stop, _ws_task
     _stop = asyncio.Event()
+    _ws_task = asyncio.current_task()
 
     from app.core.config import get_settings
 
@@ -132,12 +147,10 @@ async def start_equipment_ws() -> None:
         logger.info("e2e mode: skipping WebSocket client")
         return
 
-    if not settings.feishu.equipment.ws_enabled:
+    ws_enabled, app_id, app_secret = await _load_equipment_ws_config()
+    if not ws_enabled:
         logger.info("设备机器人 WS 已禁用 (EQUIPMENT_FEISHU_WS_ENABLED=false)，跳过")
         return
-
-    app_id = settings.feishu.equipment.credentials.app_id
-    app_secret = settings.feishu.equipment.credentials.app_secret
 
     if not app_id or not app_secret:
         logger.warning("设备机器人凭证未配置，跳过 WebSocket 启动")
@@ -563,6 +576,33 @@ async def _handle_text_command(
 
 async def stop_equipment_ws() -> None:
     """停止设备模块 WebSocket 连接。"""
-    global _stop
+    global _stop, _ws_task
     if _stop:
         _stop.set()
+    if _ws_task and not _ws_task.done() and _ws_task is not asyncio.current_task():
+        _ws_task.cancel()
+        try:
+            await _ws_task
+        except asyncio.CancelledError:
+            pass
+    _ws_task = None
+
+
+async def restart_equipment_ws() -> None:
+    """凭证或开关变更时断开旧连接，并在配置有效且启用时按新凭证重新建连。"""
+    global _ws_task
+    await stop_equipment_ws()
+    ws_enabled, app_id, app_secret = await _load_equipment_ws_config()
+    if ws_enabled and app_id and app_secret:
+        _ws_task = asyncio.create_task(start_equipment_ws())
+        logger.info("设备模块飞书 WebSocket 已触发凭证变更重连")
+    else:
+        logger.info("设备模块飞书 WebSocket 凭证清空或已禁用，保持停止状态")
+
+
+async def _on_equipment_settings_changed(changed_keys: set[str]) -> None:
+    if changed_keys & _WS_CREDENTIAL_KEYS:
+        await restart_equipment_ws()
+
+
+register_settings_change_hook("equipment", _on_equipment_settings_changed)

@@ -7,25 +7,30 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.safety.repository import SafetyRepository
+from app.platform.integrations.ai.client import AIService
 
 logger = logging.getLogger(__name__)
 
 # ═══════════════════════════════════════════════════════════
-# AI 模型配置（从环境变量读取，支持部署时覆盖）
+# AI 模型配置（按功能组从 safety.module_settings 解析）
 # ═══════════════════════════════════════════════════════════
 
 
-async def create_ai_service(config_type: str = "text") -> Any:
-    """创建 AI 服务实例（使用全局 llm_client 单例）。
-
-    config_type: "text"（文本模型）或 "vision"（视觉模型）
-
-    返回 llm_client 单例，配置从 core.llm_configs 表读取。
-    """
-    from app.platform.integrations.ai import get_ai_service
-
-    logger.debug("使用全局 llm_client 适配器 (config_type=%s)", config_type)
-    return get_ai_service()
+async def create_ai_service(
+    config_type: str = "text",
+    *,
+    text_setting_key: str = "HAZARD_TEXT_AI_CONFIG",
+    vision_setting_key: str = "HAZARD_VISION_AI_CONFIG",
+    feature_label: str = "隐患识别与整改复核",
+) -> AIService:
+    """创建绑定安全模块功能设置键的 AI 服务适配器。"""
+    logger.debug("创建安全模块 AIService (config_type=%s, feature=%s)", config_type, feature_label)
+    return AIService(
+        module_code="safety",
+        text_setting_key=text_setting_key,
+        vision_setting_key=vision_setting_key,
+        feature_label=feature_label,
+    )
 
 
 class ConfigService:

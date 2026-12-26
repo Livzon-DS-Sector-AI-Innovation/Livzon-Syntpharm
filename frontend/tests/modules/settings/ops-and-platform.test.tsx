@@ -55,10 +55,15 @@ describe('settings（系统运维 + 平台配置）数据接线测试', () => {
     server.use(
       ...createSharedAuthHandlers(recorder, {
         isSuperuser: true,
-        permissions: [PERM.configRead, PERM.configManage],
+        permissions: [PERM.configRead, PERM.configManage, PERM.llmConfigRead, PERM.llmConfigManage],
       }),
       ...createSettingsHandlers(recorder, {
-        llmConfigs: [buildLLMConfig({ config_name: '默认 DeepSeek 文本模型', model_name: 'deepseek-chat' })],
+        llmConfigs: [
+          buildLLMConfig({
+            config_name: '默认 DeepSeek 文本模型',
+            available_models: ['deepseek-chat'],
+          }),
+        ],
         feishuConfig: buildFeishuConfig({ app_id: 'cli_a1b2c3d4e5' }),
       }),
     )
@@ -69,6 +74,16 @@ describe('settings（系统运维 + 平台配置）数据接线测试', () => {
     expect(await screen.findByText('默认 DeepSeek 文本模型', {}, { timeout: 5000 })).toBeInTheDocument()
     expect(screen.getByText('deepseek-chat')).toBeInTheDocument()
     expect(recorder.byPath('/api/v1/llm/configs').length).toBeGreaterThanOrEqual(1)
+
+    await user.click(screen.getByRole('tab', { name: '平台运行参数' }))
+
+    await waitFor(
+      () => {
+        expect(recorder.byPath('/api/v1/platform-settings').length).toBeGreaterThanOrEqual(1)
+      },
+      { timeout: 5000 },
+    )
+    expect(await screen.findByText('登录连续失败锁定阈值', {}, { timeout: 5000 })).toBeInTheDocument()
 
     await user.click(screen.getByRole('tab', { name: '飞书设置' }))
 

@@ -10,14 +10,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from app.core.config import get_settings  # noqa: E402
 from app.modules.energy.bitable_daily_import import TABLE_MAPPING, EnergyBitableDailyImport  # noqa: E402
 
 CST = timedelta(hours=8)
 
 
 async def main() -> None:
-    importer = EnergyBitableDailyImport(app_token=get_settings().feishu.energy.alert_app_token)
+    # EnergyBitableDailyImport 内部热读 energy.module_settings.FEISHU_ENERGY_ALERT_APP_TOKEN
+    importer = EnergyBitableDailyImport()
     for table_id, (energy_type, label) in TABLE_MAPPING.items():
         records = await importer.list_records(table_id)
         stamps = sorted({r["fields"].get("时间") for r in records if isinstance(r["fields"].get("时间"), (int, float))})

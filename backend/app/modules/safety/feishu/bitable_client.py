@@ -9,35 +9,32 @@ from typing import Any
 
 import httpx
 
-from app.core.config import get_settings
 from app.modules.safety.feishu.client import get_safety_tenant_token
+from app.shared.module_settings import get_secret_setting, get_setting
 
 logger = logging.getLogger(__name__)
 
 BITABLE_BASE = "https://open.feishu.cn/open-apis/bitable/v1"
 
 
-def _get_bitable_app_token() -> str:
-    return get_settings().feishu.safety.bitable_app_token
-
-
-def _get_bitable_hazard_table_id() -> str:
-    return get_settings().feishu.safety.hazard_table_id
-
-
-BITABLE_BASE = "https://open.feishu.cn/open-apis/bitable/v1"
-
-
 class SafetyBitableClient:
-    """安全模块多维表格 API 客户端。"""
+    """安全模块多维表格 API 客户端（热读 safety.module_settings）。"""
 
     def __init__(
         self,
         app_token: str | None = None,
         table_id: str | None = None,
     ) -> None:
-        self.app_token = app_token or _get_bitable_app_token()
-        self.table_id = table_id or _get_bitable_hazard_table_id()
+        self._explicit_app_token = app_token
+        self._explicit_table_id = table_id
+        self.app_token = app_token or ""
+        self.table_id = table_id or ""
+
+    async def _ensure_config(self) -> None:
+        if not self._explicit_app_token:
+            self.app_token = (await get_secret_setting("safety", "SAFETY_FEISHU_BITABLE_APP_TOKEN", "")).strip()
+        if not self._explicit_table_id:
+            self.table_id = (await get_setting("safety", "SAFETY_FEISHU_BITABLE_HAZARD_TABLE_ID", "")).strip()
 
     def _record_url(self, table_id: str | None = None, record_id: str = "") -> str:
         tid = table_id or self.table_id
@@ -45,6 +42,7 @@ class SafetyBitableClient:
         return f"{base}/{record_id}" if record_id else base
 
     async def _token(self) -> str:
+        await self._ensure_config()
         return await get_safety_tenant_token()
 
     async def get_record(

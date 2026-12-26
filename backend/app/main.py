@@ -25,6 +25,12 @@ import app.platform.permission.models  # noqa: F401
 from app.api.router import api_router
 from app.core.config import get_settings
 from app.core.exceptions import AppException
+from app.core.llm.exceptions import (
+    LLMFeatureConfigError,
+    LLMOutputError,
+    LLMProviderError,
+    LLMRateLimitError,
+)
 from app.core.response import error_response
 from app.platform.audit import AuditMiddleware
 from app.platform.audit.access_service import record_denied_access
@@ -188,6 +194,11 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     except Exception:
         logger.exception("SOP AI 定时任务注册失败")
 
+    # 校验全部 13 个业务模块的 module_settings ORM 模型已注册（保障 LLM 删除影响扫描不漏模块）
+    from app.shared.module_settings import assert_all_module_settings_registered
+
+    assert_all_module_settings_registered()
+
     # ── 平台级飞书 WebSocket 长连接 ──
     if settings.feishu.platform.ws_enabled:
         from app.platform.integrations.feishu.event_handler import set_main_loop
@@ -225,12 +236,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     except Exception:
         logger.exception("产量记录飞书推送重试定时任务注册失败")
 
-    # ── 设备模块飞书 WebSocket 长连接（独立交互机器人，原生 WebSocket） ──
-    equipment_ws_task: asyncio.Task | None = None
-    if settings.feishu.equipment.credentials.app_id and settings.feishu.equipment.credentials.app_secret:
-        from app.modules.equipment.feishu.ws_client import start_equipment_ws
+    # ── 设备模块飞书 WebSocket 长连接（热读 equipment.module_settings，凭证变更自动重连）──
+    from app.modules.equipment.feishu.ws_client import start_equipment_ws
 
-        equipment_ws_task = asyncio.create_task(start_equipment_ws())
+    equipment_ws_task: asyncio.Task | None = asyncio.create_task(start_equipment_ws())
 
     # ── 安全模块专属飞书事件订阅（WebSocket 长连接，独立应用凭据）──
     from app.modules.safety.feishu.event_client import start_ws
@@ -479,6 +488,57 @@ async def integrity_error_handler(request: Request, exc: IntegrityError):
         message="数据完整性错误",
         detail=msg,
         status_code=400,
+    )
+
+
+@app.exception_handler(LLMFeatureConfigError)
+async def llm_feature_config_error_handler(request: Request, exc: LLMFeatureConfigError) -> JSONResponse:
+    """AI 功能未选模型/所选模型已不可用/视觉模型未配置：明确业务错误（HTTP 400，非 500）。"""
+    logger.warning(
+        "LLM feature config error on %s %s: feature=%s reason=%s",
+        request.method,
+        request.url.path,
+        exc.feature_name,
+        exc.reason,
+    )
+    return error_response(
+        message=exc.message,
+        detail=exc.reason,
+        status_code=400,
+    )
+
+
+@app.exception_handler(LLMRateLimitError)
+async def llm_rate_limit_error_handler(request: Request, exc: LLMRateLimitError) -> JSONResponse:
+    return error_response(
+        message="AI 服务请求过于频繁，请稍后重试",
+        detail=exc.message,
+        status_code=429,
+    )
+
+
+@app.exception_handler(LLMProviderError)
+async def llm_provider_error_handler(request: Request, exc: LLMProviderError) -> JSONResponse:
+    logger.warning(
+        "LLM provider error on %s %s: status=%s msg=%s",
+        request.method,
+        request.url.path,
+        exc.status_code,
+        exc.message,
+    )
+    return error_response(
+        message=exc.message or "AI 上游服务暂时不可用，请稍后重试",
+        status_code=502,
+    )
+
+
+@app.exception_handler(LLMOutputError)
+async def llm_output_error_handler(request: Request, exc: LLMOutputError) -> JSONResponse:
+    logger.warning("LLM output parse error on %s %s: %s", request.method, request.url.path, exc.message)
+    return error_response(
+        message="AI 返回内容解析失败，请稍后重试",
+        detail=exc.message,
+        status_code=502,
     )
 
 

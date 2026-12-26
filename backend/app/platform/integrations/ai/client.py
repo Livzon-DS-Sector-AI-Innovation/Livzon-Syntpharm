@@ -1,13 +1,7 @@
 """业务侧 AI 适配层。
 
-历史包袱：这里曾用 `httpx` 自建一套 OpenAI 兼容客户端（自带 api_key/base_url/model），
-与 `app/core/llm/` 的全局单例 `llm_client` 形成两套 LLM 调用栈 —— 配置来源、密钥加密、
-日志与重试都不一致。现在只保留**薄适配层**：所有请求都转给 `llm_client`，
-本文件不再持有任何 API Key 与 HTTP 客户端。
-
-保留 `chat_parsed` / `chat_vision_parsed` 两个方法是为了不打断 safety 插件的既有契约；
-它们内部走 `llm_client.chat_json` / `chat_vision_json`，并把 `LLMOutputError`
-翻译成插件约定的 `AIOutputError`。
+薄适配层：所有请求转给全局单例 `llm_client`，并按功能组从模块设置表解析显式
+`(config_id, model_name)`，不再支持按调用覆盖 `temperature` 或无配置默认回退。
 """
 
 from __future__ import annotations
@@ -16,6 +10,7 @@ from typing import Any
 
 from app.core.llm import llm_client
 from app.core.llm.exceptions import LLMOutputError
+from app.shared.module_settings import resolve_feature_llm
 
 
 class AIOutputError(Exception):
@@ -33,43 +28,93 @@ class AIOutputError(Exception):
 
 
 class AIService:
-    """全局 `llm_client` 的业务侧适配器（不持有配置，不新建 HTTP 客户端）。"""
+    """全局 `llm_client` 的业务侧适配器（绑定功能组设置键或显式传 config_id/model_name）。"""
+
+    def __init__(
+        self,
+        *,
+        module_code: str = "",
+        text_setting_key: str = "",
+        vision_setting_key: str = "",
+        feature_label: str = "AI 功能",
+    ) -> None:
+        self.module_code = module_code
+        self.text_setting_key = text_setting_key
+        self.vision_setting_key = vision_setting_key
+        self.feature_label = feature_label
 
     async def close(self) -> None:
-        """兼容历史的 `finally: await ai.close()` 调用。
-
-        底层是全局单例 `llm_client`，由应用生命周期管理，这里不能真关，
-        否则后续所有模块的 LLM 调用都会失败。
-        """
+        """兼容历史 `finally: await ai.close()` 调用（底层为全局单例，不做关闭）。"""
         return None
+
+    async def _resolve_text(
+        self,
+        config_id: str | None = None,
+        model_name: str | None = None,
+    ) -> tuple[str, str, str]:
+        if config_id and model_name:
+            return config_id, model_name, self.feature_label
+        choice = await resolve_feature_llm(
+            self.module_code,
+            self.text_setting_key,
+            feature_label=self.feature_label,
+            expected_type="text",
+        )
+        return choice.config_id, choice.model_name, choice.feature_name
+
+    async def _resolve_vision(
+        self,
+        config_id: str | None = None,
+        model_name: str | None = None,
+    ) -> tuple[str, str, str]:
+        if config_id and model_name:
+            return config_id, model_name, self.feature_label
+        choice = await resolve_feature_llm(
+            self.module_code,
+            self.vision_setting_key,
+            feature_label=self.feature_label,
+            expected_type="vision",
+        )
+        return choice.config_id, choice.model_name, choice.feature_name
 
     async def chat(
         self,
         messages: list[dict[str, Any]],
-        response_format: str = "json_object",
-        temperature: float = 0.1,
+        response_format: str | None = "json_object",
         max_tokens: int = 16384,
+        *,
+        config_id: str | None = None,
+        model_name: str | None = None,
     ) -> str:
         """发送对话请求，返回文本响应。"""
+        cid, model, label = await self._resolve_text(config_id, model_name)
+        fmt = None if response_format == "text" else response_format
         return await llm_client.chat(
             messages,
-            response_format=response_format,
-            temperature=temperature,
+            config_id=cid,
+            model_name=model,
+            response_format=fmt,
             max_tokens=max_tokens,
+            feature_name=label,
         )
 
     async def chat_parsed(
         self,
         messages: list[dict[str, Any]],
         expected_keys: list[str],
-        temperature: float = 0.1,
+        *,
+        config_id: str | None = None,
+        model_name: str | None = None,
     ) -> dict[str, Any]:
         """对话 + 解析 JSON，并校验必需字段。"""
+        cid, model, label = await self._resolve_text(config_id, model_name)
         try:
             return await llm_client.chat_json(
                 messages,
+                config_id=cid,
+                model_name=model,
                 expected_keys=expected_keys,
-                temperature=temperature,
+                feature_name=label,
             )
         except LLMOutputError as exc:
             raise AIOutputError(str(exc)) from exc
@@ -78,15 +123,20 @@ class AIService:
         self,
         text_prompt: str,
         image_urls: list[str],
-        temperature: float = 0.1,
         max_tokens: int = 16384,
+        *,
+        config_id: str | None = None,
+        model_name: str | None = None,
     ) -> str:
         """发送多模态（视觉）对话请求，返回文本响应。"""
+        cid, model, label = await self._resolve_vision(config_id, model_name)
         return await llm_client.chat_vision(
             text_prompt,
             image_urls,
-            temperature=temperature,
+            config_id=cid,
+            model_name=model,
             max_tokens=max_tokens,
+            feature_name=label,
         )
 
     async def chat_vision_parsed(
@@ -94,15 +144,20 @@ class AIService:
         text_prompt: str,
         image_urls: list[str],
         expected_keys: list[str],
-        temperature: float = 0.1,
+        *,
+        config_id: str | None = None,
+        model_name: str | None = None,
     ) -> dict[str, Any]:
         """视觉对话 + 解析 JSON，并校验必需字段。"""
+        cid, model, label = await self._resolve_vision(config_id, model_name)
         try:
             return await llm_client.chat_vision_json(
                 text_prompt,
                 image_urls,
+                config_id=cid,
+                model_name=model,
                 expected_keys=expected_keys,
-                temperature=temperature,
+                feature_name=label,
             )
         except LLMOutputError as exc:
             raise AIOutputError(str(exc)) from exc

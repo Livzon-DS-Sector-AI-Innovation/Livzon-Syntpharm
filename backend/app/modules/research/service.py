@@ -1242,6 +1242,16 @@ async def generate_report_with_ai(
 请使用 Markdown 格式输出。"""
 
     # 5. 调用 LLM
+    from app.core.llm.exceptions import LLMFeatureConfigError
+    from app.shared.module_settings import resolve_feature_llm
+
+    choice = await resolve_feature_llm(
+        "research",
+        "RESEARCH_REPORT_AI_CONFIG",
+        feature_label="研发报告生成",
+        expected_type="text",
+        db=db,
+    )
     try:
         result = await llm_client.chat(
             [
@@ -1250,7 +1260,11 @@ async def generate_report_with_ai(
                     "content": "你是一位专业的原料药研发专家，擅长撰写各类研发报告。",
                 },
                 {"role": "user", "content": prompt},
-            ]
+            ],
+            config_id=choice.config_id,
+            model_name=choice.model_name,
+            response_format=None,
+            feature_name=choice.feature_name,
         )
 
         return {
@@ -1258,6 +1272,8 @@ async def generate_report_with_ai(
             "structure": None,
             "data_sources": data_sources,
         }
+    except LLMFeatureConfigError:
+        raise
     except (LLMOutputError, LLMProviderError, LLMRateLimitError):
         logger.exception("LLM call failed")
         return {

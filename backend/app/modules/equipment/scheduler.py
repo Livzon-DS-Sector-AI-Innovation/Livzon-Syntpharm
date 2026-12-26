@@ -6,7 +6,6 @@ import asyncio
 import logging
 from datetime import UTC, datetime, timedelta, timezone
 
-from app.core.config import get_settings
 from app.core.database import async_session_factory
 
 logger = logging.getLogger(__name__)
@@ -112,9 +111,9 @@ async def scan_timeout_work_orders() -> None:
     from app.modules.equipment.models.work_order import WorkOrder
     from app.platform.integrations.feishu.contact import get_department_leader
     from app.platform.integrations.feishu.message import send_timeout_notification
+    from app.shared.module_settings import get_setting
 
-    settings = get_settings()
-    dept_id = settings.feishu.platform.equipment_dept_id
+    dept_id = (await get_setting("equipment", "FEISHU_DEPT_ID", "")).strip()
     if not dept_id:
         return
 
