@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """销售计划（M2）service 层主流程直接单测。
 
 不经 API，直接用 db_session 调用 SalesPlanService 覆盖计划头、明细、汇总、
@@ -12,8 +11,10 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestException, DuplicateException, NotFoundException
+from app.modules.production.master_data.models import CustomerCatalog, ProductCatalog, Salesperson
 from app.modules.production.master_data.schemas import (
     CustomerCatalogUpsert,
     ProductCatalogUpsert,
@@ -48,7 +49,9 @@ def svc(db_session) -> SalesPlanService:
     return SalesPlanService(db_session)
 
 
-async def _seed_master(session):
+async def _seed_master(
+    session: AsyncSession,
+) -> tuple[ProductCatalog, CustomerCatalog, CustomerCatalog, Salesperson]:
     master = MasterDataService(session)
     suffix = uuid.uuid4().hex[:6]
     product = await master.create_product(

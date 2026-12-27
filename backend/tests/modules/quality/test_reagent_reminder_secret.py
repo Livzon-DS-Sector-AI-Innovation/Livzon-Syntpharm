@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """Reagent-reminder config: the stored Feishu secret is encrypted at rest.
 
 The column held the secret in plaintext, so a database dump disclosed it. It now

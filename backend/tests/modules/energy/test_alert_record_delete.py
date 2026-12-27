@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """预警记录软删除（`DELETE /api/v1/energy/alerts/records/{record_id}`）的行为契约。
 
 删除置 `is_deleted`，并**清掉** `energy_daily_data.alert_record_id`。多维表格的日数据每天会被修正，

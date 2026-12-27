@@ -8,11 +8,13 @@ from __future__ import annotations
 
 import uuid
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.modules.quality.qc_report import public_api as qc_api
 from app.modules.quality.qc_report.models import QcItem, QcProduct, QcStandard
 
 
-async def _make_product_with_items(db_session):
+async def _make_product_with_items(db_session: AsyncSession) -> QcProduct:
     product = QcProduct(
         name=f"对应关系-{uuid.uuid4().hex[:8]}",
         abbr=f"M{uuid.uuid4().hex[:5].upper()}",

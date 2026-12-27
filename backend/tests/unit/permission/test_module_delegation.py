@@ -215,10 +215,10 @@ class _HitResult:
 
 
 class _FakeSession:
-    def __init__(self, result):
+    def __init__(self, result: Any) -> None:
         self._result = result
 
-    async def execute(self, *_args, **_kwargs):
+    async def execute(self, *_args: Any, **_kwargs: Any) -> Any:
         return self._result
 
 

@@ -157,7 +157,7 @@ def test_upload_and_parse_routes_are_registered() -> None:
     """契约：上传 202、解析进度 GET/POST、任务查询 GET 都必须在 OpenAPI 里。"""
     from app.main import app as fastapi_app
 
-    paths = fastapi_app.openapi()["paths"]  # type: ignore[attr-defined]
+    paths = fastapi_app.openapi()["paths"]
     assert "202" in paths[f"{API}/ppt-videos"]["post"]["responses"]
     assert "get" in paths[f"{API}/ppt-videos/{{project_id}}/parse"]
     assert "202" in paths[f"{API}/ppt-videos/{{project_id}}/parse"]["post"]["responses"]

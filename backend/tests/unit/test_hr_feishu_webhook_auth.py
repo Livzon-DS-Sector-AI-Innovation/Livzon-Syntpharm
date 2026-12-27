@@ -6,10 +6,10 @@
 
 import hashlib
 from types import SimpleNamespace
-from typing import Any, cast
+from typing import Any
 
 import pytest
-from fastapi import FastAPI, HTTPException
+from fastapi import HTTPException
 from starlette.requests import Request
 
 from app.modules.hr import api as hr_api
@@ -120,9 +120,8 @@ async def test_http_webhook_rejects_unsigned_without_side_effect(
             called.append(employee_number)
             raise AssertionError("未签名请求不应调用 approve_employee")
 
-    from app.main import app as _raw_app
+    from app.main import app as fastapi_app
 
-    fastapi_app = cast(FastAPI, _raw_app)
     _patch_settings(monkeypatch, encrypt_key="secret-key")
     fastapi_app.dependency_overrides[hr_api.get_employee_service] = lambda: _SpyService()
     try:
@@ -149,9 +148,8 @@ async def test_http_webhook_accepts_valid_hmac_signature(
             approved.append(employee_number)
             raise AssertionError("url_verification 不应调用 approve_employee")
 
-    from app.main import app as _raw_app
+    from app.main import app as fastapi_app
 
-    fastapi_app = cast(FastAPI, _raw_app)
     _patch_settings(monkeypatch, encrypt_key="secret-key")
     raw_body = b'{"challenge": "feishu-ok-token"}'
     headers = {

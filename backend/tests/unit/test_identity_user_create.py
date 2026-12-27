@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """新建本地用户：初始密码自动生成 + 强制首登改密。
 
 产品口径（2026-10-22）：
@@ -9,7 +8,7 @@
 """
 
 import uuid
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -17,6 +16,7 @@ from app.core.exceptions import BadRequestException
 from app.platform.identity import api as identity_api
 from app.platform.identity.api import create_user_management
 from app.platform.identity.models import User
+from app.platform.identity.schemas import LocalUserCreate
 from app.platform.identity.service import PASSWORD_ALPHABET, verify_password
 from app.platform.permission.public_api import PermissionContext
 
@@ -76,12 +76,13 @@ async def test_create_without_password_generates_one_time_password(monkeypatch: 
     _patch(monkeypatch, repo)
     session = StubSession()
 
-    resp = await create_user_management(identity_api.LocalUserCreate(**_payload()), ctx=_ctx(), db=session)
+    resp = await create_user_management(LocalUserCreate(**_payload()), ctx=_ctx(), db=cast(Any, session))
 
     generated = resp.data["initial_password"]
     assert generated
     assert len(generated) == 12
     assert set(generated) <= set(PASSWORD_ALPHABET)
+    assert repo.created is not None
     assert verify_password(generated, repo.created["password_hash"])
     assert session.commits == 1
 
@@ -90,8 +91,9 @@ async def test_create_forces_password_change_on_first_login(monkeypatch: pytest.
     repo = StubRepo()
     _patch(monkeypatch, repo)
 
-    await create_user_management(identity_api.LocalUserCreate(**_payload()), ctx=_ctx(), db=StubSession())
+    await create_user_management(LocalUserCreate(**_payload()), ctx=_ctx(), db=cast(Any, StubSession()))
 
+    assert repo.created is not None
     assert repo.created["must_change_password"] is True
 
 
@@ -99,7 +101,7 @@ async def test_create_audit_never_records_plaintext_password(monkeypatch: pytest
     repo = StubRepo()
     audits = _patch(monkeypatch, repo)
 
-    resp = await create_user_management(identity_api.LocalUserCreate(**_payload()), ctx=_ctx(), db=StubSession())
+    resp = await create_user_management(LocalUserCreate(**_payload()), ctx=_ctx(), db=cast(Any, StubSession()))
 
     generated = resp.data["initial_password"]
     dumped = str(audits[0])
@@ -112,12 +114,13 @@ async def test_create_with_explicit_password_returns_no_plaintext(monkeypatch: p
     audits = _patch(monkeypatch, repo)
 
     resp = await create_user_management(
-        identity_api.LocalUserCreate(**_payload(password="Manual#2026")),
+        LocalUserCreate(**_payload(password="Manual#2026")),
         ctx=_ctx(),
-        db=StubSession(),
+        db=cast(Any, StubSession()),
     )
 
     assert resp.data["initial_password"] is None
+    assert repo.created is not None
     assert verify_password("Manual#2026", repo.created["password_hash"])
     assert audits[0]["new_value"]["password_generated"] is False
 
@@ -128,9 +131,9 @@ async def test_create_rejects_weak_explicit_password(monkeypatch: pytest.MonkeyP
 
     with pytest.raises(BadRequestException):
         await create_user_management(
-            identity_api.LocalUserCreate(**_payload(password="abcdefgh")),
+            LocalUserCreate(**_payload(password="abcdefgh")),
             ctx=_ctx(),
-            db=StubSession(),
+            db=cast(Any, StubSession()),
         )
 
     assert repo.created is None

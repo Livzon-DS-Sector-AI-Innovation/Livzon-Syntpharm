@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 import asyncio
 import logging
 
@@ -105,11 +104,11 @@ async def post(
     )
 
 
-@router.get(
+@router.get(  # type: ignore[no-redef]
     "/label-verifications/statistics",
     response_model=DataResponse[LabelVerificationStatistics],
     summary="标签复核统计",
-)  # type: ignore[no-redef]
+)
 async def get(  # noqa: F811
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:label-verification:read")),
@@ -389,7 +388,7 @@ async def _run_auto_compare(job_id: str, payload: AutoCompareRequest) -> dict[st
     )
 
 
-@router.post(
+@router.post(  # type: ignore[no-redef]
     "/label-verifications/analyze-video",
     response_model=AsyncJobAcceptedResponse,
     summary="提交标签复核视频分析任务",

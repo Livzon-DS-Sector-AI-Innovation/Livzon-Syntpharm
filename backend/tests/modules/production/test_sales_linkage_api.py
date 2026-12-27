@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """产销衔接与导入（M3）接口测试：发货/开票导入、库存快照、缺口、产能联动、分析。"""
 
 from __future__ import annotations
@@ -6,6 +5,7 @@ from __future__ import annotations
 import uuid
 from decimal import Decimal
 from io import BytesIO
+from typing import Any, cast
 
 from httpx import AsyncClient
 from openpyxl import Workbook, load_workbook
@@ -38,7 +38,7 @@ async def _create_product(
     *,
     name: str | None = None,
     standard: str = "internal_normal",
-) -> dict:
+) -> dict[str, Any]:
     resp = await client.post(
         f"{PREFIX}/product-catalog",
         json={
@@ -50,28 +50,28 @@ async def _create_product(
         },
     )
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
-async def _create_customer(client: AsyncClient, customer_type: str = "external") -> dict:
+async def _create_customer(client: AsyncClient, customer_type: str = "external") -> dict[str, Any]:
     resp = await client.post(
         f"{PREFIX}/customers",
         json={"code": f"C-{_uid()}", "name": f"客户-{_uid()}", "customer_type": customer_type},
     )
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
-async def _create_salesperson(client: AsyncClient) -> dict:
+async def _create_salesperson(client: AsyncClient) -> dict[str, Any]:
     resp = await client.post(f"{PREFIX}/salespeople", json={"name": f"业务员-{_uid()}", "is_external": True})
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
-async def _create_plan(client: AsyncClient, plan_month: str = "2026-11") -> dict:
+async def _create_plan(client: AsyncClient, plan_month: str = "2026-11") -> dict[str, Any]:
     resp = await client.post(f"{PREFIX}/sales-plans", json={"plan_no": f"XS-{_uid()}", "plan_month": plan_month})
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
 async def _add_line(
@@ -81,7 +81,7 @@ async def _add_line(
     customer_id: str,
     salesperson_id: str,
     planned_qty_kg: str = "1000.00",
-) -> dict:
+) -> dict[str, Any]:
     resp = await client.post(
         f"{PREFIX}/sales-plans/{plan_id}/lines",
         json={
@@ -92,7 +92,7 @@ async def _add_line(
         },
     )
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
 async def _post_file(client: AsyncClient, path: str, content: bytes, filename: str = "import.xlsx"):
@@ -102,16 +102,16 @@ async def _post_file(client: AsyncClient, path: str, content: bytes, filename: s
     )
 
 
-async def _summaries(client: AsyncClient, plan_id: str) -> dict:
+async def _summaries(client: AsyncClient, plan_id: str) -> dict[str, Any]:
     resp = await client.get(f"{PREFIX}/sales-plans/{plan_id}/summaries")
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
-async def _lines(client: AsyncClient, plan_id: str) -> list[dict]:
+async def _lines(client: AsyncClient, plan_id: str) -> list[dict[str, Any]]:
     resp = await client.get(f"{PREFIX}/sales-plans/{plan_id}/lines")
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(list[dict[str, Any]], resp.json()["data"])
 
 
 async def _create_production_output(
@@ -125,7 +125,7 @@ async def _create_production_output(
     batch_size_kg: str = "1000.00",
     plan_nature: str = "mass_production",
     approve: bool = True,
-) -> dict:
+) -> dict[str, Any]:
     workshop_resp = await client.post(
         f"{PREFIX}/plan-workshops",
         json={
@@ -195,7 +195,7 @@ async def _create_production_output(
         assert (await client.post(f"{PREFIX}/plans/{plan['id']}/review")).status_code == 200
         approved = await client.post(f"{PREFIX}/plans/{plan['id']}/approve")
         assert approved.status_code == 200, approved.text
-    return plan
+    return cast(dict[str, Any], plan)
 
 
 # ── TC-XS-06 吨→KG 导入、已发回填与已发货未开票 ──────────────────────────

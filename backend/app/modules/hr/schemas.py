@@ -806,6 +806,17 @@ class WebhookChallenge(BaseModel):
     challenge: str
 
 
+class FeishuApprovalWebhookPayload(BaseModel):
+    """飞书审批回调请求载荷（兼容 url_verification 与审批完成事件）。"""
+
+    model_config = ConfigDict(extra="allow")
+
+    challenge: str | None = Field(None, description="飞书地址校验 challenge")
+    token: str | None = Field(None, description="飞书回调 verification token")
+    header: dict[str, Any] | None = Field(None, description="飞书回调事件 header")
+    employee_number: str | None = Field(None, description="员工工号")
+
+
 class TrainingNotifyResult(BaseModel):
     sent: int = Field(0, description="发送成功人数")
     failed: int = Field(0, description="发送失败人数")
