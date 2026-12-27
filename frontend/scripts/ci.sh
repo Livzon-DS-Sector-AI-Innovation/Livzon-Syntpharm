@@ -90,6 +90,7 @@ run_lint() {
     run_design
     run_api_type_collisions
     run_api_path_guard
+    run_client_api_readonly
 }
 
 run_api_type_collisions() {
@@ -115,6 +116,19 @@ run_api_path_guard() {
         log_error "发现缺少 /api/v1 前缀的服务端 API 路径"; FAILED=1
     else
         log_info "API path prefix guard passed"
+    fi
+}
+
+run_client_api_readonly() {
+    log_section "Client API Read-Only Gate (禁止 src/lib/api/client 出现 HTTP 写动词)"
+    check_node_version || return 1
+    if [ ! -d "$PROJECT_ROOT/node_modules/typescript" ]; then
+        install_deps || return 1
+    fi
+    if ! node scripts/check-client-api-readonly.mjs; then
+        log_error "只读客户端目录发现未授权 HTTP 写动词或过期白名单！规则见 frontend/AGENTS.md「写操作必须用 Server Actions」"; FAILED=1
+    else
+        log_info "Client API read-only check passed"
     fi
 }
 
@@ -168,19 +182,20 @@ SUBCOMMANDS=()
 for arg in "$@"; do
     case "$arg" in
         --help|-h)
-            echo "Usage: $0 [typecheck|lint|test|design|token-sync|api-types|build|clean-db]"
+            echo "Usage: $0 [typecheck|lint|test|design|token-sync|api-types|client-readonly|build|clean-db]"
             echo ""
             echo "Domain CI checks. Cross-project checks (openapi, e2e) at root: scripts/ci.sh"
             echo ""
             echo "Commands:"
-            echo "  typecheck  - Run TypeScript type check"
-            echo "  lint       - Run ESLint + Design System gate + token sync + API type collision check"
-            echo "  test       - Run Vitest data-wiring test suite"
-            echo "  design     - Run Design System gate + token sync (颜色 / !important / .ant-*)"
-            echo "  token-sync - Check src/lib/design ↔ globals.css consistency"
-            echo "  api-types  - Check src/types/ for handwritten collisions with generated OpenAPI schemas"
-            echo "  build      - Run Next.js build"
-            echo "  clean-db   - Clean .next and node_modules"
+            echo "  typecheck       - Run TypeScript type check"
+            echo "  lint            - Run ESLint + Design System gate + token sync + API type collision + client read-only guard"
+            echo "  test            - Run Vitest data-wiring test suite"
+            echo "  design          - Run Design System gate + token sync (颜色 / !important / .ant-*)"
+            echo "  token-sync      - Check src/lib/design ↔ globals.css consistency"
+            echo "  api-types       - Check src/types/ for handwritten collisions with generated OpenAPI schemas"
+            echo "  client-readonly - Check src/lib/api/client/ for forbidden HTTP write verbs"
+            echo "  build           - Run Next.js build"
+            echo "  clean-db        - Clean .next and node_modules"
             exit 0
             ;;
         -*) echo "Unknown option: $arg"; exit 1 ;;
@@ -189,7 +204,7 @@ for arg in "$@"; do
 done
 
 if [ ${#SUBCOMMANDS[@]} -eq 0 ]; then
-    echo "Usage: $0 [typecheck|lint|test|design|token-sync|api-types|build|clean-db]"
+    echo "Usage: $0 [typecheck|lint|test|design|token-sync|api-types|client-readonly|build|clean-db]"
     echo "Cross-project checks (openapi, e2e) at root: scripts/ci.sh"
     exit 1
 fi
@@ -202,6 +217,7 @@ for cmd in "${SUBCOMMANDS[@]}"; do
         design)    run_design ;;
         token-sync) run_token_sync ;;
         api-types)  run_api_type_collisions ;;
+        client-readonly) run_client_api_readonly ;;
         build)     run_build ;;
         clean-db)  run_clean_db ;;
         *) echo "Unknown command: ${cmd}"; exit 1 ;;
