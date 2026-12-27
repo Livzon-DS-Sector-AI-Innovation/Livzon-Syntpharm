@@ -15,11 +15,10 @@ from app.shared.module_settings import reader as settings_reader
 
 
 def test_parse_available_models_respects_explicit_empty_list() -> None:
-    """Explicit [] must stay empty and never fall back to legacy default_model."""
-    assert parse_available_models([], default_model="gpt-4o") == []
-    assert parse_available_models("[]", default_model="gpt-4o") == []
-    assert parse_available_models(None, default_model="gpt-4o") == ["gpt-4o"]
-    assert parse_available_models(None, default_model="") == []
+    """Explicit [] and None must stay empty (pure catalog parser without legacy default fallback)."""
+    assert parse_available_models([]) == []
+    assert parse_available_models("[]") == []
+    assert parse_available_models(None) == []
     assert parse_available_models(["gpt-4o", "deepseek-chat", "gpt-4o", " "]) == [
         "gpt-4o",
         "deepseek-chat",

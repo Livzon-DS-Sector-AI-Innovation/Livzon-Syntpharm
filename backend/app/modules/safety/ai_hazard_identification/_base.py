@@ -215,7 +215,7 @@ class BasePlugin[TInput: BaseModel, TOutput: BaseModel](ABC):
         except LLMFeatureConfigError:
             raise
         except Exception as e:
-            logger.error("[%s] AI 调用失败: %s", self.__class__.__name__, e)
+            logger.exception("[%s] AI 调用失败: %s", self.__class__.__name__, e)
             raise PluginError(f"AI 分析失败: {e}") from e
 
     def _build_context_text(self, input_data: TInput) -> str:

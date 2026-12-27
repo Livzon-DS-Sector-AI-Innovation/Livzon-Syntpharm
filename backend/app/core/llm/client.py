@@ -61,19 +61,19 @@ class LLMClient:
         config_type: str,
         config_id: str | None,
         model_name: str | None,
-        owner_user_id: str | None = None,
+        config_override: LLMConfigData | None = None,
         feature_name: str | None = None,
     ) -> tuple[httpx.AsyncClient, LLMConfigData, str]:
         label = (feature_name or "AI 功能").strip()
         cid = (config_id or "").strip()
         model = (model_name or "").strip()
 
-        if not cid or not model:
+        if (not cid and config_override is None) or not model:
             if config_type == "vision":
                 raise LLMFeatureConfigError.vision_not_configured(label)
             raise LLMFeatureConfigError.not_configured(label)
 
-        config = await get_config_by_id(cid, config_type, owner_user_id)
+        config = config_override if config_override is not None else await get_config_by_id(cid, config_type)
         if config is None or model not in config.available_models:
             raise LLMFeatureConfigError.unavailable(label)
 
@@ -96,7 +96,7 @@ class LLMClient:
         response_format: str | None = "json_object",
         max_tokens: int = 16384,
         config_type: str = "text",
-        owner_user_id: str | None = None,
+        config_override: LLMConfigData | None = None,
         feature_name: str | None = None,
     ) -> str:
         """Send a chat completion request using an explicit (config_id, model_name)."""
@@ -104,7 +104,7 @@ class LLMClient:
             config_type=config_type,
             config_id=config_id,
             model_name=model_name,
-            owner_user_id=owner_user_id,
+            config_override=config_override,
             feature_name=feature_name,
         )
 
@@ -166,7 +166,7 @@ class LLMClient:
         expected_keys: list[str] | None = None,
         max_tokens: int = 16384,
         config_type: str = "text",
-        owner_user_id: str | None = None,
+        config_override: LLMConfigData | None = None,
         feature_name: str | None = None,
     ) -> dict[str, Any]:
         """Chat + parse JSON response."""
@@ -177,7 +177,7 @@ class LLMClient:
             response_format="json_object",
             max_tokens=max_tokens,
             config_type=config_type,
-            owner_user_id=owner_user_id,
+            config_override=config_override,
             feature_name=feature_name,
         )
 
@@ -230,7 +230,7 @@ class LLMClient:
         config_id: str,
         model_name: str,
         max_tokens: int = 16384,
-        owner_user_id: str | None = None,
+        config_override: LLMConfigData | None = None,
         feature_name: str | None = None,
     ) -> str:
         """Send a multimodal chat request with images using an explicit vision config + model."""
@@ -238,7 +238,7 @@ class LLMClient:
             config_type="vision",
             config_id=config_id,
             model_name=model_name,
-            owner_user_id=owner_user_id,
+            config_override=config_override,
             feature_name=feature_name,
         )
 
@@ -282,7 +282,7 @@ class LLMClient:
         model_name: str,
         expected_keys: list[str] | None = None,
         max_tokens: int = 16384,
-        owner_user_id: str | None = None,
+        config_override: LLMConfigData | None = None,
         feature_name: str | None = None,
     ) -> dict[str, Any]:
         """Vision chat + parse JSON response."""
@@ -292,7 +292,7 @@ class LLMClient:
             config_id=config_id,
             model_name=model_name,
             max_tokens=max_tokens,
-            owner_user_id=owner_user_id,
+            config_override=config_override,
             feature_name=feature_name,
         )
 
@@ -329,7 +329,7 @@ class LLMClient:
         config_id: str,
         model_name: str,
         max_tokens: int = 4096,
-        owner_user_id: str | None = None,
+        config_override: LLMConfigData | None = None,
         feature_name: str | None = None,
     ) -> AsyncIterator[dict[str, str]]:
         """Stream chat completion tokens using an explicit (config_id, model_name)."""
@@ -337,7 +337,7 @@ class LLMClient:
             config_type="text",
             config_id=config_id,
             model_name=model_name,
-            owner_user_id=owner_user_id,
+            config_override=config_override,
             feature_name=feature_name,
         )
 

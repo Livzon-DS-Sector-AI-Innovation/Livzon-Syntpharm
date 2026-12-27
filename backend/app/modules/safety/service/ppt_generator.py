@@ -224,7 +224,7 @@ class PptGeneratorService:
         except LLMConfigError:
             # 降级方案：生成基础 2 页 PPT
             outline = self._fallback_outline(article)
-            logger.warning("AI 服务未配置，使用降级 PPT 大纲")
+            logger.exception("AI 服务未配置，使用降级 PPT 大纲")
 
         # 4. 更新文章的 ppt_content 缓存
         await self.repo.update_knowledge_article(

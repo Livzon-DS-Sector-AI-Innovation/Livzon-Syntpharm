@@ -2814,7 +2814,7 @@ async def get_system_settings(  # type: ignore[no-untyped-def]
                 try:
                     plain = decrypt_secret(raw)
                 except RuntimeError:
-                    logger.warning("HR 设置解密失败", extra={"biz_module": "hr", "setting_key": storage_key})
+                    logger.exception("HR 设置解密失败", extra={"biz_module": "hr", "setting_key": storage_key})
                     plain = ""
                 values[api_key] = mask_secret(plain)
         else:

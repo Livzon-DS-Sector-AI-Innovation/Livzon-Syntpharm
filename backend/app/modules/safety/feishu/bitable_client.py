@@ -157,7 +157,7 @@ class SafetyBitableClient:
                         )
                         last_error = f"HTTP {resp.status_code}"
                 except Exception as exc:
-                    logger.warning(
+                    logger.exception(
                         "Bitable 下载附件异常: url=%s... error=%s (attempt %d/4)",
                         url[:100],
                         exc,
@@ -259,7 +259,7 @@ class SafetyBitableClient:
                         )
                         return content
                 except Exception as exc:
-                    logger.warning(
+                    logger.exception(
                         "Bitable URL 下载异常: url=%s... error=%s (attempt %d/3)",
                         download_url[:120],
                         exc,

@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.agent.models import PptVideoProject
 from app.modules.agent.settings_model import AgentModuleSetting
 from app.shared.module_settings.schemas import LLMConfigReference
+from app.shared.module_settings.service import register_llm_reference_finder
 
 _LEGACY_GLOBAL_CONFIG_KEY = "AGENT_PPT_VIDEO_SCRIPT_AI_CONFIG_ID"
 _LEGACY_GLOBAL_MODEL_KEY = "AGENT_PPT_VIDEO_SCRIPT_AI_MODEL"
@@ -69,3 +70,6 @@ async def find_llm_config_references(db: AsyncSession, config_id: str) -> list[L
         )
 
     return refs
+
+
+register_llm_reference_finder("agent_ppt_video", find_llm_config_references)

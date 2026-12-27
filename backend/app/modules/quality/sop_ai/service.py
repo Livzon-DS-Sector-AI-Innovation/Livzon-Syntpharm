@@ -133,7 +133,7 @@ class SopAiCheckService:
         try:
             text = parser.parse(file_path)
         except Exception as e:
-            logger.error(f"文件解析失败: {file_path}, error: {e}")
+            logger.exception(f"文件解析失败: {file_path}, error: {e}")
             await self.main_repo.update_status(
                 main_record.id,
                 CheckStatus.FAILED,
@@ -234,7 +234,7 @@ class SopAiCheckService:
             try:
                 text = parser.parse(file_path)
             except Exception as e:
-                logger.error(f"文件解析失败: {file_path}, error: {e}")
+                logger.exception(f"文件解析失败: {file_path}, error: {e}")
                 await self.main_repo.update_status(
                     main_record.id,
                     CheckStatus.FAILED,
@@ -413,7 +413,7 @@ class SopAiCheckService:
         except LLMFeatureConfigError:
             raise
         except Exception as e:
-            logger.error(f"AI 冲突检测失败: {e}")
+            logger.exception(f"AI 冲突检测失败: {e}")
             return []
 
     async def _ai_compliance_check(self, text: str) -> list[dict[str, Any]]:
@@ -445,7 +445,7 @@ class SopAiCheckService:
         except LLMFeatureConfigError:
             raise
         except Exception as e:
-            logger.error(f"AI 合规检测失败: {e}")
+            logger.exception(f"AI 合规检测失败: {e}")
             return []
 
     def _extract_params(self, text: str) -> dict[str, Any]:
@@ -513,7 +513,7 @@ class SopAiCheckService:
                         }
                     )
         except Exception as e:
-            logger.error(f"解析 AI 结果失败: {e}")
+            logger.exception(f"解析 AI 结果失败: {e}")
 
         return problems
 

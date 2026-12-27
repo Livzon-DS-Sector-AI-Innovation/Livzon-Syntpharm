@@ -140,7 +140,7 @@ async def extract_document_payload[T: BaseModel](
                 extra={"biz_module": MODULE},
             )
         except Exception as exc:  # noqa: BLE001 - 视觉不可用时降级 OCR
-            logger.warning(
+            logger.exception(
                 "vision extraction unavailable, fallback to ocr",
                 extra={"biz_module": MODULE, "error_type": exc.__class__.__name__},
             )
@@ -169,7 +169,7 @@ async def extract_document_payload[T: BaseModel](
                 extra={"biz_module": MODULE},
             )
         except Exception as exc:  # noqa: BLE001 - 视觉不可用时回退文本/OCR
-            logger.warning(
+            logger.exception(
                 "pdf vision extraction unavailable, fallback to text",
                 extra={"biz_module": MODULE, "error_type": exc.__class__.__name__},
             )
@@ -298,7 +298,7 @@ def _pdf_text(data: bytes) -> str:
         try:
             os.unlink(temp_path)
         except OSError:
-            logger.debug("temp pdf cleanup failed", extra={"biz_module": MODULE})
+            logger.exception("temp pdf cleanup failed", extra={"biz_module": MODULE})
 
 
 async def _ocr_text(data: bytes, file_name: str) -> str:
@@ -315,7 +315,7 @@ async def _ocr_text(data: bytes, file_name: str) -> str:
         try:
             os.unlink(temp_path)
         except OSError:
-            logger.debug("temp image cleanup failed", extra={"biz_module": MODULE})
+            logger.exception("temp image cleanup failed", extra={"biz_module": MODULE})
 
 
 async def submit_material_ocr(

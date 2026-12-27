@@ -98,7 +98,7 @@ async def load_notify_settings() -> NotifySettings:
     try:
         payload = json.loads(raw)
     except json.JSONDecodeError:
-        logger.warning("deviation notify setting is not json", extra={"app_module": "quality"})
+        logger.exception("deviation notify setting is not json", extra={"app_module": "quality"})
         return NotifySettings(events={key: True for key in _EVENT_KEYS})
     if not isinstance(payload, dict):
         return NotifySettings(events={key: True for key in _EVENT_KEYS})

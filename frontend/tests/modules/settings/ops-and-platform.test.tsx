@@ -1,6 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import SystemOpsPage from '@/app/(dashboard)/settings/ops/page'
 import SettingsPlatformPage from '@/app/(dashboard)/settings/platform/page'
@@ -11,6 +10,8 @@ import {
   buildFeishuConfig,
   buildLLMConfig,
   createSettingsHandlers,
+  mockCreateLLMConfig,
+  type LLMConfigCreateSchema,
 } from '../../mocks/handlers/settings'
 import { renderWithProviders } from '../../utils/render'
 import { createRequestRecorder } from '../../utils/typed-msw'
@@ -100,7 +101,7 @@ describe('settings（系统运维 + 平台配置）数据接线测试', () => {
   it('新建 LLM 配置弹窗：通过可用模型清单 combobox 回车录入模型标签并保存提交', async () => {
     const user = userEvent.setup()
     const recorder = createRequestRecorder()
-    let postedBody: Record<string, unknown> | null = null
+    let postedBody: LLMConfigCreateSchema | null = null
 
     server.use(
       ...createSharedAuthHandlers(recorder, {
@@ -108,21 +109,9 @@ describe('settings（系统运维 + 平台配置）数据接线测试', () => {
         permissions: [PERM.configRead, PERM.configManage, PERM.llmConfigRead, PERM.llmConfigManage],
       }),
       ...createSettingsHandlers(recorder, { llmConfigs: [] }),
-      http.post('*/api/v1/llm/configs', async ({ request }) => {
-        postedBody = (await request.json()) as Record<string, unknown>
-        return HttpResponse.json(
-          {
-            code: 200,
-            message: 'success',
-            data: buildLLMConfig({
-              id: 'llm-created',
-              config_name: String(postedBody.config_name ?? ''),
-              available_models: (postedBody.available_models as string[]) ?? [],
-            }),
-          },
-          { status: 201 },
-        )
-      }),
+      mockCreateLLMConfig((payload) => {
+        postedBody = payload
+      }, recorder),
     )
 
     const ui = await SettingsPlatformPage()

@@ -448,7 +448,7 @@ class DeviationLedgerService:
             except IntegrityError as exc:
                 await self.db.rollback()
                 last_error = exc
-                logger.warning(
+                logger.exception(
                     "deviation ledger code conflict, retrying",
                     extra={"app_module": "quality", "code": code, "attempt": attempt},
                 )

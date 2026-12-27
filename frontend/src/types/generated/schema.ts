@@ -53052,7 +53052,7 @@ export interface components {
             /** Version Id */
             version_id?: string | null;
             /** Result */
-            result?: {
+            result?: components["schemas"]["PreviewResult"] | {
                 [key: string]: unknown;
             } | null;
             /** Started At */
@@ -61213,6 +61213,20 @@ export interface components {
             to_skip?: {
                 [key: string]: unknown;
             }[];
+        };
+        /**
+         * PreviewResult
+         * @description 试听异步任务的产物载荷（`JobState.result` 的试听结构）。
+         */
+        PreviewResult: {
+            /** Slide No */
+            slide_no: number;
+            /** Audio Url */
+            audio_url: string;
+            /** Duration Ms */
+            duration_ms: number;
+            /** Audio Sha256 */
+            audio_sha256: string;
         };
         /**
          * ProblemApiResponse

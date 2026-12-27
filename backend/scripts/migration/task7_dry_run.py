@@ -123,7 +123,7 @@ async def dry_run():
                         "error": str(e),
                     }
                 )
-                logger.error(f"  ❌ 异常: {e}")
+                logger.exception(f"  ❌ 异常: {e}")
 
     total_elapsed = time.time() - start_all
     success_count = sum(1 for r in results if r["success"])

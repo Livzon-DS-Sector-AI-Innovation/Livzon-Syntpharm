@@ -233,7 +233,7 @@ class EmployeeBitableDataSource:
                 else:
                     stats["created"] += 1
             except Exception as e:
-                logger.error("Failed to sync employee %s: %s", emp.get("工号"), e)
+                logger.exception("Failed to sync employee %s: %s", emp.get("工号"), e)
                 stats["failed"] += 1
         return stats
 

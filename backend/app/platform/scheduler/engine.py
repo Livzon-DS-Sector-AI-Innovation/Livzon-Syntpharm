@@ -140,7 +140,7 @@ class SchedulerEngine:
             await asyncio.wait_for(coro, timeout=task.timeout_seconds)
             logger.debug("Task completed: %s", task.name)
         except TimeoutError:
-            logger.error(
+            logger.exception(
                 "Task '%s' timed out after %ds",
                 task.name,
                 task.timeout_seconds,
@@ -187,7 +187,7 @@ class SchedulerEngine:
                             timeout=gen.timeout_seconds,
                         )
                     except TimeoutError:
-                        logger.error(
+                        logger.exception(
                             "Generator '%s' item timed out after %ds",
                             gen.name,
                             gen.timeout_seconds,
@@ -207,7 +207,7 @@ class SchedulerEngine:
                     len(items),
                 )
         except TimeoutError:
-            logger.error(
+            logger.exception(
                 "Generator '%s' find_due timed out after %ds",
                 gen.name,
                 gen.timeout_seconds,

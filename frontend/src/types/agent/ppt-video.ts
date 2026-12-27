@@ -16,13 +16,7 @@ export type ReuseSummary = components['schemas']['ReuseSummary']
 export type VersionItem = components['schemas']['VersionItem']
 export type ProjectSummary = components['schemas']['ProjectSummary']
 export type ProjectDetail = components['schemas']['ProjectDetail']
-/** 试听任务的产物（`job.result` 结构；后端不再有同步返回的 PreviewResponse 端点了） */
-export interface PreviewResult {
-  slide_no: number
-  audio_url: string
-  duration_ms: number
-  audio_sha256: string
-}
+export type PreviewResult = components['schemas']['PreviewResult']
 export type RenderAccepted = components['schemas']['RenderAccepted']
 export type ManifestSlideItem = components['schemas']['ManifestSlideItem']
 export type VersionManifest = components['schemas']['ManifestResponse']
@@ -193,11 +187,8 @@ export function highlightStyleLabel(value?: string | null): string {
   return HIGHLIGHT_STYLE_LABEL[value] ?? '跟随系统默认'
 }
 
-/** 项目列表接口返回：items 在 data 内，total 在 meta 内 */
-export interface ProjectPage {
-  items: ProjectSummary[]
-  total: number
-}
+/** 项目列表接口返回：items 来自生成的 ProjectListResponse，total 来自响应 meta */
+export type ProjectPage = components['schemas']['ProjectListResponse'] & { total: number }
 
 /** Server Action 统一回执（不抛异常给客户端） */
 export interface ActionResult<T> {

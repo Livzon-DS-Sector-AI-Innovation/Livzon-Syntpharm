@@ -318,7 +318,7 @@ async def send_inspection_start_notification(
             )
 
     except Exception as e:
-        logger.error(
+        logger.exception(
             "❌ send_inspection_start_notification FAILED for task %s: %s: %s",
             task.task_no,
             type(e).__name__,
@@ -380,7 +380,7 @@ async def send_work_order_notification(
                 work_order.work_order_no,
             )
     except Exception as e:
-        logger.error(
+        logger.exception(
             "❌ send_work_order_notification FAILED for %s: %s: %s",
             work_order.work_order_no,
             type(e).__name__,

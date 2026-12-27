@@ -182,7 +182,7 @@ async def full_backfill(batch_size: int = 20, dry_run: bool = False):
                     batch_failed += 1
                     total_failed += 1
                     elapsed = time.time() - doc_start
-                    logger.error(f"  ❌ 异常: {e} 耗时 {elapsed:.1f}s")
+                    logger.exception(f"  ❌ 异常: {e} 耗时 {elapsed:.1f}s")
 
             # 保存进度
             progress = {

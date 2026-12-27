@@ -8,17 +8,23 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import httpx
 
-BASE_URL = "http://localhost:8000/api/v1/dossier-writer"
-
 # S.6 章节 ID (from existing data)
 CHAPTER_ID = "7d56b3bd-3dab-4fb2-9ef8-e550d9cce864"
+
+
+def _get_base_url() -> str:
+    api_origin = os.environ.get("API_BASE_URL", "").strip().rstrip("/")
+    if not api_origin:
+        raise RuntimeError("请先设置环境变量 API_BASE_URL（指向后端服务地址，例如 Docker 网络地址或测试地址）")
+    return f"{api_origin}/api/v1/dossier-writer"
 
 
 async def test_asset_categories():
     """测试获取素材分类"""
     print("\n=== 测试获取素材分类 ===")
+    base_url = _get_base_url()
     async with httpx.AsyncClient() as client:
-        resp = await client.get(f"{BASE_URL}/chapters/3.2.S.6/asset-categories")
+        resp = await client.get(f"{base_url}/chapters/3.2.S.6/asset-categories")
         data = resp.json()
         print(f"状态码: {resp.status_code}")
         print(f"成功: {data.get('success')}")
@@ -31,8 +37,9 @@ async def test_asset_categories():
 async def test_ai_preview():
     """测试 AI 解析预览"""
     print("\n=== 测试 AI 解析预览 ===")
+    base_url = _get_base_url()
     async with httpx.AsyncClient(timeout=60.0) as client:
-        resp = await client.post(f"{BASE_URL}/chapters/{CHAPTER_ID}/ai-preview")
+        resp = await client.post(f"{base_url}/chapters/{CHAPTER_ID}/ai-preview")
         data = resp.json()
         print(f"状态码: {resp.status_code}")
         print(f"成功: {data.get('success')}")

@@ -31,6 +31,15 @@ class VoiceCatalogResponse(BaseModel):
     items: list[VoiceOption]
 
 
+class PreviewResult(BaseModel):
+    """试听异步任务的产物载荷（`JobState.result` 的试听结构）。"""
+
+    slide_no: int
+    audio_url: str
+    duration_ms: int
+    audio_sha256: str
+
+
 class JobState(BaseModel):
     """异步任务状态（轮询端点）。"""
 
@@ -43,7 +52,7 @@ class JobState(BaseModel):
     error_message: str | None = None
     version_id: UUID | None = None
     #: 任务产物（试听音频地址、换源预览 diff 等）；渲染任务为 None
-    result: dict[str, Any] | None = None
+    result: PreviewResult | dict[str, Any] | None = None
     started_at: datetime | None = None
     finished_at: datetime | None = None
 

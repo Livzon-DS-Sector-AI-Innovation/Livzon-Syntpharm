@@ -19,7 +19,6 @@ from .config import (
     LLMConfigModel,
     get_config_by_id,
     list_system_catalog,
-    list_visible_configs,
     parse_available_models,
 )
 from .encryption import decrypt_api_key, encrypt_api_key, mask_api_key
@@ -43,7 +42,6 @@ __all__ = [
     "LLMConfigModel",
     "get_config_by_id",
     "list_system_catalog",
-    "list_visible_configs",
     "parse_available_models",
     # Exceptions
     "LLMError",

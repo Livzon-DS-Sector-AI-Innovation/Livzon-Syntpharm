@@ -39,6 +39,7 @@ from .service import (
     find_llm_config_references,
     list_llm_catalog_for_module,
     list_module_settings,
+    register_llm_reference_finder,
     register_settings_change_hook,
     update_module_setting,
 )
@@ -73,6 +74,7 @@ __all__ = [
     "get_setting",
     "list_llm_catalog_for_module",
     "list_module_settings",
+    "register_llm_reference_finder",
     "register_module_settings_model",
     "register_settings_change_hook",
     "resolve_feature_llm",

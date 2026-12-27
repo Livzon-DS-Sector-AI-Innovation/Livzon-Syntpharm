@@ -21,9 +21,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.deps import PermissionContext, RequiredUser, require_permission
 from app.core.exceptions import AppException, BadRequestException, ForbiddenException, NotFoundException
-from app.core.llm.config import LLMConfigModel, get_config_by_id, parse_available_models
+from app.core.llm.config import LLMConfigModel
 from app.core.llm.exceptions import LLMConfigError
-from app.core.response import DataResponse
+from app.core.response import ApiResponse, DataResponse, build_response
 from app.core.storage import delete_object, get_object_range, stat_object
 from app.modules.agent import ai_config, source_replace
 from app.modules.agent import config as agent_config
@@ -243,22 +243,22 @@ def _slide_asset_cache_control(request: Request) -> str:
 # ── 音色目录 ────────────────────────────────────────────────────────────────
 
 
-@router.get("/voices", summary="音色目录（含语言与商用许可）")
+@router.get("/voices", summary="音色目录（含语言与商用许可）", response_model=DataResponse[VoiceCatalogResponse])
 async def list_voices(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(PERM_READ)),
     language: str | None = Query(None, pattern="^(zh|en)$", description="按语言过滤"),
-) -> DataResponse[VoiceCatalogResponse]:
+) -> ApiResponse:
     items = [VoiceOption(**item) for item in agent_service.voice_options()]
     if language:
         items = [item for item in items if item.language == language]
-    return DataResponse[VoiceCatalogResponse](data=VoiceCatalogResponse(items=items))
+    return build_response(data=VoiceCatalogResponse(items=items))
 
 
 # ── 项目 CRUD ───────────────────────────────────────────────────────────────
 
 
-@router.get("/ppt-videos", summary="配音视频项目列表")
+@router.get("/ppt-videos", summary="配音视频项目列表", response_model=DataResponse[ProjectListResponse])
 async def list_projects(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(PERM_READ)),
@@ -268,17 +268,22 @@ async def list_projects(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[ProjectListResponse]:
+) -> ApiResponse:
     items, total = await agent_service.list_projects(
         db, keyword=keyword, status=status, language=language, page=page, page_size=page_size
     )
-    return DataResponse[ProjectListResponse](
+    return build_response(
         data=ProjectListResponse(items=items),
         meta={"page": page, "page_size": page_size, "total": total},
     )
 
 
-@router.post("/ppt-videos", status_code=202, summary="新建配音视频项目（上传 PPT + 可选逐页讲稿，202 后轮询解析进度）")
+@router.post(
+    "/ppt-videos",
+    status_code=202,
+    summary="新建配音视频项目（上传 PPT + 可选逐页讲稿，202 后轮询解析进度）",
+    response_model=DataResponse[ProjectDetail],
+)
 async def create_project(
     request: Request,
     file: Annotated[UploadFile, File(description="PPT 文件（.ppt / .pptx）")],
@@ -290,7 +295,7 @@ async def create_project(
     default_voice_id: Annotated[str | None, Form()] = None,
     speed: Annotated[float, Form(ge=0.5, le=2.0)] = 1.0,
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[ProjectDetail]:
+) -> ApiResponse:
     settings = await agent_config.load_settings()
     file_bytes = await _read_upload(file, agent_config.MAX_UPLOAD_BYTES)
     _check_ppt_magic(file.filename or "", file_bytes)
@@ -317,51 +322,58 @@ async def create_project(
         # 解析（LibreOffice 最长 180s）已改为队列任务，请求内只落库入队；
         # 初稿与页图由解析任务在解析成功后触发，这里不再投递。
         detail = await agent_service.get_detail(db, project.id, settings, user_id=current_user.id)
-    return DataResponse[ProjectDetail](data=detail)
+    return build_response(data=detail)
 
 
-@router.get("/ppt-videos/{project_id}/parse", summary="PPT 解析进度（异步任务）")
+@router.get(
+    "/ppt-videos/{project_id}/parse", summary="PPT 解析进度（异步任务）", response_model=DataResponse[ParseState]
+)
 async def get_parse_state(
     project_id: uuid.UUID,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(PERM_READ)),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[ParseState]:
+) -> ApiResponse:
     with _translate_errors():
         project = await agent_service.get_project(db, project_id)
         slides = await agent_service.list_slides(db, project_id)
         job = await agent_queue.get_latest(db, project_id, kind=JOB_KIND_PARSE)
         state = agent_service.parse_state(project, job, slides)
-    return DataResponse[ParseState](data=state)
+    return build_response(data=state)
 
 
 @router.post(
     "/ppt-videos/{project_id}/parse",
     status_code=202,
     summary="重试解析（失败重投，幂等）",
+    response_model=DataResponse[ParseAccepted],
 )
 async def retry_parse(
     project_id: uuid.UUID,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(PERM_MANAGE)),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[ParseAccepted]:
+) -> ApiResponse:
     with _translate_errors():
         job = await agent_service.request_parse(db, project_id)
         await db.commit()
-    return DataResponse[ParseAccepted](data=ParseAccepted(job_id=job.id, status="queued"))
+    return build_response(data=ParseAccepted(job_id=job.id, status="queued"))
 
 
-@router.get("/ppt-videos/versions/{version_id}/manifest", summary="版本复用记录（每页 sha256 与命中情况）")
+@router.get(
+    "/ppt-videos/versions/{version_id}/manifest",
+    summary="版本复用记录（每页 sha256 与命中情况）",
+    response_model=DataResponse[ManifestResponse],
+)
 async def get_version_manifest(
     version_id: uuid.UUID,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(PERM_READ)),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[ManifestResponse]:
+) -> ApiResponse:
     with _translate_errors():
         version = await agent_service.get_version(db, version_id)
-    return DataResponse[ManifestResponse](data=agent_service.version_manifest(version))
+    return build_response(data=agent_service.version_manifest(version))
 
 
 @router.get("/ppt-videos/versions/{version_id}/file", summary="下载/播放成片 MP4（支持 Range）")
@@ -391,27 +403,35 @@ async def download_source_pptx(
     return _stream_object(object_key, source_replace.PPTX_CONTENT_TYPE, request, file_name=file_name)
 
 
-@router.get("/ppt-videos/{project_id}", summary="项目详情（含逐页讲稿、版本、最近任务）")
+@router.get(
+    "/ppt-videos/{project_id}",
+    summary="项目详情（含逐页讲稿、版本、最近任务）",
+    response_model=DataResponse[ProjectDetail],
+)
 async def get_project_detail(
     project_id: uuid.UUID,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(PERM_READ)),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[ProjectDetail]:
+) -> ApiResponse:
     settings = await agent_config.load_settings()
     with _translate_errors():
         detail = await agent_service.get_detail(db, project_id, settings, user_id=current_user.id)
-    return DataResponse[ProjectDetail](data=detail)
+    return build_response(data=detail)
 
 
-@router.patch("/ppt-videos/{project_id}", summary="更新项目全局设置（语言/音色/语速/文稿高亮）")
+@router.patch(
+    "/ppt-videos/{project_id}",
+    summary="更新项目全局设置（语言/音色/语速/文稿高亮）",
+    response_model=DataResponse[ProjectDetail],
+)
 async def update_project(
     project_id: uuid.UUID,
     payload: ProjectUpdateRequest,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(PERM_MANAGE)),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[ProjectDetail]:
+) -> ApiResponse:
     settings = await agent_config.load_settings()
     with _translate_errors():
         await agent_service.update_project(
@@ -431,25 +451,31 @@ async def update_project(
             updated_by=current_user.id,
         )
         detail = await agent_service.get_detail(db, project_id, settings, user_id=current_user.id)
-    return DataResponse[ProjectDetail](data=detail)
+    return build_response(data=detail)
 
 
-@router.delete("/ppt-videos/{project_id}", summary="删除项目（软删除，已生成文件保留）")
+@router.delete(
+    "/ppt-videos/{project_id}", summary="删除项目（软删除，已生成文件保留）", response_model=DataResponse[MessageResult]
+)
 async def delete_project(
     project_id: uuid.UUID,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(PERM_MANAGE)),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[MessageResult]:
+) -> ApiResponse:
     with _translate_errors():
         await agent_service.delete_project(db, project_id, current_user.id)
-    return DataResponse[MessageResult](data=MessageResult(message="项目已删除"))
+    return build_response(data=MessageResult(message="项目已删除"))
 
 
 # ── 逐页讲稿与试听 ──────────────────────────────────────────────────────────
 
 
-@router.put("/ppt-videos/{project_id}/slides/{slide_uid}", summary="保存单页讲稿/语言/音色/语速")
+@router.put(
+    "/ppt-videos/{project_id}/slides/{slide_uid}",
+    summary="保存单页讲稿/语言/音色/语速",
+    response_model=DataResponse[SlideItem],
+)
 async def update_slide(
     project_id: uuid.UUID,
     slide_uid: str,
@@ -457,7 +483,7 @@ async def update_slide(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(PERM_MANAGE)),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[SlideItem]:
+) -> ApiResponse:
     settings = await agent_config.load_settings()
     with _translate_errors():
         slide = await agent_service.update_slide(
@@ -484,12 +510,13 @@ async def update_slide(
             settings=settings,
         )
         item = agent_service.slide_item(slide, project_id, min_score=settings.coverage_min_score)
-    return DataResponse[SlideItem](data=item)
+    return build_response(data=item)
 
 
 @router.post(
     "/ppt-videos/{project_id}/slides/{slide_uid}/recheck-coverage",
     summary="重算单页讲稿覆盖度（手工触发）",
+    response_model=DataResponse[SlideItem],
 )
 async def recheck_slide_coverage(
     project_id: uuid.UUID,
@@ -497,17 +524,18 @@ async def recheck_slide_coverage(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(PERM_MANAGE)),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[SlideItem]:
+) -> ApiResponse:
     settings = await agent_config.load_settings()
     with _translate_errors():
         slide = await agent_service.recheck_coverage(db, project_id, slide_uid, settings)
         item = agent_service.slide_item(slide, project_id, min_score=settings.coverage_min_score)
-    return DataResponse[SlideItem](data=item)
+    return build_response(data=item)
 
 
 @router.get(
     "/ppt-videos/{project_id}/slides/{slide_uid}/regions",
     summary="单页可高亮区域清单（区域设置面板用）",
+    response_model=DataResponse[SlideRegionsResponse],
 )
 async def slide_regions(
     project_id: uuid.UUID,
@@ -515,16 +543,17 @@ async def slide_regions(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(PERM_READ)),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[SlideRegionsResponse]:
+) -> ApiResponse:
     with _translate_errors():
         data = await agent_service.slide_regions(db, project_id, slide_uid)
-    return DataResponse[SlideRegionsResponse](data=data)
+    return build_response(data=data)
 
 
 @router.post(
     "/ppt-videos/{project_id}/slides/{slide_uid}/preview",
     status_code=202,
     summary="单页试听受理（异步合成，轮询 /jobs/{job_id}）",
+    response_model=DataResponse[JobAccepted],
 )
 async def preview_slide(
     project_id: uuid.UUID,
@@ -532,27 +561,31 @@ async def preview_slide(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(PERM_MANAGE)),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[JobAccepted]:
+) -> ApiResponse:
     settings = await agent_config.load_settings()
     with _translate_errors():
         job = await agent_service.request_slide_preview(
             db, project_id, slide_uid, settings, getattr(current_user, "name", None)
         )
         await db.commit()
-    return DataResponse[JobAccepted](data=JobAccepted(job_id=job.id, kind=job.kind))
+    return build_response(data=JobAccepted(job_id=job.id, kind=job.kind))
 
 
-@router.get("/ppt-videos/{project_id}/jobs/{job_id}", summary="异步任务进度与产物（解析/试听/换源预览）")
+@router.get(
+    "/ppt-videos/{project_id}/jobs/{job_id}",
+    summary="异步任务进度与产物（解析/试听/换源预览）",
+    response_model=DataResponse[JobState],
+)
 async def get_job_state(
     project_id: uuid.UUID,
     job_id: uuid.UUID,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(PERM_READ)),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[JobState]:
+) -> ApiResponse:
     with _translate_errors():
         job = await agent_service.get_job(db, project_id, job_id)
-    return DataResponse[JobState](data=agent_service.job_state(job))
+    return build_response(data=agent_service.job_state(job))
 
 
 @router.get("/ppt-videos/{project_id}/slides/{slide_no}/image", summary="页面图片（播放器/编辑器大图）")
@@ -606,13 +639,14 @@ async def get_slide_thumb(
     "/ppt-videos/{project_id}/page-images",
     status_code=202,
     summary="重新生成页图（老项目回填 / 页图异常时手动重试）",
+    response_model=DataResponse[PageImagesAccepted],
 )
 async def refresh_page_images(
     project_id: uuid.UUID,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(PERM_MANAGE)),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[PageImagesAccepted]:
+) -> ApiResponse:
     """立刻返回 job_id，进度由前端轮 `GET .../page-images/status`。
 
     投递前先落 `queued`（同一事务提交）：前端拿到的详情/状态里就带「排队中」，
@@ -625,22 +659,23 @@ async def refresh_page_images(
     job_id = await agent_service.submit_page_images(project_id, project.source_version, force=True)
     if job_id is None:
         raise AppException(status_code=503, message="页图任务登记失败，请稍后重试")
-    return DataResponse[PageImagesAccepted](data=PageImagesAccepted(job_id=job_id, status="queued"))
+    return build_response(data=PageImagesAccepted(job_id=job_id, status="queued"))
 
 
 @router.get(
     "/ppt-videos/{project_id}/page-images/status",
     summary="页图生成状态（左栏进度条轮询，单表查询）",
+    response_model=DataResponse[PageImagesState],
 )
 async def get_page_images_status(
     project_id: uuid.UUID,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(PERM_READ)),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[PageImagesState]:
+) -> ApiResponse:
     with _translate_errors():
         project = await agent_service.get_project(db, project_id)
-    return DataResponse[PageImagesState](data=agent_service.page_images_state(project))
+    return build_response(data=agent_service.page_images_state(project))
 
 
 @router.get("/ppt-videos/{project_id}/slides/{slide_no}/audio", summary="页面旁白 wav（支持 Range）")
@@ -666,27 +701,27 @@ async def get_slide_audio(
     "/ppt-videos/{project_id}/render",
     status_code=202,
     summary="提交渲染任务（立刻返回 job_id，前端轮询 /job）",
+    response_model=DataResponse[RenderAccepted],
 )
 async def request_render(
     project_id: uuid.UUID,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(PERM_MANAGE)),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[RenderAccepted]:
+) -> ApiResponse:
     settings = await agent_config.load_settings()
     with _translate_errors():
         job = await agent_service.request_render(
             db, project_id, settings, requested_by_name=getattr(current_user, "name", None)
         )
-    return DataResponse[RenderAccepted](
-        data=RenderAccepted(job_id=job.id, status="queued" if job.status == "queued" else "running")
-    )
+    return build_response(data=RenderAccepted(job_id=job.id, status="queued" if job.status == "queued" else "running"))
 
 
 @router.post(
     "/ppt-videos/{project_id}/script-ai",
     status_code=202,
     summary="（重新）生成 AI 讲稿初稿（只填空页，已有讲稿不动）",
+    response_model=DataResponse[ProjectDetail],
 )
 async def regenerate_script_ai(
     project_id: uuid.UUID,
@@ -694,38 +729,40 @@ async def regenerate_script_ai(
     force: bool = Query(default=True, description="强制重发：服务重启后状态可能卡在 running"),
     ctx: PermissionContext = Depends(require_permission(PERM_MANAGE)),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[ProjectDetail]:
+) -> ApiResponse:
     settings = await agent_config.load_settings()
     with _translate_errors():
         await agent_service.start_script_ai(db, project_id, settings, force=force)
         detail = await agent_service.get_detail(db, project_id, settings, user_id=current_user.id)
-    return DataResponse[ProjectDetail](data=detail)
+    return build_response(data=detail)
 
 
-@router.get("/ppt-videos/{project_id}/job", summary="最近一次渲染任务状态（轮询）")
+@router.get(
+    "/ppt-videos/{project_id}/job", summary="最近一次渲染任务状态（轮询）", response_model=DataResponse[JobState | None]
+)
 async def get_latest_job(
     project_id: uuid.UUID,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(PERM_READ)),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[JobState | None]:
+) -> ApiResponse:
     with _translate_errors():
         await agent_service.get_project(db, project_id)
     job = await agent_queue.get_latest(db, project_id)
-    return DataResponse[JobState | None](data=agent_service.job_state(job))
+    return build_response(data=agent_service.job_state(job))
 
 
-@router.get("/ppt-videos/{project_id}/versions", summary="版本列表")
+@router.get("/ppt-videos/{project_id}/versions", summary="版本列表", response_model=DataResponse[list[VersionItem]])
 async def list_versions(
     project_id: uuid.UUID,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(PERM_READ)),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[list[VersionItem]]:
+) -> ApiResponse:
     with _translate_errors():
         await agent_service.get_project(db, project_id)
     versions = await agent_service.list_versions(db, project_id)
-    return DataResponse[list[VersionItem]](data=[agent_service.version_item(v) for v in versions])
+    return build_response(data=[agent_service.version_item(v) for v in versions])
 
 
 # ── AI 配置（模型选择 / 个人 Key / 风格指南） ─────────────────────────────────
@@ -749,7 +786,7 @@ async def _require_global_manage(db: AsyncSession, user: User) -> None:
 
 def _ai_config_item(row: LLMConfigModel, owner_id: uuid.UUID | None) -> AiConfigItem:
     visibility = (row.visibility or "system").strip() or "system"
-    models = parse_available_models(row.available_models, row.model_name)
+    models = ai_config.parse_agent_available_models(row.available_models, row.model_name)
     display_model = (row.model_name or "").strip() or (models[0] if models else "")
     return AiConfigItem(
         id=row.id,
@@ -786,22 +823,30 @@ async def _ai_config_payload(db: AsyncSession, user: User) -> AiConfigListRespon
     )
 
 
-@router.get("/ai-configs", summary="AI 配置：系统预置模型 + 自定义模型 + 全局提示词指南")
+@router.get(
+    "/ai-configs",
+    summary="AI 配置：系统预置模型 + 自定义模型 + 全局提示词指南",
+    response_model=DataResponse[AiConfigListResponse],
+)
 async def list_ai_configs(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(PERM_READ)),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[AiConfigListResponse]:
-    return DataResponse[AiConfigListResponse](data=await _ai_config_payload(db, current_user))
+) -> ApiResponse:
+    return build_response(data=await _ai_config_payload(db, current_user))
 
 
-@router.post("/ai-configs", summary="新增自定义模型（一个 Key 可勾选多个模型，仅本人可见可用）")
+@router.post(
+    "/ai-configs",
+    summary="新增自定义模型（一个 Key 可勾选多个模型，仅本人可见可用）",
+    response_model=DataResponse[AiConfigListResponse],
+)
 async def create_ai_config(
     payload: AiConfigCreateRequest,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(PERM_MANAGE)),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[AiConfigListResponse]:
+) -> ApiResponse:
     row = await ai_config.create_personal(db, current_user.id, payload)
     await db.commit()
     logger.info(
@@ -810,16 +855,20 @@ async def create_ai_config(
         row.id,
         len(row.available_models or []),
     )
-    return DataResponse[AiConfigListResponse](data=await _ai_config_payload(db, current_user))
+    return build_response(data=await _ai_config_payload(db, current_user))
 
 
-@router.put("/ai-configs/global", summary="设置全局默认模型与全局提示词指南（需平台管理员）")
+@router.put(
+    "/ai-configs/global",
+    summary="设置全局默认模型与全局提示词指南（需平台管理员）",
+    response_model=DataResponse[AiConfigListResponse],
+)
 async def update_global_ai_settings(
     payload: GlobalAiSettingsRequest,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(PERM_READ)),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[AiConfigListResponse]:
+) -> ApiResponse:
     await _require_global_manage(db, current_user)
     settings = await agent_config.load_settings()
     global_id, global_model, global_guide = await ai_config.read_global_settings(db)
@@ -828,7 +877,7 @@ async def update_global_ai_settings(
         global_id = ""
         global_model = ""
     elif payload.global_config_id is not None:
-        config = await get_config_by_id(str(payload.global_config_id), "text", str(current_user.id))
+        config = await ai_config.get_visible_config_by_id(db, str(payload.global_config_id), current_user.id)
         if not config:
             raise NotFoundException("模型配置")
         # 换了 Key 就必须重新指定模型，否则会残留上一个 Key 的模型名
@@ -853,18 +902,22 @@ async def update_global_ai_settings(
     await ai_config.save_setting(db, ai_config.SETTING_GLOBAL_MODEL, global_model, "全局默认讲稿模型名")
     await ai_config.save_setting(db, ai_config.SETTING_GLOBAL_GUIDE, global_guide, "全局文稿提示词指南")
     await db.commit()
-    return DataResponse[AiConfigListResponse](data=await _ai_config_payload(db, current_user))
+    return build_response(data=await _ai_config_payload(db, current_user))
 
 
-@router.post("/ai-configs/models", summary="按接口地址与 API Key 拉取可用模型（服务端代理）")
+@router.post(
+    "/ai-configs/models",
+    summary="按接口地址与 API Key 拉取可用模型（服务端代理）",
+    response_model=DataResponse[AiModelsDiscoverResponse],
+)
 async def discover_ai_config_models(
     payload: AiModelsDiscoverRequest,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(PERM_MANAGE)),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[AiModelsDiscoverResponse]:
+) -> ApiResponse:
     if payload.config_id is not None:
-        config = await get_config_by_id(str(payload.config_id), "text", str(current_user.id))
+        config = await ai_config.get_visible_config_by_id(db, str(payload.config_id), current_user.id)
         if not config:
             raise NotFoundException("模型配置")
         # 表单里显式填写的地址/Key 优先，便于「改了地址但没重输 Key」时直接探测
@@ -877,18 +930,22 @@ async def discover_ai_config_models(
         api_key = payload.api_key
 
     ok, message, models = await ai_config.discover_models(api_base_url, api_key)
-    return DataResponse[AiModelsDiscoverResponse](data=AiModelsDiscoverResponse(ok=ok, message=message, models=models))
+    return build_response(data=AiModelsDiscoverResponse(ok=ok, message=message, models=models))
 
 
-@router.post("/ai-configs/test", summary="连通性测试（测表单值或已保存的个人配置）")
+@router.post(
+    "/ai-configs/test",
+    summary="连通性测试（测表单值或已保存的个人配置）",
+    response_model=DataResponse[AiConfigTestResponse],
+)
 async def test_ai_config(
     payload: AiConfigTestRequest,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(PERM_MANAGE)),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[AiConfigTestResponse]:
+) -> ApiResponse:
     if payload.config_id is not None:
-        config = await get_config_by_id(str(payload.config_id), "text", str(current_user.id))
+        config = await ai_config.get_visible_config_by_id(db, str(payload.config_id), current_user.id)
         if not config:
             raise NotFoundException("模型配置")
         ok, message = await ai_config.test_connection(
@@ -900,52 +957,56 @@ async def test_ai_config(
         if not (payload.api_base_url and payload.model_name and payload.api_key):
             raise BadRequestException("请填写接口地址、模型名与 API Key")
         ok, message = await ai_config.test_connection(payload.api_base_url, payload.model_name, payload.api_key)
-    return DataResponse[AiConfigTestResponse](data=AiConfigTestResponse(ok=ok, message=message))
+    return build_response(data=AiConfigTestResponse(ok=ok, message=message))
 
 
-@router.patch("/ai-configs/{config_id}", summary="修改个人 API Key")
+@router.patch("/ai-configs/{config_id}", summary="修改个人 API Key", response_model=DataResponse[AiConfigListResponse])
 async def update_ai_config(
     config_id: uuid.UUID,
     payload: AiConfigUpdateRequest,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(PERM_MANAGE)),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[AiConfigListResponse]:
+) -> ApiResponse:
     row = await ai_config.get_personal(db, str(config_id), current_user.id)
     if not row:
         raise NotFoundException("个人模型配置")
     await ai_config.update_personal(db, row, payload, current_user.id)
     await db.commit()
-    return DataResponse[AiConfigListResponse](data=await _ai_config_payload(db, current_user))
+    return build_response(data=await _ai_config_payload(db, current_user))
 
 
-@router.delete("/ai-configs/{config_id}", summary="删除个人 API Key")
+@router.delete("/ai-configs/{config_id}", summary="删除个人 API Key", response_model=DataResponse[AiConfigListResponse])
 async def delete_ai_config(
     config_id: uuid.UUID,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(PERM_MANAGE)),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[AiConfigListResponse]:
+) -> ApiResponse:
     row = await ai_config.get_personal(db, str(config_id), current_user.id)
     if not row:
         raise NotFoundException("个人模型配置")
     await ai_config.delete_personal(db, row, current_user.id)
     await db.commit()
-    return DataResponse[AiConfigListResponse](data=await _ai_config_payload(db, current_user))
+    return build_response(data=await _ai_config_payload(db, current_user))
 
 
-@router.put("/ppt-videos/{project_id}/ai", summary="项目级模型覆盖与提示词指南（留空即继承全局）")
+@router.put(
+    "/ppt-videos/{project_id}/ai",
+    summary="项目级模型覆盖与提示词指南（留空即继承全局）",
+    response_model=DataResponse[ProjectDetail],
+)
 async def update_project_ai_settings(
     project_id: uuid.UUID,
     payload: ProjectAiSettingsRequest,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(PERM_MANAGE)),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[ProjectDetail]:
+) -> ApiResponse:
     settings = await agent_config.load_settings()
     with _translate_errors():
         if not payload.clear_config and payload.llm_config_id is not None and payload.llm_model_name:
-            config = await get_config_by_id(str(payload.llm_config_id), "text", str(current_user.id))
+            config = await ai_config.get_visible_config_by_id(db, str(payload.llm_config_id), current_user.id)
             if not config:
                 raise NotFoundException("模型配置")
             selected = payload.llm_model_name.strip()
@@ -963,7 +1024,7 @@ async def update_project_ai_settings(
         )
         await db.commit()
         detail = await agent_service.get_detail(db, project_id, settings, user_id=current_user.id)
-    return DataResponse[ProjectDetail](data=detail)
+    return build_response(data=detail)
 
 
 # ── 讲稿改写与修订 ──────────────────────────────────────────────────────────
@@ -973,6 +1034,7 @@ async def update_project_ai_settings(
     "/ppt-videos/{project_id}/script-rewrite",
     status_code=202,
     summary="按模式改写讲稿（补空页/按指令/单页/全部，一律入队）",
+    response_model=DataResponse[ScriptRewriteResult],
 )
 async def rewrite_scripts(
     project_id: uuid.UUID,
@@ -980,7 +1042,7 @@ async def rewrite_scripts(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(PERM_MANAGE)),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[ScriptRewriteResult]:
+) -> ApiResponse:
     with _translate_errors():
         result = await agent_service.rewrite_scripts(
             db,
@@ -991,34 +1053,42 @@ async def rewrite_scripts(
             user_id=current_user.id,
             requested_by_name=getattr(current_user, "name", None),
         )
-    return DataResponse[ScriptRewriteResult](data=result)
+    return build_response(data=result)
 
 
-@router.get("/ppt-videos/{project_id}/revisions", summary="讲稿修订记录（可回滚）")
+@router.get(
+    "/ppt-videos/{project_id}/revisions",
+    summary="讲稿修订记录（可回滚）",
+    response_model=DataResponse[RevisionListResponse],
+)
 async def list_script_revisions(
     project_id: uuid.UUID,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(PERM_READ)),
     limit: int = Query(30, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[RevisionListResponse]:
+) -> ApiResponse:
     with _translate_errors():
         items = await agent_service.list_script_revisions(db, project_id, limit)
-    return DataResponse[RevisionListResponse](data=RevisionListResponse(items=items))
+    return build_response(data=RevisionListResponse(items=items))
 
 
-@router.post("/ppt-videos/{project_id}/revisions/{revision_id}/rollback", summary="回滚到某次改写之前")
+@router.post(
+    "/ppt-videos/{project_id}/revisions/{revision_id}/rollback",
+    summary="回滚到某次改写之前",
+    response_model=DataResponse[MessageResult],
+)
 async def rollback_script_revision(
     project_id: uuid.UUID,
     revision_id: uuid.UUID,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(PERM_MANAGE)),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[MessageResult]:
+) -> ApiResponse:
     with _translate_errors():
         restored = await agent_service.rollback_script_revision(db, project_id, revision_id)
         await db.commit()
-    return DataResponse[MessageResult](data=MessageResult(message=f"已回滚 {restored} 页讲稿"))
+    return build_response(data=MessageResult(message=f"已回滚 {restored} 页讲稿"))
 
 
 # ── 换源（重传整份 PPT） ────────────────────────────────────────────────────
@@ -1028,6 +1098,7 @@ async def rollback_script_revision(
     "/ppt-videos/{project_id}/source",
     status_code=202,
     summary="上传新 PPT 并比对页序列（异步受理，轮询 /jobs/{job_id} 取差异）",
+    response_model=DataResponse[JobAccepted],
 )
 async def preview_source_replace(
     project_id: uuid.UUID,
@@ -1035,7 +1106,7 @@ async def preview_source_replace(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(PERM_MANAGE)),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[JobAccepted]:
+) -> ApiResponse:
     file_bytes = await _read_upload(file, agent_config.MAX_UPLOAD_BYTES)
     _check_ppt_magic(file.filename or "", file_bytes)
     filename = file.filename or "presentation.pptx"
@@ -1044,17 +1115,21 @@ async def preview_source_replace(
             db, project_id, file_bytes, filename, getattr(current_user, "name", None)
         )
         await db.commit()
-    return DataResponse[JobAccepted](data=JobAccepted(job_id=job.id, kind=job.kind))
+    return build_response(data=JobAccepted(job_id=job.id, kind=job.kind))
 
 
-@router.post("/ppt-videos/{project_id}/source/apply", summary="应用换源：未变页保留讲稿与音频，变更页自动重写")
+@router.post(
+    "/ppt-videos/{project_id}/source/apply",
+    summary="应用换源：未变页保留讲稿与音频，变更页自动重写",
+    response_model=DataResponse[SourceApplyResult],
+)
 async def apply_source_replace(
     project_id: uuid.UUID,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(PERM_MANAGE)),
     auto_rewrite: bool = Query(True, description="是否自动重写变更页与新增页讲稿"),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[SourceApplyResult]:
+) -> ApiResponse:
     settings = await agent_config.load_settings()
     with _translate_errors():
         result = await agent_service.apply_source_replace(
@@ -1065,26 +1140,34 @@ async def apply_source_replace(
             user_id=current_user.id,
             auto_rewrite=auto_rewrite,
         )
-    return DataResponse[SourceApplyResult](data=result)
+    return build_response(data=result)
 
 
 # ── 轻量页级编辑 ────────────────────────────────────────────────────────────
 
 
-@router.get("/ppt-videos/{project_id}/slides/{slide_uid}/shapes", summary="可编辑文本框/图片清单")
+@router.get(
+    "/ppt-videos/{project_id}/slides/{slide_uid}/shapes",
+    summary="可编辑文本框/图片清单",
+    response_model=DataResponse[EditableShapeList],
+)
 async def list_editable_shapes(
     project_id: uuid.UUID,
     slide_uid: str,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(PERM_MANAGE)),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[EditableShapeList]:
+) -> ApiResponse:
     with _translate_errors():
         shapes = await agent_service.list_slide_shapes(db, project_id, slide_uid)
-    return DataResponse[EditableShapeList](data=shapes)
+    return build_response(data=shapes)
 
 
-@router.put("/ppt-videos/{project_id}/slides/{slide_uid}/edit-text", summary="改文本框文字（不保证版式）")
+@router.put(
+    "/ppt-videos/{project_id}/slides/{slide_uid}/edit-text",
+    summary="改文本框文字（不保证版式）",
+    response_model=DataResponse[SlideEditResult],
+)
 async def edit_slide_text(
     project_id: uuid.UUID,
     slide_uid: str,
@@ -1092,7 +1175,7 @@ async def edit_slide_text(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(PERM_MANAGE)),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[SlideEditResult]:
+) -> ApiResponse:
     with _translate_errors():
         result = await agent_service.edit_slide(
             db,
@@ -1103,10 +1186,14 @@ async def edit_slide_text(
             user_id=current_user.id,
         )
         await db.commit()
-    return DataResponse[SlideEditResult](data=result)
+    return build_response(data=result)
 
 
-@router.post("/ppt-videos/{project_id}/slides/{slide_uid}/edit-image", summary="替换某张图片（保留位置尺寸）")
+@router.post(
+    "/ppt-videos/{project_id}/slides/{slide_uid}/edit-image",
+    summary="替换某张图片（保留位置尺寸）",
+    response_model=DataResponse[SlideEditResult],
+)
 async def edit_slide_image(
     project_id: uuid.UUID,
     slide_uid: str,
@@ -1115,7 +1202,7 @@ async def edit_slide_image(
     file: Annotated[UploadFile, File(description="替换图片（png/jpg/webp）")],
     ctx: PermissionContext = Depends(require_permission(PERM_MANAGE)),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[SlideEditResult]:
+) -> ApiResponse:
     if (file.filename or "").rsplit(".", 1)[-1].lower() not in {"png", "jpg", "jpeg", "webp"}:
         raise BadRequestException("仅支持 png / jpg / webp 图片")
     image_bytes = await _read_upload(file, MAX_IMAGE_BYTES)
@@ -1133,7 +1220,7 @@ async def edit_slide_image(
             user_id=current_user.id,
         )
         await db.commit()
-    return DataResponse[SlideEditResult](data=result)
+    return build_response(data=result)
 
 
 # ── 上传校验 ────────────────────────────────────────────────────────────────

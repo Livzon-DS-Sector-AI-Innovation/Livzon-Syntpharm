@@ -160,7 +160,7 @@ class AIHazardIdentifier:
                 result = await self.identify(input_data)
                 results.append(result)
             except IdentificationError as e:
-                logger.error("批量识别 [%d/%d] 失败: %s", i + 1, len(inputs), e)
+                logger.exception("批量识别 [%d/%d] 失败: %s", i + 1, len(inputs), e)
                 raise
         return results
 
@@ -196,7 +196,7 @@ class AIHazardIdentifier:
         except LLMFeatureConfigError:
             raise
         except Exception as e:
-            logger.error("文本 AI 调用失败: %s", e)
+            logger.exception("文本 AI 调用失败: %s", e)
             raise IdentificationError(f"AI 文本分析失败: {e}") from e
 
     async def _call_vision_ai(self, input_data: HazardIdentificationInput) -> dict[str, Any]:
@@ -244,7 +244,7 @@ class AIHazardIdentifier:
         except LLMFeatureConfigError:
             raise
         except Exception as e:
-            logger.error("多模态 AI 调用失败: %s", e)
+            logger.exception("多模态 AI 调用失败: %s", e)
             raise IdentificationError(f"AI 视觉分析失败: {e}") from e
 
     def _parse_output(self, raw: dict[str, Any]) -> HazardIdentificationOutput:

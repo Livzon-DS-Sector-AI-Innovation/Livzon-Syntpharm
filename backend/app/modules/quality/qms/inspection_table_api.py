@@ -72,7 +72,7 @@ async def post(
         data = json.loads(body)
         logger.info(f"Parsed JSON: {data}")
     except json.JSONDecodeError as e:
-        logger.error(f"JSON decode error: {e}")
+        logger.exception(f"JSON decode error: {e}")
         raise AppException(status_code=400, message=f"Invalid JSON: {e}")
 
     # 手动验证数据
@@ -367,8 +367,8 @@ async def post(  # noqa: F811
             else:
                 recognized_data = json.loads(result)
         except json.JSONDecodeError as e:
-            logger.error(f"Failed to parse AI response as JSON: {e}")
-            logger.error(f"Raw response: {result}")
+            logger.exception(f"Failed to parse AI response as JSON: {e}")
+            logger.exception(f"Raw response: {result}")
             raise AppException(status_code=500, message=f"AI返回格式解析失败: {str(e)}")
 
         return InspectionStandardApiResponse(
@@ -503,8 +503,8 @@ async def post(  # noqa: F811
             else:
                 recognized_data = json.loads(result)
         except json.JSONDecodeError as e:
-            logger.error(f"Failed to parse AI response as JSON: {e}")
-            logger.error(f"Raw response: {result}")
+            logger.exception(f"Failed to parse AI response as JSON: {e}")
+            logger.exception(f"Raw response: {result}")
             raise AppException(status_code=500, message=f"AI返回格式解析失败: {str(e)}")
 
         return InspectionStandardApiResponse(
@@ -516,13 +516,13 @@ async def post(  # noqa: F811
         )
 
     except ValueError as e:
-        logger.error(f"ValueError in multiple recognition: {e}")
+        logger.exception(f"ValueError in multiple recognition: {e}")
         raise AppException(status_code=400, message=str(e))
     except Exception as e:
-        logger.error(f"Unexpected error in multiple recognition: {e}")
+        logger.exception(f"Unexpected error in multiple recognition: {e}")
         import traceback
 
-        logger.error(f"Traceback: {traceback.format_exc()}")
+        logger.exception(f"Traceback: {traceback.format_exc()}")
         raise AppException(status_code=500, message=f"服务器内部错误: {str(e)}")
 
 

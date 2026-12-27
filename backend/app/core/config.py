@@ -9,16 +9,18 @@
 
 import logging
 import os
+import secrets
 import tempfile
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 from dotenv import load_dotenv
-from pydantic import BaseModel, Field, field_validator
+from pydantic import AliasChoices, BaseModel, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent  # backend/
+_EPHEMERAL_NON_PROD_SECRET_KEY: str | None = None
 
 
 def _get_env_file() -> str:
@@ -100,13 +102,13 @@ class Settings(BaseSettings):
     def coerce_env_bool_fields(cls, v: Any) -> Any:
         return _coerce_env_bool(v)
 
-    SECRET_KEY: str = "change-me-in-production"
+    SECRET_KEY: str = ""
     ENCRYPTION_KEY: str | None = None
     E2E_AUTH_SECRET: str | None = None
 
-    # Database & Redis
-    DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/dazah"
-    REDIS_URL: str = "redis://localhost:6379/0"
+    # Database & Redis (must be supplied via environment; no hardcoded localhost/credentials)
+    DATABASE_URL: str = ""
+    REDIS_URL: str = ""
 
     # Storage paths
     UPLOAD_DIR: str = "./uploads"
@@ -120,11 +122,11 @@ class Settings(BaseSettings):
     DEV_FRONTEND_URL: str = ""
     SSO_ADMIN_IDENTIFIERS: str = ""
 
-    # MinIO / S3-compatible object storage
+    # MinIO / S3-compatible object storage (credentials supplied via environment)
     MINIO_ENABLED: bool = False
-    MINIO_ENDPOINT: str = "localhost:9000"
-    MINIO_ACCESS_KEY: str = "minioadmin"
-    MINIO_SECRET_KEY: str = "minioadmin"
+    MINIO_ENDPOINT: str = ""
+    MINIO_ACCESS_KEY: str = ""
+    MINIO_SECRET_KEY: str = ""
     MINIO_BUCKET_PREFIX: str = "dazah"
     MINIO_SECURE: bool = False
 
@@ -140,8 +142,11 @@ class Settings(BaseSettings):
     BOOTSTRAP_ADMIN_FORCE_RESET: bool = False
     LIVZON_FEISHU_CARD_CALLBACK_WS_ENABLED: bool = False
 
-    # Research — EDBO service discovery
-    EDBO_SERVICE_URL: str = "http://edbo-service:8000"
+    # Research — EDBO service discovery (module-prefixed, accepts legacy EDBO_SERVICE_URL alias)
+    RESEARCH_EDBO_SERVICE_URL: str = Field(
+        default="http://edbo-service:8000",
+        validation_alias=AliasChoices("RESEARCH_EDBO_SERVICE_URL", "EDBO_SERVICE_URL"),
+    )
 
     # MCP — AI Agent server auth keys (deployment credential)
     MCP_AGENT_API_KEYS: str = ""
@@ -157,6 +162,16 @@ class Settings(BaseSettings):
 
     # API prefix
     API_V1_PREFIX: str = "/api/v1"
+
+    @model_validator(mode="after")
+    def _ensure_non_prod_secret_key(self) -> "Settings":
+        """非生产环境未显式注入 SECRET_KEY 时生成进程内随机临时密钥，避免硬编码默认凭据。"""
+        global _EPHEMERAL_NON_PROD_SECRET_KEY
+        if not self.SECRET_KEY and not self.is_production:
+            if _EPHEMERAL_NON_PROD_SECRET_KEY is None:
+                _EPHEMERAL_NON_PROD_SECRET_KEY = secrets.token_urlsafe(32)
+            self.SECRET_KEY = _EPHEMERAL_NON_PROD_SECRET_KEY
+        return self
 
     @property
     def is_production(self) -> bool:

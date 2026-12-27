@@ -369,7 +369,7 @@ class DocCheckService:
             )
             return CheckStatus.COMPLETED.value
         except BadRequestException as exc:
-            logger.warning("文档校验前置条件不满足: check_id=%s detail=%s", check_id, exc.detail)
+            logger.exception("文档校验前置条件不满足: check_id=%s detail=%s", check_id, exc.detail)
             await self.repo.update_check(
                 check_id,
                 {"status": CheckStatus.FAILED.value, "result_summary": str(exc.detail or "校验执行失败")},
@@ -427,7 +427,7 @@ class DocCheckService:
             try:
                 await self.update_problem(problem_id, payload, operator)
             except (NotFoundException, BadRequestException) as exc:
-                logger.info("批量处理跳过问题: problem_id=%s detail=%s", problem_id, exc.detail)
+                logger.exception("批量处理跳过问题: problem_id=%s detail=%s", problem_id, exc.detail)
                 skipped.append(problem_id)
             else:
                 updated += 1

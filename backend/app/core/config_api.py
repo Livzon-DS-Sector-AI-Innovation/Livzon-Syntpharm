@@ -14,7 +14,7 @@ from app.core.config_model import PlatformSetting
 from app.core.database import get_db
 from app.core.deps import PermissionContext, RequiredUser, require_permission
 from app.core.exceptions import BadRequestException, DuplicateException, NotFoundException
-from app.core.response import DataResponse
+from app.core.response import ApiResponse, DataResponse, build_response
 from app.core.secrets import decrypt_secret, encrypt_secret
 from app.platform.identity.public_api import resolve_user_names
 
@@ -170,7 +170,7 @@ def _plain_value(setting: PlatformSetting) -> str:
     try:
         return decrypt_secret(setting.value)
     except RuntimeError:
-        logger.warning(
+        logger.exception(
             "platform setting decrypt failed",
             extra={"biz_module": "core", "setting_key": setting.key},
         )
@@ -218,7 +218,7 @@ async def get(
     ctx: PermissionContext = Depends(require_permission("platform:config:read")),
     module: str | None = Query(None, description="Filter by platform domain (identity/audit/system/menu)"),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[list[PlatformSettingResponse]]:
+) -> ApiResponse:
     """List platform runtime settings, optionally filtered by domain."""
     query = select(PlatformSetting).where(~PlatformSetting.is_deleted)
 
@@ -231,7 +231,7 @@ async def get(
     rows = list(result.scalars().all())
     user_names = await resolve_user_names(db, {row.updated_by for row in rows if row.updated_by})
 
-    return DataResponse[list[PlatformSettingResponse]](
+    return build_response(
         data=[_to_response(row, user_names.get(row.updated_by) if row.updated_by else None) for row in rows]
     )
 
@@ -242,7 +242,7 @@ async def put_batch(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("platform:config:manage")),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[PlatformSettingBatchResult]:
+) -> ApiResponse:
     """Batch update platform settings."""
     started = time.perf_counter()
     succeeded: list[str] = []
@@ -317,7 +317,7 @@ async def put_batch(
             "elapsed_ms": elapsed_ms,
         },
     )
-    return DataResponse[PlatformSettingBatchResult](data=PlatformSettingBatchResult(succeeded=succeeded, failed=failed))
+    return build_response(data=PlatformSettingBatchResult(succeeded=succeeded, failed=failed))
 
 
 @router.get("/{module}/{key}", response_model=DataResponse[PlatformSettingResponse])
@@ -327,7 +327,7 @@ async def get_one(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("platform:config:read")),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[PlatformSettingResponse]:
+) -> ApiResponse:
     """Get a specific platform setting."""
     result = await db.execute(
         select(PlatformSetting).where(
@@ -339,9 +339,7 @@ async def get_one(
     setting = result.scalar_one_or_none()
     if not setting:
         raise NotFoundException(f"平台配置项 {module}/{key} 不存在")
-    return DataResponse[PlatformSettingResponse](
-        data=_to_response(setting, await _resolve_user_name(db, setting.updated_by))
-    )
+    return build_response(data=_to_response(setting, await _resolve_user_name(db, setting.updated_by)))
 
 
 @router.put("/{module}/{key}", response_model=DataResponse[PlatformSettingResponse])
@@ -352,7 +350,7 @@ async def put(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("platform:config:manage")),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[PlatformSettingResponse]:
+) -> ApiResponse:
     """Update a platform setting value."""
     result = await db.execute(
         select(PlatformSetting).where(
@@ -379,9 +377,7 @@ async def put(
     await db.commit()
     await db.refresh(setting)
 
-    return DataResponse[PlatformSettingResponse](
-        data=_to_response(setting, await _resolve_user_name(db, setting.updated_by))
-    )
+    return build_response(data=_to_response(setting, await _resolve_user_name(db, setting.updated_by)))
 
 
 @router.post("", response_model=DataResponse[PlatformSettingResponse], status_code=201)
@@ -390,7 +386,7 @@ async def post(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("platform:config:manage")),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[PlatformSettingResponse]:
+) -> ApiResponse:
     """Create a new platform setting."""
     existing = await db.execute(
         select(PlatformSetting).where(
@@ -419,9 +415,7 @@ async def post(
     await db.commit()
     await db.refresh(setting)
 
-    return DataResponse[PlatformSettingResponse](
-        data=_to_response(setting, await _resolve_user_name(db, setting.updated_by))
-    )
+    return build_response(data=_to_response(setting, await _resolve_user_name(db, setting.updated_by)))
 
 
 @router.delete("/{module}/{key}", status_code=204)

@@ -180,10 +180,6 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     register_feishu_event_handlers()
 
-    from app.modules.equipment.scheduler import (
-        maintenance_plan_loop,
-        timeout_scan_loop,
-    )
     from app.platform.identity.scheduler import (
         member_sync_loop,
     )
@@ -191,9 +187,15 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # regulatory_tracker 的调度引擎由其 background worker（regulatory_tracker.scheduler）
     # 负责初始化并运行；energy 采集由其 background worker（energy.__init__）负责启动。
     # 这里不再重复启动，避免定时任务被执行两遍。
-    maintenance_plan_task = asyncio.create_task(_run_bg_coro("maintenance_plan_loop", maintenance_plan_loop()))
-    timeout_task = asyncio.create_task(_run_bg_coro("timeout_scan_loop", timeout_scan_loop()))
     member_task = asyncio.create_task(_run_bg_coro("member_sync_loop", member_sync_loop()))
+
+    # 设备模块维护计划自动生成 + 工单超时扫描：走统一 SchedulerEngine
+    try:
+        from app.modules.equipment.scheduler import register as register_equipment_scheduler
+
+        register_equipment_scheduler()
+    except Exception:
+        logger.exception("设备模块定时任务注册失败", extra={"biz_module": "app.main", "stage": "equipment_scheduler"})
 
     # 审计日志过期清理：走 SchedulerEngine（可在「系统运维 → 定时任务」里看到并开关）
     try:
@@ -291,17 +293,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
             extra={"biz_module": "app.main", "stage": "product_sync_retry"},
         )
 
-    # ── 设备模块飞书 WebSocket 长连接（热读 equipment.module_settings，凭证变更自动重连）──
-    from app.modules.equipment.feishu.ws_client import start_equipment_ws
-
-    equipment_ws_task: asyncio.Task[None] | None = asyncio.create_task(
-        _run_bg_coro("equipment_ws", start_equipment_ws())
-    )
-
-    # ── 安全模块专属飞书事件订阅（WebSocket 长连接，独立应用凭据）──
-    from app.modules.safety.feishu.event_client import start_ws
-
-    asyncio.create_task(_run_bg_coro("safety_feishu_ws", start_ws()))
+    # 设备模块与安全模块飞书 WebSocket 均已由各自模块的 register_background_worker 托管启停与热重连。
 
     # ── Livzon 助手飞书交互卡片回调（开发环境可用 WebSocket 长连接）──
     if settings.LIVZON_FEISHU_CARD_CALLBACK_WS_ENABLED:
@@ -350,7 +342,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
                 if asyncio.iscoroutine(result):
                     await asyncio.wait_for(result, timeout=5)
             except (TimeoutError, asyncio.CancelledError):
-                logger.warning(
+                logger.exception(
                     "Worker %s stop timed out",
                     worker.name,
                     extra={"biz_module": "app.main", "worker_name": worker.name},
@@ -359,19 +351,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     logger.info("Shutdown complete", extra={"biz_module": "app.main", "stage": "shutdown"})
 
-    # 停止设备模块 WebSocket
-    if equipment_ws_task:
-        from app.modules.equipment.feishu.ws_client import stop_equipment_ws
-
-        await stop_equipment_ws()
-        equipment_ws_task.cancel()
-
     from app.modules.warehouse.ws_client import stop_ws as stop_warehouse_ws
 
     await stop_warehouse_ws()
 
-    maintenance_plan_task.cancel()
-    timeout_task.cancel()
     member_task.cancel()
 
     # 停止平台级飞书 WebSocket
@@ -610,12 +593,13 @@ async def llm_rate_limit_error_handler(request: Request, exc: LLMRateLimitError)
 
 @app.exception_handler(LLMProviderError)
 async def llm_provider_error_handler(request: Request, exc: LLMProviderError) -> JSONResponse:
-    logger.warning(
+    logger.exception(
         "LLM provider error on %s %s: status=%s msg=%s",
         request.method,
         request.url.path,
         exc.status_code,
         exc.message,
+        exc_info=exc,
     )
     return error_response(
         message=exc.message or "AI 上游服务暂时不可用，请稍后重试",
@@ -625,7 +609,13 @@ async def llm_provider_error_handler(request: Request, exc: LLMProviderError) ->
 
 @app.exception_handler(LLMOutputError)
 async def llm_output_error_handler(request: Request, exc: LLMOutputError) -> JSONResponse:
-    logger.warning("LLM output parse error on %s %s: %s", request.method, request.url.path, exc.message)
+    logger.exception(
+        "LLM output parse error on %s %s: %s",
+        request.method,
+        request.url.path,
+        exc.message,
+        exc_info=exc,
+    )
     return error_response(
         message="AI 返回内容解析失败，请稍后重试",
         detail=exc.message,

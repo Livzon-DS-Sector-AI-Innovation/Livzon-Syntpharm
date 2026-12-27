@@ -1473,7 +1473,7 @@ async def handle_oauth_callback(
         try:
             token_data = await oauth.exchange_code(code, include_redirect_uri=False)
         except Exception as exc:
-            logger.warning("免登预授权码 v2 兑换失败，回退 authen/v1/access_token: %s", exc)
+            logger.exception("免登预授权码 v2 兑换失败，回退 authen/v1/access_token: %s", exc)
             token_data = await oauth.exchange_preauth_code(code)
     else:
         token_data = await oauth.exchange_code(code)
@@ -1990,6 +1990,7 @@ async def bootstrap_local_users() -> None:
                         "引导账号 %s 创建失败（唯一约束冲突），跳过该条",
                         username,
                         extra={"bootstrap_username": username},
+                        exc_info=True,
                     )
                     logger.exception(
                         "Bootstrap user create failed, rolled back to savepoint: %s",

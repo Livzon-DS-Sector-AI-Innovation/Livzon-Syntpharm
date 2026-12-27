@@ -355,7 +355,7 @@ async def run(
                     config_id=model.config_id or "",
                     model_name=model.model_name,
                     expected_keys=["slides"],
-                    owner_user_id=str(user_id) if user_id else None,
+                    config_override=model.config_data,
                     feature_name="配音文稿 AI 改写",
                 ),
                 timeout=settings.script_ai_timeout_seconds,

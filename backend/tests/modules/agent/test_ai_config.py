@@ -145,7 +145,7 @@ def _patch_lookup(
     rows: dict[str, LLMConfigModel],
     feature_choice: ResolvedLLMChoice | None = None,
 ):
-    async def fake_by_id(config_id, config_type="text", owner_user_id=None):
+    async def fake_by_id(_session, config_id, owner_user_id=None, *, config_type="text"):
         row = rows.get(str(config_id))
         return row if row and row.config_type == config_type else None
 
@@ -154,7 +154,7 @@ def _patch_lookup(
             raise LLMFeatureConfigError.not_configured("配音文稿 AI 改写")
         return feature_choice
 
-    monkeypatch.setattr(ai_config, "get_config_by_id", fake_by_id)
+    monkeypatch.setattr(ai_config, "get_visible_config_by_id", fake_by_id)
     monkeypatch.setattr(ai_config, "resolve_feature_llm", fake_resolve_feature)
 
 
@@ -209,11 +209,11 @@ async def test_resolve_passes_owner_for_personal_key(db_session: AsyncSession, m
     seen: dict[str, Any] = {}
     personal = _config_row("personal-model", visibility="personal", owner_user_id=OWNER)
 
-    async def fake_by_id(config_id, config_type="text", owner_user_id=None):
+    async def fake_by_id(_session, config_id, owner_user_id=None, *, config_type="text"):
         seen["owner"] = owner_user_id
         return personal
 
-    monkeypatch.setattr(ai_config, "get_config_by_id", fake_by_id)
+    monkeypatch.setattr(ai_config, "get_visible_config_by_id", fake_by_id)
     project = await _make_project(db_session, llm_config_id=personal.id)
 
     await ai_config.resolve(db_session, project, OWNER)
@@ -372,10 +372,11 @@ def test_pick_model_falls_back_when_not_in_list() -> None:
 
 
 def test_parse_available_models_handles_legacy_shapes() -> None:
-    assert parse_available_models(None, "only") == ["only"]
-    assert parse_available_models('["a", "b"]', "a") == ["a", "b"]
-    assert parse_available_models("a,b", "b") == ["a", "b"]
-    assert parse_available_models("   ", "a") == []
+    assert ai_config.parse_agent_available_models(None, "only") == ["only"]
+    assert ai_config.parse_agent_available_models('["a", "b"]', "a") == ["a", "b"]
+    assert ai_config.parse_agent_available_models("a,b", "b") == ["a", "b"]
+    assert ai_config.parse_agent_available_models("   ", "a") == []
+    assert parse_available_models(None) == []
 
 
 async def test_resolve_uses_project_selected_model(db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:

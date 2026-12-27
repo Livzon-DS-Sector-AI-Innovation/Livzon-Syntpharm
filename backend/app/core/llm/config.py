@@ -21,21 +21,14 @@ __all__ = [
     "LLMConfigModel",
     "get_config_by_id",
     "list_system_catalog",
-    "list_visible_configs",
     "parse_available_models",
 ]
 
 
-def parse_available_models(raw: object, default_model: str | None = None) -> list[str]:
-    """把库里的模型清单解析成去重保序的字符串列表。
-
-    - 当 `raw is None`（仅兼容历史未迁的 agent 个人 Key）：回退到 `[default_model]`（若非空）。
-    - 当 `raw is not None`（含显式空列表 `[]`）：严格以 `raw` 为准，绝不把旧 `default_model` 插回，
-      以支持管理员「先保存空清单 → 再探测模型」及从清单中移除旧模型。
-    """
+def parse_available_models(raw: object) -> list[str]:
+    """把库里的模型清单解析成去重保序的字符串列表（空值或显式空列表均返回 `[]`）。"""
     if raw is None:
-        default = (default_model or "").strip()
-        return [default] if default else []
+        return []
 
     items: list[str] = []
     if isinstance(raw, list):
@@ -71,9 +64,6 @@ class LLMConfigData:
     model_name: str
     temperature: float
     timeout_seconds: int
-    # system=平台预置（所有模块可选）；personal=个人私有（仅 owner 可见可用，agent 延后项）
-    visibility: str = "system"
-    owner_user_id: str | None = None
     available_models: list[str] = field(default_factory=list)
 
 
@@ -82,7 +72,6 @@ class LLMConfigModel(BaseModel):
 
     __tablename__ = "llm_configs"
     __table_args__ = (
-        # 个人配置按 owner 过滤的查询走这条部分索引（0136 迁移用原生 SQL 建立）
         Index(
             "ix_core_llm_configs_owner",
             "owner_user_id",
@@ -147,26 +136,18 @@ class LLMConfigModel(BaseModel):
             model_name=(self.model_name or "").strip(),
             temperature=self.temperature,
             timeout_seconds=self.timeout_seconds,
-            visibility=self.visibility,
-            owner_user_id=str(self.owner_user_id) if self.owner_user_id else None,
-            available_models=parse_available_models(self.available_models, self.model_name),
+            available_models=parse_available_models(self.available_models),
         )
-
-    @property
-    def is_personal(self) -> bool:
-        return self.visibility == "personal"
 
 
 async def get_config_by_id(
     config_id: str,
     config_type: str = "text",
-    owner_user_id: str | None = None,
 ) -> LLMConfigData | None:
-    """按 id 取一条可用配置。
+    """按 id 取一条平台系统模型目录配置。
 
-    个人私有配置只有 owner 本人能用；系统配置对所有调用方可见。
-    仅对非法 UUID / 不存在 / 类型不符 / 越权返回 None；数据库异常与解密异常
-    严禁吞噬，必须向上传播以便暴露服务端故障。
+    仅查询平台系统目录（`visibility == "system"`），不内置业务模块私有访问规则；
+    仅对非法 UUID / 不存在 / 类型不符返回 None，数据库与解密异常必须向上传播。
     """
     try:
         parsed_id = uuid.UUID(str(config_id))
@@ -178,13 +159,12 @@ async def get_config_by_id(
             select(LLMConfigModel).where(
                 LLMConfigModel.id == parsed_id,
                 LLMConfigModel.config_type == config_type,
+                LLMConfigModel.visibility == "system",
                 ~LLMConfigModel.is_deleted,
             )
         )
         config = result.scalar_one_or_none()
         if not config:
-            return None
-        if config.visibility == "personal" and str(config.owner_user_id) != str(owner_user_id or ""):
             return None
         return config.to_config_data()
 
@@ -209,28 +189,7 @@ async def list_system_catalog(config_type: str | None = None) -> list[dict[str, 
                 "id": str(row.id),
                 "config_name": row.config_name,
                 "config_type": row.config_type,
-                "available_models": parse_available_models(row.available_models, row.model_name),
+                "available_models": parse_available_models(row.available_models),
             }
             for row in rows
         ]
-
-
-async def list_visible_configs(config_type: str = "text", owner_user_id: str | None = None) -> list[LLMConfigData]:
-    """列出该用户可选的全部配置：系统预置 + 本人私有（agent 模块复用）。"""
-    async with async_session_factory() as session:
-        owner_uuid: uuid.UUID | None = None
-        if owner_user_id:
-            try:
-                owner_uuid = uuid.UUID(str(owner_user_id))
-            except (TypeError, ValueError):
-                owner_uuid = None
-        cond = LLMConfigModel.visibility == "system"
-        if owner_uuid is not None:
-            cond = cond | ((LLMConfigModel.visibility == "personal") & (LLMConfigModel.owner_user_id == owner_uuid))
-        stmt = select(LLMConfigModel).where(
-            LLMConfigModel.config_type == config_type,
-            ~LLMConfigModel.is_deleted,
-            cond,
-        )
-        result = await session.execute(stmt.order_by(LLMConfigModel.visibility, LLMConfigModel.created_at))
-        return [row.to_config_data() for row in result.scalars().all()]

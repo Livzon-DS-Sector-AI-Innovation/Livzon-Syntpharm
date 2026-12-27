@@ -297,7 +297,7 @@ class SpecialOperationReportService:
         except LLMFeatureConfigError:
             raise
         except Exception as e:
-            logger.warning("AI 关键作业判定失败，使用规则 fallback: %s", e)
+            logger.exception("AI 关键作业判定失败，使用规则 fallback: %s", e)
             return self._rule_based_identify_critical(report)
 
     async def _ai_identify_critical(self, ai: "AIService", report: "SpecialOperationReport") -> tuple[bool, str | None]:
@@ -441,7 +441,7 @@ class SpecialOperationReportService:
         except LLMFeatureConfigError:
             raise
         except Exception as e:
-            logger.warning("AI 自然语言解析失败: %s", e)
+            logger.exception("AI 自然语言解析失败: %s", e)
             # 回退：尝试从自然语言中提取作业类型
             result = {"explanation": f"AI 解析失败，将使用原始查询: {natural_query}"}
             for cn_name, en_name in op_type_labels.items():

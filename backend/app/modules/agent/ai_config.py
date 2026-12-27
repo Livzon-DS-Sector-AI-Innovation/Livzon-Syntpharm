@@ -30,10 +30,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.llm.config import (
     LLMConfigData,
     LLMConfigModel,
-    get_config_by_id,
     parse_available_models,
 )
-from app.core.llm.encryption import encrypt_api_key
+from app.core.llm.encryption import decrypt_api_key, encrypt_api_key
 from app.core.llm.exceptions import LLMFeatureConfigError
 from app.modules.agent.config import SCRIPT_GUIDE_MAX_CHARS
 from app.modules.agent.models import PptVideoProject
@@ -69,8 +68,10 @@ __all__ = [
     "delete_personal",
     "discover_models",
     "get_personal",
+    "get_visible_config_by_id",
     "masked_key",
     "normalize_models",
+    "parse_agent_available_models",
     "read_global_settings",
     "resolve",
     "resolve_guide",
@@ -85,12 +86,13 @@ ModelSource = Literal["project", "global", "feature"]
 
 @dataclass(frozen=True)
 class ResolvedModel:
-    """一次讲稿调用实际使用的模型。config_id 为空表示走环境变量兜底。"""
+    """一次讲稿调用实际使用的模型。"""
 
     config_id: str | None
     model_name: str
     provider: str
     source: ModelSource
+    config_data: LLMConfigData | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -99,6 +101,52 @@ class ResolvedModel:
             "provider": self.provider,
             "source": self.source,
         }
+
+
+def parse_agent_available_models(raw: object, default_model: str | None = None) -> list[str]:
+    """智能体模块解析模型清单：兼容历史个人 Key 仅存 `model_name`（`available_models is None`）的行。"""
+    if raw is None:
+        fallback = (default_model or "").strip()
+        return [fallback] if fallback else []
+    return parse_available_models(raw)
+
+
+async def get_visible_config_by_id(
+    session: AsyncSession,
+    config_id: str,
+    owner_user_id: uuid.UUID | str | None = None,
+    *,
+    config_type: str = "text",
+) -> LLMConfigData | None:
+    """按 id 查询智能体模块可见配置：系统预置 + 本人私有个人 Key（个人权限校验留在 agent 模块内）。"""
+    try:
+        parsed_id = uuid.UUID(str(config_id))
+    except (TypeError, ValueError):
+        return None
+
+    result = await session.execute(
+        select(LLMConfigModel).where(
+            LLMConfigModel.id == parsed_id,
+            LLMConfigModel.config_type == config_type,
+            ~LLMConfigModel.is_deleted,
+        )
+    )
+    row = result.scalar_one_or_none()
+    if row is None:
+        return None
+    if row.visibility == "personal" and str(row.owner_user_id) != str(owner_user_id or ""):
+        return None
+    return LLMConfigData(
+        id=str(row.id),
+        config_name=row.config_name,
+        config_type=row.config_type,
+        api_base_url=row.api_base_url,
+        api_key=decrypt_api_key(row.encrypted_api_key),
+        model_name=(row.model_name or "").strip(),
+        temperature=row.temperature,
+        timeout_seconds=row.timeout_seconds,
+        available_models=parse_agent_available_models(row.available_models, row.model_name),
+    )
 
 
 @dataclass(frozen=True)
@@ -199,15 +247,16 @@ def _resolve_from_config(
         model_name=pick_model(selected_model, config.available_models, config.model_name),
         provider=config.api_base_url,
         source=source,
+        config_data=config,
     )
 
 
 async def resolve(session: AsyncSession, project: PptVideoProject, user_id: uuid.UUID | None) -> ResolvedModel:
-    """四级回落，返回本次应使用的模型。"""
+    """三级显式回落，返回本次应使用的模型。"""
     owner = str(user_id) if user_id else None
 
     if project.llm_config_id:
-        config = await get_config_by_id(str(project.llm_config_id), "text", owner)
+        config = await get_visible_config_by_id(session, str(project.llm_config_id), owner, config_type="text")
         if config:
             return _resolve_from_config(
                 config,
@@ -218,7 +267,7 @@ async def resolve(session: AsyncSession, project: PptVideoProject, user_id: uuid
 
     global_id, global_model, _global_guide = await read_global_settings(session)
     if global_id:
-        config = await get_config_by_id(global_id, "text", owner)
+        config = await get_visible_config_by_id(session, global_id, owner, config_type="text")
         if config:
             return _resolve_from_config(config, selected_model=global_model, source="global")
         logger.warning("全局默认模型配置不可用: config=%s", global_id)
@@ -230,7 +279,7 @@ async def resolve(session: AsyncSession, project: PptVideoProject, user_id: uuid
         expected_type="text",
         db=session,
     )
-    config = await get_config_by_id(choice.config_id, "text", owner)
+    config = await get_visible_config_by_id(session, choice.config_id, owner, config_type="text")
     if config is None:
         raise LLMFeatureConfigError.unavailable("配音文稿 AI 改写")
     return ResolvedModel(
@@ -238,6 +287,7 @@ async def resolve(session: AsyncSession, project: PptVideoProject, user_id: uuid
         model_name=choice.model_name,
         provider=config.api_base_url,
         source="feature",
+        config_data=config,
     )
 
 
@@ -381,7 +431,7 @@ async def update_personal(
         # 旧客户端只传单个模型名：并入现有清单并设为默认，不丢其它已勾选模型
         model = data.model_name.strip()
         if model:
-            existing = parse_available_models(config.available_models, config.model_name)
+            existing = parse_agent_available_models(config.available_models, config.model_name)
             config.available_models = normalize_models([model, *(m for m in existing if m != model)], default=model)
             config.model_name = model
 

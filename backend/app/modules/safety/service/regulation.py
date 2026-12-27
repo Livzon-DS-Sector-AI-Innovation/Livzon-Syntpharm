@@ -67,7 +67,7 @@ class RegulationService:
                 if os.path.exists(abs_path):
                     os.remove(abs_path)
         except OSError:
-            logger.debug("忽略异常 @ %s", "RegulationService._cleanup_file")
+            logger.exception("忽略异常 @ %s", "RegulationService._cleanup_file")
 
     # ==================== 安全操作规程 CRUD ====================
 
@@ -240,7 +240,7 @@ class RegulationService:
             try:
                 current_content = self._read_document(reg.document_path)
             except Exception as e:
-                logger.warning(f"读取文档失败: {e}")
+                logger.exception(f"读取文档失败: {e}")
                 current_content = "（无法读取当前文档）"
 
         # 调用 AI 生成修订版本
@@ -393,10 +393,10 @@ class RegulationService:
         except LLMFeatureConfigError:
             raise
         except AIOutputError:
-            logger.warning("AI 识别修订范围失败，默认标记为安全要求")
+            logger.exception("AI 识别修订范围失败，默认标记为安全要求")
             return "safety_requirement"
         except Exception as e:
-            logger.error(f"AI 识别修订范围异常: {e}")
+            logger.exception(f"AI 识别修订范围异常: {e}")
             return "safety_requirement"
 
     async def _ai_generate_revision(
@@ -446,7 +446,7 @@ class RegulationService:
         except LLMFeatureConfigError:
             raise
         except Exception as e:
-            logger.error(f"AI 生成修订版本失败: {e}")
+            logger.exception(f"AI 生成修订版本失败: {e}")
             raise AIOutputError(f"AI 生成修订版本失败: {e}")
 
     async def _ai_diff_analysis(
@@ -486,7 +486,7 @@ class RegulationService:
         except LLMFeatureConfigError:
             raise
         except Exception as e:
-            logger.error(f"AI 差异分析失败: {e}")
+            logger.exception(f"AI 差异分析失败: {e}")
             raise AIOutputError(f"AI 差异分析失败: {e}")
 
     @staticmethod

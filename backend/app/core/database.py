@@ -8,9 +8,10 @@ from app.shared.module_registry import ALL_SCHEMAS
 settings = get_settings()
 
 _search_path = "public," + ",".join(ALL_SCHEMAS)
+_database_url = settings.DATABASE_URL or "postgresql+asyncpg://erp-postgres:5432/dazah"
 
 engine = create_async_engine(
-    settings.DATABASE_URL,
+    _database_url,
     echo=settings.DEBUG,
     pool_pre_ping=True,
     pool_size=10,

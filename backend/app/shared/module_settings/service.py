@@ -39,6 +39,14 @@ _BOOL_FALSE = {"false", "0", "no", "off"}
 SettingsChangeHook = Callable[[set[str]], Awaitable[None]]
 _CHANGE_HOOKS: dict[str, list[SettingsChangeHook]] = {}
 
+LLMReferenceFinder = Callable[[AsyncSession, str], Awaitable[list[LLMConfigReference]]]
+_LLM_REFERENCE_FINDERS: dict[str, LLMReferenceFinder] = {}
+
+
+def register_llm_reference_finder(name: str, finder: LLMReferenceFinder) -> None:
+    """Register an optional module-level LLM config reference finder without importing modules."""
+    _LLM_REFERENCE_FINDERS[name] = finder
+
 
 def register_settings_change_hook(module_code: str, hook: SettingsChangeHook) -> None:
     """Register an async callback fired after settings in `module_code` are updated."""
@@ -85,7 +93,7 @@ def _plain_value(setting: ModuleSettingBase, module_code: str) -> str:
     try:
         return decrypt_secret(setting.value)
     except RuntimeError:
-        logger.warning(
+        logger.exception(
             "module setting decrypt failed",
             extra={"biz_module": module_code, "setting_key": setting.key},
         )
@@ -99,13 +107,12 @@ async def _load_system_catalog_map(db: AsyncSession) -> dict[str, tuple[str, lis
             LLMConfigModel.id,
             LLMConfigModel.config_type,
             LLMConfigModel.available_models,
-            LLMConfigModel.model_name,
         ).where(
             LLMConfigModel.visibility == "system",
             LLMConfigModel.is_deleted.is_(False),
         )
     )
-    return {str(row[0]): (str(row[1]), parse_available_models(row[2], row[3])) for row in result.all()}
+    return {str(row[0]): (str(row[1]), parse_available_models(row[2])) for row in result.all()}
 
 
 def _evaluate_model_status(
@@ -385,7 +392,7 @@ async def list_llm_catalog_for_module(
             id=str(row.id),
             config_name=row.config_name,
             config_type=row.config_type,
-            available_models=parse_available_models(row.available_models, row.model_name),
+            available_models=parse_available_models(row.available_models),
         )
         for row in result.scalars().all()
     ]
@@ -427,8 +434,6 @@ async def find_llm_config_references(db: AsyncSession, config_id: str) -> list[L
                     )
                 )
 
-    # Also check agent module's legacy global config_id setting & per-project overrides via public_api
-    from app.modules.agent.public_api import find_llm_config_references as find_agent_refs
-
-    refs.extend(await find_agent_refs(db, config_id))
+    for finder in _LLM_REFERENCE_FINDERS.values():
+        refs.extend(await finder(db, config_id))
     return refs

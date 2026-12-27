@@ -784,7 +784,7 @@ async def _download_and_save_attachments(
                 try:
                     attachments = _extract_attachments(json.loads(raw))
                 except (json.JSONDecodeError, TypeError):
-                    logger.warning(
+                    logger.exception(
                         "附件字段 JSON 解析失败: field=%s raw=%s",
                         field_cn,
                         str(raw)[:100],
@@ -1103,7 +1103,7 @@ async def _create_hazard_from_bitable(
             # 并发 INSERT 触发了 feishu_record_id 部分唯一索引冲突
             # → 另一个事件处理者已先提交，回滚当前事务并获取已有记录
             await session.rollback()
-            logger.warning(
+            logger.exception(
                 "feishu_record_id 唯一约束冲突（并发创建），获取已有记录: record_id=%s",
                 record_id,
                 extra={"biz_module": "safety.feishu"},
@@ -1125,7 +1125,7 @@ async def _create_hazard_from_bitable(
                 )
                 return existing_item
             # 极端情况：冲突但查不到记录（可能已被并发删除）
-            logger.error(
+            logger.exception(
                 "唯一约束冲突但查不到已有记录，放弃创建: record_id=%s", record_id, extra={"biz_module": "safety.feishu"}
             )
             return None
@@ -1427,7 +1427,7 @@ async def _create_hazard_from_bitable(
             error_label = f"ERROR:{_stage}:{exc_cls}:{record_id[:10]}"
             ok2 = await bitable.update_record(record_id, {"隐患编号": error_label})
             if not ok2:
-                logger.error(
+                logger.exception(
                     "Bitable 错误回写失败(update_record=False): record_id=%s",
                     record_id,
                     extra={"biz_module": "safety.feishu"},
@@ -2742,7 +2742,7 @@ async def handle_card_action(event: dict[str, Any]) -> dict[str, Any] | None:
     try:
         value = json.loads(value_str) if isinstance(value_str, str) else value_str
     except (json.JSONDecodeError, TypeError):
-        logger.warning("卡片按钮 value 解析失败: %s", value_str, extra={"biz_module": "safety.feishu"})
+        logger.exception("卡片按钮 value 解析失败: %s", value_str, extra={"biz_module": "safety.feishu"})
         return None
 
     card_action = value.get("action", "")

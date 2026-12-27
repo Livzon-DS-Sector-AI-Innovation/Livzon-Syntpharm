@@ -576,7 +576,7 @@ async def analyze_document(document: RegulatoryDocument) -> dict[str, Any]:
             "error": str(e),
         }
     except Exception as e:
-        logger.error(f"AI 分析文档异常 [{document.document_id}]: {e}")
+        logger.exception(f"AI 分析文档异常 [{document.document_id}]: {e}")
         return {
             "executive_summary": None,
             "regulation_type": None,
@@ -657,7 +657,7 @@ async def analyze_and_update(
         except Exception as e:
             retry_count += 1
             if retry_count < MAX_RETRY_ATTEMPTS:
-                logger.warning(f"[{doc_id}] AI 分析异常，重试 {retry_count}/{MAX_RETRY_ATTEMPTS}: {e}")
+                logger.exception(f"[{doc_id}] AI 分析异常，重试 {retry_count}/{MAX_RETRY_ATTEMPTS}: {e}")
                 await asyncio.sleep(2**retry_count)
 
     # ===== 更新分析结果 =====

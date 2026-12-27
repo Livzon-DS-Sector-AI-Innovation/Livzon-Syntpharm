@@ -434,7 +434,7 @@ def _load_segment_durations(audio_fingerprint: str) -> list[int]:
     try:
         data = json.loads(payload[0].decode("utf-8"))
     except (UnicodeDecodeError, ValueError):
-        logger.warning("页音频元数据损坏，按未命中处理: %s", audio_fingerprint)
+        logger.exception("页音频元数据损坏，按未命中处理: %s", audio_fingerprint)
         return []
     raw = data.get("durations") if isinstance(data, dict) else None
     if not isinstance(raw, list):

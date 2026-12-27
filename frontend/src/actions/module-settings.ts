@@ -2,10 +2,10 @@
 
 import { cookies } from 'next/headers'
 import {
-  batchUpdateModuleSettings as apiBatchUpdateModuleSettings,
-  getModuleLLMCatalog as apiGetModuleLLMCatalog,
-  getModuleSettings as apiGetModuleSettings,
-  updateModuleSetting as apiUpdateModuleSetting,
+  fetchBatchUpdateModuleSettings,
+  fetchModuleLLMCatalog,
+  fetchModuleSettings,
+  fetchUpdateModuleSetting,
 } from '@/lib/api/server/module-settings'
 import type {
   LLMCatalogItem,
@@ -29,7 +29,7 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
 
 export async function getModuleSettings(moduleCode: string): Promise<ModuleSetting[]> {
   const headers = await getAuthHeaders()
-  return apiGetModuleSettings(headers, moduleCode)
+  return fetchModuleSettings(headers, moduleCode)
 }
 
 export async function getModuleLLMCatalog(
@@ -37,7 +37,7 @@ export async function getModuleLLMCatalog(
   configType?: string,
 ): Promise<LLMCatalogItem[]> {
   const headers = await getAuthHeaders()
-  return apiGetModuleLLMCatalog(headers, moduleCode, configType)
+  return fetchModuleLLMCatalog(headers, moduleCode, configType)
 }
 
 export async function updateModuleSetting(
@@ -46,7 +46,7 @@ export async function updateModuleSetting(
   data: ModuleSettingUpdate,
 ): Promise<ModuleSetting> {
   const headers = await getAuthHeaders()
-  return apiUpdateModuleSetting(headers, moduleCode, key, data)
+  return fetchUpdateModuleSetting(headers, moduleCode, key, data)
 }
 
 export async function batchUpdateModuleSettings(
@@ -54,5 +54,5 @@ export async function batchUpdateModuleSettings(
   data: ModuleSettingBatchUpdate,
 ): Promise<ModuleSettingBatchResult> {
   const headers = await getAuthHeaders()
-  return apiBatchUpdateModuleSettings(headers, moduleCode, data)
+  return fetchBatchUpdateModuleSettings(headers, moduleCode, data)
 }

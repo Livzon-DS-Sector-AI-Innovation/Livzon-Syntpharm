@@ -691,7 +691,7 @@ async def analyze_energy_with_ai(
             result: dict[str, Any] = json.loads(content)
             return result
         except json.JSONDecodeError as e:
-            logger.error(f"LLM JSON 解析失败: {e}, 原始内容: {content[:200]}")
+            logger.exception(f"LLM JSON 解析失败: {e}, 原始内容: {content[:200]}")
             return {"error": "AI 响应格式错误", "summary": "请稍后重试"}
     except LLMFeatureConfigError:
         raise
@@ -1076,7 +1076,7 @@ async def analyze_energy_v2(
                 confidence_level=_normalize_confidence_level(ai_result.get("confidence_level")),
             )
         except LLMFeatureConfigError as exc:
-            logger.warning(
+            logger.exception(
                 "能源 AI 诊断分析未配置可用模型，保留单耗计算结果并提示配置: workshop_id=%s month=%s reason=%s",
                 workshop_id,
                 analysis_month,

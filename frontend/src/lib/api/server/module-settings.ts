@@ -10,14 +10,14 @@ import type {
 const moduleBase = (moduleCode: string, path = '') =>
   `${getApiBaseUrl()}/api/v1/${encodeURIComponent(moduleCode)}/settings${path}`
 
-export async function getModuleSettings(
+export async function fetchModuleSettings(
   headers: Record<string, string>,
   moduleCode: string,
 ): Promise<ModuleSetting[]> {
   return apiFetchData<ModuleSetting[]>(moduleBase(moduleCode), { headers })
 }
 
-export async function getModuleLLMCatalog(
+export async function fetchModuleLLMCatalog(
   headers: Record<string, string>,
   moduleCode: string,
   configType?: string,
@@ -26,7 +26,7 @@ export async function getModuleLLMCatalog(
   return apiFetchData<LLMCatalogItem[]>(moduleBase(moduleCode, `/llm-catalog${params}`), { headers })
 }
 
-export async function updateModuleSetting(
+export async function fetchUpdateModuleSetting(
   headers: Record<string, string>,
   moduleCode: string,
   key: string,
@@ -40,7 +40,7 @@ export async function updateModuleSetting(
 }
 
 /** 批量更新当前业务模块配置（布尔项批量启停 / 导入），失败项逐条返回原因。 */
-export async function batchUpdateModuleSettings(
+export async function fetchBatchUpdateModuleSettings(
   headers: Record<string, string>,
   moduleCode: string,
   data: ModuleSettingBatchUpdate,

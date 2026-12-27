@@ -694,7 +694,7 @@ class AIFillService:
                         split_record.image_path = str(img_path)
                         split_record.status = "inserted" if success else "failed"
                 except ValueError as exc:
-                    logger.warning(
+                    logger.exception(
                         "忽略异常 @ %s: %s", "AIFillService.confirm_page_splits_and_insert", exc
                     )  # split_id 不是有效 UUID，跳过记录更新
 
@@ -800,7 +800,7 @@ class AIFillService:
 
                 return data_rows if data_rows else None
         except Exception:
-            logger.warning("Data processing failed")
+            logger.exception("Data processing failed")
 
         return None
 

@@ -174,7 +174,7 @@ async def allow_by_rate_limit(user_id: uuid.UUID) -> bool:
         if count == 1:
             await redis_client.expire(key, _RATE_LIMIT_KEY_TTL)
     except Exception:
-        logger.warning("访问记录限流计数失败，降级放行", extra={"biz_module": "audit"})
+        logger.exception("访问记录限流计数失败，降级放行", extra={"biz_module": "audit"})
         return True
     return count <= RATE_LIMIT_PER_MINUTE
 

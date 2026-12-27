@@ -292,7 +292,7 @@ class LabelVerificationVideoService:
             except LLMFeatureConfigError:
                 raise
             except Exception as e:
-                logger.warning(f"AI 分析失败 (FPS={current_fps}): {e}")
+                logger.exception(f"AI 分析失败 (FPS={current_fps}): {e}")
                 result = {"error": str(e), "confidence": 0}
 
             # 判断是否需要降帧率重试

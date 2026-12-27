@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.deps import PermissionContext, RequiredUser, require_permission
-from app.core.response import DataResponse
+from app.core.response import ApiResponse, DataResponse, build_response
 from app.shared.module_registry import MODULES_BY_CODE
 
 from .schemas import (
@@ -46,9 +46,9 @@ def create_module_settings_router(module_code: str) -> APIRouter:
         current_user: RequiredUser,
         ctx: PermissionContext = Depends(require_permission(read_perm)),
         db: AsyncSession = Depends(get_db),
-    ) -> DataResponse[list[ModuleSettingItemResponse]]:
+    ) -> ApiResponse:
         items = await list_module_settings(db, module_code)
-        return DataResponse[list[ModuleSettingItemResponse]](data=items)
+        return build_response(data=items)
 
     @router.get(
         "/llm-catalog",
@@ -60,9 +60,9 @@ def create_module_settings_router(module_code: str) -> APIRouter:
         ctx: PermissionContext = Depends(require_permission(read_perm)),
         config_type: str | None = Query(None, pattern="^(text|vision)$"),
         db: AsyncSession = Depends(get_db),
-    ) -> DataResponse[list[LLMCatalogItemResponse]]:
+    ) -> ApiResponse:
         items = await list_llm_catalog_for_module(db, config_type=config_type)
-        return DataResponse[list[LLMCatalogItemResponse]](data=items)
+        return build_response(data=items)
 
     @router.put(
         "/batch",
@@ -74,14 +74,14 @@ def create_module_settings_router(module_code: str) -> APIRouter:
         current_user: RequiredUser,
         ctx: PermissionContext = Depends(require_permission(update_perm)),
         db: AsyncSession = Depends(get_db),
-    ) -> DataResponse[ModuleSettingBatchResult]:
+    ) -> ApiResponse:
         result = await batch_update_module_settings(
             db,
             module_code,
             body.items,
             updated_by=current_user.id,
         )
-        return DataResponse[ModuleSettingBatchResult](data=result)
+        return build_response(data=result)
 
     @router.put(
         "/{key}",
@@ -94,7 +94,7 @@ def create_module_settings_router(module_code: str) -> APIRouter:
         current_user: RequiredUser,
         ctx: PermissionContext = Depends(require_permission(update_perm)),
         db: AsyncSession = Depends(get_db),
-    ) -> DataResponse[ModuleSettingItemResponse]:
+    ) -> ApiResponse:
         item = await update_module_setting(
             db,
             module_code,
@@ -103,6 +103,6 @@ def create_module_settings_router(module_code: str) -> APIRouter:
             clear_secret=body.clear_secret,
             updated_by=current_user.id,
         )
-        return DataResponse[ModuleSettingItemResponse](data=item)
+        return build_response(data=item)
 
     return router

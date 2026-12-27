@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.deps import PermissionContext, RequiredUser, require_permission
 from app.core.exceptions import AppException
-from app.core.response import DataResponse
+from app.core.response import ApiResponse, DataResponse, build_response
 from app.platform.identity.public_api import resolve_user_names
 
 from .client import llm_client
@@ -124,7 +124,7 @@ def _safe_mask_encrypted_key(config: LLMConfigModel) -> str:
     try:
         plain = decrypt_api_key(config.encrypted_api_key)
     except LLMConfigError:
-        logger.warning(
+        logger.exception(
             "LLM config API key decryption failed during listing",
             extra={"config_id": str(config.id)},
         )
@@ -140,7 +140,7 @@ def _to_response(config: LLMConfigModel, updated_by_name: str | None = None) -> 
         config_type=config.config_type,
         api_base_url=config.api_base_url,
         api_key_masked=_safe_mask_encrypted_key(config),
-        available_models=parse_available_models(config.available_models, config.model_name),
+        available_models=parse_available_models(config.available_models),
         temperature=config.temperature,
         timeout_seconds=config.timeout_seconds,
         notes=config.notes,
@@ -172,7 +172,7 @@ async def list_configs(
     ctx: PermissionContext = Depends(require_permission("platform:llm-config:read")),
     config_type: str | None = Query(None, pattern="^(text|vision)$"),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[list[LLMConfigResponse]]:
+) -> ApiResponse:
     """List all system LLM configurations."""
     query = select(LLMConfigModel).where(
         LLMConfigModel.is_deleted.is_(False),
@@ -188,7 +188,7 @@ async def list_configs(
     configs = list(result.scalars().all())
     user_names = await resolve_user_names(db, {c.updated_by for c in configs if c.updated_by})
 
-    return DataResponse[list[LLMConfigResponse]](
+    return build_response(
         data=[_to_response(c, user_names.get(c.updated_by) if c.updated_by else None) for c in configs]
     )
 
@@ -199,7 +199,7 @@ async def post(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("platform:llm-config:manage")),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[LLMConfigResponse]:
+) -> ApiResponse:
     """Create a new LLM configuration (admin only)."""
     models = _normalize_models(data.available_models)
     if not models and (data.model_name or "").strip():
@@ -225,7 +225,7 @@ async def post(
     await db.refresh(config)
 
     names = await resolve_user_names(db, [current_user.id])
-    return DataResponse[LLMConfigResponse](data=_to_response(config, names.get(current_user.id)))
+    return build_response(data=_to_response(config, names.get(current_user.id)))
 
 
 @router.get("/{config_id}", response_model=DataResponse[LLMConfigResponse])
@@ -234,13 +234,11 @@ async def get(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("platform:llm-config:read")),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[LLMConfigResponse]:
+) -> ApiResponse:
     """Get a specific system LLM configuration."""
     config = await _get_system_config_or_404(db, config_id)
     names = await resolve_user_names(db, [config.updated_by]) if config.updated_by else {}
-    return DataResponse[LLMConfigResponse](
-        data=_to_response(config, names.get(config.updated_by) if config.updated_by else None)
-    )
+    return build_response(data=_to_response(config, names.get(config.updated_by) if config.updated_by else None))
 
 
 @router.put("/{config_id}", response_model=DataResponse[LLMConfigResponse])
@@ -250,7 +248,7 @@ async def put(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("platform:llm-config:manage")),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[LLMConfigResponse]:
+) -> ApiResponse:
     """Update a system LLM configuration (admin only)."""
     config = await _get_system_config_or_404(db, config_id)
     update_data = data.model_dump(exclude_unset=True)
@@ -285,7 +283,7 @@ async def put(
     await db.refresh(config)
 
     names = await resolve_user_names(db, [current_user.id])
-    return DataResponse[LLMConfigResponse](data=_to_response(config, names.get(current_user.id)))
+    return build_response(data=_to_response(config, names.get(current_user.id)))
 
 
 @router.delete("/{config_id}", status_code=204)
@@ -312,12 +310,12 @@ async def probe_models(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("platform:llm-config:manage")),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[LLMProbeModelsResponse]:
+) -> ApiResponse:
     """Probe available models from provider using a saved config (never accepts raw keys)."""
     config = await _get_system_config_or_404(db, config_id)
     api_key = decrypt_api_key(config.encrypted_api_key)
     models = await llm_client.probe_models(config.api_base_url, api_key)
-    return DataResponse[LLMProbeModelsResponse](data=LLMProbeModelsResponse(config_id=str(config.id), models=models))
+    return build_response(data=LLMProbeModelsResponse(config_id=str(config.id), models=models))
 
 
 @router.get(
@@ -330,13 +328,13 @@ async def get_references(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("platform:llm-config:manage")),
     db: AsyncSession = Depends(get_db),
-) -> DataResponse[LLMConfigReferencesResponse]:
+) -> ApiResponse:
     """Return all business module features and agent projects referencing this LLM config."""
     from app.shared.module_settings.service import find_llm_config_references
 
     config = await _get_system_config_or_404(db, config_id)
     refs = await find_llm_config_references(db, str(config.id))
-    return DataResponse[LLMConfigReferencesResponse](
+    return build_response(
         data=LLMConfigReferencesResponse(
             config_id=str(config.id),
             config_name=config.config_name,

@@ -200,7 +200,7 @@ async def generate_analysis(
     except LLMFeatureConfigError:
         raise
     except TimeoutError:
-        logger.warning(
+        logger.exception(
             "cpv cqa ai timeout, fallback to rule",
             extra={"cpv_product_id": str(cpv_product_id), "cqa_name": cqa_name},
         )
@@ -212,7 +212,7 @@ async def generate_analysis(
             paragraphs=_rule_based(result),
         )
     except (LLMError, LLMOutputError, ValueError, KeyError, TypeError) as exc:
-        logger.warning(
+        logger.exception(
             "cpv cqa ai failed, fallback to rule: %s",
             type(exc).__name__,
             extra={"cpv_product_id": str(cpv_product_id), "cqa_name": cqa_name},

@@ -38,7 +38,7 @@ def _decrypt_row_value(raw_value: str, is_secret: bool, *, scope: str, key: str)
     try:
         return decrypt_secret(raw_value)
     except RuntimeError:
-        logger.warning("Setting secret decrypt failed", extra={"scope": scope, "setting_key": key})
+        logger.exception("Setting secret decrypt failed", extra={"scope": scope, "setting_key": key})
         return ""
 
 
@@ -246,7 +246,7 @@ async def resolve_feature_llm(
         raise LLMFeatureConfigError.not_configured(feature_label)
 
     config = await get_config_by_id(config_id, expected_type)
-    if config is None or config.visibility != "system" or model_name not in config.available_models:
+    if config is None or model_name not in config.available_models:
         raise LLMFeatureConfigError.unavailable(feature_label)
 
     return ResolvedLLMChoice(

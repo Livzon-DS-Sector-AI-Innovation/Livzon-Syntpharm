@@ -204,7 +204,7 @@ class SafetyService:
                 if os.path.exists(abs_path):
                     os.remove(abs_path)
         except OSError:
-            logger.debug("忽略异常 @ %s", "SafetyService._cleanup_file")
+            logger.exception("忽略异常 @ %s", "SafetyService._cleanup_file")
 
     @staticmethod
     def _cleanup_json_array_files(json_str: str | None) -> None:
@@ -218,7 +218,7 @@ class SafetyService:
                     if isinstance(p, str):
                         SafetyService._cleanup_file(p)
         except (json.JSONDecodeError, TypeError):
-            logger.debug("忽略异常 @ %s", "SafetyService._cleanup_json_array_files")
+            logger.exception("忽略异常 @ %s", "SafetyService._cleanup_json_array_files")
 
     # ==================== SafetyCheck Operations ====================
 
@@ -1092,7 +1092,7 @@ class SafetyService:
                 try:
                     attachment_text = DocumentParser.extract_text(item.attachment_path, max_chars=30000)
                 except Exception as e:
-                    logger.warning(f"附件解析失败: {e}")
+                    logger.exception(f"附件解析失败: {e}")
             if attachment_text:
                 context_text += f"\n\n### 附件文档内容\n{attachment_text}"
             else:
@@ -1184,11 +1184,11 @@ class SafetyService:
                 update_data.update(plugin_update)
 
             except OrchestratorError as e:
-                logger.error("脚本 %d Orchestrator 执行失败: %s", script_number, e)
+                logger.exception("脚本 %d Orchestrator 执行失败: %s", script_number, e)
                 update_data[f"script{script_number}_review_status"] = "rejected"
                 update_data["ai_error_message"] = str(e)
             except Exception as e:
-                logger.error("脚本 %d 执行异常: %s", script_number, e)
+                logger.exception("脚本 %d 执行异常: %s", script_number, e)
                 update_data[f"script{script_number}_review_status"] = "rejected"
                 update_data["ai_error_message"] = f"AI 服务调用失败：{e}"
             finally:
@@ -1475,7 +1475,7 @@ class SafetyService:
         except LLMFeatureConfigError:
             raise
         except Exception as e:
-            logger.warning("AI 自然语言解析失败(hazard-identification): %s", e)
+            logger.exception("AI 自然语言解析失败(hazard-identification): %s", e)
             return {
                 "explanation": f"AI 解析失败，将使用原始查询: {natural_query}",
                 "keyword": natural_query,
@@ -1546,7 +1546,7 @@ class SafetyService:
                 )
                 return pdf_bytes  # type: ignore[no-any-return]
         except Exception as exc:
-            logger.warning("Excel标准化输出导出失败: %s，回退到固定模板", exc)
+            logger.exception("Excel标准化输出导出失败: %s，回退到固定模板", exc)
 
         # ── 回退：reportlab 固定模板 ──
         logger.debug("使用 reportlab 固定模板生成 PDF")
@@ -1697,7 +1697,7 @@ class SafetyService:
                         _font_name_bold = font_alias
                         logger.info("Loaded CJK font: %s from %s", font_alias, font_path)
                 except Exception as e:
-                    logger.warning(
+                    logger.exception(
                         "Failed to register font %s from %s: %s",
                         font_alias,
                         font_path,

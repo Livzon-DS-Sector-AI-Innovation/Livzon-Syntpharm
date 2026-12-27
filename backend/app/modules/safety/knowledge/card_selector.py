@@ -98,7 +98,7 @@ class KnowledgeCardSelector:
             return selected
 
         except Exception as e:
-            logger.warning(
+            logger.exception(
                 "智能卡片选择失败 (%s)，回退到优先级排序取前 %d 张",
                 e,
                 max_cards,

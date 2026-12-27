@@ -89,7 +89,7 @@ async def _do_collect(
         try:
             collect_results = await adapter.fetch_energy_data(device_codes, target_hour, api_endpoint)
         except NotImplementedError:
-            logger.debug("平台 %s 适配器尚未实现，跳过自动采集", platform_code)
+            logger.exception("平台 %s 适配器尚未实现，跳过自动采集", platform_code)
             return
         except Exception:
             logger.exception("平台采集异常", extra={"platform_code": platform_code, "target_hour": target_hour})
@@ -271,7 +271,7 @@ async def bitable_monthly_sync_loop() -> None:
                                 break
 
                         except Exception as e:
-                            logger.warning(
+                            logger.exception(
                                 "月度数据同步失败 (尝试 %d/%d): %s",
                                 attempt,
                                 max_retries,
@@ -280,7 +280,7 @@ async def bitable_monthly_sync_loop() -> None:
                             )
                             if attempt < max_retries:
                                 backoff_seconds = 60 * (2 ** (attempt - 1))
-                                logger.warning(
+                                logger.exception(
                                     "月度数据同步 %d 秒后重试",
                                     backoff_seconds,
                                     extra={"month_table": month_table, "attempt": attempt},

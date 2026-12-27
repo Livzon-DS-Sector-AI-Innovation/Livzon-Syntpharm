@@ -326,7 +326,7 @@ async def feishu_h5_login(
     except TimeoutError:
         # 外部链路超出请求预算：按可重试失败处理，不让请求继续挂住
         error_message = "飞书响应超时，请重试"
-        logger.warning("Feishu H5 login timed out", extra=log_extra)
+        logger.exception("Feishu H5 login timed out", extra=log_extra)
         await _record_h5_login_failure(
             db,
             log_repo,
@@ -449,11 +449,11 @@ async def auth_callback(
         if isinstance(exc, AccountDeletedError):
             error_code = "account_deleted"
             error_message = "账号已被删除，请联系管理员处理"
-            logger.warning("OAuth callback rejected: account deleted")
+            logger.exception("OAuth callback rejected: account deleted")
         elif isinstance(exc, PermissionError):
             error_code = "account_disabled"
             error_message = f"账号已被禁用: {exc}"
-            logger.warning("OAuth callback rejected: account disabled")
+            logger.exception("OAuth callback rejected: account disabled")
         else:
             error_code = "callback_failed"
             error_message = f"OAuth回调失败: {exc}"

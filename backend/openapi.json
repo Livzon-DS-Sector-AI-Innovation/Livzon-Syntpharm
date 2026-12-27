@@ -180303,6 +180303,9 @@
           "result": {
             "anyOf": [
               {
+                "$ref": "#/components/schemas/PreviewResult"
+              },
+              {
                 "additionalProperties": true,
                 "type": "object"
               },
@@ -198278,6 +198281,35 @@
         "type": "object",
         "title": "PreviewPushResponse",
         "description": "\u9884\u89c8\u63a8\u9001\u54cd\u5e94"
+      },
+      "PreviewResult": {
+        "properties": {
+          "slide_no": {
+            "type": "integer",
+            "title": "Slide No"
+          },
+          "audio_url": {
+            "type": "string",
+            "title": "Audio Url"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "title": "Duration Ms"
+          },
+          "audio_sha256": {
+            "type": "string",
+            "title": "Audio Sha256"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slide_no",
+          "audio_url",
+          "duration_ms",
+          "audio_sha256"
+        ],
+        "title": "PreviewResult",
+        "description": "\u8bd5\u542c\u5f02\u6b65\u4efb\u52a1\u7684\u4ea7\u7269\u8f7d\u8377\uff08`JobState.result` \u7684\u8bd5\u542c\u7ed3\u6784\uff09\u3002"
       },
       "ProblemApiResponse": {
         "properties": {

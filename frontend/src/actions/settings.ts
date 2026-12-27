@@ -15,20 +15,20 @@ import type {
 } from '@/types/settings'
 import type { ApiResponse } from '@/types/common'
 import {
-  batchUpdatePlatformSettings as batchUpdatePlatformSettingsServer,
-  createLLMConfig as createLLMConfigServer,
-  deleteLLMConfig as deleteLLMConfigServer,
-  getLLMConfig as getLLMConfigServer,
-  getLLMConfigReferences as getLLMConfigReferencesServer,
-  getLLMConfigs as getLLMConfigsServer,
-  getLivzonFeishuConfig as getLivzonFeishuConfigServer,
-  getPlatformSettings as getPlatformSettingsServer,
-  probeLLMModels as probeLLMModelsServer,
-  saveLivzonFeishuConfig as saveLivzonFeishuConfigServer,
-  syncLivzonFeishuContacts as syncLivzonFeishuContactsServer,
-  testLivzonFeishuConfig as testLivzonFeishuConfigServer,
-  updateLLMConfig as updateLLMConfigServer,
-  updatePlatformSetting as updatePlatformSettingServer,
+  fetchBatchUpdatePlatformSettings,
+  fetchCreateLLMConfig,
+  fetchDeleteLLMConfig,
+  fetchLLMConfig,
+  fetchLLMConfigReferences,
+  fetchLLMConfigs,
+  fetchLivzonFeishuConfig,
+  fetchPlatformSettings,
+  fetchProbeLLMModels,
+  fetchSaveLivzonFeishuConfig,
+  fetchSyncLivzonFeishuContacts,
+  fetchTestLivzonFeishuConfig,
+  fetchUpdateLLMConfig,
+  fetchUpdatePlatformSetting,
 } from '@/lib/api/server/settings'
 
 async function getAuthToken(): Promise<string | undefined> {
@@ -42,42 +42,42 @@ function wrap<T>(data: unknown): ApiResponse<T> {
 
 export async function getLLMConfigs(configType?: string) {
   const token = await getAuthToken()
-  return wrap<LLMConfig[]>(await getLLMConfigsServer(configType, token))
+  return wrap<LLMConfig[]>(await fetchLLMConfigs(configType, token))
 }
 
 export async function getLLMConfig(id: string) {
   const token = await getAuthToken()
-  return wrap<LLMConfig>(await getLLMConfigServer(id, token))
+  return wrap<LLMConfig>(await fetchLLMConfig(id, token))
 }
 
 export async function createLLMConfig(data: LLMConfigFormData) {
   const token = await getAuthToken()
-  return wrap<LLMConfig>(await createLLMConfigServer(data, token))
+  return wrap<LLMConfig>(await fetchCreateLLMConfig(data, token))
 }
 
 export async function updateLLMConfig(id: string, data: LLMConfigUpdate) {
   const token = await getAuthToken()
-  return wrap<LLMConfig>(await updateLLMConfigServer(id, data, token))
+  return wrap<LLMConfig>(await fetchUpdateLLMConfig(id, data, token))
 }
 
 export async function deleteLLMConfig(id: string) {
   const token = await getAuthToken()
-  return wrap<null>(await deleteLLMConfigServer(id, token))
+  return wrap<null>(await fetchDeleteLLMConfig(id, token))
 }
 
 export async function probeLLMModels(id: string) {
   const token = await getAuthToken()
-  return wrap<LLMProbeModelsResponse>(await probeLLMModelsServer(id, token))
+  return wrap<LLMProbeModelsResponse>(await fetchProbeLLMModels(id, token))
 }
 
 export async function getLLMConfigReferences(id: string) {
   const token = await getAuthToken()
-  return wrap<LLMConfigReferencesResponse>(await getLLMConfigReferencesServer(id, token))
+  return wrap<LLMConfigReferencesResponse>(await fetchLLMConfigReferences(id, token))
 }
 
 export async function getPlatformSettings(domain?: string): Promise<PlatformSetting[]> {
   const token = await getAuthToken()
-  return getPlatformSettingsServer(domain, token)
+  return fetchPlatformSettings(domain, token)
 }
 
 export async function updatePlatformSetting(
@@ -86,32 +86,32 @@ export async function updatePlatformSetting(
   data: PlatformSettingUpdate,
 ): Promise<PlatformSetting> {
   const token = await getAuthToken()
-  return updatePlatformSettingServer(domain, key, data, token)
+  return fetchUpdatePlatformSetting(domain, key, data, token)
 }
 
 export async function batchUpdatePlatformSettings(
   data: PlatformSettingBatchUpdate,
 ): Promise<PlatformSettingBatchResult> {
   const token = await getAuthToken()
-  return batchUpdatePlatformSettingsServer(data, token)
+  return fetchBatchUpdatePlatformSettings(data, token)
 }
 
 export async function getLivzonFeishuConfig() {
   const token = await getAuthToken()
-  return getLivzonFeishuConfigServer(token)
+  return fetchLivzonFeishuConfig(token)
 }
 
 export async function saveLivzonFeishuConfig(data: FeishuConfigUpsert) {
   const token = await getAuthToken()
-  return saveLivzonFeishuConfigServer(data, token)
+  return fetchSaveLivzonFeishuConfig(data, token)
 }
 
 export async function testLivzonFeishuConfig(data?: FeishuConfigUpsert) {
   const token = await getAuthToken()
-  return testLivzonFeishuConfigServer(data, token)
+  return fetchTestLivzonFeishuConfig(data, token)
 }
 
 export async function syncLivzonFeishuContacts() {
   const token = await getAuthToken()
-  return syncLivzonFeishuContactsServer(token)
+  return fetchSyncLivzonFeishuContacts(token)
 }

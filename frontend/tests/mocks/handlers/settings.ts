@@ -1,6 +1,6 @@
 import type { HttpHandler } from 'msw'
 import type { components } from '@/types/generated/schema'
-import { mockTypedGet, type RequestRecorder } from '../../utils/typed-msw'
+import { mockTypedGet, mockTypedPost, type RequestRecorder } from '../../utils/typed-msw'
 
 export type UserManagementItemSchema = components['schemas']['UserManagementItem']
 export type AuditLogItemSchema = components['schemas']['AuditLogItem']
@@ -9,6 +9,7 @@ export type LoginLogSchema = components['schemas']['LoginLogResponse']
 export type ComponentHealthSchema = components['schemas']['ComponentHealth']
 export type SystemInfoDataSchema = components['schemas']['SystemInfoData']
 export type LLMConfigSchema = components['schemas']['LLMConfigResponse']
+export type LLMConfigCreateSchema = components['schemas']['LLMConfigCreate']
 export type FeishuConfigSchema = components['schemas']['FeishuConfigResponse']
 export type PermissionItemSchema = components['schemas']['PermissionResponse']
 
@@ -346,4 +347,33 @@ export function createSettingsHandlers(
       recorder,
     ),
   ]
+}
+
+export function mockCreateLLMConfig(
+  onPayload?: (payload: LLMConfigCreateSchema) => void,
+  recorder?: RequestRecorder,
+): HttpHandler {
+  return mockTypedPost(
+    '/api/v1/llm/configs',
+    async ({ request }) => {
+      const payload = (await request.json()) as LLMConfigCreateSchema
+      onPayload?.(payload)
+      return {
+        code: 200,
+        message: 'success',
+        data: buildLLMConfig({
+          id: 'llm-created',
+          config_name: payload.config_name,
+          config_type: payload.config_type ?? 'text',
+          api_base_url: payload.api_base_url,
+          available_models: payload.available_models ?? [],
+          temperature: payload.temperature ?? 0.1,
+          timeout_seconds: payload.timeout_seconds ?? 120,
+          notes: payload.notes ?? null,
+        }),
+      }
+    },
+    recorder,
+    201,
+  )
 }

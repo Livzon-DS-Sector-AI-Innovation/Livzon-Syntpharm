@@ -10,7 +10,7 @@ import type {
 // LLM 配置接口统一返回 `{code, data, message, meta}` 信封，这里按生成 schema
 // 标注信封类型并统一解包，避免把信封当数据用。
 
-export async function getLLMConfigs(configType?: string, token?: string) {
+export async function fetchLLMConfigs(configType?: string, token?: string) {
   const searchParams = new URLSearchParams()
   if (configType) searchParams.set('config_type', configType)
   const queryString = searchParams.toString()
@@ -22,7 +22,7 @@ export async function getLLMConfigs(configType?: string, token?: string) {
   return unwrapResponse(envelope) ?? []
 }
 
-export async function getLLMConfig(id: string, token?: string) {
+export async function fetchLLMConfig(id: string, token?: string) {
   const envelope = await apiFetch<components['schemas']['DataResponse_LLMConfigResponse_']>(
     `${getApiBaseUrl()}/api/v1/llm/configs/${id}`,
     { headers: token ? { Authorization: `Bearer ${token}` } : undefined },
@@ -30,7 +30,7 @@ export async function getLLMConfig(id: string, token?: string) {
   return unwrapResponse(envelope)
 }
 
-export async function createLLMConfig(
+export async function fetchCreateLLMConfig(
   data: components['schemas']['LLMConfigCreate'],
   token?: string,
 ) {
@@ -45,7 +45,7 @@ export async function createLLMConfig(
   return unwrapResponse(envelope)
 }
 
-export async function updateLLMConfig(
+export async function fetchUpdateLLMConfig(
   id: string,
   data: components['schemas']['LLMConfigUpdate'],
   token?: string,
@@ -61,14 +61,14 @@ export async function updateLLMConfig(
   return unwrapResponse(envelope)
 }
 
-export async function deleteLLMConfig(id: string, token?: string) {
+export async function fetchDeleteLLMConfig(id: string, token?: string) {
   return apiFetch<void>(`${getApiBaseUrl()}/api/v1/llm/configs/${id}`, {
     method: 'DELETE',
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
   })
 }
 
-export async function probeLLMModels(id: string, token?: string) {
+export async function fetchProbeLLMModels(id: string, token?: string) {
   const envelope = await apiFetch<components['schemas']['DataResponse_LLMProbeModelsResponse_']>(
     `${getApiBaseUrl()}/api/v1/llm/configs/${id}/probe-models`,
     {
@@ -79,7 +79,7 @@ export async function probeLLMModels(id: string, token?: string) {
   return unwrapResponse(envelope)
 }
 
-export async function getLLMConfigReferences(id: string, token?: string) {
+export async function fetchLLMConfigReferences(id: string, token?: string) {
   const envelope = await apiFetch<components['schemas']['DataResponse_LLMConfigReferencesResponse_']>(
     `${getApiBaseUrl()}/api/v1/llm/configs/${id}/references`,
     {
@@ -91,7 +91,7 @@ export async function getLLMConfigReferences(id: string, token?: string) {
 
 // 平台级运行配置（core.platform_settings）
 
-export async function getPlatformSettings(domain?: string, token?: string): Promise<PlatformSetting[]> {
+export async function fetchPlatformSettings(domain?: string, token?: string): Promise<PlatformSetting[]> {
   const params = domain ? `?module=${encodeURIComponent(domain)}` : ''
   return apiFetchData<PlatformSetting[]>(
     `${getApiBaseUrl()}/api/v1/platform-settings${params}`,
@@ -99,7 +99,7 @@ export async function getPlatformSettings(domain?: string, token?: string): Prom
   )
 }
 
-export async function updatePlatformSetting(
+export async function fetchUpdatePlatformSetting(
   domain: string,
   key: string,
   data: PlatformSettingUpdate,
@@ -115,7 +115,7 @@ export async function updatePlatformSetting(
   )
 }
 
-export async function batchUpdatePlatformSettings(
+export async function fetchBatchUpdatePlatformSettings(
   data: PlatformSettingBatchUpdate,
   token?: string,
 ): Promise<PlatformSettingBatchResult> {
@@ -131,7 +131,7 @@ export async function batchUpdatePlatformSettings(
 
 // 飞书（Livzon 助手）配置
 
-export async function getLivzonFeishuConfig(token?: string) {
+export async function fetchLivzonFeishuConfig(token?: string) {
   const envelope = await apiFetch<components['schemas']['FeishuConfigApiResponse']>(
     `${getApiBaseUrl()}/api/v1/identity/feishu-config`,
     { headers: token ? { Authorization: `Bearer ${token}` } : undefined },
@@ -139,7 +139,7 @@ export async function getLivzonFeishuConfig(token?: string) {
   return unwrapResponse(envelope)
 }
 
-export async function saveLivzonFeishuConfig(
+export async function fetchSaveLivzonFeishuConfig(
   data: components['schemas']['FeishuConfigUpsert'],
   token?: string,
 ) {
@@ -154,7 +154,7 @@ export async function saveLivzonFeishuConfig(
   return unwrapResponse(envelope)
 }
 
-export async function testLivzonFeishuConfig(
+export async function fetchTestLivzonFeishuConfig(
   data: components['schemas']['FeishuConfigUpsert'] | undefined,
   token?: string,
 ) {
@@ -169,7 +169,7 @@ export async function testLivzonFeishuConfig(
   return unwrapResponse(envelope)
 }
 
-export async function syncLivzonFeishuContacts(token?: string) {
+export async function fetchSyncLivzonFeishuContacts(token?: string) {
   const envelope = await apiFetch<components['schemas']['SyncAllTriggerApiResponse']>(
     `${getApiBaseUrl()}/api/v1/identity/sync/all`,
     {

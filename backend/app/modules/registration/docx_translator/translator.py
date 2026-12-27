@@ -149,7 +149,7 @@ class Translator:
                 raise
             except Exception as e:  # noqa: BLE001 - 需覆盖 SDK/HTTP/业务异常并统一重试
                 last_error = e
-                logger.warning(
+                logger.exception(
                     "docx translation LLM call failed (%d/%d): %s",
                     attempt + 1,
                     self._request_retries,
@@ -286,7 +286,7 @@ class Translator:
             try:
                 all_results.extend(await self.translate_batch(batch))
             except Exception as e:  # noqa: BLE001 - 批次失败不中断整体，记录后重试
-                logger.warning(
+                logger.exception(
                     "docx translation batch %d failed: %s",
                     batch.batch_id,
                     type(e).__name__,
