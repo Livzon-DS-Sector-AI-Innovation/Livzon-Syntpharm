@@ -15,18 +15,15 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator
-from typing import Any, cast
+from typing import Any
 
-from fastapi import FastAPI
 from fastapi.routing import APIRoute
 from httpx import AsyncClient
 
 from app.core import deps as core_deps
-from app.main import app as _raw_app
+from app.main import app as fastapi_app
 from app.platform.identity import deps as identity_deps
 from app.platform.identity.deps import get_current_user, require_current_user
-
-fastapi_app: FastAPI = cast(FastAPI, _raw_app)
 
 # 固定豁免集合：(METHOD, PATH) -> (category, rationale)
 # 仅允许物理上无法携带用户 token 的接口：探针、登录流程本身、以及改为签名校验的外部回调。

@@ -45519,6 +45519,36 @@ export interface components {
             is_active?: boolean | null;
         };
         /**
+         * FeishuApprovalWebhookPayload
+         * @description 飞书审批回调请求载荷（兼容 url_verification 与审批完成事件）。
+         */
+        FeishuApprovalWebhookPayload: {
+            /**
+             * Challenge
+             * @description 飞书地址校验 challenge
+             */
+            challenge?: string | null;
+            /**
+             * Token
+             * @description 飞书回调 verification token
+             */
+            token?: string | null;
+            /**
+             * Header
+             * @description 飞书回调事件 header
+             */
+            header?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Employee Number
+             * @description 员工工号
+             */
+            employee_number?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
          * FeishuBindRequest
          * @description 绑定飞书用户：把库里已存在的飞书用户记录合并进目标账号。
          */
@@ -104761,9 +104791,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    [key: string]: unknown;
-                };
+                "application/json": components["schemas"]["FeishuApprovalWebhookPayload"];
             };
         };
         responses: {
@@ -114824,7 +114852,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["SamplingOrderApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -115198,7 +115226,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["IQCInspectionApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -115495,7 +115523,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["IPQCInspectionApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -115863,7 +115891,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": unknown;
+                    "application/json; charset=utf-8": components["schemas"]["FQCInspectionApiResponse"];
                 };
             };
             /** @description Validation Error */

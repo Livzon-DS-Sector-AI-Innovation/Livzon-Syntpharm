@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """文档翻译 —— API 契约测试。
 
 覆盖：
@@ -12,6 +11,7 @@
 from __future__ import annotations
 
 import uuid
+from typing import Any
 
 import pytest
 from httpx import AsyncClient
@@ -34,7 +34,7 @@ class _StubRegistry:
         self.started: list[tuple[str, int]] = []
         self.state_value = DocxTranslationJobState(job_id="job-1", status="running", files_total=1)
 
-    async def start(self, name: str, files_total: int, runner) -> str:  # type: ignore[no-untyped-def]
+    async def start(self, name: str, files_total: int, runner: Any) -> str:
         self.started.append((name, files_total))
         return "job-1"
 
@@ -44,7 +44,7 @@ class _StubRegistry:
     async def states(self, job_ids: list[str]) -> list[DocxTranslationJobState]:
         return [self.state_value] if "job-1" in job_ids else []
 
-    async def result(self, job_id: str) -> dict | None:
+    async def result(self, job_id: str) -> dict[str, Any] | None:
         return {"files": []}
 
 
@@ -58,7 +58,7 @@ def stub_registry(monkeypatch: pytest.MonkeyPatch) -> _StubRegistry:
     async def _batch_size(_value: int | None) -> int:
         return 30
 
-    async def _glossary(_db) -> dict[str, str]:  # type: ignore[no-untyped-def]
+    async def _glossary(_db: Any) -> dict[str, str]:
         return {}
 
     monkeypatch.setattr(docx_api, "get_registry", lambda: stub)
@@ -157,7 +157,7 @@ async def test_delete_other_users_task_requires_delete_permission(
     db_session.add(task)
     await db_session.commit()
 
-    async def _deny(db, user, permission_code):  # type: ignore[no-untyped-def]
+    async def _deny(db: Any, user: Any, permission_code: str) -> PermissionContext:
         return PermissionContext(user=user, permission_code=permission_code, is_superuser=False)
 
     async def _false(*_args, **_kwargs) -> bool:

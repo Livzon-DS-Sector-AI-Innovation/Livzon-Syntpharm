@@ -1,10 +1,11 @@
-# mypy: ignore-errors
 # ruff: noqa: E402, I001
 import asyncio
+import importlib
 import logging
 import os
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Coroutine
 from contextlib import asynccontextmanager
+from typing import Any
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request
@@ -17,11 +18,10 @@ from starlette.datastructures import MutableHeaders
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-import app.platform.audit.models  # noqa: F401
-
 # Ensure platform models are registered in SQLAlchemy metadata
-import app.platform.identity.models  # noqa: F401
-import app.platform.permission.models  # noqa: F401
+from app.platform.audit import models as _audit_models  # noqa: F401
+from app.platform.identity import models as _identity_models  # noqa: F401
+from app.platform.permission import models as _permission_models  # noqa: F401
 from app.api.router import api_router
 from app.core.config import get_settings
 from app.core.exceptions import AppException
@@ -69,24 +69,46 @@ mcp_middleware = build_mcp_middleware()
 mcp_asgi = get_mcp_app(path="/", middleware=mcp_middleware)
 
 
+async def _run_bg_coro(bg_task: str, coro: Coroutine[Any, Any, Any]) -> None:
+    """运行后台协程并兜底捕获未处理异常，避免后台任务静默失败。"""
+    try:
+        await coro
+    except asyncio.CancelledError:
+        raise
+    except Exception:
+        logger.exception(
+            "Background task %s failed with unhandled exception",
+            bg_task,
+            extra={"biz_module": "app.main", "bg_task": bg_task},
+        )
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan — auto-start all registered background workers."""
-    logger.info("Starting %s (%s)", settings.APP_NAME, settings.APP_ENV)
+    logger.info(
+        "Starting %s (%s)",
+        settings.APP_NAME,
+        settings.APP_ENV,
+        extra={"biz_module": "app.main", "app_env": settings.APP_ENV},
+    )
 
     # Initialize OCR service in background (model loading is heavy)
-    asyncio.create_task(asyncio.to_thread(init_ocr))
+    asyncio.create_task(_run_bg_coro("init_ocr", asyncio.to_thread(init_ocr)))
 
     # Initialize file conversion service (libreoffice CLI wrapper, no-op)
     init_file_conversion()
 
     # Import all modules to trigger their __init__.py and register workers
-    import app.modules.energy  # noqa: F401
-    import app.modules.equipment  # noqa: F401
-    import app.modules.registration.regulatory_tracker  # noqa: F401
-    import app.modules.safety  # noqa: F401
-    import app.platform.identity  # noqa: F401
-    import app.platform.integrations.feishu  # noqa: F401
+    for _module_name in (
+        "app.modules.energy",
+        "app.modules.equipment",
+        "app.modules.registration.regulatory_tracker",
+        "app.modules.safety",
+        "app.platform.identity",
+        "app.platform.integrations.feishu",
+    ):
+        importlib.import_module(_module_name)
 
     # Auto-seed required configuration data
     from app.core.seed import run_seeds
@@ -100,7 +122,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     try:
         await sync_registry()
     except Exception:
-        logger.exception("Permission registry sync failed (non-fatal, 权限表可能未迁移)")
+        logger.exception(
+            "Permission registry sync failed (non-fatal, 权限表可能未迁移)",
+            extra={"biz_module": "app.main", "stage": "sync_registry"},
+        )
 
     # 加载 API 启停开关（禁用清单，内存判定）
     from app.platform.system.api_switch_service import load_switches
@@ -108,17 +133,31 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     try:
         await load_switches()
     except Exception:
-        logger.exception("API 开关加载失败 (non-fatal)")
+        logger.exception("API 开关加载失败 (non-fatal)", extra={"biz_module": "app.main", "stage": "load_switches"})
 
     # Start all registered background workers
-    from app.shared.lifecycle import get_all_workers
+    from app.shared.lifecycle import BackgroundWorker, get_all_workers
 
     workers = get_all_workers()
-    tasks = []
+    tasks: list[tuple[BackgroundWorker, asyncio.Task[None]]] = []
+
+    async def _run_worker(target: BackgroundWorker) -> None:
+        try:
+            await target.start()
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception(
+                "Background worker %s failed with unhandled exception",
+                target.name,
+                extra={"biz_module": "app.main", "worker_name": target.name},
+            )
 
     for worker in workers:
-        logger.info("Starting background worker: %s", worker.name)
-        task = asyncio.create_task(worker.start())
+        logger.info(
+            "Starting background worker: %s", worker.name, extra={"biz_module": "app.main", "worker_name": worker.name}
+        )
+        task = asyncio.create_task(_run_worker(worker))
         tasks.append((worker, task))
 
     # Start unified scheduler engine (for DB-driven generators)
@@ -132,7 +171,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     try:
         await bootstrap_initial_superadmin()
     except Exception:
-        logger.exception("Bootstrap superadmin failed (non-fatal)")
+        logger.exception(
+            "Bootstrap superadmin failed (non-fatal)",
+            extra={"biz_module": "app.main", "stage": "bootstrap_superadmin"},
+        )
 
     from app.modules.warehouse.feishu_events import register_feishu_event_handlers
 
@@ -149,9 +191,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # regulatory_tracker 的调度引擎由其 background worker（regulatory_tracker.scheduler）
     # 负责初始化并运行；energy 采集由其 background worker（energy.__init__）负责启动。
     # 这里不再重复启动，避免定时任务被执行两遍。
-    maintenance_plan_task = asyncio.ensure_future(maintenance_plan_loop())
-    timeout_task = asyncio.ensure_future(timeout_scan_loop())
-    member_task = asyncio.ensure_future(member_sync_loop())
+    maintenance_plan_task = asyncio.create_task(_run_bg_coro("maintenance_plan_loop", maintenance_plan_loop()))
+    timeout_task = asyncio.create_task(_run_bg_coro("timeout_scan_loop", timeout_scan_loop()))
+    member_task = asyncio.create_task(_run_bg_coro("member_sync_loop", member_sync_loop()))
 
     # 审计日志过期清理：走 SchedulerEngine（可在「系统运维 → 定时任务」里看到并开关）
     try:
@@ -159,7 +201,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
         register_audit_cleanup()
     except Exception:
-        logger.exception("审计日志过期清理任务注册失败")
+        logger.exception("审计日志过期清理任务注册失败", extra={"biz_module": "app.main", "stage": "audit_cleanup"})
 
     # HR 组织架构每日 00:00（Asia/Shanghai）飞书同步
     try:
@@ -167,16 +209,21 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
         register_hr_org_sync()
     except Exception:
-        logger.exception("HR 组织架构同步任务注册失败")
+        logger.exception("HR 组织架构同步任务注册失败", extra={"biz_module": "app.main", "stage": "hr_org_sync"})
 
     # Start reagent reminder scheduler
     try:
         from app.modules.quality.qms.reagent_reminder_scheduler import register
 
         register()
-        logger.info("Reagent reminder scheduler registered")
+        logger.info(
+            "Reagent reminder scheduler registered", extra={"biz_module": "app.main", "stage": "reagent_reminder"}
+        )
     except Exception:
-        logger.exception("Failed to register reagent reminder scheduler")
+        logger.exception(
+            "Failed to register reagent reminder scheduler",
+            extra={"biz_module": "app.main", "stage": "reagent_reminder"},
+        )
 
     # 偏差台账定时扫描：超期提醒 / 周确认提醒 / 生产车间未提交通报
     try:
@@ -184,7 +231,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
         register_deviation_scheduler()
     except Exception:
-        logger.exception("偏差台账定时任务注册失败")
+        logger.exception("偏差台账定时任务注册失败", extra={"biz_module": "app.main", "stage": "deviation_scheduler"})
 
     # SOP AI 定时巡检任务（此前 register() 从未被调用，动态任务永远不触发）
     try:
@@ -192,7 +239,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
         register_sop_ai_scheduler()
     except Exception:
-        logger.exception("SOP AI 定时任务注册失败")
+        logger.exception("SOP AI 定时任务注册失败", extra={"biz_module": "app.main", "stage": "sop_ai_scheduler"})
 
     # 校验全部 13 个业务模块的 module_settings ORM 模型已注册（保障 LLM 删除影响扫描不漏模块）
     from app.shared.module_settings import assert_all_module_settings_registered
@@ -200,12 +247,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     assert_all_module_settings_registered()
 
     # ── 平台级飞书 WebSocket 长连接 ──
-    if settings.feishu.platform.ws_enabled:
+    # 正常启动时已由 platform.feishu_ws background worker 统一启停；
+    # 仅在未注册该 worker 时兜底启动，避免重复拉起第二条 WS 线程。
+    if settings.feishu.platform.ws_enabled and not any(w.name == "platform.feishu_ws" for w in workers):
         from app.platform.integrations.feishu.event_handler import set_main_loop
         from app.platform.integrations.feishu.ws_client import start_ws_client
 
         set_main_loop(asyncio.get_running_loop())
-        start_ws_client()
+        await start_ws_client()
 
     # ── 仓储模块飞书 WebSocket 长连接（模块独立应用凭据） ──
     from app.modules.warehouse.ws_client import (
@@ -224,7 +273,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
         register_inbound_scheduler()
     except Exception:
-        logger.exception("仓储原料入库定时任务注册失败")
+        logger.exception(
+            "仓储原料入库定时任务注册失败",
+            extra={"biz_module": "app.main", "stage": "warehouse_inbound_scheduler"},
+        )
 
     # ── 生产产量记录飞书推送失败自动重试（每 5 分钟，上限 MAX_SYNC_RETRIES 次）──
     try:
@@ -234,23 +286,28 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
         register_product_sync_retry()
     except Exception:
-        logger.exception("产量记录飞书推送重试定时任务注册失败")
+        logger.exception(
+            "产量记录飞书推送重试定时任务注册失败",
+            extra={"biz_module": "app.main", "stage": "product_sync_retry"},
+        )
 
     # ── 设备模块飞书 WebSocket 长连接（热读 equipment.module_settings，凭证变更自动重连）──
     from app.modules.equipment.feishu.ws_client import start_equipment_ws
 
-    equipment_ws_task: asyncio.Task | None = asyncio.create_task(start_equipment_ws())
+    equipment_ws_task: asyncio.Task[None] | None = asyncio.create_task(
+        _run_bg_coro("equipment_ws", start_equipment_ws())
+    )
 
     # ── 安全模块专属飞书事件订阅（WebSocket 长连接，独立应用凭据）──
     from app.modules.safety.feishu.event_client import start_ws
 
-    asyncio.create_task(start_ws())
+    asyncio.create_task(_run_bg_coro("safety_feishu_ws", start_ws()))
 
     # ── Livzon 助手飞书交互卡片回调（开发环境可用 WebSocket 长连接）──
     if settings.LIVZON_FEISHU_CARD_CALLBACK_WS_ENABLED:
         from app.platform.identity.feishu_card_ws import start_livzon_card_ws
 
-        asyncio.create_task(start_livzon_card_ws())
+        asyncio.create_task(_run_bg_coro("livzon_card_ws", start_livzon_card_ws()))
 
     # ── 统一调度引擎 ──
     # 定时任务由各模块的 background worker 注册并运行：regulatory_tracker.scheduler
@@ -264,19 +321,28 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         "Background tasks started (%d workers, %d generators)",
         len(workers),
         len(_global_registry.generators) if _global_registry else 0,
+        extra={
+            "biz_module": "app.main",
+            "worker_count": len(workers),
+            "generator_count": len(_global_registry.generators) if _global_registry else 0,
+        },
     )
 
     yield
 
     # Shutdown: stop all workers in reverse order
-    logger.info("Shutting down %s", settings.APP_NAME)
+    logger.info("Shutting down %s", settings.APP_NAME, extra={"biz_module": "app.main", "stage": "shutdown"})
 
     # 调度引擎由 regulatory_tracker.scheduler 这个 background worker 负责停止
     # （见下方 worker 循环），这里不再单独停引擎。
 
     # Stop all background workers
     for worker, task in reversed(tasks):
-        logger.info("Stopping background worker: %s", worker.name)
+        logger.info(
+            "Stopping background worker: %s",
+            worker.name,
+            extra={"biz_module": "app.main", "worker_name": worker.name},
+        )
         if worker.stop:
             try:
                 result = worker.stop()
@@ -284,10 +350,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
                 if asyncio.iscoroutine(result):
                     await asyncio.wait_for(result, timeout=5)
             except (TimeoutError, asyncio.CancelledError):
-                logger.warning("Worker %s stop timed out", worker.name)
+                logger.warning(
+                    "Worker %s stop timed out",
+                    worker.name,
+                    extra={"biz_module": "app.main", "worker_name": worker.name},
+                )
         task.cancel()
 
-    logger.info("Shutdown complete")
+    logger.info("Shutdown complete", extra={"biz_module": "app.main", "stage": "shutdown"})
 
     # 停止设备模块 WebSocket
     if equipment_ws_task:
@@ -309,7 +379,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     stop_ws_client()
 
-    logger.info("Shutting down %s", settings.APP_NAME)
+    logger.info("Shutting down %s", settings.APP_NAME, extra={"biz_module": "app.main", "stage": "shutdown_final"})
 
 
 from fastmcp.utilities.lifespan import combine_lifespans  # noqa: E402
@@ -410,7 +480,7 @@ app.mount("/uploads", StaticFiles(directory=uploads_dir), name="uploads")
 
 # ── 挂载 MCP 服务（AI Agent 协议入口）──
 app.mount("/mcp", mcp_asgi, name="mcp")
-logger.info("MCP server mounted at /mcp")
+logger.info("MCP server mounted at /mcp", extra={"biz_module": "app.main", "mount_path": "/mcp"})
 
 
 @app.exception_handler(AppException)
@@ -422,6 +492,12 @@ async def app_exception_handler(request: Request, exc: AppException) -> JSONResp
             request.method,
             request.url.path,
             exc.message,
+            extra={
+                "biz_module": "app.main",
+                "http_method": request.method,
+                "http_path": request.url.path,
+                "status_code": exc.status_code,
+            },
         )
     if exc.status_code == 403:
         # 访问记录：谁在哪个页面尝试访问了哪个被拒接口（独立会话写入，失败不影响 403 返回）
@@ -443,6 +519,12 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException) 
             request.method,
             request.url.path,
             exc.detail,
+            extra={
+                "biz_module": "app.main",
+                "http_method": request.method,
+                "http_path": request.url.path,
+                "status_code": exc.status_code,
+            },
         )
     return error_response(
         message=str(exc.detail),
@@ -464,6 +546,12 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
         request.method,
         request.url.path,
         fields,
+        extra={
+            "biz_module": "app.main",
+            "http_method": request.method,
+            "http_path": request.url.path,
+            "status_code": 422,
+        },
     )
     detail = "; ".join(f"{e.get('loc', [''])[-1]}: {e.get('msg', '')}" for e in errors)
     return error_response(
@@ -474,8 +562,11 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 
 
 @app.exception_handler(IntegrityError)
-async def integrity_error_handler(request: Request, exc: IntegrityError):
-    logger.exception("Database integrity error occurred")
+async def integrity_error_handler(request: Request, exc: IntegrityError) -> JSONResponse:
+    logger.exception(
+        "Database integrity error occurred",
+        extra={"biz_module": "app.main", "http_method": request.method, "http_path": request.url.path},
+    )
     msg = str(exc.orig) if hasattr(exc, "orig") else str(exc)
     # Extract constraint info for a user-friendly message
     if "duplicate key" in msg or "unique constraint" in msg:
@@ -551,6 +642,12 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
         request.url.path,
         request_id,
         exc,
+        extra={
+            "biz_module": "app.main",
+            "http_method": request.method,
+            "http_path": request.url.path,
+            "request_id": request_id,
+        },
     )
     return error_response(
         message="服务内部错误",

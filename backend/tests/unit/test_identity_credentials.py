@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """本地账号凭据：默认用户名分配、随机密码、管理员重置与自助改密。
 
 设计约定（2026-10-14）：
@@ -7,7 +6,7 @@
 - 重置与随机生成都会置 `must_change_password`，强制用户首登后自行修改。
 """
 
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from pydantic import ValidationError
@@ -88,7 +87,7 @@ async def test_reset_by_admin_generates_password_and_flags_user() -> None:
     session = StubSession()
     user = _stub_user()
 
-    generated = await reset_password_by_admin(session, user=user, password=None)
+    generated = await reset_password_by_admin(cast(Any, session), user=user, password=None)
 
     assert generated
     assert verify_password(generated, user.password_hash)
@@ -101,7 +100,7 @@ async def test_reset_by_admin_returns_no_plaintext_for_manual_password() -> None
     session = StubSession()
     user = _stub_user()
 
-    generated = await reset_password_by_admin(session, user=user, password="Manual#2026")
+    generated = await reset_password_by_admin(cast(Any, session), user=user, password="Manual#2026")
 
     assert generated == ""  # 管理员自己填的密码无需回显
     assert verify_password("Manual#2026", user.password_hash)
@@ -117,7 +116,7 @@ async def test_change_own_password_clears_forced_flag() -> None:
     user = _stub_user(old)
     user.must_change_password = True
 
-    await change_own_password(session, user=user, old_password=old, new_password="NewPass#2026")
+    await change_own_password(cast(Any, session), user=user, old_password=old, new_password="NewPass#2026")
 
     assert verify_password("NewPass#2026", user.password_hash)
     assert verify_password(old, user.password_hash) is False
@@ -131,7 +130,7 @@ async def test_change_own_password_rejects_wrong_old_password() -> None:
     user = _stub_user("OldPass#2026")
 
     with pytest.raises(BadRequestException):
-        await change_own_password(session, user=user, old_password="wrong", new_password="NewPass#2026")
+        await change_own_password(cast(Any, session), user=user, old_password="wrong", new_password="NewPass#2026")
 
     assert verify_password("OldPass#2026", user.password_hash)
     assert session.commits == 0
@@ -144,7 +143,12 @@ async def test_change_own_password_rejects_same_password() -> None:
     user = _stub_user("SamePass#2026")
 
     with pytest.raises(BadRequestException):
-        await change_own_password(session, user=user, old_password="SamePass#2026", new_password="SamePass#2026")
+        await change_own_password(
+            cast(Any, session),
+            user=user,
+            old_password="SamePass#2026",
+            new_password="SamePass#2026",
+        )
 
 
 # ── 密码复杂度 ───────────────────────────────────────────────────────
@@ -172,7 +176,7 @@ async def test_change_own_password_rejects_weak_password() -> None:
     user = _stub_user("OldPass#2026")
 
     with pytest.raises(BadRequestException):
-        await change_own_password(session, user=user, old_password="OldPass#2026", new_password="12345678")
+        await change_own_password(cast(Any, session), user=user, old_password="OldPass#2026", new_password="12345678")
 
     assert verify_password("OldPass#2026", user.password_hash)
     assert session.commits == 0
@@ -185,7 +189,7 @@ async def test_reset_by_admin_rejects_weak_manual_password() -> None:
     user = _stub_user()
 
     with pytest.raises(BadRequestException):
-        await reset_password_by_admin(session, user=user, password="abcdefgh")
+        await reset_password_by_admin(cast(Any, session), user=user, password="abcdefgh")
 
     assert session.commits == 0
 
@@ -207,7 +211,7 @@ async def test_ensure_default_username_backfills_missing_username(monkeypatch: p
 
     user = User(name="李四", feishu_open_id="ou_sync_only")
 
-    username = await ensure_default_username(StubSession(), user)
+    username = await ensure_default_username(cast(Any, StubSession()), user)
 
     assert username == "ABC000001"
     assert user.username == "ABC000001"
@@ -225,7 +229,7 @@ async def test_ensure_default_username_keeps_existing_username(monkeypatch: pyte
 
     user = User(name="王五", username="YTH000007")
 
-    assert await ensure_default_username(StubSession(), user) == "YTH000007"
+    assert await ensure_default_username(cast(Any, StubSession()), user) == "YTH000007"
     assert stub_repo.prefixes == []  # 已有用户名时不应消耗序列
 
 

@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """物料档案接口测试：CRUD、查重、OCR 提交与轮询。"""
 
 from __future__ import annotations
@@ -120,7 +119,7 @@ async def test_ocr_upload_and_poll_result(auth_client: AsyncClient, monkeypatch:
     from app.modules.warehouse import material_ocr
     from app.modules.warehouse.schemas import MaterialOcrResultPayload
 
-    async def _fake_extract(*_args, **_kwargs):  # type: ignore[no-untyped-def]
+    async def _fake_extract(*_args, **_kwargs):
         return MaterialOcrResultPayload(
             name="OCR 识别物料",
             material_code="OCR-001",
