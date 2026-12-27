@@ -123,7 +123,7 @@ async def put(
         raise BadRequestException(str(e))
 
 
-@router.delete("/orders/{order_id}")
+@router.delete("/orders/{order_id}", response_model=SamplingOrderApiResponse)
 async def delete(
     order_id: UUID,
     current_user: RequiredUser,

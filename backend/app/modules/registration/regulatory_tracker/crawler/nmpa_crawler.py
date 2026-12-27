@@ -118,7 +118,17 @@ class NmpaRecordAdapter(BaseCrawler):
 
         await self._launch_browser(headless=self.headless, browsers_path=self.browsers_path)
         self._discovered_responses = []
-        logger.info(f"NMPA 浏览器启动 (headless={self.headless}, discovery={self.discovery_mode})")
+        logger.info(
+            "NMPA 浏览器启动 (headless=%s, discovery=%s)",
+            self.headless,
+            self.discovery_mode,
+            extra={
+                "biz_module": "registration.crawler",
+                "crawler": "nmpa",
+                "headless": self.headless,
+                "discovery_mode": self.discovery_mode,
+            },
+        )
 
     # ── 响应解析 ──────────────────────────────────────────
 
@@ -149,8 +159,11 @@ class NmpaRecordAdapter(BaseCrawler):
 
         try:
             data = json.loads(body)
-        except Exception as e:
-            logger.debug(f"JSON 解析失败: {e}")
+        except Exception:
+            logger.exception(
+                "JSON 解析失败",
+                extra={"biz_module": "registration.crawler", "crawler": "nmpa", "url": url},
+            )
             return None
 
         # 尝试多种数据结构提取记录
@@ -208,7 +221,11 @@ class NmpaRecordAdapter(BaseCrawler):
                     page_num = int(params[k][0])
                     break
         except Exception:
-            logger.warning("忽略异常 @ %s", "NmpaRecordAdapter._parse_api_response", exc_info=True)
+            logger.exception(
+                "忽略异常 @ %s",
+                "NmpaRecordAdapter._parse_api_response",
+                extra={"biz_module": "registration.crawler", "crawler": "nmpa", "url": url},
+            )
 
         pages = max(1, (total + 9) // 10)  # 假设每页 10 条
 
@@ -252,27 +269,58 @@ class NmpaRecordAdapter(BaseCrawler):
                             "body_head": body[:500],
                         }
                     )
-                    logger.info(f"[DISCOVERY] XHR: {response.status} {url[:150]} body_len={len(body)}")
+                    logger.info(
+                        "[DISCOVERY] XHR: %s %s body_len=%d",
+                        response.status,
+                        url[:150],
+                        len(body),
+                        extra={"biz_module": "registration.crawler", "crawler": "nmpa", "status": response.status},
+                    )
 
                 result = self._parse_api_response(url, body)
                 if result:
                     captured["result"] = result
                     event.set()
                     if not self.discovery_mode:
-                        logger.info(f"✅ 捕获数据 API 响应: {url[:120]}, records={len(result['records'])}")
-            except Exception as e:
-                logger.debug(f"处理响应异常: {e}")
+                        logger.info(
+                            "✅ 捕获数据 API 响应: %s, records=%d",
+                            url[:120],
+                            len(result["records"]),
+                            extra={
+                                "biz_module": "registration.crawler",
+                                "crawler": "nmpa",
+                                "record_count": len(result["records"]),
+                            },
+                        )
+            except Exception:
+                logger.exception(
+                    "处理响应异常",
+                    extra={"biz_module": "registration.crawler", "crawler": "nmpa", "url": url},
+                )
 
         self.page.on("response", on_response)
 
         try:
-            logger.info(f"打开 NMPA 页面: {self.list_url}")
+            logger.info(
+                "打开 NMPA 页面: %s",
+                self.list_url,
+                extra={"biz_module": "registration.crawler", "crawler": "nmpa", "url": self.list_url},
+            )
             resp = await self.page.goto(
                 self.list_url,
                 wait_until="networkidle",
                 timeout=timeout_ms,
             )
-            logger.info(f"页面初始响应: {resp.status if resp else 'N/A'}, title={await self.page.title()}")
+            logger.info(
+                "页面初始响应: %s, title=%s",
+                resp.status if resp else "N/A",
+                await self.page.title(),
+                extra={
+                    "biz_module": "registration.crawler",
+                    "crawler": "nmpa",
+                    "status": resp.status if resp else None,
+                },
+            )
 
             # 等待数据响应
             try:
@@ -280,11 +328,19 @@ class NmpaRecordAdapter(BaseCrawler):
             except TimeoutError:
                 if self.discovery_mode:
                     logger.warning(
-                        f"等待数据 API 响应超时。已发现 {len(self._discovered_responses)} 个响应，"
-                        f"请检查日志中的 URL 是否是数据 API"
+                        "等待数据 API 响应超时。已发现 %d 个响应，请检查日志中的 URL 是否是数据 API",
+                        len(self._discovered_responses),
+                        extra={
+                            "biz_module": "registration.crawler",
+                            "crawler": "nmpa",
+                            "discovered_count": len(self._discovered_responses),
+                        },
                     )
                 else:
-                    logger.warning("等待数据 API 响应超时")
+                    logger.warning(
+                        "等待数据 API 响应超时",
+                        extra={"biz_module": "registration.crawler", "crawler": "nmpa", "timeout_ms": timeout_ms},
+                    )
         finally:
             self.page.remove_listener("response", on_response)
 
@@ -315,8 +371,11 @@ class NmpaRecordAdapter(BaseCrawler):
                 if result:
                     captured["result"] = result
                     event.set()
-            except Exception as e:
-                logger.debug(f"处理响应异常: {e}")
+            except Exception:
+                logger.exception(
+                    "处理响应异常",
+                    extra={"biz_module": "registration.crawler", "crawler": "nmpa", "url": url},
+                )
 
         self.page.on("response", on_response)
 
@@ -342,10 +401,18 @@ class NmpaRecordAdapter(BaseCrawler):
                     if await el.count() > 0 and await el.is_visible():
                         await el.click()
                         clicked = True
-                        logger.info(f"翻页点击: {sel}")
+                        logger.info(
+                            "翻页点击: %s",
+                            sel,
+                            extra={"biz_module": "registration.crawler", "crawler": "nmpa", "selector": sel},
+                        )
                         break
                 except Exception:
-                    logger.debug("翻页选择器不可用: %s", sel, exc_info=True)
+                    logger.exception(
+                        "翻页选择器不可用: %s",
+                        sel,
+                        extra={"biz_module": "registration.crawler", "crawler": "nmpa", "selector": sel},
+                    )
                     continue
 
             if not clicked:
@@ -366,16 +433,25 @@ class NmpaRecordAdapter(BaseCrawler):
                 }""")
                 if clicked_text:
                     clicked = True
-                    logger.info(f"JS 翻页: {clicked_text}")
+                    logger.info(
+                        "JS 翻页: %s",
+                        clicked_text,
+                        extra={"biz_module": "registration.crawler", "crawler": "nmpa", "clicked_text": clicked_text},
+                    )
 
             if not clicked:
-                logger.warning("未找到可点击的翻页按钮")
+                logger.warning(
+                    "未找到可点击的翻页按钮", extra={"biz_module": "registration.crawler", "crawler": "nmpa"}
+                )
                 return None
 
             try:
                 await asyncio.wait_for(event.wait(), timeout=timeout_ms / 1000)
             except TimeoutError:
-                logger.warning("翻页响应等待超时")
+                logger.warning(
+                    "翻页响应等待超时",
+                    extra={"biz_module": "registration.crawler", "crawler": "nmpa", "timeout_ms": timeout_ms},
+                )
         finally:
             self.page.remove_listener("response", on_response)
 
@@ -469,7 +545,11 @@ class NmpaRecordAdapter(BaseCrawler):
             return {**target_result, "error": None}
 
         except Exception as e:
-            logger.exception(f"同步第 {page_num} 页异常")
+            logger.exception(
+                "同步第 %d 页异常",
+                page_num,
+                extra={"biz_module": "registration.crawler", "crawler": "nmpa", "page_num": page_num},
+            )
             return {
                 "page_num": page_num,
                 "records": [],

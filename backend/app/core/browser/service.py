@@ -133,18 +133,18 @@ class BrowserContext:
         try:
             if self._context:
                 await self._context.close()
-        except Exception as e:
-            logger.debug(f"Error closing browser context: {e}")
+        except Exception:
+            logger.exception("Error closing browser context", extra={"biz_module": "core.browser"})
         try:
             if self._browser:
                 await self._browser.close()
-        except Exception as e:
-            logger.debug(f"Error closing browser: {e}")
+        except Exception:
+            logger.exception("Error closing browser", extra={"biz_module": "core.browser"})
         try:
             if self._playwright:
                 await self._playwright.stop()
-        except Exception as e:
-            logger.debug(f"Error stopping playwright: {e}")
+        except Exception:
+            logger.exception("Error stopping playwright", extra={"biz_module": "core.browser"})
 
     async def __aenter__(self) -> "BrowserContext":
         return self
@@ -213,7 +213,9 @@ class BrowserService:
         await context.add_init_script(js)
 
         page = await context.new_page()
-        logger.info(f"Browser launched (headless={headless})")
+        logger.info(
+            "Browser launched (headless=%s)", headless, extra={"biz_module": "core.browser", "headless": headless}
+        )
 
         return BrowserContext(
             _playwright=pw,

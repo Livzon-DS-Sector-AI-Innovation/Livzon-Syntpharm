@@ -62,6 +62,7 @@ from app.modules.hr.schemas import (
     EmployeeFeishuSyncResult,
     EmployeeResponse,
     EmployeeUpdate,
+    FeishuApprovalWebhookPayload,
     HrJobState,
     HrJobStateApiResponse,
     HrSystemSettingsApiResponse,
@@ -480,11 +481,11 @@ async def _verify_feishu_approval_callback(request: Request, payload: dict) -> N
     response_model=WebhookChallenge | DataResponse[EmployeeResponse],
     summary="飞书审批完成回调",
 )
-async def feishu_approval_webhook(  # type: ignore[no-untyped-def]
+async def feishu_approval_webhook(
     request: Request,
-    payload: dict,  # type: ignore[type-arg]
+    payload: FeishuApprovalWebhookPayload,
     service: EmployeeService = Depends(get_employee_service),
-):
+) -> Any:
     """接收飞书审批完成通知，更新员工状态为在职。
 
     鉴权方式见 `_verify_feishu_approval_callback`：飞书回调没有用户登录态，
@@ -496,14 +497,14 @@ async def feishu_approval_webhook(  # type: ignore[no-untyped-def]
     - 业务异常（员工不存在等）→ 原样抛出 4xx
     - 未预期异常 → 500，由飞书重试
     """
-    await _verify_feishu_approval_callback(request, payload)
+    payload_dict = payload.model_dump(exclude_unset=True)
+    await _verify_feishu_approval_callback(request, payload_dict)
 
     # 飞书配置回调地址时会先发一次 url_verification 挑战请求
-    challenge = payload.get("challenge")
-    if isinstance(challenge, str):
-        return WebhookChallenge(challenge=challenge)
+    if isinstance(payload.challenge, str):
+        return WebhookChallenge(challenge=payload.challenge)
 
-    employee_number = payload.get("employee_number")
+    employee_number = payload.employee_number
     if not employee_number:
         raise BadRequestException("缺少工号")
 
@@ -910,7 +911,7 @@ async def send_training_select_task(  # type: ignore[no-untyped-def]
     except Exception as e:
         logger.exception(
             "发送飞书培训选择任务消息失败",
-            extra={"biz_module": "hr", "department": payload.department, "token": token},
+            extra={"biz_module": "hr", "department": payload.department},
         )
         raise AppException(status_code=500, message="发送飞书消息失败，请稍后重试") from e
 
@@ -2128,11 +2129,9 @@ async def preview_candidate_resume(  # type: ignore[no-untyped-def]
     try:
         tmp_download_url = await service.bitable.get_resume_download_url(file_token)
     except Exception as exc:
-        logger.warning(
-            "获取候选人简历下载地址失败: %s",
-            exc,
+        logger.exception(
+            "获取候选人简历下载地址失败",
             extra={"biz_module": "hr", "candidate_id": str(candidate_id)},
-            exc_info=True,
         )
         raise NotFoundException("简历附件", str(candidate_id)) from exc
 
@@ -2401,10 +2400,9 @@ async def send_training_session_select_tasks(
                             )
                             await employee_service.repo.session.flush()
                     except Exception:
-                        logger.warning(
+                        logger.exception(
                             "解析培训专员飞书 open_id 失败",
                             extra={"biz_module": "hr", "employee_number": specialist.employee_number},
-                            exc_info=True,
                         )
 
                 if open_id:
@@ -2418,10 +2416,9 @@ async def send_training_session_select_tasks(
                     try:
                         im = FeishuIM()
                         await im.send_text_message(open_id, msg_content)
-                    except Exception as e:
-                        logger.warning(
-                            "发送飞书选择任务消息失败: %s",
-                            e,
+                    except Exception:
+                        logger.exception(
+                            "发送飞书选择任务消息失败",
                             extra={"biz_module": "hr", "employee_number": specialist.employee_number},
                         )
 
@@ -2600,10 +2597,9 @@ async def sync_specialist_feishu_openids(
                             open_id = mapping.get(phone)
                             if open_id:
                                 source = "feishu_api"
-                    except Exception as e:
-                        logger.warning(
-                            "飞书通讯录查询培训专员 open_id 失败: %s",
-                            e,
+                    except Exception:
+                        logger.exception(
+                            "飞书通讯录查询培训专员 open_id 失败",
                             extra={"biz_module": "hr", "employee_number": s.employee_number},
                         )
 

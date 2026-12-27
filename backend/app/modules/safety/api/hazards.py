@@ -529,7 +529,12 @@ async def handler(  # noqa: F811
                 updated = await bg_service.run_hazard_ai_script(hazard_id, script_number)
             except Exception:
                 # 兜底：异常时不能让 ai_node_progress 永远停在 running，否则前端轮询到超时
-                logger.exception("隐患 AI 工作流执行异常: hazard_id=%s script=%s", hazard_id, script_number)
+                logger.exception(
+                    "隐患 AI 工作流执行异常: hazard_id=%s script=%s",
+                    hazard_id,
+                    script_number,
+                    extra={"biz_module": "safety", "hazard_id": str(hazard_id), "script_number": script_number},
+                )
                 await bg_session.rollback()
                 await bg_service.repo.update_hazard(
                     hazard_id,

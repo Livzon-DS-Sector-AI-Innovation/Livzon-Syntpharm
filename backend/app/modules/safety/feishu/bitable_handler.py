@@ -41,7 +41,7 @@ def _debug_log(msg: str) -> None:
         with open(_debug_log_path, "a", encoding="utf-8") as f:
             f.write(f"[{ts}] {msg}\n")
     except Exception:
-        logger.exception("Failed to write debug log")
+        logger.exception("Failed to write debug log", extra={"biz_module": "safety.feishu"})
         pass
 
 
@@ -255,6 +255,7 @@ async def _resolve_person(
         person_name,
         person_email,
         existing_name,
+        extra={"biz_module": "safety.feishu"},
     )
 
     from app.modules.safety.feishu.identity_resolver import IdentityResolver, ResolvedPerson
@@ -270,7 +271,9 @@ async def _resolve_person(
         try:
             user = await resolver._find_user_by_user_id(person_id)
         except Exception:
-            logger.exception("_resolve_person[%s] 按 id 查询异常", bt_field_label)
+            logger.exception(
+                "_resolve_person[%s] 按 id 查询异常", bt_field_label, extra={"biz_module": "safety.feishu"}
+            )
 
     # ── 策略 2.5：安全应用 open_id → user_id 反向映射 → identity.users ──
     # Bitable person 字段的 open_id 是安全应用命名空间，identity.users 存的是全局应用 open_id，
@@ -292,9 +295,14 @@ async def _resolve_person(
                         person_id,
                         mapped_user_id,
                         user.get("name"),
+                        extra={"biz_module": "safety.feishu"},
                     )
         except Exception:
-            logger.exception("_resolve_person[%s] bitable open_id 反向映射异常", bt_field_label)
+            logger.exception(
+                "_resolve_person[%s] bitable open_id 反向映射异常",
+                bt_field_label,
+                extra={"biz_module": "safety.feishu"},
+            )
 
     # ── 策略 3：按 email 查（Bitable open_id 与 identity 表可能不同）──
     if not user and person_email:
@@ -306,9 +314,12 @@ async def _resolve_person(
                     bt_field_label,
                     person_email,
                     user.get("name"),
+                    extra={"biz_module": "safety.feishu"},
                 )
         except Exception:
-            logger.exception("_resolve_person[%s] 按 email 查询异常", bt_field_label)
+            logger.exception(
+                "_resolve_person[%s] 按 email 查询异常", bt_field_label, extra={"biz_module": "safety.feishu"}
+            )
 
     # ── 策略 4：按 Bitable name 查 identity.users ──
     strict_person: ResolvedPerson | None = None
@@ -324,6 +335,7 @@ async def _resolve_person(
                         bt_field_label,
                         person_name,
                         strict_person.name,
+                        extra={"biz_module": "safety.feishu"},
                     )
                 else:
                     logger.warning(
@@ -332,6 +344,7 @@ async def _resolve_person(
                         match.status,
                         person_name,
                         [f"{c.name}/{c.department or '-'}" for c in match.candidates],
+                        extra={"biz_module": "safety.feishu"},
                     )
             else:
                 user = await resolver._find_user_by_name(person_name, department_hint)
@@ -341,9 +354,12 @@ async def _resolve_person(
                         bt_field_label,
                         person_name,
                         user.get("name"),
+                        extra={"biz_module": "safety.feishu"},
                     )
         except Exception:
-            logger.exception("_resolve_person[%s] 按 name 查询异常", bt_field_label)
+            logger.exception(
+                "_resolve_person[%s] 按 name 查询异常", bt_field_label, extra={"biz_module": "safety.feishu"}
+            )
 
     # ── 确定最终返回值 ──
     if strict_person is not None:
@@ -423,7 +439,7 @@ def _ms_to_datetime(value: Any) -> datetime | None:
         try:
             return datetime.fromtimestamp(int(value) / 1000, tz=UTC)
         except (ValueError, OSError):
-            logger.warning("忽略异常 @ %s", "_ms_to_datetime", exc_info=True)
+            logger.exception("忽略异常 @ %s", "_ms_to_datetime", extra={"biz_module": "safety.feishu"})
     return None
 
 
@@ -591,7 +607,7 @@ async def _is_duplicate(event_type: str, record_id: str, ttl: int = 60, suffix: 
     try:
         return not await redis_client.set(key, "1", ex=ttl, nx=True)
     except Exception:
-        logger.warning("Redis 不可用，跳过去重", exc_info=True)
+        logger.exception("Redis 不可用，跳过去重", extra={"biz_module": "safety.feishu"})
         return False
 
 
@@ -601,7 +617,9 @@ async def _set_sync_ignore(record_id: str, ttl: int = 30) -> None:
     try:
         await redis_client.set(key, "1", ex=ttl, nx=False)
     except Exception:
-        logger.exception("Failed to set sync ignore for record_id: %s", record_id)
+        logger.exception(
+            "Failed to set sync ignore for record_id: %s", record_id, extra={"biz_module": "safety.feishu"}
+        )
         pass
 
 
@@ -611,7 +629,9 @@ async def _is_sync_ignored(record_id: str) -> bool:
     try:
         return await redis_client.exists(key) > 0
     except Exception:
-        logger.exception("Failed to check sync ignore for record_id: %s", record_id)
+        logger.exception(
+            "Failed to check sync ignore for record_id: %s", record_id, extra={"biz_module": "safety.feishu"}
+        )
         return False
 
 
@@ -658,6 +678,7 @@ async def _get_hazard_by_feishu_id(feishu_record_id: str) -> Any | None:
                 feishu_record_id,
                 len(rows),
                 [str(r.id) for r in rows],
+                extra={"biz_module": "safety.feishu"},
             )
         return rows[0]
 
@@ -706,7 +727,7 @@ async def _download_and_save_attachments(
     os.makedirs(upload_dir, exist_ok=True)
 
     if not record_id:
-        logger.warning("Bitable 下载附件缺少 record_id，跳过")
+        logger.warning("Bitable 下载附件缺少 record_id，跳过", extra={"biz_module": "safety.feishu"})
         return {"defect": [], "rectification": []}
 
     # ── Step 1: 获取 field_name ↔ field_id 映射（提前准备，用于回退策略和字段名解析）──
@@ -716,7 +737,9 @@ async def _download_and_save_attachments(
     # ── Step 2: 通过 Bitable API 拉取完整记录 ──
     #    事件数据只含 [{file_token, name}]，不含 url。
     #    API 返回的附件包含 url（永久下载链接，extra 已内嵌）和 tmp_url。
-    logger.info("通过 API 拉取 Bitable 完整记录以下载附件: record_id=%s", record_id)
+    logger.info(
+        "通过 API 拉取 Bitable 完整记录以下载附件: record_id=%s", record_id, extra={"biz_module": "safety.feishu"}
+    )
     api_fields = await bitable.get_record(record_id)
 
     # ── Step 3: 构建待下载附件列表 ──
@@ -740,18 +763,20 @@ async def _download_and_save_attachments(
                         field_cn,
                         len(valid),
                         has_url,
+                        extra={"biz_module": "safety.feishu"},
                     )
                     if not has_url:
                         logger.warning(
                             "API 返回的附件缺少 url/tmp_url，将回退到 Drive API: field=%s record_id=%s",
                             field_cn,
                             record_id,
+                            extra={"biz_module": "safety.feishu"},
                         )
                     all_attachments.extend((field_cn, a) for a in valid)
 
     # 回退：API 未返回附件时，尝试从事件字段提取 file_token（仅含 file_token/name，需 Drive API）
     if not all_attachments and bitable_fields:
-        logger.info("API 未返回附件，回退到事件数据: record_id=%s", record_id)
+        logger.info("API 未返回附件，回退到事件数据: record_id=%s", record_id, extra={"biz_module": "safety.feishu"})
         for field_cn in _att_fields:
             raw = bitable_fields.get(field_cn)
             if isinstance(raw, list):
@@ -764,6 +789,7 @@ async def _download_and_save_attachments(
                         "附件字段 JSON 解析失败: field=%s raw=%s",
                         field_cn,
                         str(raw)[:100],
+                        extra={"biz_module": "safety.feishu"},
                     )
                     attachments = []
                 if attachments:
@@ -771,11 +797,12 @@ async def _download_and_save_attachments(
                         "从事件数据发现附件: field=%s count=%d",
                         field_cn,
                         len(attachments),
+                        extra={"biz_module": "safety.feishu"},
                     )
                     all_attachments.extend((field_cn, a) for a in attachments)
 
     if not all_attachments:
-        logger.info("Bitable 记录无附件: record_id=%s", record_id)
+        logger.info("Bitable 记录无附件: record_id=%s", record_id, extra={"biz_module": "safety.feishu"})
         return {"defect": [], "rectification": []}
 
     logger.info(
@@ -783,6 +810,7 @@ async def _download_and_save_attachments(
         record_id,
         len(all_attachments),
         bool(api_fields),
+        extra={"biz_module": "safety.feishu"},
     )
 
     # ── Step 4: 下载每个附件 ──
@@ -799,6 +827,7 @@ async def _download_and_save_attachments(
             file_token,
             file_name,
             bool(download_url),
+            extra={"biz_module": "safety.feishu"},
         )
 
         data: bytes | None = None
@@ -812,6 +841,7 @@ async def _download_and_save_attachments(
                     "预签名 URL 下载异常: file_token=%s url=%s...",
                     file_token,
                     download_url[:120],
+                    extra={"biz_module": "safety.feishu"},
                 )
 
         # 策略2: 回退 — file_token + 手工构建 extra → Drive API
@@ -830,6 +860,7 @@ async def _download_and_save_attachments(
                     logger.warning(
                         "无法找到字段 ID: field_cn=%s, 将不带 extra 尝试下载",
                         field_cn,
+                        extra={"biz_module": "safety.feishu"},
                     )
                 data = await bitable.download_attachment(file_token, extra=extra)
             except Exception:
@@ -837,6 +868,7 @@ async def _download_and_save_attachments(
                     "Drive API 下载异常: file_token=%s extra=%s",
                     file_token,
                     bool(extra),
+                    extra={"biz_module": "safety.feishu"},
                 )
 
         if not data:
@@ -845,6 +877,7 @@ async def _download_and_save_attachments(
                 file_token,
                 file_name,
                 field_cn,
+                extra={"biz_module": "safety.feishu"},
             )
             continue
 
@@ -859,15 +892,16 @@ async def _download_and_save_attachments(
                 saved["rectification"].append(file_path)
             else:
                 saved["defect"].append(file_path)
-            logger.info("附件已保存: %s (%d bytes)", file_path, len(data))
+            logger.info("附件已保存: %s (%d bytes)", file_path, len(data), extra={"biz_module": "safety.feishu"})
         except Exception:
-            logger.exception("附件保存失败: name=%s", file_name)
+            logger.exception("附件保存失败: name=%s", file_name, extra={"biz_module": "safety.feishu"})
 
     logger.info(
         "Bitable 附件下载完成: record_id=%s defect=%d rectification=%d",
         record_id,
         len(saved["defect"]),
         len(saved["rectification"]),
+        extra={"biz_module": "safety.feishu"},
     )
     return saved
 
@@ -914,13 +948,16 @@ async def _create_hazard_from_bitable(
                 "advisory lock 竞争: record_id=%s lock_id=%s，等待中...",
                 record_id,
                 _lock_id,
+                extra={"biz_module": "safety.feishu"},
             )
             _debug_log(f"ADVISORY_LOCK_WAIT: record_id={record_id} lock_id={_lock_id}")
             await session.execute(
                 text("SET LOCAL lock_timeout = '120s'; SELECT pg_advisory_lock(:id)"),
                 {"id": _lock_id},
             )
-            logger.info("advisory lock 获取成功（等待后）: record_id=%s", record_id)
+            logger.info(
+                "advisory lock 获取成功（等待后）: record_id=%s", record_id, extra={"biz_module": "safety.feishu"}
+            )
             # 锁已获取 → 检查前一个创建者是否已完成（同一连接、同一事务内查询）
             existing_after_wait = await session.execute(
                 select(HazardReport).where(
@@ -932,6 +969,7 @@ async def _create_hazard_from_bitable(
                 logger.info(
                     "advisory lock 获取后发现记录已存在，跳过创建: record_id=%s",
                     record_id,
+                    extra={"biz_module": "safety.feishu"},
                 )
                 _debug_log(f"ADVISORY_LOCK_SKIP: record_id={record_id} — 前一个创建已完成")
                 await _lock_transaction.rollback()
@@ -949,6 +987,7 @@ async def _create_hazard_from_bitable(
             logger.info(
                 "advisory lock 获取后发现记录已存在（非竞争路径），跳过: record_id=%s",
                 record_id,
+                extra={"biz_module": "safety.feishu"},
             )
             _debug_log(f"ADVISORY_LOCK_SKIP_FAST: record_id={record_id} — 记录已存在")
             await _lock_transaction.rollback()
@@ -962,18 +1001,21 @@ async def _create_hazard_from_bitable(
         logger.exception(
             "advisory lock 获取失败，降级继续（依赖 unique index 兜底）: record_id=%s",
             record_id,
+            extra={"biz_module": "safety.feishu"},
         )
         # 清理事务和 session
         if _lock_transaction is not None:
             try:
                 await _lock_transaction.rollback()
             except Exception:
-                logger.exception("Failed to rollback advisory lock transaction")
+                logger.exception("Failed to rollback advisory lock transaction", extra={"biz_module": "safety.feishu"})
                 pass
         try:
             await session.close()
         except Exception:
-            logger.exception("Failed to close session after advisory lock failure")
+            logger.exception(
+                "Failed to close session after advisory lock failure", extra={"biz_module": "safety.feishu"}
+            )
             pass
         session = async_session_factory()
 
@@ -1040,11 +1082,13 @@ async def _create_hazard_from_bitable(
             list(create_data.keys()),
             create_data.get("discovered_by_name"),
             create_data.get("rectification_responsible_person_name"),
+            extra={"biz_module": "safety.feishu"},
         )
         logger.info(
             "🔍 CREATE create_data 详情: record_id=%s data=%s",
             record_id,
             {k: str(v)[:200] for k, v in create_data.items()},
+            extra={"biz_module": "safety.feishu"},
         )
         _stage = "create_hazard_validate"
         data = HazardReportCreate(**create_data)
@@ -1063,6 +1107,7 @@ async def _create_hazard_from_bitable(
             logger.warning(
                 "feishu_record_id 唯一约束冲突（并发创建），获取已有记录: record_id=%s",
                 record_id,
+                extra={"biz_module": "safety.feishu"},
             )
             _debug_log(f"CREATE_UNIQUE_CONFLICT: record_id={record_id} — 并发创建，回退获取已有记录")
             stmt = select(HazardReport).where(
@@ -1077,10 +1122,13 @@ async def _create_hazard_from_bitable(
                     record_id,
                     existing_item.id,
                     existing_item.hazard_no,
+                    extra={"biz_module": "safety.feishu"},
                 )
                 return existing_item
             # 极端情况：冲突但查不到记录（可能已被并发删除）
-            logger.error("唯一约束冲突但查不到已有记录，放弃创建: record_id=%s", record_id)
+            logger.error(
+                "唯一约束冲突但查不到已有记录，放弃创建: record_id=%s", record_id, extra={"biz_module": "safety.feishu"}
+            )
             return None
         logger.info(
             "Bitable 隐患已创建: record_id=%s hazard_id=%s hazard_no=%s ai_progress=%s",
@@ -1088,6 +1136,7 @@ async def _create_hazard_from_bitable(
             item.id,
             item.hazard_no,
             item.ai_node_progress,
+            extra={"biz_module": "safety.feishu"},
         )
 
         # 2.5 责任部门 → 责任人自动判定（有部门但无有效责任人时自动查询部门负责人）
@@ -1121,9 +1170,10 @@ async def _create_hazard_from_bitable(
                         person.id,
                         person.open_id,
                         person.user_id,
+                        extra={"biz_module": "safety.feishu"},
                     )
             except Exception:
-                logger.exception("责任人自动判定失败: dept=%s", item.department)
+                logger.exception("责任人自动判定失败: dept=%s", item.department, extra={"biz_module": "safety.feishu"})
 
         # 3. 下载附件到本地 → 直接 SET clean file paths（不 append，避免 Bitable attachment 对象残留）
         _stage = "download_attachments"
@@ -1159,6 +1209,7 @@ async def _create_hazard_from_bitable(
                 item.id,
                 len(saved.get("defect", [])),
                 len(saved.get("rectification", [])),
+                extra={"biz_module": "safety.feishu"},
             )
 
         # 4. 重新获取最新状态（含附件路径），执行 AI 脚本
@@ -1192,9 +1243,10 @@ async def _create_hazard_from_bitable(
                         "AI 隐患识别失败: hazard_id=%s error=%s",
                         item.id,
                         getattr(item, "ai_error_message", "unknown"),
+                        extra={"biz_module": "safety.feishu"},
                     )
             except Exception:
-                logger.exception("AI 脚本执行异常: hazard_id=%s", item.id)
+                logger.exception("AI 脚本执行异常: hazard_id=%s", item.id, extra={"biz_module": "safety.feishu"})
 
             await session.commit()
             logger.info(
@@ -1203,6 +1255,7 @@ async def _create_hazard_from_bitable(
                 item.overall_status,
                 bool(item.ai_error_message),
                 item.ai_node_progress,
+                extra={"biz_module": "safety.feishu"},
             )
 
         # 5. 整改期限：自动计算（discovered_at + 2 个月）并写入 DB
@@ -1215,7 +1268,12 @@ async def _create_hazard_from_bitable(
             await session.execute(stmt_deadline)
             await session.commit()
             item.deadline = computed_deadline
-            logger.info("整改期限自动计算: hazard_id=%s deadline=%s", item.id, computed_deadline)
+            logger.info(
+                "整改期限自动计算: hazard_id=%s deadline=%s",
+                item.id,
+                computed_deadline,
+                extra={"biz_module": "safety.feishu"},
+            )
 
         # 6. 回写 Bitable（隐患编号 + AI 结果 + 整改期限 + 责任人）
         bitable = SafetyBitableClient()
@@ -1241,6 +1299,7 @@ async def _create_hazard_from_bitable(
                     getattr(item, "rectification_responsible_person_name", "?"),
                     _resolved_leader_user_id,
                     responsible_person_value[0]["id"],
+                    extra={"biz_module": "safety.feishu"},
                 )
         elif item.rectification_responsible_person_name:
             # 从 Bitable 直接填写 → 解析 identity 再查 Bitable open_id
@@ -1263,6 +1322,7 @@ async def _create_hazard_from_bitable(
                             item.rectification_responsible_person_name,
                             person2.user_id,
                             responsible_person_value[0]["id"],
+                            extra={"biz_module": "safety.feishu"},
                         )
                     else:
                         logger.warning(
@@ -1270,17 +1330,20 @@ async def _create_hazard_from_bitable(
                             item.rectification_responsible_person_name,
                             person2.user_id,
                             person2.open_id,
+                            extra={"biz_module": "safety.feishu"},
                         )
                 else:
                     logger.warning(
                         "责任人 identity 解析失败(未在 identity.users 中找到): name=%s dept=%s",
                         item.rectification_responsible_person_name,
                         item.department,
+                        extra={"biz_module": "safety.feishu"},
                     )
             except Exception:
                 logger.exception(
                     "责任人 open_id 解析异常: name=%s",
                     item.rectification_responsible_person_name,
+                    extra={"biz_module": "safety.feishu"},
                 )
         if responsible_person_value:
             writeback["整改责任人"] = responsible_person_value
@@ -1291,6 +1354,7 @@ async def _create_hazard_from_bitable(
                 getattr(item, "rectification_responsible_person_name", None),
                 _resolved_leader_user_id,
                 _resolved_leader_open_id,
+                extra={"biz_module": "safety.feishu"},
             )
         # 整改期限 → Bitable（毫秒时间戳）
         if item.deadline:
@@ -1353,6 +1417,7 @@ async def _create_hazard_from_bitable(
             _stage or "unknown",
             exc_cls,
             exc_msg,
+            extra={"biz_module": "safety.feishu"},
         )
         await session.rollback()
 
@@ -1366,9 +1431,10 @@ async def _create_hazard_from_bitable(
                 logger.error(
                     "Bitable 错误回写失败(update_record=False): record_id=%s",
                     record_id,
+                    extra={"biz_module": "safety.feishu"},
                 )
         except Exception:
-            logger.exception("回写失败状态异常: record_id=%s", record_id)
+            logger.exception("回写失败状态异常: record_id=%s", record_id, extra={"biz_module": "safety.feishu"})
         return None
     finally:
         await session.close()
@@ -1422,6 +1488,7 @@ async def _update_hazard_from_bitable(
         list(bitable_fields.keys()),
         list(mapped.keys()),
         list(update_data.keys()),
+        extra={"biz_module": "safety.feishu"},
     )
     if "纠正预防措施" in bitable_fields:
         logger.info(
@@ -1429,12 +1496,14 @@ async def _update_hazard_from_bitable(
             record_id,
             type(bitable_fields.get("纠正预防措施")).__name__,
             str(bitable_fields.get("纠正预防措施"))[:200],
+            extra={"biz_module": "safety.feishu"},
         )
     if "rectification_photos" in mapped:
         logger.info(
             "📝 rectification_photos in mapped: record_id=%s preview=%s",
             record_id,
             str(mapped.get("rectification_photos"))[:200],
+            extra={"biz_module": "safety.feishu"},
         )
 
     # ── 附件字段单独处理：下载 → 本地路径（与 CREATE 流程一致）──
@@ -1474,12 +1543,14 @@ async def _update_hazard_from_bitable(
                         len(new_paths),
                         len(unique_new),
                         len(merged_defect),
+                        extra={"biz_module": "safety.feishu"},
                     )
                 else:
                     logger.info(
                         "📸 defect 照片全部已存在，跳过: record_id=%s count=%d",
                         record_id,
                         len(existing_defect),
+                        extra={"biz_module": "safety.feishu"},
                     )
                 update_data.pop("defect_photos", None)  # 移除 mapped 中的原始对象
 
@@ -1506,12 +1577,14 @@ async def _update_hazard_from_bitable(
                         len(new_paths),
                         len(unique_new),
                         len(merged_rect),
+                        extra={"biz_module": "safety.feishu"},
                     )
                 else:
                     logger.info(
                         "📸 rectification 照片全部已存在，跳过: record_id=%s count=%d",
                         record_id,
                         len(existing_rect),
+                        extra={"biz_module": "safety.feishu"},
                     )
                 update_data.pop("rectification_photos", None)  # 移除 mapped 中的原始对象
 
@@ -1521,9 +1594,15 @@ async def _update_hazard_from_bitable(
                     hazard.id,
                     len(saved.get("defect", [])),
                     len(saved.get("rectification", [])),
+                    extra={"biz_module": "safety.feishu"},
                 )
         except Exception:
-            logger.exception("UPDATE 附件下载失败: record_id=%s hazard_id=%s", record_id, hazard.id)
+            logger.exception(
+                "UPDATE 附件下载失败: record_id=%s hazard_id=%s",
+                record_id,
+                hazard.id,
+                extra={"biz_module": "safety.feishu"},
+            )
             # ⚠️ 下载失败时必须清除 update_data 中的原始 Bitable attachment 对象，
             # 否则 [{"file_token":"", "name":"xxx.jpg"}] 会被写入 DB，前端无法渲染。
             update_data.pop("defect_photos", None)
@@ -1543,6 +1622,7 @@ async def _update_hazard_from_bitable(
         mapped.get("rectification_responsible_person_name"),
         "检查人员" in bitable_fields,
         "整改责任人" in bitable_fields,
+        extra={"biz_module": "safety.feishu"},
     )
 
     # 身份解析：统一使用 _resolve_person（支持 id → email → name 三层回退）
@@ -1616,6 +1696,7 @@ async def _update_hazard_from_bitable(
             "整改回复已提交，状态自动转换: record_id=%s %s → ai_reviewing",
             record_id,
             old_rectification_status,
+            extra={"biz_module": "safety.feishu"},
         )
     else:
         _debug_log(
@@ -1657,6 +1738,7 @@ async def _update_hazard_from_bitable(
                     v2,
                     v3,
                     computed_status,
+                    extra={"biz_module": "safety.feishu"},
                 )
             else:
                 update_data["rectification_status"] = computed_status
@@ -1675,6 +1757,7 @@ async def _update_hazard_from_bitable(
                     hl,
                     old_rectification_status,
                     computed_status,
+                    extra={"biz_module": "safety.feishu"},
                 )
         else:
             _debug_log(
@@ -1683,7 +1766,7 @@ async def _update_hazard_from_bitable(
                 f"equal={computed_status == old_rectification_status}"
             )
     if not update_data and not photo_updates:
-        logger.info("📝 UPDATE 跳过 (无变更): record_id=%s", record_id)
+        logger.info("📝 UPDATE 跳过 (无变更): record_id=%s", record_id, extra={"biz_module": "safety.feishu"})
         return hazard
 
     logger.info(
@@ -1696,6 +1779,7 @@ async def _update_hazard_from_bitable(
         update_data.get("rectification_responsible_person_name"),
         "rectification_reply" in update_data,
         len(update_data.get("rectification_reply", "") or ""),
+        extra={"biz_module": "safety.feishu"},
     )
 
     session = async_session_factory()
@@ -1723,7 +1807,12 @@ async def _update_hazard_from_bitable(
         await _set_sync_ignore(record_id, ttl=30)
 
         await session.commit()
-        logger.info("Bitable→平台更新完成: record_id=%s hazard_id=%s", record_id, hazard.id)
+        logger.info(
+            "Bitable→平台更新完成: record_id=%s hazard_id=%s",
+            record_id,
+            hazard.id,
+            extra={"biz_module": "safety.feishu"},
+        )
 
         # ── 状态变更后异步发送飞书复核通知 ──
         new_status = update_data.get("rectification_status")
@@ -1745,6 +1834,7 @@ async def _update_hazard_from_bitable(
                 new_status,
                 hl,
                 hazard.hazard_no,
+                extra={"biz_module": "safety.feishu"},
             )
             if new_status == "ai_reviewing":
                 # AI 初审中 → 异步触发 AI 审查（不阻塞）
@@ -1796,6 +1886,7 @@ async def _update_hazard_from_bitable(
                             "整改状态回写 Bitable 失败(update_record=False): record_id=%s status=%s",
                             record_id,
                             new_status,
+                            extra={"biz_module": "safety.feishu"},
                         )
                     else:
                         logger.info(
@@ -1803,14 +1894,17 @@ async def _update_hazard_from_bitable(
                             record_id,
                             new_status,
                             status_label,
+                            extra={"biz_module": "safety.feishu"},
                         )
                 except Exception:
-                    logger.exception("整改状态回写 Bitable 失败: record_id=%s", record_id)
+                    logger.exception(
+                        "整改状态回写 Bitable 失败: record_id=%s", record_id, extra={"biz_module": "safety.feishu"}
+                    )
 
         return hazard
 
     except Exception:
-        logger.exception("Bitable 更新隐患失败: record_id=%s", record_id)
+        logger.exception("Bitable 更新隐患失败: record_id=%s", record_id, extra={"biz_module": "safety.feishu"})
         await session.rollback()
         return None
     finally:
@@ -1851,7 +1945,7 @@ async def push_hazard_to_bitable(hazard: Any) -> bool:
     if _field_type_cache:
         missing = [cn for cn in fields if cn not in _field_type_cache]
         if missing:
-            logger.warning("Bitable 表缺少字段，跳过回写: %s", missing)
+            logger.warning("Bitable 表缺少字段，跳过回写: %s", missing, extra={"biz_module": "safety.feishu"})
             fields = {cn: v for cn, v in fields.items() if cn in _field_type_cache}
         if not fields:
             return True
@@ -1864,6 +1958,7 @@ async def push_hazard_to_bitable(hazard: Any) -> bool:
             "平台→Bitable 同步完成: hazard_id=%s record_id=%s",
             hazard.id,
             hazard.feishu_record_id,
+            extra={"biz_module": "safety.feishu"},
         )
     return ok
 
@@ -1926,7 +2021,7 @@ async def _get_field_definitions(bitable: SafetyBitableClient, *, force: bool = 
         fields = await bitable.list_fields()
     except Exception:
         if _field_type_cache is not None:
-            logger.warning("Bitable 字段定义刷新失败，继续使用旧缓存", exc_info=True)
+            logger.exception("Bitable 字段定义刷新失败，继续使用旧缓存", extra={"biz_module": "safety.feishu"})
             _field_cache_loaded_at = now
             return
         raise
@@ -1956,6 +2051,7 @@ async def _get_field_definitions(bitable: SafetyBitableClient, *, force: bool = 
         "Bitable 字段定义已缓存: %d 个字段, %d 个有选项映射",
         len(_field_name_cache),
         len(_option_map_cache),
+        extra={"biz_module": "safety.feishu"},
     )
 
 
@@ -2016,7 +2112,9 @@ def _convert_after_value_to_fields(
                 if isinstance(parsed, (list, dict)):
                     raw = parsed
             except (json.JSONDecodeError, TypeError):
-                logger.warning("忽略异常 @ %s", "_convert_after_value_to_fields", exc_info=True)
+                logger.exception(
+                    "忽略异常 @ %s", "_convert_after_value_to_fields", extra={"biz_module": "safety.feishu"}
+                )
         # 将选项 ID 解析为显示名称
         raw = _resolve_option_ids(raw, opt_map_cache.get(fname, {}), type_cache.get(fname, 0))
         result[fname] = raw
@@ -2053,7 +2151,7 @@ def _extract_field_value(
             if isinstance(parsed, (list, dict)):
                 raw = parsed
         except (json.JSONDecodeError, TypeError):
-            logger.warning("忽略异常 @ %s", "_extract_field_value", exc_info=True)
+            logger.exception("忽略异常 @ %s", "_extract_field_value", extra={"biz_module": "safety.feishu"})
 
     # 将选项 ID 解析为显示名称
     opt_map_cache = _option_map_cache or {}
@@ -2075,7 +2173,7 @@ async def ensure_bitable_subscribed() -> bool:
     订阅文档事件。此订阅持久存在于飞书侧，只需调用一次，但每次启动时重试无害。
     """
     if not _get_target_file_token():
-        logger.warning("Bitable file_token 未配置，跳过文档事件订阅")
+        logger.warning("Bitable file_token 未配置，跳过文档事件订阅", extra={"biz_module": "safety.feishu"})
         return False
 
     try:
@@ -2092,16 +2190,21 @@ async def ensure_bitable_subscribed() -> bool:
             )
             data = resp.json()
             if data.get("code") == 0:
-                logger.info("Bitable 文档事件订阅成功: file_token=%s", _get_target_file_token())
+                logger.info(
+                    "Bitable 文档事件订阅成功: file_token=%s",
+                    _get_target_file_token(),
+                    extra={"biz_module": "safety.feishu"},
+                )
                 return True
             logger.error(
                 "Bitable 文档事件订阅失败: code=%s msg=%s",
                 data.get("code"),
                 data.get("msg"),
+                extra={"biz_module": "safety.feishu"},
             )
             return False
     except Exception:
-        logger.exception("Bitable 文档事件订阅异常")
+        logger.exception("Bitable 文档事件订阅异常", extra={"biz_module": "safety.feishu"})
         return False
 
 
@@ -2121,9 +2224,11 @@ async def _get_fields_fallback(
 ) -> dict[str, Any]:
     """获取记录字段：优先用事件自带的 fields，缺失时调 API 拉取。"""
     if event_fields:
-        logger.debug("使用事件自带 fields: keys=%s", list(event_fields.keys())[:20])
+        logger.debug(
+            "使用事件自带 fields: keys=%s", list(event_fields.keys())[:20], extra={"biz_module": "safety.feishu"}
+        )
         return event_fields
-    logger.info("⚠️ 事件未带 fields，通过 API 拉取全量: record_id=%s", record_id)
+    logger.info("⚠️ 事件未带 fields，通过 API 拉取全量: record_id=%s", record_id, extra={"biz_module": "safety.feishu"})
     api_fields = await bitable.get_record(record_id)
     logger.info(
         "API 返回字段: record_id=%s keys=%s inspector_raw=%s resp_raw=%s",
@@ -2131,6 +2236,7 @@ async def _get_fields_fallback(
         list(api_fields.keys())[:20] if api_fields else [],
         str(api_fields.get("检查人员"))[:150] if api_fields.get("检查人员") else "N/A",
         str(api_fields.get("整改责任人"))[:150] if api_fields.get("整改责任人") else "N/A",
+        extra={"biz_module": "safety.feishu"},
     )
     return api_fields
 
@@ -2149,7 +2255,7 @@ async def _handle_single_record_action(
     """
     # 删除事件 → 暂不处理（可后续扩展为软删除）
     if action == "delete":
-        logger.info("Bitable 记录已删除，暂不同步: record_id=%s", record_id)
+        logger.info("Bitable 记录已删除，暂不同步: record_id=%s", record_id, extra={"biz_module": "safety.feishu"})
         return
 
     # 去重（按 action+record_id+字段名，避免同record不同字段编辑被错误去重）
@@ -2164,12 +2270,13 @@ async def _handle_single_record_action(
             action,
             record_id,
             field_suffix or "(none)",
+            extra={"biz_module": "safety.feishu"},
         )
         return
 
     # ── insert: 新增记录 → 创建 HazardReport ──
     if action == "insert":
-        logger.info("📌 Bitable 新增记录: record_id=%s", record_id)
+        logger.info("📌 Bitable 新增记录: record_id=%s", record_id, extra={"biz_module": "safety.feishu"})
 
         # INSERT 互斥锁：防止并行处理同一 record 的多个事件
         # （第一个事件未提交 DB 时，后续事件的 _get_hazard_by_feishu_id 查不到已有记录）
@@ -2179,16 +2286,24 @@ async def _handle_single_record_action(
                 logger.warning(
                     "INSERT 互斥锁已存在，跳过: record_id=%s（可能有正在进行的创建）",
                     record_id,
+                    extra={"biz_module": "safety.feishu"},
                 )
                 return
         except Exception:
-            logger.exception("Failed to set INSERT lock for record_id: %s", record_id)
+            logger.exception(
+                "Failed to set INSERT lock for record_id: %s", record_id, extra={"biz_module": "safety.feishu"}
+            )
             pass  # Redis 不可用时降级，依赖去重 + DB 查询兜底
 
         # 检查是否已有 feishu_record_id（极少数重复场景）
         existing = await _get_hazard_by_feishu_id(record_id)
         if existing:
-            logger.info("record_id=%s 已关联 hazard_id=%s，跳过创建", record_id, existing.id)
+            logger.info(
+                "record_id=%s 已关联 hazard_id=%s，跳过创建",
+                record_id,
+                existing.id,
+                extra={"biz_module": "safety.feishu"},
+            )
             return
 
         # ── CREATE 特殊处理：始终通过 API 拉取全量字段 ──
@@ -2204,6 +2319,7 @@ async def _handle_single_record_action(
                 "API 返回全量字段: record_id=%s keys=%s",
                 record_id,
                 list(api_fields.keys())[:30],
+                extra={"biz_module": "safety.feishu"},
             )
         # 合并 event_fields（事件数据优先级更高，覆盖 API 返回的同名字段）
         if event_fields:
@@ -2213,9 +2329,10 @@ async def _handle_single_record_action(
                 record_id,
                 list(event_fields.keys()),
                 list(fields.keys())[:30],
+                extra={"biz_module": "safety.feishu"},
             )
         if not fields:
-            logger.warning("CREATE 无可用字段: record_id=%s", record_id)
+            logger.warning("CREATE 无可用字段: record_id=%s", record_id, extra={"biz_module": "safety.feishu"})
             await _set_sync_ignore(record_id, ttl=30)
             return
 
@@ -2229,10 +2346,12 @@ async def _handle_single_record_action(
     if action == "update":
         # 平台→Bitable 方向触发的变更，跳过
         if await _is_sync_ignored(record_id):
-            logger.debug("跳过平台主动推送触发的 update 事件: record_id=%s", record_id)
+            logger.debug(
+                "跳过平台主动推送触发的 update 事件: record_id=%s", record_id, extra={"biz_module": "safety.feishu"}
+            )
             return
 
-        logger.info("📝 Bitable 修改记录: record_id=%s", record_id)
+        logger.info("📝 Bitable 修改记录: record_id=%s", record_id, extra={"biz_module": "safety.feishu"})
 
         hazard = await _get_hazard_by_feishu_id(record_id)
         if not hazard:
@@ -2248,22 +2367,26 @@ async def _handle_single_record_action(
                         "record_id=%s 无关联记录但 INSERT 进行中，跳过本次更新"
                         "（INSERT 完成后会拉取全量字段，不会丢失数据）",
                         record_id,
+                        extra={"biz_module": "safety.feishu"},
                     )
                     return
             except Exception:
-                logger.exception("Failed to check INSERT lock for record_id: %s", record_id)
+                logger.exception(
+                    "Failed to check INSERT lock for record_id: %s", record_id, extra={"biz_module": "safety.feishu"}
+                )
                 pass  # Redis 不可用时降级，走查询 + 创建路径
 
             # 尝试获取 INSERT 锁，确保只有一个创建者
             try:
                 if not await redis_client.set(lock_key, "1", ex=120, nx=True):
                     logger.info(
-                        "record_id=%s INSERT 锁竞争失败，跳过",
-                        record_id,
+                        "record_id=%s INSERT 锁竞争失败，跳过", record_id, extra={"biz_module": "safety.feishu"}
                     )
                     return
             except Exception:
-                logger.exception("Failed to acquire INSERT lock for record_id: %s", record_id)
+                logger.exception(
+                    "Failed to acquire INSERT lock for record_id: %s", record_id, extra={"biz_module": "safety.feishu"}
+                )
                 pass  # Redis 不可用时降级
 
             # 再次查询（可能在等待锁期间已有 INSERT 完成）
@@ -2273,13 +2396,14 @@ async def _handle_single_record_action(
                     "record_id=%s 二次查询查到记录 hazard_id=%s，按 update 处理",
                     record_id,
                     hazard.id,
+                    extra={"biz_module": "safety.feishu"},
                 )
                 # 已查到，继续走下面的 update 流程
             else:
                 # 确实没有 → 作为新增处理（INSERT 事件丢失场景）
                 # 先设置 INSERT 去重 key，防止可能到达的 INSERT 事件重复创建
                 await _is_duplicate("insert", record_id, suffix="")
-                logger.info("record_id=%s 无关联记录，按新增处理", record_id)
+                logger.info("record_id=%s 无关联记录，按新增处理", record_id, extra={"biz_module": "safety.feishu"})
                 fields = await _get_fields_fallback(bitable, record_id, event_fields)
                 if fields:
                     await _create_hazard_from_bitable(record_id, fields)
@@ -2297,6 +2421,7 @@ async def _handle_single_record_action(
                 "API 返回全量字段: record_id=%s keys=%s",
                 record_id,
                 list(api_fields.keys())[:30],
+                extra={"biz_module": "safety.feishu"},
             )
         # 合并 event_fields（事件数据优先级更高，覆盖 API 返回的同名字段）
         if event_fields:
@@ -2306,9 +2431,10 @@ async def _handle_single_record_action(
                 record_id,
                 list(event_fields.keys()),
                 list(fields.keys())[:30],
+                extra={"biz_module": "safety.feishu"},
             )
         if not fields:
-            logger.warning("UPDATE 无可用字段: record_id=%s", record_id)
+            logger.warning("UPDATE 无可用字段: record_id=%s", record_id, extra={"biz_module": "safety.feishu"})
             return
 
         await _update_hazard_from_bitable(record_id, hazard, fields)
@@ -2337,7 +2463,9 @@ async def handle_bitable_record_changed(event: dict[str, Any]) -> None:
 
     # ── 校验目标表格 ──
     if not _match_target(file_token, table_id):
-        logger.debug("忽略非目标表格事件: file_token=%s table_id=%s", file_token, table_id)
+        logger.debug(
+            "忽略非目标表格事件: file_token=%s table_id=%s", file_token, table_id, extra={"biz_module": "safety.feishu"}
+        )
         return
 
     bitable = SafetyBitableClient()
@@ -2352,6 +2480,7 @@ async def handle_bitable_record_changed(event: dict[str, Any]) -> None:
             file_token,
             table_id,
             len(action_list),
+            extra={"biz_module": "safety.feishu"},
         )
 
         # 获取字段定义（含选项ID→名称映射，用于 after_value 中 field_id → field_name 转换）
@@ -2364,7 +2493,11 @@ async def handle_bitable_record_changed(event: dict[str, Any]) -> None:
             action = _ACTION_MAP.get(action_raw, action_raw)
 
             if not record_id:
-                logger.warning("Bitable action_list 项缺少 record_id，跳过: action=%s", action_raw)
+                logger.warning(
+                    "Bitable action_list 项缺少 record_id，跳过: action=%s",
+                    action_raw,
+                    extra={"biz_module": "safety.feishu"},
+                )
                 continue
 
             # 从 after_value 解析字段值（field_id → field_name 转换）
@@ -2378,6 +2511,7 @@ async def handle_bitable_record_changed(event: dict[str, Any]) -> None:
                     action,
                     record_id,
                     len(event_fields),
+                    extra={"biz_module": "safety.feishu"},
                 )
 
             await _handle_single_record_action(
@@ -2402,10 +2536,11 @@ async def handle_bitable_record_changed(event: dict[str, Any]) -> None:
         table_id,
         record_id,
         len(event_fields),
+        extra={"biz_module": "safety.feishu"},
     )
 
     if not record_id:
-        logger.warning("Bitable 事件缺少 record_id，忽略")
+        logger.warning("Bitable 事件缺少 record_id，忽略", extra={"biz_module": "safety.feishu"})
         return
 
     await _handle_single_record_action(
@@ -2455,6 +2590,7 @@ async def handle_bitable_field_changed(event: dict[str, Any]) -> None:
                 record_id,
                 field_id,
                 list(event_fields.keys()),
+                extra={"biz_module": "safety.feishu"},
             )
             await handle_bitable_record_changed(
                 {
@@ -2478,6 +2614,7 @@ async def handle_bitable_field_changed(event: dict[str, Any]) -> None:
         record_id,
         field_id,
         list(event_fields.keys()),
+        extra={"biz_module": "safety.feishu"},
     )
     await handle_bitable_record_changed(
         {
@@ -2508,6 +2645,7 @@ async def _auto_skip_level2_for_general_hazard(hazard: Any, record_id: str) -> N
         "一般隐患 L1 已通过 → 自动跳过 L2（分管领导无需复核）: hazard_no=%s record_id=%s",
         hazard.hazard_no,
         record_id,
+        extra={"biz_module": "safety.feishu"},
     )
 
     # 1. 更新 DB
@@ -2523,11 +2661,12 @@ async def _auto_skip_level2_for_general_hazard(hazard: Any, record_id: str) -> N
             )
             await session.commit()
             logger.info(
-                "DB 已更新 (L2=no_review_needed): hazard_no=%s",
-                hazard.hazard_no,
+                "DB 已更新 (L2=no_review_needed): hazard_no=%s", hazard.hazard_no, extra={"biz_module": "safety.feishu"}
             )
     except Exception:
-        logger.exception("DB 更新 L2=no_review_needed 失败: hazard_no=%s", hazard.hazard_no)
+        logger.exception(
+            "DB 更新 L2=no_review_needed 失败: hazard_no=%s", hazard.hazard_no, extra={"biz_module": "safety.feishu"}
+        )
         return
 
     # 2. 回写 Bitable「分管领导复核」字段为「无需复核」
@@ -2542,14 +2681,14 @@ async def _auto_skip_level2_for_general_hazard(hazard: Any, record_id: str) -> N
             logger.info(
                 "Bitable「分管领导复核」已更新为「无需复核」: record_id=%s",
                 record_id,
+                extra={"biz_module": "safety.feishu"},
             )
         else:
             logger.error(
-                "Bitable「分管领导复核」更新失败: record_id=%s",
-                record_id,
+                "Bitable「分管领导复核」更新失败: record_id=%s", record_id, extra={"biz_module": "safety.feishu"}
             )
     except Exception:
-        logger.exception("Bitable 回写「无需复核」失败: record_id=%s", record_id)
+        logger.exception("Bitable 回写「无需复核」失败: record_id=%s", record_id, extra={"biz_module": "safety.feishu"})
 
     # 3. 通知 L3（检查人员）
     # 更新内存对象以便通知使用最新状态
@@ -2594,7 +2733,7 @@ async def handle_card_action(event: dict[str, Any]) -> dict[str, Any] | None:
     try:
         value = json.loads(value_str) if isinstance(value_str, str) else value_str
     except (json.JSONDecodeError, TypeError):
-        logger.warning("卡片按钮 value 解析失败: %s", value_str)
+        logger.warning("卡片按钮 value 解析失败: %s", value_str, extra={"biz_module": "safety.feishu"})
         return None
 
     card_action = value.get("action", "")
@@ -2607,7 +2746,7 @@ async def handle_card_action(event: dict[str, Any]) -> dict[str, Any] | None:
 
     bt_field = _LEVEL_TO_BITABLE_FIELD.get(level)
     if not bt_field:
-        logger.warning("未知复核级别: level=%s", level)
+        logger.warning("未知复核级别: level=%s", level, extra={"biz_module": "safety.feishu"})
         return {"toast": {"type": "error", "content": f"未知复核级别: {level}"}}
 
     bt_value = "已同意" if action_type == "approve" else "未同意"
@@ -2622,6 +2761,7 @@ async def handle_card_action(event: dict[str, Any]) -> dict[str, Any] | None:
         action_type,
         bt_field,
         bt_value,
+        extra={"biz_module": "safety.feishu"},
     )
 
     # ── 第一步：立即构建卡片更新（快速路径，不等待 Bitable API）──
@@ -2648,7 +2788,7 @@ async def handle_card_action(event: dict[str, Any]) -> dict[str, Any] | None:
                 ],
             }
     except Exception:
-        logger.exception("构建卡片更新失败: record_id=%s", record_id)
+        logger.exception("构建卡片更新失败: record_id=%s", record_id, extra={"biz_module": "safety.feishu"})
 
     # ── 第二步：Bitable 更新 + PATCH 卡片放入后台异步执行 ──
     open_message_id = event.get("context", {}).get("open_message_id", "")
@@ -2718,15 +2858,17 @@ async def _patch_card_async(
                     hazard_no,
                     level,
                     button_state,
+                    extra={"biz_module": "safety.feishu"},
                 )
             else:
                 logger.error(
                     "卡片 PATCH 失败: status=%s body=%s",
                     resp.status_code,
                     resp.text[:500],
+                    extra={"biz_module": "safety.feishu"},
                 )
     except Exception:
-        logger.exception("卡片 PATCH 异常: msg=%s", open_message_id)
+        logger.exception("卡片 PATCH 异常: msg=%s", open_message_id, extra={"biz_module": "safety.feishu"})
 
 
 async def _handle_approve_background(
@@ -2756,6 +2898,7 @@ async def _handle_approve_background(
                 record_id,
                 bt_field,
                 bt_value,
+                extra={"biz_module": "safety.feishu"},
             )
             # PATCH 卡片确认为最终状态（ACK 已先行更新，此处做确定性落盘）
             if open_message_id and updated_card:
@@ -2771,6 +2914,7 @@ async def _handle_approve_background(
                 "后台 Bitable 更新失败: record_id=%s field=%s — 尝试恢复卡片",
                 record_id,
                 bt_field,
+                extra={"biz_module": "safety.feishu"},
             )
             # Bitable 写入失败 → 恢复卡片到原始状态，告知用户重试
             if open_message_id:
@@ -2802,13 +2946,11 @@ async def _handle_approve_background(
                             "reverted",
                         )
                 except Exception:
-                    logger.exception("恢复卡片失败: record_id=%s", record_id)
+                    logger.exception("恢复卡片失败: record_id=%s", record_id, extra={"biz_module": "safety.feishu"})
 
     except Exception:
         logger.exception(
-            "后台审批操作异常: record_id=%s field=%s",
-            record_id,
-            bt_field,
+            "后台审批操作异常: record_id=%s field=%s", record_id, bt_field, extra={"biz_module": "safety.feishu"}
         )
         # 尝试恢复卡片
         if open_message_id:
@@ -2840,4 +2982,4 @@ async def _handle_approve_background(
                         "reverted",
                     )
             except Exception:
-                logger.exception("恢复卡片失败: record_id=%s", record_id)
+                logger.exception("恢复卡片失败: record_id=%s", record_id, extra={"biz_module": "safety.feishu"})

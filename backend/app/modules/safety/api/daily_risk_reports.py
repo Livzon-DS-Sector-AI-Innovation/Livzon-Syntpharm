@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.deps import RequiredUser
-from app.core.exceptions import NotFoundException
+from app.core.exceptions import BadRequestException, NotFoundException
 from app.modules.safety.schemas import (
     DailyRiskReportApiResponse,
     DailyRiskReportCreate,
@@ -129,7 +129,7 @@ async def handler(  # noqa: F811
     service = DailyRiskReportService(db)
     item = await service.submit_report(report_id)
     if not item:
-        raise ValueError("无法提交，当前状态不允许")
+        raise BadRequestException("无法提交，当前状态不允许")
     await db.commit()
     return DailyRiskReportApiResponse(data=DailyRiskReportResponse.model_validate(item))
 
@@ -146,7 +146,7 @@ async def handler(  # noqa: F811
     service = DailyRiskReportService(db)
     item = await service.approve_report(report_id)
     if not item:
-        raise ValueError("无法审批，当前状态不允许")
+        raise BadRequestException("无法审批，当前状态不允许")
     await db.commit()
     return DailyRiskReportApiResponse(data=DailyRiskReportResponse.model_validate(item))
 
@@ -166,6 +166,6 @@ async def handler(  # noqa: F811
     service = DailyRiskReportService(db)
     item = await service.reject_report(report_id, reason)
     if not item:
-        raise ValueError("无法驳回，当前状态不允许")
+        raise BadRequestException("无法驳回，当前状态不允许")
     await db.commit()
     return DailyRiskReportApiResponse(data=DailyRiskReportResponse.model_validate(item))

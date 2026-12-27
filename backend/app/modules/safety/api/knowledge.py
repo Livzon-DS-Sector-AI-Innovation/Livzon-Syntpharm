@@ -571,7 +571,11 @@ async def generate_card(current_user: RequiredUser, article_id: uuid.UUID, db: A
             raise NotFoundException(resource="知识库文章", resource_id=str(article_id)) from e
         raise BadRequestException(str(e)) from e
     except Exception as e:
-        logger.exception("知识卡片生成失败: article_id=%s", article_id)
+        logger.exception(
+            "知识卡片生成失败: article_id=%s",
+            article_id,
+            extra={"biz_module": "safety", "article_id": str(article_id)},
+        )
         raise AppException(status_code=500, message="知识卡片生成失败") from e
 
 
@@ -678,5 +682,9 @@ async def generate_summary(
             raise NotFoundException(resource="知识库文章", resource_id=str(article_id)) from e
         raise BadRequestException(str(e)) from e
     except Exception as e:
-        logger.exception("摘要生成失败: article_id=%s", article_id)
+        logger.exception(
+            "摘要生成失败: article_id=%s",
+            article_id,
+            extra={"biz_module": "safety", "article_id": str(article_id)},
+        )
         raise AppException(status_code=500, message="摘要生成失败") from e

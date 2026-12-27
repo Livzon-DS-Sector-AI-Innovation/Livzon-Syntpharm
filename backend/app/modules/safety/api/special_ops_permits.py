@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.deps import RequiredUser
-from app.core.exceptions import NotFoundException
+from app.core.exceptions import BadRequestException, NotFoundException
 from app.modules.safety.schemas import (
     SpecialOperationPermitApiResponse,
     SpecialOperationPermitCreate,
@@ -131,7 +131,7 @@ async def handler(  # noqa: F811
     service = SpecialOperationService(db)
     item = await service.submit_permit(permit_id)
     if not item:
-        raise ValueError("无法提交，当前状态不允许")
+        raise BadRequestException("无法提交，当前状态不允许")
     await db.commit()
     return SpecialOperationPermitApiResponse(data=SpecialOperationPermitResponse.model_validate(item))
 
@@ -148,7 +148,7 @@ async def handler(  # noqa: F811
     service = SpecialOperationService(db)
     item = await service.approve_permit(permit_id)
     if not item:
-        raise ValueError("无法审批，当前状态不允许")
+        raise BadRequestException("无法审批，当前状态不允许")
     await db.commit()
     return SpecialOperationPermitApiResponse(data=SpecialOperationPermitResponse.model_validate(item))
 
@@ -168,7 +168,7 @@ async def handler(  # noqa: F811
     service = SpecialOperationService(db)
     item = await service.reject_permit(permit_id, reason)
     if not item:
-        raise ValueError("无法驳回，当前状态不允许")
+        raise BadRequestException("无法驳回，当前状态不允许")
     await db.commit()
     return SpecialOperationPermitApiResponse(data=SpecialOperationPermitResponse.model_validate(item))
 
@@ -185,7 +185,7 @@ async def handler(  # noqa: F811
     service = SpecialOperationService(db)
     item = await service.start_permit(permit_id)
     if not item:
-        raise ValueError("无法开始作业，当前状态不允许")
+        raise BadRequestException("无法开始作业，当前状态不允许")
     await db.commit()
     return SpecialOperationPermitApiResponse(data=SpecialOperationPermitResponse.model_validate(item))
 
@@ -205,7 +205,7 @@ async def handler(  # noqa: F811
     service = SpecialOperationService(db)
     item = await service.complete_permit(permit_id, method)
     if not item:
-        raise ValueError("无法完工，当前状态不允许")
+        raise BadRequestException("无法完工，当前状态不允许")
     await db.commit()
     return SpecialOperationPermitApiResponse(data=SpecialOperationPermitResponse.model_validate(item))
 
@@ -222,6 +222,6 @@ async def handler(  # noqa: F811
     service = SpecialOperationService(db)
     item = await service.archive_permit(permit_id)
     if not item:
-        raise ValueError("无法归档，当前状态不允许")
+        raise BadRequestException("无法归档，当前状态不允许")
     await db.commit()
     return SpecialOperationPermitApiResponse(data=SpecialOperationPermitResponse.model_validate(item))

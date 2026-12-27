@@ -124,7 +124,7 @@ async def put(
         raise BadRequestException(str(e))
 
 
-@router.delete("/inspections/{inspection_id}")
+@router.delete("/inspections/{inspection_id}", response_model=IPQCInspectionApiResponse)
 async def delete(
     inspection_id: UUID,
     current_user: RequiredUser,

@@ -61,7 +61,7 @@ class CdeDomesticGuidelineAdapter(BaseCrawler):
             )
 
         await self._launch_browser(headless=headless, browsers_path=browsers_path)
-        logger.info("CDE 浏览器启动成功")
+        logger.info("CDE 浏览器启动成功", extra={"biz_module": "registration.crawler", "crawler": "cde"})
 
     def _parse_guide_list_response(self, url: str, body: str) -> dict[str, Any] | None:
         """解析 getDomesticGuideList 响应，返回解析后的数据或 None"""
@@ -72,12 +72,17 @@ class CdeDomesticGuidelineAdapter(BaseCrawler):
             if not body.strip().startswith("{"):
                 return None
             data = json.loads(body)
-        except Exception as e:
-            logger.warning(f"解析响应失败: {e}")
+        except Exception:
+            logger.exception("解析响应失败", extra={"biz_module": "registration.crawler", "crawler": "cde", "url": url})
             return None
 
         if data.get("code") != 200:
-            logger.warning(f"API 返回非 200: code={data.get('code')}, msg={data.get('msg')}")
+            logger.warning(
+                "API 返回非 200: code=%s, msg=%s",
+                data.get("code"),
+                data.get("msg"),
+                extra={"biz_module": "registration.crawler", "crawler": "cde", "code": data.get("code")},
+            )
             return None
 
         response_data = data.get("data", {})
@@ -120,8 +125,11 @@ class CdeDomesticGuidelineAdapter(BaseCrawler):
                 if result:
                     captured["result"] = result
                     event.set()
-            except Exception as e:
-                logger.warning(f"处理响应失败: {e}")
+            except Exception:
+                logger.exception(
+                    "处理响应失败",
+                    extra={"biz_module": "registration.crawler", "crawler": "cde", "url": url},
+                )
 
         self.page.on("response", on_response)
 
@@ -131,7 +139,10 @@ class CdeDomesticGuidelineAdapter(BaseCrawler):
             try:
                 await asyncio.wait_for(event.wait(), timeout=timeout_ms / 1000)
             except TimeoutError:
-                logger.warning("等待 getDomesticGuideList 响应超时")
+                logger.warning(
+                    "等待 getDomesticGuideList 响应超时",
+                    extra={"biz_module": "registration.crawler", "crawler": "cde", "timeout_ms": timeout_ms},
+                )
         finally:
             self.page.remove_listener("response", on_response)
 
@@ -154,8 +165,11 @@ class CdeDomesticGuidelineAdapter(BaseCrawler):
                 if result:
                     captured["result"] = result
                     event.set()
-            except Exception as e:
-                logger.warning(f"处理响应失败: {e}")
+            except Exception:
+                logger.exception(
+                    "处理响应失败",
+                    extra={"biz_module": "registration.crawler", "crawler": "cde", "url": url},
+                )
 
         self.page.on("response", on_response)
 
@@ -180,7 +194,11 @@ class CdeDomesticGuidelineAdapter(BaseCrawler):
                     if await el.count() > 0 and await el.first.is_visible():
                         await el.first.click()
                         clicked = True
-                        logger.info(f"点击翻页按钮: {sel}")
+                        logger.info(
+                            "点击翻页按钮: %s",
+                            sel,
+                            extra={"biz_module": "registration.crawler", "crawler": "cde", "selector": sel},
+                        )
                         break
                 except Exception:
                     continue
@@ -200,17 +218,24 @@ class CdeDomesticGuidelineAdapter(BaseCrawler):
                 }""")
                 if clicked_text:
                     clicked = True
-                    logger.info(f"JS 点击翻页: {clicked_text}")
+                    logger.info(
+                        "JS 点击翻页: %s",
+                        clicked_text,
+                        extra={"biz_module": "registration.crawler", "crawler": "cde", "clicked_text": clicked_text},
+                    )
 
             if not clicked:
-                logger.warning("未找到下一页按钮")
+                logger.warning("未找到下一页按钮", extra={"biz_module": "registration.crawler", "crawler": "cde"})
                 return None
 
             # 等待响应
             try:
                 await asyncio.wait_for(event.wait(), timeout=timeout_ms / 1000)
             except TimeoutError:
-                logger.warning("翻页等待响应超时")
+                logger.warning(
+                    "翻页等待响应超时",
+                    extra={"biz_module": "registration.crawler", "crawler": "cde", "timeout_ms": timeout_ms},
+                )
         finally:
             self.page.remove_listener("response", on_response)
 
@@ -304,7 +329,11 @@ class CdeDomesticGuidelineAdapter(BaseCrawler):
             return {**target_result, "error": None}
 
         except Exception as e:
-            logger.exception(f"同步第 {page_num} 页异常")
+            logger.exception(
+                "同步第 %d 页异常",
+                page_num,
+                extra={"biz_module": "registration.crawler", "crawler": "cde", "page_num": page_num},
+            )
             return {
                 "page_num": page_num,
                 "records": [],
@@ -401,7 +430,11 @@ class CdeDomesticGuidelineAdapter(BaseCrawler):
             try:
                 publish_date = datetime.strptime(issue_date_str, "%Y%m%d").date()
             except ValueError:
-                logger.warning(f"日期解析失败: {issue_date_str}")
+                logger.warning(
+                    "日期解析失败: %s",
+                    issue_date_str,
+                    extra={"biz_module": "registration.crawler", "crawler": "cde", "issue_date": issue_date_str},
+                )
 
         # 构造原文链接
         original_url = ""
