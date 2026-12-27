@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """NMPA 备案信息数据采集适配器（CDE 模式重写）。
 
 核心原则（与 CDE crawler 完全一致）：
@@ -17,7 +16,7 @@
 import asyncio
 import json
 import logging
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
@@ -64,7 +63,7 @@ class NmpaRecordAdapter(BaseCrawler):
         discovery_mode: bool | None = None,
         browsers_path: str | None = None,
         detail_url_template: str | None = None,
-    ):
+    ) -> None:
         super().__init__(headless=headless)
         self._list_url_override = list_url
         self._discovery_mode_override = discovery_mode
@@ -77,35 +76,40 @@ class NmpaRecordAdapter(BaseCrawler):
         self.browsers_path = ""
         self.detail_url_template = ""
         # 自动发现模式下记录所有捕获的响应
-        self._discovered_responses: list[dict] = []
+        self._discovered_responses: list[dict[str, Any]] = []
 
     # ── 生命周期 ──────────────────────────────────────────
 
-    async def start(self):
+    async def start(self) -> None:
         """启动浏览器"""
         # Read config from database if not overridden
-        self.headless = self._headless_override
-        if self.headless is None:
+        if self._headless_override is not None:
+            self.headless = self._headless_override
+        else:
             self.headless = await get_module_setting_bool("regulatory_tracker", "NMPA_CRAWLER_HEADLESS", False)
 
-        self.list_url = self._list_url_override
-        if self.list_url is None:
+        if self._list_url_override is not None:
+            self.list_url = self._list_url_override
+        else:
             self.list_url = await get_module_setting(
                 "regulatory_tracker",
                 "NMPA_BAXX_SEARCH_URL",
                 "https://www.nmpa.gov.cn/datasearch/search-result.html",
             )
 
-        self.discovery_mode = self._discovery_mode_override
-        if self.discovery_mode is None:
+        if self._discovery_mode_override is not None:
+            self.discovery_mode = self._discovery_mode_override
+        else:
             self.discovery_mode = await get_module_setting_bool("regulatory_tracker", "NMPA_API_DISCOVERY_MODE", True)
 
-        self.browsers_path = self._browsers_path_override
-        if self.browsers_path is None:
+        if self._browsers_path_override is not None:
+            self.browsers_path = self._browsers_path_override
+        else:
             self.browsers_path = await get_module_setting("regulatory_tracker", "CRAWLER_BROWSERS_PATH", "")
 
-        self.detail_url_template = self._detail_url_template_override
-        if self.detail_url_template is None:
+        if self._detail_url_template_override is not None:
+            self.detail_url_template = self._detail_url_template_override
+        else:
             self.detail_url_template = await get_module_setting(
                 "regulatory_tracker",
                 "NMPA_DETAIL_URL_TEMPLATE",
@@ -114,7 +118,17 @@ class NmpaRecordAdapter(BaseCrawler):
 
         await self._launch_browser(headless=self.headless, browsers_path=self.browsers_path)
         self._discovered_responses = []
-        logger.info(f"NMPA 浏览器启动 (headless={self.headless}, discovery={self.discovery_mode})")
+        logger.info(
+            "NMPA 浏览器启动 (headless=%s, discovery=%s)",
+            self.headless,
+            self.discovery_mode,
+            extra={
+                "biz_module": "registration.crawler",
+                "crawler": "nmpa",
+                "headless": self.headless,
+                "discovery_mode": self.discovery_mode,
+            },
+        )
 
     # ── 响应解析 ──────────────────────────────────────────
 
@@ -131,7 +145,7 @@ class NmpaRecordAdapter(BaseCrawler):
             return True
         return False
 
-    def _parse_api_response(self, url: str, body: str) -> dict | None:
+    def _parse_api_response(self, url: str, body: str) -> dict[str, Any] | None:
         """解析数据 API 响应。
 
         NMPA 的数据响应可能有多种格式：
@@ -145,12 +159,15 @@ class NmpaRecordAdapter(BaseCrawler):
 
         try:
             data = json.loads(body)
-        except Exception as e:
-            logger.debug(f"JSON 解析失败: {e}")
+        except Exception:
+            logger.exception(
+                "JSON 解析失败",
+                extra={"biz_module": "registration.crawler", "crawler": "nmpa", "url": url},
+            )
             return None
 
         # 尝试多种数据结构提取记录
-        records = None
+        records: list[Any] | None = None
         total = 0
 
         # 模式1: {"data": {"list": [...], "total": N}}
@@ -204,7 +221,11 @@ class NmpaRecordAdapter(BaseCrawler):
                     page_num = int(params[k][0])
                     break
         except Exception:
-            logger.warning("忽略异常 @ %s", "NmpaRecordAdapter._parse_api_response", exc_info=True)
+            logger.exception(
+                "忽略异常 @ %s",
+                "NmpaRecordAdapter._parse_api_response",
+                extra={"biz_module": "registration.crawler", "crawler": "nmpa", "url": url},
+            )
 
         pages = max(1, (total + 9) // 10)  # 假设每页 10 条
 
@@ -218,7 +239,7 @@ class NmpaRecordAdapter(BaseCrawler):
 
     # ── 核心：页面打开 + 响应监听（CDE 模式）───────────────
 
-    async def _open_page_and_capture(self, timeout_ms: int = 60000) -> dict | None:
+    async def _open_page_and_capture(self, timeout_ms: int = 60000) -> dict[str, Any] | None:
         """打开列表页，监听响应，等待数据加载。
 
         核心逻辑（与 CDE 完全一致）：
@@ -227,10 +248,10 @@ class NmpaRecordAdapter(BaseCrawler):
         3. 等待数据 API 响应被捕获（asyncio.Event）
         4. 移除监听器
         """
-        captured: dict[str, Any] = {"result": None}
+        captured: dict[str, dict[str, Any] | None] = {"result": None}
         event = asyncio.Event()
 
-        async def on_response(response):
+        async def on_response(response: Any) -> None:
             url = response.url
             if not self._is_data_api(url):
                 return
@@ -248,27 +269,58 @@ class NmpaRecordAdapter(BaseCrawler):
                             "body_head": body[:500],
                         }
                     )
-                    logger.info(f"[DISCOVERY] XHR: {response.status} {url[:150]} body_len={len(body)}")
+                    logger.info(
+                        "[DISCOVERY] XHR: %s %s body_len=%d",
+                        response.status,
+                        url[:150],
+                        len(body),
+                        extra={"biz_module": "registration.crawler", "crawler": "nmpa", "status": response.status},
+                    )
 
                 result = self._parse_api_response(url, body)
                 if result:
                     captured["result"] = result
                     event.set()
                     if not self.discovery_mode:
-                        logger.info(f"✅ 捕获数据 API 响应: {url[:120]}, records={len(result['records'])}")
-            except Exception as e:
-                logger.debug(f"处理响应异常: {e}")
+                        logger.info(
+                            "✅ 捕获数据 API 响应: %s, records=%d",
+                            url[:120],
+                            len(result["records"]),
+                            extra={
+                                "biz_module": "registration.crawler",
+                                "crawler": "nmpa",
+                                "record_count": len(result["records"]),
+                            },
+                        )
+            except Exception:
+                logger.exception(
+                    "处理响应异常",
+                    extra={"biz_module": "registration.crawler", "crawler": "nmpa", "url": url},
+                )
 
         self.page.on("response", on_response)
 
         try:
-            logger.info(f"打开 NMPA 页面: {self.list_url}")
+            logger.info(
+                "打开 NMPA 页面: %s",
+                self.list_url,
+                extra={"biz_module": "registration.crawler", "crawler": "nmpa", "url": self.list_url},
+            )
             resp = await self.page.goto(
                 self.list_url,
                 wait_until="networkidle",
                 timeout=timeout_ms,
             )
-            logger.info(f"页面初始响应: {resp.status if resp else 'N/A'}, title={await self.page.title()}")
+            logger.info(
+                "页面初始响应: %s, title=%s",
+                resp.status if resp else "N/A",
+                await self.page.title(),
+                extra={
+                    "biz_module": "registration.crawler",
+                    "crawler": "nmpa",
+                    "status": resp.status if resp else None,
+                },
+            )
 
             # 等待数据响应
             try:
@@ -276,22 +328,30 @@ class NmpaRecordAdapter(BaseCrawler):
             except TimeoutError:
                 if self.discovery_mode:
                     logger.warning(
-                        f"等待数据 API 响应超时。已发现 {len(self._discovered_responses)} 个响应，"
-                        f"请检查日志中的 URL 是否是数据 API"
+                        "等待数据 API 响应超时。已发现 %d 个响应，请检查日志中的 URL 是否是数据 API",
+                        len(self._discovered_responses),
+                        extra={
+                            "biz_module": "registration.crawler",
+                            "crawler": "nmpa",
+                            "discovered_count": len(self._discovered_responses),
+                        },
                     )
                 else:
-                    logger.warning("等待数据 API 响应超时")
+                    logger.warning(
+                        "等待数据 API 响应超时",
+                        extra={"biz_module": "registration.crawler", "crawler": "nmpa", "timeout_ms": timeout_ms},
+                    )
         finally:
             self.page.remove_listener("response", on_response)
 
         return captured["result"]
 
-    async def _click_next_page_and_capture(self, timeout_ms: int = 20000) -> dict | None:
+    async def _click_next_page_and_capture(self, timeout_ms: int = 20000) -> dict[str, Any] | None:
         """点击分页按钮并捕获响应（CDE 模式）"""
-        captured: dict[str, Any] = {"result": None}
+        captured: dict[str, dict[str, Any] | None] = {"result": None}
         event = asyncio.Event()
 
-        async def on_response(response):
+        async def on_response(response: Any) -> None:
             url = response.url
             if not self._is_data_api(url):
                 return
@@ -311,8 +371,11 @@ class NmpaRecordAdapter(BaseCrawler):
                 if result:
                     captured["result"] = result
                     event.set()
-            except Exception as e:
-                logger.debug(f"处理响应异常: {e}")
+            except Exception:
+                logger.exception(
+                    "处理响应异常",
+                    extra={"biz_module": "registration.crawler", "crawler": "nmpa", "url": url},
+                )
 
         self.page.on("response", on_response)
 
@@ -338,10 +401,18 @@ class NmpaRecordAdapter(BaseCrawler):
                     if await el.count() > 0 and await el.is_visible():
                         await el.click()
                         clicked = True
-                        logger.info(f"翻页点击: {sel}")
+                        logger.info(
+                            "翻页点击: %s",
+                            sel,
+                            extra={"biz_module": "registration.crawler", "crawler": "nmpa", "selector": sel},
+                        )
                         break
                 except Exception:
-                    logger.debug("翻页选择器不可用: %s", sel, exc_info=True)
+                    logger.exception(
+                        "翻页选择器不可用: %s",
+                        sel,
+                        extra={"biz_module": "registration.crawler", "crawler": "nmpa", "selector": sel},
+                    )
                     continue
 
             if not clicked:
@@ -362,16 +433,25 @@ class NmpaRecordAdapter(BaseCrawler):
                 }""")
                 if clicked_text:
                     clicked = True
-                    logger.info(f"JS 翻页: {clicked_text}")
+                    logger.info(
+                        "JS 翻页: %s",
+                        clicked_text,
+                        extra={"biz_module": "registration.crawler", "crawler": "nmpa", "clicked_text": clicked_text},
+                    )
 
             if not clicked:
-                logger.warning("未找到可点击的翻页按钮")
+                logger.warning(
+                    "未找到可点击的翻页按钮", extra={"biz_module": "registration.crawler", "crawler": "nmpa"}
+                )
                 return None
 
             try:
                 await asyncio.wait_for(event.wait(), timeout=timeout_ms / 1000)
             except TimeoutError:
-                logger.warning("翻页响应等待超时")
+                logger.warning(
+                    "翻页响应等待超时",
+                    extra={"biz_module": "registration.crawler", "crawler": "nmpa", "timeout_ms": timeout_ms},
+                )
         finally:
             self.page.remove_listener("response", on_response)
 
@@ -433,7 +513,7 @@ class NmpaRecordAdapter(BaseCrawler):
                 }
 
             current = 1
-            target_result = None
+            target_result: dict[str, Any] | None = None
 
             for _ in range(page_num - 1):
                 await asyncio.sleep(1.5)
@@ -465,7 +545,11 @@ class NmpaRecordAdapter(BaseCrawler):
             return {**target_result, "error": None}
 
         except Exception as e:
-            logger.exception(f"同步第 {page_num} 页异常")
+            logger.exception(
+                "同步第 %d 页异常",
+                page_num,
+                extra={"biz_module": "registration.crawler", "crawler": "nmpa", "page_num": page_num},
+            )
             return {
                 "page_num": page_num,
                 "records": [],
@@ -479,16 +563,17 @@ class NmpaRecordAdapter(BaseCrawler):
         """获取总页数"""
         result = await self._open_page_and_capture()
         if result:
-            return result.get("pages")
+            pages = result.get("pages")
+            return int(pages) if pages is not None else None
         return None
 
-    def get_discovered_responses(self) -> list[dict]:
+    def get_discovered_responses(self) -> list[dict[str, Any]]:
         """获取自动发现模式下捕获的所有响应（用于分析 API 端点）"""
         return self._discovered_responses
 
     # ── 记录标准化 ────────────────────────────────────────
 
-    def normalize_record(self, record: dict) -> dict[str, Any]:
+    def normalize_record(self, record: dict[str, Any]) -> dict[str, Any]:
         """将 NMPA 原始记录标准化。
 
         字段映射会尝试多种可能的字段名，可根据实际 API 返回调整。
@@ -510,7 +595,7 @@ class NmpaRecordAdapter(BaseCrawler):
         )
 
         # 日期
-        publish_date = None
+        publish_date: date | None = None
         date_str = (
             record.get("publishDate")
             or record.get("publish_date")

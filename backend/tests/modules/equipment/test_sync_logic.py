@@ -1,4 +1,5 @@
 from io import BytesIO
+from typing import Any
 
 import pandas as pd
 import pytest
@@ -10,7 +11,7 @@ from app.modules.equipment.service.equipment import sync_equipments_with_audit
 from app.modules.hr.models import HrDepartment
 
 
-def create_mock_excel(rows):
+def create_mock_excel(rows: list[dict[str, Any]]) -> bytes:
     """创建符合 EXCEL_HEADER_ROW = 4 格式的 Excel 文件"""
     cols = [
         "资产编号",

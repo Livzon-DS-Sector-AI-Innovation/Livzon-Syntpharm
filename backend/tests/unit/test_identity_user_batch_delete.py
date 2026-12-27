@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """批量删除账号：逐条复用单条删除护栏与部分失败汇总。
 
 产品口径（2026-11-18）：
@@ -10,7 +9,7 @@
 
 import uuid
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -19,6 +18,7 @@ from app.platform.identity import api as identity_api
 from app.platform.identity import service as identity_service
 from app.platform.identity.api import batch_delete_users
 from app.platform.identity.models import User
+from app.platform.identity.schemas import UserBatchDeleteRequest
 from app.platform.permission.public_api import PermissionContext
 
 
@@ -118,9 +118,9 @@ async def test_batch_delete_rejects_non_superuser(monkeypatch: pytest.MonkeyPatc
 
     with pytest.raises(ForbiddenException) as exc:
         await batch_delete_users(
-            identity_api.UserBatchDeleteRequest(user_ids=[target.id]),
+            UserBatchDeleteRequest(user_ids=[target.id]),
             ctx=_ctx(operator),
-            db=StubSession(),
+            db=cast(Any, StubSession()),
         )
 
     assert "只有超级管理员" in str(exc.value)
@@ -141,9 +141,9 @@ async def test_batch_delete_soft_deletes_all_and_clears_grants_and_sessions(
     calls = _patch(monkeypatch, repo=repo, super_ids=[operator.id])
 
     resp = await batch_delete_users(
-        identity_api.UserBatchDeleteRequest(user_ids=[a.id, b.id]),
+        UserBatchDeleteRequest(user_ids=[a.id, b.id]),
         ctx=_ctx(operator),
-        db=session,
+        db=cast(Any, session),
     )
 
     assert resp.data["succeeded"] == [a.id, b.id]
@@ -169,9 +169,9 @@ async def test_batch_delete_skips_self_and_continues(monkeypatch: pytest.MonkeyP
     _patch(monkeypatch, repo=repo, super_ids=[operator.id, uuid.uuid4()])
 
     resp = await batch_delete_users(
-        identity_api.UserBatchDeleteRequest(user_ids=[operator.id, other.id]),
+        UserBatchDeleteRequest(user_ids=[operator.id, other.id]),
         ctx=_ctx(operator),
-        db=StubSession(),
+        db=cast(Any, StubSession()),
     )
 
     assert resp.data["succeeded"] == [other.id]
@@ -187,9 +187,9 @@ async def test_batch_delete_skips_system_admin(monkeypatch: pytest.MonkeyPatch) 
     _patch(monkeypatch, repo=repo, super_ids=[operator.id])
 
     resp = await batch_delete_users(
-        identity_api.UserBatchDeleteRequest(user_ids=[system_admin.id]),
+        UserBatchDeleteRequest(user_ids=[system_admin.id]),
         ctx=_ctx(operator),
-        db=StubSession(),
+        db=cast(Any, StubSession()),
     )
 
     assert resp.data["succeeded"] == []
@@ -204,9 +204,9 @@ async def test_batch_delete_skips_last_superuser(monkeypatch: pytest.MonkeyPatch
     _patch(monkeypatch, repo=repo, super_ids=[target.id])
 
     resp = await batch_delete_users(
-        identity_api.UserBatchDeleteRequest(user_ids=[target.id]),
+        UserBatchDeleteRequest(user_ids=[target.id]),
         ctx=_ctx(operator),
-        db=StubSession(),
+        db=cast(Any, StubSession()),
     )
 
     assert resp.data["succeeded"] == []
@@ -221,9 +221,9 @@ async def test_batch_delete_reports_missing_user(monkeypatch: pytest.MonkeyPatch
     missing = uuid.uuid4()
 
     resp = await batch_delete_users(
-        identity_api.UserBatchDeleteRequest(user_ids=[missing]),
+        UserBatchDeleteRequest(user_ids=[missing]),
         ctx=_ctx(operator),
-        db=StubSession(),
+        db=cast(Any, StubSession()),
     )
 
     assert resp.data["succeeded"] == []
@@ -241,9 +241,9 @@ async def test_batch_delete_tolerates_session_revoke_failure(monkeypatch: pytest
     session = StubSession()
 
     resp = await batch_delete_users(
-        identity_api.UserBatchDeleteRequest(user_ids=[target.id]),
+        UserBatchDeleteRequest(user_ids=[target.id]),
         ctx=_ctx(operator),
-        db=session,
+        db=cast(Any, session),
     )
 
     assert resp.data["succeeded"] == [target.id]
@@ -258,7 +258,7 @@ async def test_batch_delete_rejects_too_many_ids() -> None:
     from pydantic import ValidationError
 
     with pytest.raises(ValidationError):
-        identity_api.UserBatchDeleteRequest(user_ids=[uuid.uuid4() for _ in range(101)])
+        UserBatchDeleteRequest(user_ids=[uuid.uuid4() for _ in range(101)])
 
 
 # ── 端点：引导账号不可删（单条 403 的旁路） ───────────────────────────
@@ -273,9 +273,9 @@ async def test_batch_delete_reports_bootstrap_account_as_failed(monkeypatch: pyt
     _patch(monkeypatch, repo=repo, super_ids=[operator.id], bootstrap_admin="admin")
 
     resp = await batch_delete_users(
-        identity_api.UserBatchDeleteRequest(user_ids=[target.id, other.id]),
+        UserBatchDeleteRequest(user_ids=[target.id, other.id]),
         ctx=_ctx(operator),
-        db=StubSession(),
+        db=cast(Any, StubSession()),
     )
 
     assert resp.data["succeeded"] == [other.id]

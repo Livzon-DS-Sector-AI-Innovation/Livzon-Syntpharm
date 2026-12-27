@@ -44625,9 +44625,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "additionalProperties": true,
-                "type": "object",
-                "title": "Payload"
+                "$ref": "#/components/schemas/FeishuApprovalWebhookPayload"
               }
             }
           },
@@ -63708,7 +63706,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Delete Api V1 Quality Sampling Orders  Order Id  Delete"
+                  "$ref": "#/components/schemas/SamplingOrderApiResponse"
                 }
               }
             }
@@ -64626,7 +64624,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Delete Api V1 Quality Iqc Inspections  Inspection Id  Delete"
+                  "$ref": "#/components/schemas/IQCInspectionApiResponse"
                 }
               }
             }
@@ -65329,7 +65327,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Delete Api V1 Quality Ipqc Inspections  Inspection Id  Delete"
+                  "$ref": "#/components/schemas/IPQCInspectionApiResponse"
                 }
               }
             }
@@ -66183,7 +66181,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "title": "Response Delete Api V1 Quality Fqc Inspections  Inspection Id  Delete"
+                  "$ref": "#/components/schemas/FQCInspectionApiResponse"
                 }
               }
             }
@@ -159036,6 +159034,63 @@
         "type": "object",
         "title": "FailureCodeUpdate",
         "description": "\u66f4\u65b0\u6545\u969c\u4ee3\u7801\u8bf7\u6c42"
+      },
+      "FeishuApprovalWebhookPayload": {
+        "properties": {
+          "challenge": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Challenge",
+            "description": "\u98de\u4e66\u5730\u5740\u6821\u9a8c challenge"
+          },
+          "token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token",
+            "description": "\u98de\u4e66\u56de\u8c03 verification token"
+          },
+          "header": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Header",
+            "description": "\u98de\u4e66\u56de\u8c03\u4e8b\u4ef6 header"
+          },
+          "employee_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employee Number",
+            "description": "\u5458\u5de5\u5de5\u53f7"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "title": "FeishuApprovalWebhookPayload",
+        "description": "\u98de\u4e66\u5ba1\u6279\u56de\u8c03\u8bf7\u6c42\u8f7d\u8377\uff08\u517c\u5bb9 url_verification \u4e0e\u5ba1\u6279\u5b8c\u6210\u4e8b\u4ef6\uff09\u3002"
       },
       "FeishuBindRequest": {
         "properties": {

@@ -1,13 +1,15 @@
-# mypy: ignore-errors
 """workday 工作日推算、locate_stage 自动定位与 prediction 双轨预测引擎单元测试。"""
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import date
+from typing import Any, cast
 from unittest.mock import MagicMock
 
 import pytest
 
+from app.modules.registration.models.drug import DrugNode
 from app.modules.registration.models.review import ReviewNode
 from app.modules.registration.service.prediction import locate_stage, predict_drug
 from app.modules.registration.service.workday import add_workdays, is_workday, workdays_between
@@ -44,16 +46,16 @@ class TestWorkday:
         assert workdays_between(date(2026, 1, 5), date(2026, 1, 9), HOLIDAYS, MAKEUPS) == 4
 
 
-def _node_records(spec: dict[int, tuple[date | None, bool]]) -> dict[int, MagicMock]:
+def _node_records(spec: Mapping[int, tuple[date | None, bool]]) -> dict[int, DrugNode]:
     """构造 node_records = {index: node}，node 有 node_index/actual_date/skipped/resume_review_date"""
-    records: dict[int, MagicMock] = {}
+    records: dict[int, DrugNode] = {}
     for idx, (actual, skipped) in spec.items():
         n = MagicMock()
         n.node_index = idx
         n.actual_date = actual
         n.skipped = skipped
         n.resume_review_date = None
-        records[idx] = n
+        records[idx] = cast(DrugNode, n)
     return records
 
 
@@ -173,7 +175,7 @@ class TestLocateStage:
         assert all(n.status != "in_progress" for n in nodes)
 
 
-def _make_drug(node_records: dict[int, tuple[date | None, bool]]):
+def _make_drug(node_records: Mapping[int, tuple[date | None, bool]]) -> Any:
     """构造 Drug mock：node_records = {index: (actual_date, skipped)}"""
     drug = MagicMock()
     drug.id = "00000000-0000-0000-0000-000000000001"

@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """删除账号：仅超级管理员 + 软删除保护规则。
 
 产品口径（2026-10-21）：
@@ -9,7 +8,7 @@
 
 import uuid
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -115,7 +114,7 @@ async def test_repository_soft_delete_marks_deleted_disables_and_records_operato
     operator_id = uuid.uuid4()
     user = _make_user()
 
-    await UserRepository().soft_delete_user(session, user, operator_id=operator_id)
+    await UserRepository().soft_delete_user(cast(Any, session), user, operator_id=operator_id)
 
     assert user.is_deleted is True
     assert user.status == "disabled"
@@ -134,7 +133,7 @@ async def test_delete_rejects_non_superuser_even_with_manage_permission(monkeypa
     _patch(monkeypatch, repo=repo, actor_is_superuser=False, super_ids=[])
 
     with pytest.raises(ForbiddenException) as exc:
-        await delete_user_management(target.id, ctx=_ctx(operator), db=StubSession())
+        await delete_user_management(target.id, ctx=_ctx(operator), db=cast(Any, StubSession()))
 
     assert "只有超级管理员" in str(exc.value)
     assert repo.deleted == []
@@ -150,7 +149,7 @@ async def test_delete_soft_deletes_and_clears_grants_and_sessions(monkeypatch: p
     session = StubSession()
     calls = _patch(monkeypatch, repo=repo, actor_is_superuser=True, super_ids=[operator.id])
 
-    resp = await delete_user_management(target.id, ctx=_ctx(operator), db=session)
+    resp = await delete_user_management(target.id, ctx=_ctx(operator), db=cast(Any, session))
 
     assert repo.deleted == [(target.id, operator.id)]
     assert target.is_deleted is True
@@ -173,7 +172,7 @@ async def test_delete_rejects_self(monkeypatch: pytest.MonkeyPatch) -> None:
     _patch(monkeypatch, repo=repo, actor_is_superuser=True, super_ids=[operator.id, uuid.uuid4()])
 
     with pytest.raises(ForbiddenException) as exc:
-        await delete_user_management(operator.id, ctx=_ctx(operator), db=StubSession())
+        await delete_user_management(operator.id, ctx=_ctx(operator), db=cast(Any, StubSession()))
 
     assert "当前登录账号" in str(exc.value)
     assert repo.deleted == []
@@ -186,7 +185,7 @@ async def test_delete_rejects_last_superuser(monkeypatch: pytest.MonkeyPatch) ->
     _patch(monkeypatch, repo=repo, actor_is_superuser=True, super_ids=[target.id])
 
     with pytest.raises(ForbiddenException) as exc:
-        await delete_user_management(target.id, ctx=_ctx(operator), db=StubSession())
+        await delete_user_management(target.id, ctx=_ctx(operator), db=cast(Any, StubSession()))
 
     assert "至少保留 2 名" in str(exc.value)
     assert repo.deleted == []
@@ -200,7 +199,7 @@ async def test_delete_rejects_when_only_two_superusers(monkeypatch: pytest.Monke
     _patch(monkeypatch, repo=repo, actor_is_superuser=True, super_ids=[operator.id, target.id])
 
     with pytest.raises(ForbiddenException) as exc:
-        await delete_user_management(target.id, ctx=_ctx(operator), db=StubSession())
+        await delete_user_management(target.id, ctx=_ctx(operator), db=cast(Any, StubSession()))
 
     assert "至少保留 2 名" in str(exc.value)
     assert repo.deleted == []
@@ -218,7 +217,7 @@ async def test_delete_allows_when_more_than_minimum_superusers(monkeypatch: pyte
         super_ids=[operator.id, target.id, uuid.uuid4()],
     )
 
-    await delete_user_management(target.id, ctx=_ctx(operator), db=StubSession())
+    await delete_user_management(target.id, ctx=_ctx(operator), db=cast(Any, StubSession()))
 
     assert repo.deleted == [(target.id, operator.id)]
 
@@ -230,7 +229,7 @@ async def test_delete_rejects_system_admin_account(monkeypatch: pytest.MonkeyPat
     _patch(monkeypatch, repo=repo, actor_is_superuser=True, super_ids=[operator.id])
 
     with pytest.raises(ForbiddenException) as exc:
-        await delete_user_management(target.id, ctx=_ctx(operator), db=StubSession())
+        await delete_user_management(target.id, ctx=_ctx(operator), db=cast(Any, StubSession()))
 
     assert "系统内置账号" in str(exc.value)
     assert repo.deleted == []
@@ -244,7 +243,7 @@ async def test_delete_rejects_bootstrap_admin_username(monkeypatch: pytest.Monke
     _patch(monkeypatch, repo=repo, actor_is_superuser=True, super_ids=[operator.id], bootstrap_admin="admin")
 
     with pytest.raises(ForbiddenException) as exc:
-        await delete_user_management(target.id, ctx=_ctx(operator), db=StubSession())
+        await delete_user_management(target.id, ctx=_ctx(operator), db=cast(Any, StubSession()))
 
     assert "引导账号不允许删除，请在部署配置中调整 BOOTSTRAP_* 后再操作" in str(exc.value)
     assert repo.deleted == []
@@ -257,7 +256,7 @@ async def test_delete_rejects_bootstrap_username_case_and_space(monkeypatch: pyt
     _patch(monkeypatch, repo=repo, actor_is_superuser=True, super_ids=[operator.id], bootstrap_admin="admin")
 
     with pytest.raises(ForbiddenException):
-        await delete_user_management(target.id, ctx=_ctx(operator), db=StubSession())
+        await delete_user_management(target.id, ctx=_ctx(operator), db=cast(Any, StubSession()))
 
     assert repo.deleted == []
 
@@ -275,6 +274,6 @@ async def test_delete_allows_when_bootstrap_config_differs(monkeypatch: pytest.M
         bootstrap_admin="newadmin",
     )
 
-    await delete_user_management(target.id, ctx=_ctx(operator), db=StubSession())
+    await delete_user_management(target.id, ctx=_ctx(operator), db=cast(Any, StubSession()))
 
     assert repo.deleted == [(target.id, operator.id)]

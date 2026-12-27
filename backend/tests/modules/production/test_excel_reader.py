@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """Excel 读取辅助测试：.xls 在内存中转换为 .xlsx，保留值、日期与合并单元格。"""
 
 from __future__ import annotations

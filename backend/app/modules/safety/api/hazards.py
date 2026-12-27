@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """Safety API — hazards endpoints."""
 
 import logging
@@ -16,10 +15,10 @@ from app.core.deps import RequiredUser
 from app.core.exceptions import BadRequestException, NotFoundException
 from app.core.image_utils import compress_image
 from app.core.jobs import submit_job, submit_job_safe
-from app.core.response import build_response  # type: ignore[attr-defined]
+from app.core.response import build_response
 from app.core.storage import is_enabled as minio_enabled
 from app.core.storage import upload_object
-from app.modules.safety.schemas import (
+from app.modules.safety.schemas.hazards import (
     DepartmentLeaderApiResponse,
     DepartmentLeaderResponse,
     DepartmentSafetyOfficerApiResponse,
@@ -530,7 +529,12 @@ async def handler(  # noqa: F811
                 updated = await bg_service.run_hazard_ai_script(hazard_id, script_number)
             except Exception:
                 # 兜底：异常时不能让 ai_node_progress 永远停在 running，否则前端轮询到超时
-                logger.exception("隐患 AI 工作流执行异常: hazard_id=%s script=%s", hazard_id, script_number)
+                logger.exception(
+                    "隐患 AI 工作流执行异常: hazard_id=%s script=%s",
+                    hazard_id,
+                    script_number,
+                    extra={"biz_module": "safety", "hazard_id": str(hazard_id), "script_number": script_number},
+                )
                 await bg_session.rollback()
                 await bg_service.repo.update_hazard(
                     hazard_id,

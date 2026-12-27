@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """AI 整改初审插件 — 独立测试套件。
 
 不依赖数据库、飞书或 FastAPI，仅测试插件核心逻辑。
@@ -7,7 +6,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -41,7 +40,7 @@ from app.modules.safety.ai_rectification_review.schemas import (
 # 测试数据
 # ═══════════════════════════════════════════════════════════════════════════
 
-VALID_OUTPUT_DICT = {
+VALID_OUTPUT_DICT: dict[str, Any] = {
     "photo_match_analysis": "整改后照片拍摄角度与原始缺陷照片一致，清晰可见原引入口已安装防爆堵头（带红色密封垫圈），箱体内壁干净无积尘。原始缺陷的两个问题点均在整改后照片中有对应的修复展示。",
     "photo_match_level": "matched",
     "measure_quality_assessment": "措施质量较高：有具体操作（加装堵头、密封胶固定、吸尘器清理），有量化标准（扭矩12N·m），有时间节点（7月1日起），有责任主体（持证电工张工），针对根因建立了巡检制度。未出现空泛表述。",
@@ -136,6 +135,7 @@ class TestSchemas:
         assert inp.hazard_type == "unsafe_condition"
         assert len(inp.original_defect_photos) == 1
         assert len(inp.rectification_photos) == 1
+        assert inp.ai_rectification_suggestion is not None
         assert inp.ai_rectification_suggestion["immediate"] == "断电并安装堵头"
 
     def test_output_valid(self) -> Any:
@@ -530,6 +530,7 @@ class TestIntegration:
         await plugin.review(inp)
 
         # 检查最后一条消息包含原始描述
+        assert mock.last_messages is not None
         user_content = mock.last_messages[-1]["content"]
         assert "防爆电箱堵头缺失" in user_content
         assert "已加装堵头" in user_content
@@ -549,31 +550,31 @@ class TestQualityBenchmarks:
     def test_fewshot_1_passes(self) -> Any:
         """示例1（通过）通过验证。"""
         ex = FEWSHOT_EXAMPLES[0]
-        out = RectificationReviewOutput(**ex["output"])
-        inp = RectificationReviewInput(**ex["input"])
+        out = RectificationReviewOutput(**cast(dict[str, Any], ex["output"]))
+        inp = RectificationReviewInput(**cast(dict[str, Any], ex["input"]))
         result = self.engine.validate(inp, out)
         assert result.is_valid, f"Errors: {result.errors}"
 
     def test_fewshot_2_passes(self) -> Any:
         """示例2（不通过）通过验证。"""
         ex = FEWSHOT_EXAMPLES[1]
-        out = RectificationReviewOutput(**ex["output"])
-        inp = RectificationReviewInput(**ex["input"])
+        out = RectificationReviewOutput(**cast(dict[str, Any], ex["output"]))
+        inp = RectificationReviewInput(**cast(dict[str, Any], ex["input"]))
         result = self.engine.validate(inp, out)
         assert result.is_valid, f"Errors: {result.errors}"
 
     def test_fewshot_3_passes(self) -> Any:
         """示例3（不通过，无照片）通过验证。"""
         ex = FEWSHOT_EXAMPLES[2]
-        out = RectificationReviewOutput(**ex["output"])
-        inp = RectificationReviewInput(**ex["input"])
+        out = RectificationReviewOutput(**cast(dict[str, Any], ex["output"]))
+        inp = RectificationReviewInput(**cast(dict[str, Any], ex["input"]))
         result = self.engine.validate(inp, out)
         assert result.is_valid, f"Errors: {result.errors}"
 
     def test_fewshot_4_passes(self) -> Any:
         """示例4（通过，附改进建议）通过验证。"""
         ex = FEWSHOT_EXAMPLES[3]
-        out = RectificationReviewOutput(**ex["output"])
-        inp = RectificationReviewInput(**ex["input"])
+        out = RectificationReviewOutput(**cast(dict[str, Any], ex["output"]))
+        inp = RectificationReviewInput(**cast(dict[str, Any], ex["input"]))
         result = self.engine.validate(inp, out)
         assert result.is_valid, f"Errors: {result.errors}"

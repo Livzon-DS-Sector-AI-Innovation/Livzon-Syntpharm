@@ -5,6 +5,7 @@
 ## 目录
 
 - [本地开发环境](#本地开发环境)
+- [类型检查（Mypy）](#类型检查mypy)
 - [认证与权限使用](#认证与权限使用)
 - [LLM 调用](#llm-调用)
 - [配置管理](#配置管理)
@@ -103,6 +104,16 @@ docker compose down -v
 docker compose up -d db redis
 uv run alembic upgrade head
 ```
+
+## 类型检查（Mypy）
+
+**唯一规则**：应用代码（`app/`）执行全量 `strict`；测试代码（`tests/`）完整检查测试体（`check_untyped_defs = true`），仅放宽两条函数签名规则（`disallow_untyped_defs = false`、`disallow_incomplete_defs = false`）；**全仓（`app/`、`tests/`、`scripts/`）零例外禁止任何源文件级 ignore 头**（含 `# mypy:` 配置指令与文件顶层独立 `# type: ignore`），由 CI 机械禁令强制执行。
+
+- **本地校验命令**：`cd backend && bash scripts/ci/ci.sh typecheck`（依次执行 `scripts/ci/check_mypy_directives.py` 与 `uv run mypy app tests --explicit-package-bases`）。
+- **唯一受控豁免出口**：仅允许经维护者审批后集中配置在 `backend/pyproject.toml`（`[tool.mypy].exclude` 或受限 `[[tool.mypy.overrides]]`），且每项必须附书面理由；禁止无书面理由新增豁免，也禁止通过文件头注释局部退出检查。
+- **局部行内注释**：仅在第三方库 stub 存在已知缺陷且无法通过合理类型声明消除时，允许在具体代码行尾使用带明确错误码和中文理由的 `# type: ignore[<error-code>]`；`strict = true` 开启了 `warn_unused_ignores`，过期的行内注释须及时清理。
+
+决策背景、存量集中豁免清单与被否备选详见 [docs/adr/0016-mypy-calibrated-strictness.md](../../docs/adr/0016-mypy-calibrated-strictness.md)。
 
 ## 认证与权限使用
 

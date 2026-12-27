@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """Safety API — checks endpoints."""
 
 import uuid
@@ -9,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.deps import RequiredUser
-from app.core.exceptions import NotFoundException
+from app.core.exceptions import BadRequestException, NotFoundException
 from app.modules.safety.schemas import (
     ConfirmCheckRequest,
     SafetyCheckApiResponse,
@@ -89,7 +88,7 @@ async def handler(  # noqa: F811
     service = SafetyService(db)
     item = await service.submit_check(check_id)
     if not item:
-        raise ValueError("无法提交，当前状态不允许")
+        raise BadRequestException("无法提交，当前状态不允许")
     await db.commit()
     return SafetyCheckApiResponse(data=SafetyCheckResponse.model_validate(item))
 
@@ -107,7 +106,7 @@ async def handler(  # noqa: F811
     service = SafetyService(db)
     item = await service.review_check(check_id, result)
     if not item:
-        raise ValueError("无法审核，当前状态不允许")
+        raise BadRequestException("无法审核，当前状态不允许")
     await db.commit()
     return SafetyCheckApiResponse(data=SafetyCheckResponse.model_validate(item))
 
@@ -122,7 +121,7 @@ async def handler(  # noqa: F811
     service = SafetyService(db)
     item = await service.confirm_check(check_id, data.role)
     if not item:
-        raise ValueError("确认失败")
+        raise BadRequestException("确认失败")
     await db.commit()
     return SafetyCheckApiResponse(data=SafetyCheckResponse.model_validate(item))
 

@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """Base crawler using the central Playwright browser service.
 
 Provides browser lifecycle management via BrowserService. Subclasses
@@ -32,7 +31,7 @@ class BaseCrawler(ABC):
     start() method after reading configuration.
     """
 
-    def __init__(self, headless: bool | None = None):
+    def __init__(self, headless: bool | None = None) -> None:
         self._headless_override = headless
         self._browser_ctx: BrowserContext | None = None
 

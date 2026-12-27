@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """Central Playwright browser service.
 
 Provides a shared BrowserService singleton that wraps common Playwright
@@ -18,7 +17,7 @@ import os
 from dataclasses import dataclass
 from typing import Any
 
-from playwright.async_api import Browser, Page, async_playwright
+from playwright.async_api import Browser, Page, ViewportSize, async_playwright
 from playwright.async_api import BrowserContext as PWBrowserContext
 
 logger = logging.getLogger(__name__)
@@ -99,7 +98,7 @@ WebGLRenderingContext.prototype.getParameter = function(parameter) {
 delete navigator.__proto__.webdriver;
 """
 
-VIEWPORT = {"width": 1920, "height": 1080}
+VIEWPORT: ViewportSize = {"width": 1920, "height": 1080}
 
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
@@ -134,18 +133,18 @@ class BrowserContext:
         try:
             if self._context:
                 await self._context.close()
-        except Exception as e:
-            logger.debug(f"Error closing browser context: {e}")
+        except Exception:
+            logger.exception("Error closing browser context", extra={"biz_module": "core.browser"})
         try:
             if self._browser:
                 await self._browser.close()
-        except Exception as e:
-            logger.debug(f"Error closing browser: {e}")
+        except Exception:
+            logger.exception("Error closing browser", extra={"biz_module": "core.browser"})
         try:
             if self._playwright:
                 await self._playwright.stop()
-        except Exception as e:
-            logger.debug(f"Error stopping playwright: {e}")
+        except Exception:
+            logger.exception("Error stopping playwright", extra={"biz_module": "core.browser"})
 
     async def __aenter__(self) -> "BrowserContext":
         return self
@@ -165,7 +164,7 @@ class BrowserService:
         self,
         headless: bool = True,
         browsers_path: str = "",
-        viewport: dict[str, int] | None = None,
+        viewport: ViewportSize | None = None,
         user_agent: str | None = None,
         locale: str | None = None,
         timezone_id: str | None = None,
@@ -214,7 +213,9 @@ class BrowserService:
         await context.add_init_script(js)
 
         page = await context.new_page()
-        logger.info(f"Browser launched (headless={headless})")
+        logger.info(
+            "Browser launched (headless=%s)", headless, extra={"biz_module": "core.browser", "headless": headless}
+        )
 
         return BrowserContext(
             _playwright=pw,
