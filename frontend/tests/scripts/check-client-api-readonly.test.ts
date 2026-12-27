@@ -92,7 +92,7 @@ describe('check-client-api-readonly.mjs（只读客户端目录写动词门禁�
       {
         file: 'src/lib/api/client/mixed.ts',
         symbol: 'uploadDocCheckFile',
-        category: 'legacy-followup' as const,
+        category: 'permitted-exception' as const,
         reason: 'test',
       },
       {

@@ -1,4 +1,4 @@
-import type { components } from '@/types/generated/schema'
+import type { components, operations } from '@/types/generated/schema'
 import type {
   EnergyData,
   EnergyDeviceConfig,
@@ -13,31 +13,47 @@ import type {
   UpdateDeviceInput,
   CreateRuleInput,
   UpdateRuleInput,
+  CreateWorkshopInput,
+  UpdateWorkshopInput,
+  CreateMonthlyRecordInput,
   ProcessRecordInput,
   SyncJobStatus,
   BitableCrossImportRequest,
   PlatformCollectResult,
+  PaginatedResponse,
 } from '@/types/energy'
-import { apiFetchData, apiFetchPaginated, apiFetchRaw, getApiBaseUrl } from './base'
+import { apiFetchData, apiFetchPaginated, buildQueryString, getApiBaseUrl } from './base'
 
-export async function fetchModuleInfo(): Promise<{ code: string; name: string; description: string }> {
+type EnergyModuleInfo =
+  operations['read_module_api_v1_energy__get']['responses'][200]['content']['application/json; charset=utf-8']
+type EnergyDeviceListQuery =
+  operations['list_device_configs_api_v1_energy_devices_get']['parameters']['query']
+type EnergyDataListQuery =
+  operations['list_energy_data_api_v1_energy_data_get']['parameters']['query']
+type EnergyOverviewQuery =
+  operations['get_energy_overview_api_v1_energy_overview_get']['parameters']['query']
+type CollectLogListQuery =
+  operations['list_collect_logs_api_v1_energy_collect_logs_get']['parameters']['query']
+type AlertRuleListQuery =
+  operations['list_alert_rules_api_v1_energy_alerts_rules_get']['parameters']['query']
+type AlertRecordListQuery =
+  operations['list_alert_records_api_v1_energy_alerts_records_get']['parameters']['query']
+type WorkshopListQuery =
+  operations['list_workshops_api_v1_energy_workshops_get']['parameters']['query']
+type MonthlyRecordListQuery =
+  operations['list_monthly_records_api_v1_energy_monthly_get']['parameters']['query']
+
+export async function fetchModuleInfo(): Promise<EnergyModuleInfo> {
   return apiFetchData(`${getApiBaseUrl()}/api/v1/energy`)
 }
 
 // ── 设备配置 ──
 
-export async function fetchEnergyDevices(params?: Record<string, unknown>): Promise<{ items: EnergyDeviceConfig[]; total: number; page: number; page_size: number }> {
-  const searchParams = new URLSearchParams()
-  if (params) {
-    Object.entries(params).forEach(([key, value]) => {
-      if (value !== undefined && value !== null) {
-        searchParams.set(key, String(value))
-      }
-    })
-  }
-  const query = searchParams.toString()
+export async function fetchEnergyDevices(
+  params?: EnergyDeviceListQuery,
+): Promise<PaginatedResponse<EnergyDeviceConfig>> {
   return apiFetchPaginated<EnergyDeviceConfig>(
-    `${getApiBaseUrl()}/api/v1/energy/devices${query ? `?${query}` : ''}`,
+    `${getApiBaseUrl()}/api/v1/energy/devices${buildQueryString(params ?? {})}`,
   )
 }
 
@@ -47,63 +63,38 @@ export async function fetchEnergyDeviceById(id: string): Promise<EnergyDeviceCon
 
 // ── 能耗数据 ──
 
-export async function fetchEnergyData(params: Record<string, unknown>): Promise<{ items: EnergyData[]; total: number; page: number; page_size: number }> {
-  const searchParams = new URLSearchParams()
-  Object.entries(params).forEach(([key, value]) => {
-    if (value !== undefined && value !== null) {
-      searchParams.set(key, String(value))
-    }
-  })
-  return apiFetchPaginated<EnergyData>(`${getApiBaseUrl()}/api/v1/energy/data?${searchParams.toString()}`)
+export async function fetchEnergyData(
+  params: EnergyDataListQuery,
+): Promise<PaginatedResponse<EnergyData>> {
+  return apiFetchPaginated<EnergyData>(
+    `${getApiBaseUrl()}/api/v1/energy/data${buildQueryString(params)}`,
+  )
 }
 
-export async function fetchEnergyOverview(params: Record<string, unknown>): Promise<EnergyOverviewData> {
-  const searchParams = new URLSearchParams()
-  Object.entries(params).forEach(([key, value]) => {
-    if (value !== undefined && value !== null) {
-      searchParams.set(key, String(value))
-    }
-  })
-  return apiFetchData(`${getApiBaseUrl()}/api/v1/energy/overview?${searchParams.toString()}`)
+export async function fetchEnergyOverview(
+  params: EnergyOverviewQuery,
+): Promise<EnergyOverviewData> {
+  return apiFetchData(`${getApiBaseUrl()}/api/v1/energy/overview${buildQueryString(params)}`)
 }
 
 // ── 采集管理 ──
 
-export async function fetchCollectLogs(params?: Record<string, unknown>): Promise<{ items: CollectLog[]; total: number; page: number; page_size: number }> {
-  const searchParams = new URLSearchParams()
-  if (params) {
-    Object.entries(params).forEach(([key, value]) => {
-      if (value !== undefined && value !== null) {
-        searchParams.set(key, String(value))
-      }
-    })
-  }
-  const query = searchParams.toString()
+export async function fetchCollectLogs(
+  params?: CollectLogListQuery,
+): Promise<PaginatedResponse<CollectLog>> {
   return apiFetchPaginated<CollectLog>(
-    `${getApiBaseUrl()}/api/v1/energy/collect/logs${query ? `?${query}` : ''}`,
+    `${getApiBaseUrl()}/api/v1/energy/collect/logs${buildQueryString(params ?? {})}`,
   )
 }
 
 // ── 预警规则 ──
 
-export async function fetchAlertRules(params?: Record<string, unknown>): Promise<{ items: AlertRule[]; total: number; page: number; page_size: number }> {
-  const searchParams = new URLSearchParams()
-  if (params) {
-    Object.entries(params).forEach(([key, value]) => {
-      if (value !== undefined && value !== null) {
-        searchParams.set(key, String(value))
-      }
-    })
-  }
-  const query = searchParams.toString()
-  const res = await apiFetchRaw(`/api/v1/energy/alerts/rules${query ? `?${query}` : ''}`)
-  const json = await res.json()
-  return {
-    items: json.data || [],
-    total: json.meta?.total || 0,
-    page: json.meta?.page || 1,
-    page_size: json.meta?.page_size || 20,
-  }
+export async function fetchAlertRules(
+  params?: AlertRuleListQuery,
+): Promise<PaginatedResponse<AlertRule>> {
+  return apiFetchPaginated<AlertRule>(
+    `${getApiBaseUrl()}/api/v1/energy/alerts/rules${buildQueryString(params ?? {})}`,
+  )
 }
 
 export async function fetchAlertRuleById(id: string): Promise<AlertRule> {
@@ -112,24 +103,12 @@ export async function fetchAlertRuleById(id: string): Promise<AlertRule> {
 
 // ── 预警记录 ──
 
-export async function fetchAlertRecords(params?: Record<string, unknown>): Promise<{ items: AlertRecord[]; total: number; page: number; page_size: number }> {
-  const searchParams = new URLSearchParams()
-  if (params) {
-    Object.entries(params).forEach(([key, value]) => {
-      if (value !== undefined && value !== null) {
-        searchParams.set(key, String(value))
-      }
-    })
-  }
-  const query = searchParams.toString()
-  const res = await apiFetchRaw(`/api/v1/energy/alerts/records${query ? `?${query}` : ''}`)
-  const json = await res.json()
-  return {
-    items: json.data || [],
-    total: json.meta?.total || 0,
-    page: json.meta?.page || 1,
-    page_size: json.meta?.page_size || 20,
-  }
+export async function fetchAlertRecords(
+  params?: AlertRecordListQuery,
+): Promise<PaginatedResponse<AlertRecord>> {
+  return apiFetchPaginated<AlertRecord>(
+    `${getApiBaseUrl()}/api/v1/energy/alerts/records${buildQueryString(params ?? {})}`,
+  )
 }
 
 // ── 设备写操作 ──
@@ -202,16 +181,11 @@ export async function processAlertRecord(id: string, data: ProcessRecordInput) {
 
 // ─── Workshop ───
 
-export async function fetchWorkshops(params?: Record<string, unknown>): Promise<{ items: EnergyWorkshop[]; total: number; page: number; page_size: number }> {
-  const searchParams = new URLSearchParams()
-  if (params) {
-    Object.entries(params).forEach(([k, v]) => {
-      if (v !== undefined && v !== null) searchParams.set(k, String(v))
-    })
-  }
-  const qs = searchParams.toString()
+export async function fetchWorkshops(
+  params?: WorkshopListQuery,
+): Promise<PaginatedResponse<EnergyWorkshop>> {
   return apiFetchPaginated<EnergyWorkshop>(
-    `${getApiBaseUrl()}/api/v1/energy/workshops${qs ? `?${qs}` : ''}`,
+    `${getApiBaseUrl()}/api/v1/energy/workshops${buildQueryString(params ?? {})}`,
   )
 }
 
@@ -219,14 +193,17 @@ export async function fetchWorkshopById(id: string): Promise<EnergyWorkshop> {
   return apiFetchData(`${getApiBaseUrl()}/api/v1/energy/workshops/${id}`)
 }
 
-export async function createWorkshop(data: Record<string, unknown>): Promise<EnergyWorkshop> {
+export async function createWorkshop(data: CreateWorkshopInput): Promise<EnergyWorkshop> {
   return apiFetchData(`${getApiBaseUrl()}/api/v1/energy/workshops`, {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
 
-export async function updateWorkshop(id: string, data: Record<string, unknown>): Promise<EnergyWorkshop> {
+export async function updateWorkshop(
+  id: string,
+  data: UpdateWorkshopInput,
+): Promise<EnergyWorkshop> {
   return apiFetchData(`${getApiBaseUrl()}/api/v1/energy/workshops/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
@@ -241,16 +218,11 @@ export async function deleteWorkshop(id: string): Promise<void> {
 
 // ─── Monthly Records ───
 
-export async function fetchMonthlyRecords(params?: Record<string, unknown>): Promise<{ items: EnergyMonthlyRecord[]; total: number; page: number; page_size: number }> {
-  const searchParams = new URLSearchParams()
-  if (params) {
-    Object.entries(params).forEach(([k, v]) => {
-      if (v !== undefined && v !== null) searchParams.set(k, String(v))
-    })
-  }
-  const qs = searchParams.toString()
+export async function fetchMonthlyRecords(
+  params?: MonthlyRecordListQuery,
+): Promise<PaginatedResponse<EnergyMonthlyRecord>> {
   return apiFetchPaginated<EnergyMonthlyRecord>(
-    `${getApiBaseUrl()}/api/v1/energy/monthly${qs ? '?' + qs : ''}`,
+    `${getApiBaseUrl()}/api/v1/energy/monthly${buildQueryString(params ?? {})}`,
   )
 }
 
@@ -258,7 +230,9 @@ export async function fetchMonthlyRecordById(id: string): Promise<EnergyMonthlyR
   return apiFetchData(`${getApiBaseUrl()}/api/v1/energy/monthly/${id}`)
 }
 
-export async function createMonthlyRecord(data: Record<string, unknown>): Promise<EnergyMonthlyRecord> {
+export async function createMonthlyRecord(
+  data: CreateMonthlyRecordInput,
+): Promise<EnergyMonthlyRecord> {
   return apiFetchData(`${getApiBaseUrl()}/api/v1/energy/monthly`, {
     method: 'POST',
     body: JSON.stringify(data),
@@ -351,4 +325,3 @@ export async function submitEnergyAnalysisJob(
     },
   )
 }
-

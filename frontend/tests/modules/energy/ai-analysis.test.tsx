@@ -1,6 +1,5 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import {
   createTarget,
@@ -17,7 +16,12 @@ import {
   createEnergyHandlers,
 } from '../../mocks/handlers/energy'
 import { renderWithProviders } from '../../utils/render'
-import { createRequestRecorder, mockHttpError, mockTypedPost } from '../../utils/typed-msw'
+import {
+  createRequestRecorder,
+  mockHttpError,
+  mockTypedPost,
+  mockTypedPut,
+} from '../../utils/typed-msw'
 
 describe('energy/ai-analysis/page.tsx（AI 能耗智能分析）数据接线测试', () => {
   it('挂载时携带 production_only=true 请求车间列表，并渲染到车间下拉选项', async () => {
@@ -130,33 +134,37 @@ describe('energy/ai-analysis/page.tsx（AI 能耗智能分析）数据接线测�
   })
 
   it('Function Entry：updateTarget 经服务端 helper 携带会话认证 PUT /api/v1/energy/targets/:id 并解包响应', async () => {
+    const recorder = createRequestRecorder()
     let capturedBody: components['schemas']['UnitConsumptionTargetUpdate'] | null = null
     let capturedAuth: string | null = null
-    let capturedMethod: string | null = null
 
     server.use(
-      http.put('*/api/v1/energy/targets/:targetId', async ({ request, params }) => {
-        capturedMethod = request.method
-        capturedAuth = request.headers.get('authorization')
-        capturedBody = (await request.json()) as components['schemas']['UnitConsumptionTargetUpdate']
-        return HttpResponse.json({
-          code: 200,
-          message: 'success',
-          data: buildTarget({
-            id: String(params.targetId),
-            target_unit_consumption: capturedBody.target_unit_consumption,
-          }),
-        })
-      }),
+      mockTypedPut(
+        '/api/v1/energy/targets/{target_id}',
+        async ({ request, params }) => {
+          capturedAuth = request.headers.get('authorization')
+          capturedBody = (await request.json()) as components['schemas']['UnitConsumptionTargetUpdate']
+          return {
+            code: 200,
+            message: 'success',
+            data: buildTarget({
+              id: String(params.target_id),
+              target_unit_consumption: capturedBody.target_unit_consumption,
+            }),
+          }
+        },
+        recorder,
+      ),
     )
 
     const result = await updateTarget('target-101', { target_unit_consumption: 16.5 })
 
     expect(result.id).toBe('target-101')
     expect(result.target_unit_consumption).toBe(16.5)
-    expect(capturedMethod).toBe('PUT')
     expect(capturedAuth).toBe('Bearer test-auth-token')
     expect(capturedBody).toEqual({ target_unit_consumption: 16.5 })
+    expect(recorder.byPath('/api/v1/energy/targets/target-101')).toHaveLength(1)
+    expect(recorder.byPath('/api/v1/energy/targets/target-101')[0].method).toBe('PUT')
   })
 
   it('Function Entry：submitEnergyAnalysisJob 经服务端 helper 提交任务并返回 job_id', async () => {

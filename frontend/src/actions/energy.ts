@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import type { components } from '@/types/generated/schema'
+import type { components, operations } from '@/types/generated/schema'
 import {
   fetchEnergyDevices,
   fetchEnergyDeviceById,
@@ -38,27 +38,26 @@ import {
   updateTarget as apiUpdateTarget,
   submitEnergyAnalysisJob as apiSubmitEnergyAnalysisJob,
 } from '@/lib/api/server/energy'
-type CreateDeviceInput = components['schemas']['EnergyDeviceConfigCreate']
-type UpdateDeviceInput = components['schemas']['EnergyDeviceConfigUpdate']
-type CreateRuleInput = components['schemas']['EnergyAlertRuleCreate']
-type UpdateRuleInput = components['schemas']['EnergyAlertRuleUpdate']
-type CreateWorkshopInput = components['schemas']['EnergyWorkshopCreate']
-type UpdateWorkshopInput = components['schemas']['EnergyWorkshopUpdate']
-type CreateMonthlyRecordInput = components['schemas']['EnergyMonthlyRecordCreate']
-type FeishuImportRequest = components['schemas']['FeishuEnergyImportRequest']
-type BitableCrossImportRequest = components['schemas']['BitableCrossImportRequest']
 import type {
-  DeviceQueryParams,
-  RuleQueryParams,
+  CreateDeviceInput,
+  UpdateDeviceInput,
+  CreateRuleInput,
+  UpdateRuleInput,
+  CreateWorkshopInput,
+  UpdateWorkshopInput,
+  CreateMonthlyRecordInput,
+  FeishuImportRequest,
+  BitableCrossImportRequest,
   ProcessRecordInput,
-  WorkshopQueryParams,
   EnergyOverviewData,
 } from '@/types/energy'
 
 // 数据源配置 Server Actions
 
-export async function getEnergyDevices(params?: DeviceQueryParams) {
-  return fetchEnergyDevices(params as Record<string, unknown>)
+export async function getEnergyDevices(
+  params?: operations['list_device_configs_api_v1_energy_devices_get']['parameters']['query'],
+) {
+  return fetchEnergyDevices(params)
 }
 
 export async function getEnergyDeviceById(id: string) {
@@ -84,13 +83,16 @@ export async function deleteEnergyDevice(id: string) {
 
 // 能耗数据 Server Actions
 
-export async function getEnergyData(params: DeviceQueryParams) {
-  return fetchEnergyData(params as Record<string, unknown>)
+export async function getEnergyData(
+  params: operations['list_energy_data_api_v1_energy_data_get']['parameters']['query'],
+) {
+  return fetchEnergyData(params)
 }
 
-export async function getEnergyOverview(params?: Record<string, unknown>): Promise<EnergyOverviewData> {
-  // TODO: add type to OpenAPI schema - energy overview query params not yet typed
-  return fetchEnergyOverview(params || {})
+export async function getEnergyOverview(
+  params: operations['get_energy_overview_api_v1_energy_overview_get']['parameters']['query'],
+): Promise<EnergyOverviewData> {
+  return fetchEnergyOverview(params)
 }
 
 export async function triggerCollect(platformCode?: string) {
@@ -101,14 +103,18 @@ export async function triggerCollect(platformCode?: string) {
 
 // 采集日志 Server Actions
 
-export async function getCollectLogs(params?: { page?: number; page_size?: number }) {
+export async function getCollectLogs(
+  params?: operations['list_collect_logs_api_v1_energy_collect_logs_get']['parameters']['query'],
+) {
   return fetchCollectLogs(params)
 }
 
 // 预警规则 Server Actions
 
-export async function getAlertRules(params?: RuleQueryParams) {
-  return fetchAlertRules(params as Record<string, unknown>)
+export async function getAlertRules(
+  params?: operations['list_alert_rules_api_v1_energy_alerts_rules_get']['parameters']['query'],
+) {
+  return fetchAlertRules(params)
 }
 
 export async function getAlertRuleById(id: string) {
@@ -134,8 +140,10 @@ export async function deleteAlertRule(id: string) {
 
 // 预警记录 Server Actions
 
-export async function getAlertRecords(params?: RuleQueryParams) {
-  return fetchAlertRecords(params as Record<string, unknown>)
+export async function getAlertRecords(
+  params?: operations['list_alert_records_api_v1_energy_alerts_records_get']['parameters']['query'],
+) {
+  return fetchAlertRecords(params)
 }
 
 export async function processAlertRecord(id: string, data: ProcessRecordInput) {
@@ -151,8 +159,10 @@ export async function deleteAlertRecord(id: string) {
 
 // 车间管理 Server Actions
 
-export async function getWorkshops(params?: WorkshopQueryParams) {
-  return fetchWorkshops(params !== null && params !== void 0 ? params as Record<string, unknown> : undefined)
+export async function getWorkshops(
+  params?: operations['list_workshops_api_v1_energy_workshops_get']['parameters']['query'],
+) {
+  return fetchWorkshops(params)
 }
 
 export async function getWorkshopById(id: string) {
@@ -178,15 +188,10 @@ export async function deleteWorkshopAction(id: string) {
 
 // 月度记录 Server Actions
 
-export async function getMonthlyRecords(params?: {
-  workshop_id?: string
-  energy_type?: string
-  start_date?: string
-  end_date?: string
-  page?: number
-  page_size?: number
-}) {
-  return fetchMonthlyRecords(params as Record<string, unknown> | undefined)
+export async function getMonthlyRecords(
+  params?: operations['list_monthly_records_api_v1_energy_monthly_get']['parameters']['query'],
+) {
+  return fetchMonthlyRecords(params)
 }
 
 export async function getMonthlyRecordById(id: string) {
@@ -265,6 +270,3 @@ export async function submitEnergyAnalysisJob(
   revalidatePath('/energy/ai-analysis')
   return result.job_id
 }
-
-
-

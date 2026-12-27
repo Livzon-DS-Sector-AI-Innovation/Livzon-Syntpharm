@@ -32,7 +32,7 @@ const FORBIDDEN_CALLS = new Set(['apiPost', 'apiPut', 'apiPatch', 'apiDelete'])
  * @typedef {object} AllowlistEntry
  * @property {string} file - 相对 frontend/ 的 POSIX 路径（如 `src/lib/api/client/ppt-video-upload.ts`）
  * @property {string} symbol - 宿主具名函数/方法/变量名
- * @property {'permitted-exception' | 'legacy-followup'} category - 例外类别
+ * @property {'permitted-exception'} category - 例外类别（仅允许指南明文许可例外）
  * @property {string} reason - 审查依据与跟踪说明
  */
 
@@ -62,12 +62,6 @@ export const ALLOWLIST = [
     symbol: 'streamImport',
     category: 'permitted-exception',
     reason: '上传进度追踪 + SSE 增量流式读取（request.upload.onprogress），符合 frontend/AGENTS.md「写操作必须用 Server Actions」例外条款',
-  },
-  {
-    file: 'src/lib/api/client/quality-doc-check.ts',
-    symbol: 'uploadDocCheckFile',
-    category: 'legacy-followup',
-    reason: '历史遗留 multipart 上传，待后续独立 issue 核查 bodySizeLimit 后迁至 actions/quality.ts',
   },
 ]
 
