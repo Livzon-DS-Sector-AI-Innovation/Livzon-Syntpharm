@@ -16,13 +16,12 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
-    func,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.shared.base_model import Base, BaseModel
+from app.shared.base_model import BaseModel
 
 
 class HrDepartment(BaseModel):
@@ -658,18 +657,3 @@ class PrejobTrainingPlanTemplate(BaseModel):
         server_default=text("'[]'"),
         comment="培训计划条目列表 [{seq, content, deadline, trainer}]",
     )
-
-
-class SystemSetting(Base):
-    """`hr.system_settings`：配置键值表（迁移 0087 建表）。
-
-    物理表以 `key` 为主键、没有 `BaseModel` 的审计列，因此不继承 `BaseModel`。
-    代码里仍用原生 SQL 读写，模型只用于让 `alembic check` / `autogenerate` 感知这张表。
-    """
-
-    __tablename__ = "system_settings"
-    __table_args__ = {"schema": "hr"}
-
-    key: Mapped[str] = mapped_column(String(128), primary_key=True)
-    value: Mapped[str] = mapped_column(Text, server_default=text(""))
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

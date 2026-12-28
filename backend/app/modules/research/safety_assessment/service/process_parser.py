@@ -124,11 +124,13 @@ async def extract_substances(text: str) -> dict[str, list[str]]:
         {"role": "user", "content": USER_PROMPT_TEMPLATE.format(text=sanitize_text(text))},
     ]
     try:
+        choice = await llm_config.resolve_llm()
         raw = await llm_client.chat_json(
             messages,
             expected_keys=None,
-            temperature=0.1,
-            config_id=await llm_config.resolve_config_id(),
+            config_id=choice.config_id,
+            model_name=choice.model_name,
+            feature_name=choice.feature_name,
         )
     except LLMError as error:
         logger.warning(

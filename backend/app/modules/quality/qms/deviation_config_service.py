@@ -22,9 +22,9 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-from app.core.config_model import ModuleSetting
 from app.core.exceptions import BadRequestException, NotFoundException
 from app.modules.hr import public_api as hr_public_api
+from app.modules.quality.settings_model import QualityModuleSetting
 from app.platform.identity.models import User
 from app.platform.identity.public_api import resolve_person_user_id
 
@@ -254,18 +254,18 @@ class DeviationConfigService:
         )
         row = (
             await self.db.execute(
-                select(ModuleSetting).where(
-                    ModuleSetting.module == notify.MODULE,
-                    ModuleSetting.key == notify.SETTING_KEY,
+                select(QualityModuleSetting).where(
+                    QualityModuleSetting.key == notify.SETTING_KEY,
                 )
             )
         ).scalar_one_or_none()
         if row is None:
-            row = ModuleSetting(
-                module=notify.MODULE,
+            row = QualityModuleSetting(
                 key=notify.SETTING_KEY,
                 value=value,
                 value_type="json",
+                label="质量事项通知配置",
+                group_name="通知配置",
                 description="质量事项通知开关与群聊接收方",
                 created_by=actor_id,
                 updated_by=actor_id,

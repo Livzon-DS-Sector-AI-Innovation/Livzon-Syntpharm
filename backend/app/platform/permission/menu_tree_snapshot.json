@@ -148,6 +148,7 @@
             "customers",
             "plan-steps",
             "salespeople",
+            "setting",
             "step-links",
             "workshop-steps",
             "workshops"
@@ -228,7 +229,8 @@
           "note": null,
           "resources": [
             "admin",
-            "maintenance-config"
+            "maintenance-config",
+            "setting"
           ],
           "children": []
         }
@@ -317,7 +319,8 @@
           "disabled": false,
           "note": null,
           "resources": [
-            "admin"
+            "admin",
+            "setting"
           ],
           "children": []
         }
@@ -597,7 +600,8 @@
             "admin",
             "ai-workflow-config",
             "feishu",
-            "scheduled-task"
+            "scheduled-task",
+            "setting"
           ],
           "children": []
         }
@@ -1012,7 +1016,8 @@
           "note": null,
           "resources": [
             "admin",
-            "reagent-reminder"
+            "reagent-reminder",
+            "setting"
           ],
           "children": []
         }
@@ -1176,7 +1181,8 @@
           "disabled": false,
           "note": null,
           "resources": [
-            "admin"
+            "admin",
+            "setting"
           ],
           "children": []
         }
@@ -1308,7 +1314,8 @@
           "note": null,
           "resources": [
             "admin",
-            "holiday"
+            "holiday",
+            "setting"
           ],
           "children": []
         }
@@ -1544,6 +1551,7 @@
           "resources": [
             "admin",
             "prejob-training-templates",
+            "setting",
             "system-settings",
             "webhook"
           ],
@@ -1647,7 +1655,8 @@
           "disabled": false,
           "note": null,
           "resources": [
-            "admin"
+            "admin",
+            "setting"
           ],
           "children": []
         }
@@ -1719,7 +1728,8 @@
           "disabled": false,
           "note": null,
           "resources": [
-            "admin"
+            "admin",
+            "setting"
           ],
           "children": []
         }
@@ -1820,7 +1830,8 @@
             "feishu-config",
             "feishu-record",
             "feishu-table",
-            "feishu-ws"
+            "feishu-ws",
+            "setting"
           ],
           "children": []
         }
@@ -1850,7 +1861,8 @@
           "disabled": false,
           "note": null,
           "resources": [
-            "admin"
+            "admin",
+            "setting"
           ],
           "children": []
         }
@@ -1864,9 +1876,7 @@
       "resources": [
         "module"
       ],
-      "other_resources": [
-        "admin"
-      ],
+      "other_resources": [],
       "menus": [
         {
           "key": "agent-overview",
@@ -1883,6 +1893,17 @@
           "note": null,
           "resources": [
             "ppt-video"
+          ],
+          "children": []
+        },
+        {
+          "key": "agent-settings",
+          "title": "模块配置",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "admin",
+            "setting"
           ],
           "children": []
         }

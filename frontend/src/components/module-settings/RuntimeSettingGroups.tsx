@@ -3,7 +3,7 @@
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { Collapse, Space, Tag, Tooltip } from 'antd'
 import { CopyOutlined } from '@ant-design/icons'
-import type { ModuleSetting } from '@/types/module-settings'
+import type { LLMCatalogItem, ModuleSetting } from '@/types/module-settings'
 import SettingValueEditor from './SettingValueEditor'
 import {
   boolSettings,
@@ -14,6 +14,7 @@ import {
 
 interface RuntimeSettingGroupsProps {
   groups: SettingGroupView[]
+  llmCatalog: LLMCatalogItem[]
   canManage: boolean
   batchLoading: boolean
   onSaved: () => void
@@ -28,6 +29,7 @@ interface RuntimeSettingGroupsProps {
  */
 export default function RuntimeSettingGroups({
   groups,
+  llmCatalog,
   canManage,
   batchLoading,
   onSaved,
@@ -86,6 +88,11 @@ export default function RuntimeSettingGroups({
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium text-[var(--color-charcoal)]">{settingTitle(setting)}</span>
                   {/* 类型标签只保留业务上需要提醒的两类，普通文本/开关不再挂标签 */}
+                  {setting.value_type === 'llm_choice' && (
+                    <Tag color="blue" className="mr-0">
+                      {setting.value_hint === 'vision' ? '视觉模型' : '文本模型'}
+                    </Tag>
+                  )}
                   {setting.value_type === 'json' && (
                     <Tag color="purple" className="mr-0">
                       高级配置
@@ -120,7 +127,12 @@ export default function RuntimeSettingGroups({
                 )}
               </div>
               <div className="shrink-0 md:max-w-[46%]">
-                <SettingValueEditor setting={setting} canManage={canManage} onSaved={onSaved} />
+                <SettingValueEditor
+                  setting={setting}
+                  llmCatalog={llmCatalog}
+                  canManage={canManage}
+                  onSaved={onSaved}
+                />
               </div>
             </div>
           ))}

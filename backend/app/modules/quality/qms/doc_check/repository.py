@@ -10,6 +10,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.modules.quality.settings_model import QualityModuleSetting
 from app.modules.quality.sop_ai.models import (
     SopAiCheckMain,
     SopAiCheckProblem,
@@ -17,10 +18,11 @@ from app.modules.quality.sop_ai.models import (
 from app.modules.quality.sop_ai.models import (
     SopAiConfig as DocCheckConfig,
 )
+from app.modules.quality.sop_ai.repository import _LLM_CHOICE_KEY, _SOP_AI_PREFIX, _storage_key, _to_sop_ai_config
 
 
 class DocCheckRepository:
-    """Doc Check 模块仓库"""
+    """Doc Check 模块仓库（配置存储已合并至 `quality.module_settings`，前缀 `SOP_AI_`）。"""
 
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
@@ -30,51 +32,80 @@ class DocCheckRepository:
     async def get_configs(self) -> list[DocCheckConfig]:
         """获取配置列表"""
         query = (
-            select(DocCheckConfig)
-            .where(DocCheckConfig.is_deleted.is_(False))
-            .order_by(DocCheckConfig.sort_order, DocCheckConfig.config_key)
+            select(QualityModuleSetting)
+            .where(
+                QualityModuleSetting.key.like(f"{_SOP_AI_PREFIX}%"),
+                QualityModuleSetting.key != _LLM_CHOICE_KEY,
+                QualityModuleSetting.is_deleted.is_(False),
+            )
+            .order_by(QualityModuleSetting.key.asc())
         )
         result = await self.session.execute(query)
-        return list(result.scalars().all())
+        return [_to_sop_ai_config(r) for r in result.scalars().all()]
 
     async def get_config_by_id(self, config_id: str) -> DocCheckConfig | None:
         """根据主键获取配置"""
-        query = select(DocCheckConfig).where(
-            DocCheckConfig.id == config_id,
-            DocCheckConfig.is_deleted.is_(False),
+        try:
+            parsed_id = uuid.UUID(str(config_id))
+        except ValueError:
+            return None
+        query = select(QualityModuleSetting).where(
+            QualityModuleSetting.id == parsed_id,
+            QualityModuleSetting.is_deleted.is_(False),
         )
         result = await self.session.execute(query)
-        return result.scalar_one_or_none()
+        row = result.scalar_one_or_none()
+        return _to_sop_ai_config(row) if row is not None else None
 
     async def get_config_by_key(self, config_key: str) -> DocCheckConfig | None:
         """根据配置键获取配置"""
-        query = select(DocCheckConfig).where(
-            DocCheckConfig.config_key == config_key,
-            DocCheckConfig.is_deleted.is_(False),
+        query = select(QualityModuleSetting).where(
+            QualityModuleSetting.key == _storage_key(config_key),
+            QualityModuleSetting.is_deleted.is_(False),
         )
         result = await self.session.execute(query)
-        return result.scalar_one_or_none()
+        row = result.scalar_one_or_none()
+        return _to_sop_ai_config(row) if row is not None else None
 
     async def create_config(self, data: dict[str, Any]) -> DocCheckConfig:
         """创建配置"""
-        config = DocCheckConfig(**data)
-        self.session.add(config)
+        config_key = str(data.get("config_key") or "").strip()
+        row = QualityModuleSetting(
+            key=_storage_key(config_key),
+            value=str(data.get("config_value") or ""),
+            value_type="string",
+            label=f"SOP AI · {config_key}",
+            group_name="SOP AI 参数",
+            description=data.get("description"),
+        )
+        self.session.add(row)
         await self.session.flush()
-        await self.session.refresh(config)
-        return config
+        await self.session.refresh(row)
+        return _to_sop_ai_config(row)
 
     async def update_config(self, config_id: str, data: dict[str, Any]) -> DocCheckConfig | None:
-        """更新配置
-
-        直接改写已加载的 ORM 对象，避免 UPDATE ... RETURNING 命中身份映射时返回旧值。
-        """
-        config = await self.get_config_by_id(config_id)
-        if config is None:
+        """更新配置"""
+        try:
+            parsed_id = uuid.UUID(str(config_id))
+        except ValueError:
             return None
-        for key, value in data.items():
-            setattr(config, key, value)
+        row = (
+            await self.session.execute(
+                select(QualityModuleSetting).where(
+                    QualityModuleSetting.id == parsed_id,
+                    QualityModuleSetting.is_deleted.is_(False),
+                )
+            )
+        ).scalar_one_or_none()
+        if row is None:
+            return None
+        if "config_value" in data and data["config_value"] is not None:
+            row.value = str(data["config_value"])
+        if "description" in data:
+            row.description = data["description"]
         await self.session.flush()
-        return config
+        await self.session.refresh(row)
+        return _to_sop_ai_config(row)
 
     # ============ 校验主表操作 ============
 

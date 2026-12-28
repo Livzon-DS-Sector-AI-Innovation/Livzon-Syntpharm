@@ -181,6 +181,7 @@ async def _fetch(url: str, purpose: str, identifier: str) -> httpx.Response | No
 async def _translate_to_english(name: str) -> str | None:
     """字典里没有的中文名交给 LLM 翻译；失败就当没翻译（不要阻断查询）。"""
     try:
+        choice = await llm_config.resolve_llm()
         reply = await llm_client.chat(
             [
                 {
@@ -191,9 +192,10 @@ async def _translate_to_english(name: str) -> str | None:
                 {"role": "user", "content": name},
             ],
             response_format=None,
-            temperature=0,
             max_tokens=50,
-            config_id=await llm_config.resolve_config_id(),
+            config_id=choice.config_id,
+            model_name=choice.model_name,
+            feature_name=choice.feature_name,
         )
     except LLMError as error:
         logger.warning(

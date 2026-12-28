@@ -2,12 +2,13 @@
 
 import { cookies } from 'next/headers'
 import {
-  batchUpdateModuleSettings as apiBatchUpdateModuleSettings,
-  getModuleSettings as apiGetModuleSettings,
-  getModuleSetting as apiGetModuleSetting,
-  updateModuleSetting as apiUpdateModuleSetting,
+  fetchBatchUpdateModuleSettings,
+  fetchModuleLLMCatalog,
+  fetchModuleSettings,
+  fetchUpdateModuleSetting,
 } from '@/lib/api/server/module-settings'
 import type {
+  LLMCatalogItem,
   ModuleSetting,
   ModuleSettingBatchResult,
   ModuleSettingBatchUpdate,
@@ -26,29 +27,32 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
   return headers
 }
 
-export async function getModuleSettings(module?: string): Promise<ModuleSetting[]> {
+export async function getModuleSettings(moduleCode: string): Promise<ModuleSetting[]> {
   const headers = await getAuthHeaders()
-  return apiGetModuleSettings(headers, module)
+  return fetchModuleSettings(headers, moduleCode)
 }
 
-export async function getModuleSetting(module: string, key: string): Promise<ModuleSetting> {
+export async function getModuleLLMCatalog(
+  moduleCode: string,
+  configType?: string,
+): Promise<LLMCatalogItem[]> {
   const headers = await getAuthHeaders()
-  return apiGetModuleSetting(headers, module, key)
+  return fetchModuleLLMCatalog(headers, moduleCode, configType)
 }
 
 export async function updateModuleSetting(
-  module: string,
+  moduleCode: string,
   key: string,
-  data: ModuleSettingUpdate
+  data: ModuleSettingUpdate,
 ): Promise<ModuleSetting> {
   const headers = await getAuthHeaders()
-  return apiUpdateModuleSetting(headers, module, key, data)
+  return fetchUpdateModuleSetting(headers, moduleCode, key, data)
 }
 
 export async function batchUpdateModuleSettings(
-  data: ModuleSettingBatchUpdate
+  moduleCode: string,
+  data: ModuleSettingBatchUpdate,
 ): Promise<ModuleSettingBatchResult> {
   const headers = await getAuthHeaders()
-  return apiBatchUpdateModuleSettings(headers, data)
+  return fetchBatchUpdateModuleSettings(headers, moduleCode, data)
 }
-

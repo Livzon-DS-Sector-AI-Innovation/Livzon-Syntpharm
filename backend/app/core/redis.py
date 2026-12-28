@@ -7,7 +7,7 @@ from app.core.config import get_settings
 settings = get_settings()
 
 redis_client = redis.from_url(
-    settings.REDIS_URL,
+    settings.REDIS_URL or "redis://erp-redis:6379/0",
     decode_responses=True,
 )
 

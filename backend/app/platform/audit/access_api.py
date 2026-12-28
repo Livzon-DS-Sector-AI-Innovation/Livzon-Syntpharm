@@ -17,7 +17,6 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import false, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.deps import PermissionContext, RequiredUser, require_permission
 from app.core.exceptions import BadRequestException
@@ -111,7 +110,9 @@ async def create_access_event(
 
     去重与限流命中时同样返回 200（`recorded=false`），前端无需区分、也不应重试。
     """
-    if not get_settings().ACCESS_EVENT_TRACKING_ENABLED:
+    from app.shared.module_settings import get_platform_bool_setting
+
+    if not await get_platform_bool_setting("audit", "ACCESS_EVENT_TRACKING_ENABLED", default=True, db=db):
         return build_response(data=AccessEventCreateData(recorded=False).model_dump())
 
     if not is_reportable_event(payload.event_type):

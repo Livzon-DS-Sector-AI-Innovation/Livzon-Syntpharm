@@ -4,7 +4,7 @@ import httpx
 
 from app.core.config import get_settings
 
-EDBO_SERVICE_URL = get_settings().EDBO_SERVICE_URL
+RESEARCH_EDBO_SERVICE_URL = get_settings().RESEARCH_EDBO_SERVICE_URL
 
 
 async def run_edbo_optimization(
@@ -29,7 +29,7 @@ async def run_edbo_optimization(
             "save_prediction": str(save_prediction).lower(),
         }
 
-        response = await client.post(f"{EDBO_SERVICE_URL}/optimize", files=files, data=data)
+        response = await client.post(f"{RESEARCH_EDBO_SERVICE_URL}/optimize", files=files, data=data)
 
         if response.status_code != 200:
             raise RuntimeError(f"EDBO+ service error: {response.text}")

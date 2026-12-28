@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.core.config_api import router as module_settings_router
+from app.core.config_api import router as platform_settings_router
 from app.core.llm.api import router as llm_router
 from app.modules.administration import router as administration_router
 from app.modules.agent import router as agent_router
@@ -64,6 +64,8 @@ from app.platform.system import router as system_router
 from app.platform.system.menu_api import router as system_menu_router
 from app.platform.system.ops_api import router as system_ops_router
 from app.platform.workbench.api import router as workbench_router
+from app.shared.module_registry import BUSINESS_MODULES
+from app.shared.module_settings.router_factory import create_module_settings_router
 
 api_router = APIRouter()
 
@@ -170,4 +172,11 @@ api_router.include_router(
 
 api_router.include_router(agent_router, prefix="/agent", tags=["智能体"])
 api_router.include_router(llm_router, tags=["LLM配置"])
-api_router.include_router(module_settings_router, tags=["模块配置"])
+api_router.include_router(platform_settings_router, tags=["平台配置"])
+
+# 全部 13 个业务模块统一挂载 `/api/v1/{module}/settings*`（机制共享、数据归属各自 schema）
+for _biz_module in BUSINESS_MODULES:
+    api_router.include_router(
+        create_module_settings_router(_biz_module.code),
+        prefix=f"/{_biz_module.code}",
+    )

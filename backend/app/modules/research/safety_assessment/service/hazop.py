@@ -26,7 +26,7 @@ from app.core.llm import llm_client
 from app.core.llm.exceptions import LLMError
 from app.modules.research.safety_assessment import repository as repo
 from app.modules.research.safety_assessment.models import SaHazopDeviation, SaHazopJob, SaHazopNode, SaReaction
-from app.modules.research.safety_assessment.service import hazop_data, hazop_risk
+from app.modules.research.safety_assessment.service import hazop_data, hazop_risk, llm_config
 
 logger = logging.getLogger(__name__)
 
@@ -96,7 +96,14 @@ async def extract_nodes(text: str) -> list[dict[str, Any]]:
         {"role": "user", "content": NODE_USER_PROMPT.format(text=text[:MAX_TEXT_CHARS])},
     ]
     try:
-        raw = await llm_client.chat_json(messages, expected_keys=None, temperature=0.1)
+        choice = await llm_config.resolve_llm()
+        raw = await llm_client.chat_json(
+            messages,
+            expected_keys=None,
+            config_id=choice.config_id,
+            model_name=choice.model_name,
+            feature_name=choice.feature_name,
+        )
     except LLMError as error:
         logger.warning("hazop node llm failed", extra={"biz_module": "research", "reason": str(error)[:200]})
         return _fallback_nodes(text)
@@ -281,7 +288,14 @@ def _chunk_prompt(node: SaHazopNode, chunk: list[SaHazopDeviation]) -> list[dict
 async def _call_chunk(node: SaHazopNode, chunk: list[SaHazopDeviation]) -> list[dict[str, Any]]:
     """只发一次模型请求，返回原始条目（不碰数据库对象，可安全并发）。"""
     try:
-        raw = await llm_client.chat_json(_chunk_prompt(node, chunk), expected_keys=None, temperature=0.3)
+        choice = await llm_config.resolve_llm()
+        raw = await llm_client.chat_json(
+            _chunk_prompt(node, chunk),
+            expected_keys=None,
+            config_id=choice.config_id,
+            model_name=choice.model_name,
+            feature_name=choice.feature_name,
+        )
     except LLMError as error:
         logger.warning("hazop content llm failed", extra={"biz_module": "research", "reason": str(error)[:200]})
         return []

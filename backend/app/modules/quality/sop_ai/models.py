@@ -79,25 +79,37 @@ class HandleStatus(StrEnum):
     FIXED = "fixed"
 
 
-class SopAiConfig(BaseModel):
-    """SOP AI 配置表
+class SopAiConfig:
+    """兼容性视图对象（底层已合并至 `quality.module_settings`，前缀 `SOP_AI_`）。
 
-    存储模块的配置项，如 SimHash 阈值、AI 提示词等。
+    原 `quality.sop_ai_config` 表已在 0283 迁移中合并并删除，此处保留非 ORM 数据结构
+    供既有 `SopAiConfigResponse` / `DocCheckConfigResponse` 响应模型无感序列化。
     """
 
-    __tablename__ = "sop_ai_config"
-    __table_args__ = {"schema": "quality"}
-
-    id: Mapped[str] = mapped_column(  # type: ignore[assignment]
-        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
-    )
-    config_key: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
-    config_value: Mapped[str] = mapped_column(Text, nullable=False)
-    description: Mapped[str | None] = mapped_column(String(500), nullable=True)
-    operator: Mapped[str | None] = mapped_column(String(100), nullable=True)
-    is_deleted: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    is_enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
-    sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    def __init__(
+        self,
+        *,
+        id: str,
+        config_key: str,
+        config_value: str,
+        description: str | None = None,
+        operator: str | None = None,
+        is_deleted: bool = False,
+        is_enabled: bool = True,
+        sort_order: int = 0,
+        created_at: datetime | None = None,
+        updated_at: datetime | None = None,
+    ) -> None:
+        self.id = id
+        self.config_key = config_key
+        self.config_value = config_value
+        self.description = description
+        self.operator = operator
+        self.is_deleted = is_deleted
+        self.is_enabled = is_enabled
+        self.sort_order = sort_order
+        self.created_at = created_at
+        self.updated_at = updated_at
 
     def __repr__(self) -> str:
         return f"<SopAiConfig {self.config_key}>"

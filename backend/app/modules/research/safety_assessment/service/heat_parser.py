@@ -188,11 +188,13 @@ async def parse_report_text(text: str) -> dict[str, Any]:
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": USER_PROMPT.format(text=text)},
     ]
+    choice = await llm_config.resolve_llm()
     raw = await llm_client.chat_json(
         messages,
         expected_keys=["params", "reported"],
-        temperature=0.1,
-        config_id=await llm_config.resolve_config_id(),
+        config_id=choice.config_id,
+        model_name=choice.model_name,
+        feature_name=choice.feature_name,
     )
     return normalize_result(raw if isinstance(raw, dict) else {})
 

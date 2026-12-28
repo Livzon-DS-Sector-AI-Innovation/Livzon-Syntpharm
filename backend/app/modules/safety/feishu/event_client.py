@@ -15,14 +15,13 @@ from urllib.parse import parse_qs, urlparse
 import httpx
 import websockets
 
-from app.core.config import get_settings
-
 logger = logging.getLogger(__name__)
 
 # 事件类型 → 处理器列表
 _handlers: dict[str, list[Any]] = {}
 _stop: asyncio.Event | None = None
-_ws_task: asyncio.Task[None] | None = None
+_reconnect_event: asyncio.Event | None = None
+_active_ws: Any = None
 
 # 长连接重连：与设备模块一致，不设置重试上限，持续重连直到显式 stop
 # 连接失败/断连后等待 10s 重试，由无限 while 循环驱动
@@ -67,11 +66,11 @@ async def _dispatch(event_type: str, event_data: dict[str, Any]) -> Any:
 
 
 async def _get_ws_url_and_config() -> tuple[str | None, int]:
-    """获取 WebSocket URL 并解析 service_id + PingInterval。
+    """获取 WebSocket URL 并解析 service_id + PingInterval（热读 safety.module_settings）。"""
+    from app.modules.safety.feishu.client import get_safety_feishu_credentials
 
-    返回 (url, service_id)。
-    """
-    if not get_settings().feishu.safety.credentials.app_id or not get_settings().feishu.safety.credentials.app_secret:
+    app_id, app_secret = await get_safety_feishu_credentials()
+    if not app_id or not app_secret:
         logger.error("安全模块飞书配置缺失，无法获取 WebSocket URL")
         return None, 0
 
@@ -79,8 +78,8 @@ async def _get_ws_url_and_config() -> tuple[str | None, int]:
         resp = await client.post(
             WS_ENDPOINT_URL,
             json={
-                "AppID": get_settings().feishu.safety.credentials.app_id,
-                "AppSecret": get_settings().feishu.safety.credentials.app_secret,
+                "AppID": app_id,
+                "AppSecret": app_secret,
             },
         )
         if resp.status_code == 200:
@@ -157,7 +156,7 @@ async def _ping_loop(ws, service_id: int) -> Any:  # type: ignore[no-untyped-def
             await ws.send(ping_data)
             logger.debug("安全飞书 PING 已发送 (service_id=%s)", service_id)
         except Exception as e:
-            logger.warning("安全飞书 PING 失败: %s", e)
+            logger.exception("安全飞书 PING 失败: %s", e)
             return
         try:
             await asyncio.wait_for(_stop.wait(), timeout=_ping_interval)  # type: ignore[union-attr]
@@ -219,7 +218,7 @@ async def _handle_binary_message(ws, message: bytes) -> Any:  # type: ignore[no-
                         _frame_count["received"],
                     )
             except Exception:
-                logger.info(
+                logger.exception(
                     "安全飞书 CONTROL 帧(无 type header, 共 %d 帧)",
                     _frame_count["received"],
                 )
@@ -247,7 +246,7 @@ async def _handle_binary_message(ws, message: bytes) -> Any:  # type: ignore[no-
                             timeout=2.9,
                         )
                     except TimeoutError:
-                        logger.warning("卡片操作超时，返回通用 ACK")
+                        logger.exception("卡片操作超时，返回通用 ACK")
                         card_resp = None
                     # ── 构建飞书 WS 协议要求的 Response 信封 ──
                     # lark_oapi 格式：{"code": 200, "data": "<base64 编码的卡片更新 JSON>"}
@@ -282,30 +281,30 @@ async def _handle_binary_message(ws, message: bytes) -> Any:  # type: ignore[no-
 
     except Exception as e:
         _frame_count["error"] += 1
-        logger.warning("安全飞书帧处理失败 (%d bytes): %s", len(message), e)
+        logger.exception("安全飞书帧处理失败 (%d bytes): %s", len(message), e)
 
 
 async def start_ws() -> None:
-    """启动安全模块飞书 WebSocket 连接。
-
-    与设备交互机器人一致：无限重连模式，连接断开后自动重试，不设重试上限。
-    仅当显式调用 stop_ws() 或 restart_ws() 时才会停止。
-    """
-    global _stop, _ws_task
+    """启动安全模块飞书 WebSocket 后台工作进程（由 BackgroundWorker 托管，凭证变更由事件唤醒重连）。"""
+    global _stop, _reconnect_event, _active_ws, _subscription_ok
     _stop = asyncio.Event()
-    _ws_task = asyncio.current_task()
+    _reconnect_event = asyncio.Event()
 
-    if not get_settings().feishu.safety.credentials.app_id or not get_settings().feishu.safety.credentials.app_secret:
-        logger.warning("安全模块飞书配置缺失（feishu.safety.credentials），跳过事件订阅")
-        return
-
-    logger.info(
-        "启动安全模块飞书事件订阅 (app_id=%s, 无限重连模式)",
-        get_settings().feishu.safety.credentials.app_id,
-    )
+    from app.modules.safety.feishu.client import get_safety_feishu_credentials
 
     attempt = 0
     while not _stop.is_set():
+        _reconnect_event.clear()
+        app_id, app_secret = await get_safety_feishu_credentials()
+        if not app_id or not app_secret:
+            logger.info("安全模块飞书机器人未配置，后台工作进程等待配置变更唤醒")
+            await _reconnect_event.wait()
+            continue
+
+        logger.info(
+            "启动安全模块飞书事件订阅 (app_id=%s, 无限重连模式)",
+            app_id,
+        )
         try:
             # 1. 获取 WebSocket URL + service_id
             ws_url, service_id = await _get_ws_url_and_config()
@@ -315,7 +314,10 @@ async def start_ws() -> None:
                     "安全飞书无法获取 WebSocket URL，第 %d 次重试，10 秒后重连",
                     attempt,
                 )
-                await asyncio.sleep(10)
+                try:
+                    await asyncio.wait_for(_reconnect_event.wait(), timeout=10)
+                except TimeoutError:
+                    pass
                 continue
 
             # 2. 连接 WebSocket（禁用库自带 ping，使用 protobuf PING）
@@ -328,6 +330,7 @@ async def start_ws() -> None:
                 ping_timeout=None,
                 close_timeout=5,
             ) as ws:
+                _active_ws = ws
                 logger.info("安全飞书 WebSocket 已连接 (service_id=%s)", service_id)
                 attempt = 0  # 连接成功，重置失败计数
 
@@ -352,19 +355,19 @@ async def start_ws() -> None:
 
                 try:
                     # 5. 接收消息循环
-                    while not _stop.is_set():
+                    while not _stop.is_set() and not _reconnect_event.is_set():
                         try:
                             message = await asyncio.wait_for(ws.recv(), timeout=180)
                         except TimeoutError:
                             # PONG 看门狗：若超过 300s 未收到 PONG，标记连接可能已僵死
                             now = asyncio.get_running_loop().time()
                             if _last_pong_at > 0 and (now - _last_pong_at) > 300:
-                                logger.error(
+                                logger.exception(
                                     "⚠️ PONG 超时: 已 %.0fs 未收到 PONG，连接可能已僵死，将主动断开重连",
                                     now - _last_pong_at,
                                 )
                                 break  # 退出接收循环，触发重连
-                            logger.debug("安全飞书 WS recv 超时(180s)，继续等待...")
+                            logger.exception("安全飞书 WS recv 超时(180s)，继续等待...")
                             continue
 
                         if isinstance(message, bytes):
@@ -384,22 +387,24 @@ async def start_ws() -> None:
                                     )
                                     await _dispatch_event(event)
                             except json.JSONDecodeError:
-                                logger.debug(
+                                logger.exception(
                                     "安全飞书收到非 JSON 文本消息: %s",
                                     str(message)[:100],
                                 )
                 finally:
+                    _active_ws = None
                     ping_task.cancel()
 
         except asyncio.CancelledError:
             break
         except websockets.exceptions.ConnectionClosed as e:
-            attempt += 1
-            logger.warning(
-                "安全飞书 WebSocket 连接关闭: %s，第 %d 次重试，10 秒后重连",
-                e,
-                attempt,
-            )
+            if not _reconnect_event.is_set() and not _stop.is_set():
+                attempt += 1
+                logger.exception(
+                    "安全飞书 WebSocket 连接关闭: %s，第 %d 次重试，10 秒后重连",
+                    e,
+                    attempt,
+                )
         except Exception:
             attempt += 1
             logger.exception(
@@ -407,9 +412,14 @@ async def start_ws() -> None:
                 attempt,
             )
 
-        # 无限重连模式：等待 10s 后自动重试（除非显式 stop）
+        if _stop.is_set():
+            break
+        if _reconnect_event.is_set():
+            continue
+
+        # 无限重连模式：等待 10s 后自动重试（除非显式 stop 或凭证变更唤醒）
         try:
-            await asyncio.wait_for(_stop.wait(), timeout=10)
+            await asyncio.wait_for(_reconnect_event.wait(), timeout=10)
         except TimeoutError:
             pass  # 正常控制流（等待超时/主动取消），不是异常
 
@@ -436,33 +446,70 @@ async def _dispatch_event(event: dict[str, Any]) -> Any:
 
 
 async def stop_ws() -> None:
-    """停止安全模块飞书 WebSocket 连接。"""
-    global _stop
+    """停止安全模块飞书 WebSocket 后台工作进程。"""
+    global _active_ws
     if _stop:
         _stop.set()
+    if _reconnect_event:
+        _reconnect_event.set()
+    ws = _active_ws
+    _active_ws = None
+    if ws is not None:
+        try:
+            await ws.close()
+        except Exception:
+            logger.exception("关闭安全飞书 WebSocket 连接失败")
 
 
 async def restart_ws() -> dict[str, Any]:
-    """手动重启 WS 连接（先停止旧连接，再启动新连接）。"""
-    global _stop, _ws_task
+    """通知托管的 BackgroundWorker 断开旧连接并按最新凭证重连（凭证为空时进入待机）。"""
+    global _active_ws
 
-    if _stop:
-        _stop.set()
-    if _ws_task and not _ws_task.done():
-        _ws_task.cancel()
+    if _reconnect_event:
+        _reconnect_event.set()
+    ws = _active_ws
+    _active_ws = None
+    if ws is not None:
         try:
-            await _ws_task
-        except asyncio.CancelledError:
-            pass  # 正常控制流（等待超时/主动取消），不是异常
+            await ws.close()
+        except Exception:
+            logger.exception("重连前关闭安全飞书 WebSocket 连接失败")
 
-    _ws_task = asyncio.create_task(start_ws())
-    logger.info("安全飞书 WebSocket 已通过 restart_ws() 手动恢复")
+    from app.modules.safety.feishu.client import get_safety_feishu_credentials
+
+    app_id, app_secret = await get_safety_feishu_credentials()
+    if app_id and app_secret:
+        logger.info("安全飞书 WebSocket 已通知后台工作进程按最新凭证重连")
+        msg = "安全飞书 WebSocket 连接已重新启动"
+    else:
+        logger.info("安全飞书凭证已清空，WebSocket 后台工作进程保持待机")
+        msg = "安全飞书凭证已清空，连接已停止"
 
     return {
         "status": "ok",
-        "message": "安全飞书 WebSocket 连接已重新启动",
+        "message": msg,
         "registered_events": list[Any](_handlers.keys()),
     }
+
+
+_SAFETY_WS_CREDENTIAL_KEYS: frozenset[str] = frozenset(
+    {
+        "FEISHU_SAFETY_APP_ID",
+        "FEISHU_SAFETY_APP_SECRET",
+        "SAFETY_FEISHU_BITABLE_APP_TOKEN",
+        "SAFETY_FEISHU_BITABLE_HAZARD_TABLE_ID",
+    }
+)
+
+
+async def _on_safety_settings_changed(changed_keys: set[str]) -> None:
+    if changed_keys & _SAFETY_WS_CREDENTIAL_KEYS:
+        await restart_ws()
+
+
+from app.shared.module_settings import register_settings_change_hook  # noqa: E402
+
+register_settings_change_hook("safety", _on_safety_settings_changed)
 
 
 # 订阅状态（由 start_ws 在连接成功后设置）
@@ -471,7 +518,7 @@ _subscription_ok: bool = False
 
 async def get_ws_status() -> dict[str, Any]:
     """查询当前 WS 连接状态。"""
-    task_alive = _ws_task is not None and not _ws_task.done()
+    task_alive = _active_ws is not None
     pong_ago: float | None = None
     if _last_pong_at > 0:
         pong_ago = asyncio.get_running_loop().time() - _last_pong_at

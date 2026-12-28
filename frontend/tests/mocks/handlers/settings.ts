@@ -1,6 +1,6 @@
 import type { HttpHandler } from 'msw'
 import type { components } from '@/types/generated/schema'
-import { mockTypedGet, type RequestRecorder } from '../../utils/typed-msw'
+import { mockTypedGet, mockTypedPost, type RequestRecorder } from '../../utils/typed-msw'
 
 export type UserManagementItemSchema = components['schemas']['UserManagementItem']
 export type AuditLogItemSchema = components['schemas']['AuditLogItem']
@@ -9,6 +9,7 @@ export type LoginLogSchema = components['schemas']['LoginLogResponse']
 export type ComponentHealthSchema = components['schemas']['ComponentHealth']
 export type SystemInfoDataSchema = components['schemas']['SystemInfoData']
 export type LLMConfigSchema = components['schemas']['LLMConfigResponse']
+export type LLMConfigCreateSchema = components['schemas']['LLMConfigCreate']
 export type FeishuConfigSchema = components['schemas']['FeishuConfigResponse']
 export type PermissionItemSchema = components['schemas']['PermissionResponse']
 
@@ -121,11 +122,12 @@ export function buildLLMConfig(overrides?: Partial<LLMConfigSchema>): LLMConfigS
     config_type: 'text',
     api_base_url: 'https://api.deepseek.com/v1',
     api_key_masked: 'sk-****1234',
-    model_name: 'deepseek-chat',
+    available_models: ['deepseek-chat'],
     temperature: 0.2,
     timeout_seconds: 60,
-    is_active: true,
     notes: '平台统一文本模型',
+    updated_by: null,
+    updated_by_name: '系统管理员',
     created_at: '2026-10-01T00:00:00Z',
     updated_at: '2026-12-01T00:00:00Z',
     ...overrides,
@@ -166,6 +168,7 @@ export interface SettingsMockFixtures {
   health?: ComponentHealthSchema[]
   systemInfo?: SystemInfoDataSchema
   llmConfigs?: LLMConfigSchema[]
+  platformSettings?: components['schemas']['PlatformSettingResponse'][]
   feishuConfig?: FeishuConfigSchema
   permissions?: PermissionItemSchema[]
 }
@@ -193,6 +196,27 @@ export function createSettingsHandlers(
     dependencies: [{ name: 'fastapi', version: '0.115.0' }],
   }
   const llmConfigs = fixtures.llmConfigs ?? [buildLLMConfig()]
+  const platformSettings = fixtures.platformSettings ?? [
+    {
+      id: 'plat-1',
+      module: 'identity',
+      key: 'LOGIN_MAX_FAILURES',
+      label: '登录连续失败锁定阈值',
+      group_name: '登录与安全',
+      value: '5',
+      value_masked: null,
+      has_value: true,
+      value_type: 'int',
+      value_hint: '1-20',
+      description: '连续登录失败达到该次数后锁定账号',
+      is_secret: false,
+      updated_by: null,
+      updated_by_name: null,
+      manually_adjusted: false,
+      created_at: '2026-12-01T00:00:00Z',
+      updated_at: '2026-12-01T00:00:00Z',
+    },
+  ]
   const feishuConfig = fixtures.feishuConfig ?? buildFeishuConfig()
   const permissions = fixtures.permissions ?? [
     {
@@ -296,6 +320,15 @@ export function createSettingsHandlers(
       recorder,
     ),
     mockTypedGet(
+      '/api/v1/platform-settings',
+      () => ({
+        code: 200,
+        message: 'success',
+        data: platformSettings,
+      }),
+      recorder,
+    ),
+    mockTypedGet(
       '/api/v1/identity/feishu-config',
       () => ({
         code: 200,
@@ -314,4 +347,33 @@ export function createSettingsHandlers(
       recorder,
     ),
   ]
+}
+
+export function mockCreateLLMConfig(
+  onPayload?: (payload: LLMConfigCreateSchema) => void,
+  recorder?: RequestRecorder,
+): HttpHandler {
+  return mockTypedPost(
+    '/api/v1/llm/configs',
+    async ({ request }) => {
+      const payload = (await request.json()) as LLMConfigCreateSchema
+      onPayload?.(payload)
+      return {
+        code: 200,
+        message: 'success',
+        data: buildLLMConfig({
+          id: 'llm-created',
+          config_name: payload.config_name,
+          config_type: payload.config_type ?? 'text',
+          api_base_url: payload.api_base_url,
+          available_models: payload.available_models ?? [],
+          temperature: payload.temperature ?? 0.1,
+          timeout_seconds: payload.timeout_seconds ?? 120,
+          notes: payload.notes ?? null,
+        }),
+      }
+    },
+    recorder,
+    201,
+  )
 }

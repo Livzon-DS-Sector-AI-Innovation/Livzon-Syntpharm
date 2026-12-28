@@ -38,7 +38,7 @@ SETTINGS = replace(DEFAULTS, script_ai_batch_size=2, script_ai_timeout_seconds=5
 
 
 def _model() -> ResolvedModel:
-    return ResolvedModel(config_id=None, model_name="unit-test-model", provider="http://unit.test", source="env")
+    return ResolvedModel(config_id=None, model_name="unit-test-model", provider="http://unit.test", source="feature")
 
 
 @pytest.fixture(autouse=True)
