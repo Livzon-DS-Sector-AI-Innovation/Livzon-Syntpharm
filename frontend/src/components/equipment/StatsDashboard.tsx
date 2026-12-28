@@ -773,13 +773,13 @@ function WarningPanels({
       border: '#ffa8a8',
       emptyText: '暂无库存预警',
       items: stockWarnings.slice(0, 5).map(w => ({
-        key: w.spare_part_id,
-        label: w.name,
-        sub: `${w.code}`,
+        key: w.spare_part.id,
+        label: w.spare_part.name,
+        sub: `${w.spare_part.code}`,
         meta: (
           <span style={{ color: '#e03131', fontWeight: 600, fontSize: 13 }}>
-            仅剩 {w.current_qty}{' '}
-            <span style={{ color: '#64748b', fontWeight: 400 }}>/ 最低 {w.min_qty}</span>
+            仅剩 {w.stock.current_qty}{' '}
+            <span style={{ color: '#64748b', fontWeight: 400 }}>/ 最低 {w.stock.safety_qty}</span>
           </span>
         ),
       })),
@@ -817,7 +817,7 @@ function WarningPanels({
         )
         return {
           key: c.id,
-          label: c.equipment_name || c.asset_no || '',
+          label: c.equipment_id,
           sub: c.calibration_type,
           meta: (
             <span
@@ -1020,7 +1020,7 @@ function RecentWorkOrders({ orders }: { orders: WorkOrder[] }) {
                   whiteSpace: 'nowrap',
                 }}
               >
-                {order.equipment_name || order.asset_no || order.equipment_id} · {order.order_type}
+                {order.equipment_name || order.equipment_no || order.equipment_id} · {order.order_type}
               </div>
             </div>
             <span

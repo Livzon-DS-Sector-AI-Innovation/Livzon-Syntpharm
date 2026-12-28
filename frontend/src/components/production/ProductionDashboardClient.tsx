@@ -7,9 +7,6 @@ import { useQuery } from '@tanstack/react-query'
 import {
   AppstoreOutlined,
   ProjectOutlined,
-  FileTextOutlined,
-  HistoryOutlined,
-  BarChartOutlined,
   ArrowRightOutlined,
 } from '@ant-design/icons'
 import {
@@ -26,7 +23,7 @@ import { getBatches } from '@/actions/production'
 import { unwrapPaginated } from '@/lib/api/envelope'
 import { queryKeys } from '@/lib/query/keys'
 import { DataUnavailable } from '@/components/common/DataUnavailable'
-import { BATCH_STATUS, productionStatusMeta } from '@/lib/production/status-map'
+import { BATCH_STATUS, productionStatusMeta } from '@/lib/production/statusMap'
 import { BatchStatus } from '@/types/production'
 
 interface DashboardStats {
@@ -56,24 +53,6 @@ const menuItems = [
     title: '生产计划',
     description: '月/周生产排程管理',
     icon: <ProjectOutlined />,
-  },
-  {
-    key: '/production/process',
-    title: '工艺规程',
-    description: '工艺规程主数据、版本管理',
-    icon: <FileTextOutlined />,
-  },
-  {
-    key: '/production/records',
-    title: '生产记录',
-    description: '电子批记录、操作日志',
-    icon: <HistoryOutlined />,
-  },
-  {
-    key: '/production/balance',
-    title: '物料平衡',
-    description: '投入产出平衡计算',
-    icon: <BarChartOutlined />,
   },
 ]
 

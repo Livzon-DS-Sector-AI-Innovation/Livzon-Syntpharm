@@ -52,7 +52,7 @@ export function PersonnelPage({ embedded = false }: { embedded?: boolean } = {})
 
   const openRoleModal = (personnel: Personnel) => {
     setRolePersonnel(personnel)
-    setSelectedRoleIds(personnel.roles.map(r => r.id))
+    setSelectedRoleIds((personnel.roles ?? []).map(r => r.id))
   }
 
   const handleRoleSave = async () => {

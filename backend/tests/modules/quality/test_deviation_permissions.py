@@ -118,6 +118,7 @@ def test_review_actions_only_for_step_handler() -> None:
     assert _allowed_actions(row, "dept_head_review", flow, viewer_id=handler, viewer_is_superuser=False) == [
         "approve",
         "reject",
+        "add_sign",
         "analyze",
     ]
     stranger = uuid.uuid4()
@@ -158,10 +159,12 @@ def test_ai_analysis_actions_allow_investigation_for_investigator() -> None:
 
     assert _allowed_actions(row, "ai_analysis", flow, viewer_id=reporter, viewer_is_superuser=False) == [
         "investigate",
+        "add_sign",
         "analyze",
     ]
     assert _allowed_actions(row, "ai_analysis", flow, viewer_id=investigator, viewer_is_superuser=False) == [
         "investigate",
+        "add_sign",
         "analyze",
     ]
     # 与分析结论的编辑范围一致：无关用户既不能分析也不能调查

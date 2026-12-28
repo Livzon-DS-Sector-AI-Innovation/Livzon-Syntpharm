@@ -4,8 +4,9 @@ import type { ReactNode } from 'react'
 import { Button, Space } from 'antd'
 import type { TableProps } from 'antd'
 import { DeleteOutlined, EditOutlined } from '@ant-design/icons'
-import { DataTable, type DataTableColumn } from '@/components/ui'
+import { DataTable, StatusBadge, type DataTableColumn } from '@/components/ui'
 import dayjs from 'dayjs'
+import { PRODUCT_OUTPUT_STATUS, productionStatusMeta } from '@/lib/production/statusMap'
 import type { ProductOutput } from '@/types/product-output'
 
 interface Props {
@@ -78,6 +79,18 @@ export function ProductOutputTable({
       mono: true,
       sorter: true,
       render: (date: string | null) => (date ? dayjs(date).format('YYYY-MM-DD') : '-'),
+    },
+    {
+      title: '生产状态',
+      key: 'production_status',
+      width: 110,
+      render: (_, record) => {
+        const meta = productionStatusMeta(
+          PRODUCT_OUTPUT_STATUS,
+          Number(record.weight) > 0 ? 'completed' : 'in_production',
+        )
+        return <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
+      },
     },
     {
       title: '重量',

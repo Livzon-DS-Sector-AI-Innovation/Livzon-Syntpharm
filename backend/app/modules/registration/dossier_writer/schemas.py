@@ -1,7 +1,7 @@
 """Dossier Writer request and response schemas."""
 
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -592,10 +592,11 @@ class AssetCategoryListApiResponse(BaseModel):
 class AiPreviewFieldItem(BaseModel):
     field_name: str
     field_type: str | None = None
-    value: str | None = None
+    value: str | int | float | bool | list[Any] | dict[str, Any] | None = None
     confidence: float = 0.0
     source: str | None = None
     field_mapping_id: str | None = None
+    source_category: str | None = None
 
 
 class AiPreviewData(BaseModel):
@@ -605,12 +606,38 @@ class AiPreviewData(BaseModel):
     partial_success: bool = False
     failed_count: int = 0
     llm_error: bool = False
+    error_details: dict[str, Any] | list[Any] | None = None
 
 
 class AiPreviewApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: AiPreviewData | None = None
+
+
+class DossierAiPreviewJobState(BaseModel):
+    status: Literal["running", "done", "failed"]
+    result: AiPreviewData | None = None
+    error: str | None = None
+
+
+class DossierAiPreviewJobStateApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: DossierAiPreviewJobState
+
+
+class DossierAsyncJobState(BaseModel):
+    job_id: str
+    status: Literal["running", "done", "failed"]
+    result: FieldFillData | AIConfirmData | SplitPreviewData | dict[str, Any] | None = None
+    error: str | None = None
+
+
+class DossierAsyncJobStateApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: DossierAsyncJobState
 
 
 # ── 可用素材列表（GET /chapters/{id}/available-assets）──────────────

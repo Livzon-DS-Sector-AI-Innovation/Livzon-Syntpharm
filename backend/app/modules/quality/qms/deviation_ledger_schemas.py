@@ -8,7 +8,13 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_validator
 
-from .deviation_ledger_constants import AI_ANALYSIS_TYPES, CROSS_DEPT_INVESTIGATION_PENDING, LEDGER_STATUSES
+from .deviation_ledger_constants import (
+    AI_ANALYSIS_TYPES,
+    CROSS_DEPT_INVESTIGATION_PENDING,
+    DEVIATION_LEVELS,
+    DEVIATION_SOURCES,
+    LEDGER_STATUSES,
+)
 
 
 class CrossDeptReviewerItem(BaseModel):
@@ -37,6 +43,7 @@ class CrossDeptReviewerItem(BaseModel):
     can_approve: bool = Field(False, description="当前查看人可对该行执行通过操作")
     can_reject: bool = Field(False, description="当前查看人可对该行执行退回操作")
     can_investigate: bool = Field(False, description="当前查看人可向该行提交调查记录")
+    can_add_sign: bool = Field(False, description="当前查看人可对该行发起加签")
 
     @field_validator("department")
     @classmethod
@@ -229,6 +236,8 @@ class LedgerItem(BaseModel):
     current_handlers: list[StepHandlerPerson] = Field(default_factory=list, description="当前处理人（含头像）")
     deviation_level: str | None = None
     level_label: str = Field("-", description="分级中文标签")
+    reason_category: str | None = None
+    source: str | None = Field(None, description="偏差来源")
     reporter_name: str | None = None
     reporter: StepHandlerPerson | None = Field(None, description="上报人（含头像）")
     handler_names: list[str] = Field(default_factory=list, description="调查人姓名")
@@ -241,6 +250,10 @@ class LedgerItem(BaseModel):
     returned_from_step: str | None = Field(None, description="退回人所在环节（重提后回到该环节）")
     returned_from_step_label: str | None = None
     can_delete: bool = Field(False, description="当前登录人是否可删除本条（按状态 + 角色矩阵计算）")
+    can_manage_edit: bool = Field(
+        False,
+        description="当前登录人是否可管理编辑本条（模块负责人/代表或超级管理员，可改状态、原因分类、分级与来源）",
+    )
     created_at: datetime
 
 
@@ -255,7 +268,10 @@ class AttachmentItem(BaseModel):
     uploaded_by_name: str | None = None
     uploaded_by_avatar: str | None = Field(None, description="上传人头像地址")
     uploaded_at: datetime | None = None
-    kind: str = Field("report", description="附件类别 report（调查报告）/ evidence（佐证材料）")
+    kind: str = Field(
+        "report",
+        description="附件类别 report（调查报告）/ evidence（佐证材料）/ description_image（偏差描述图片）",
+    )
 
 
 class AiIssueItem(BaseModel):
@@ -388,6 +404,11 @@ class ReviewOpinionItem(BaseModel):
     override_kind: str | None = Field(None, description="代审类型 superuser / quality_head")
     override_reason: str | None = Field(None, description="代审原因")
     create_time: datetime | None = None
+    edited_at: datetime | None = Field(None, description="最后编辑时间（未编辑为空）")
+    edited_by_id: UUID | None = Field(None, description="最后编辑人")
+    edited_by_name: str | None = Field(None, description="最后编辑人姓名")
+    edit_count: int = Field(0, description="编辑次数")
+    original_content: str | None = Field(None, description="首次编辑前的原文（未编辑为空）")
 
 
 class ReportVersionItem(BaseModel):
@@ -431,6 +452,7 @@ class LedgerDetail(LedgerItem):
     description: str
     needs_cross_dept_review: bool = False
     reason_category: str | None = None
+    source: str | None = Field(None, description="偏差来源（所属QA审核通过前必选）")
     handler_ids: list[UUID] = Field(default_factory=list, description="调查人")
     cross_dept_reviewers: list[CrossDeptReviewerItem] = Field(default_factory=list)
     attachments: list[AttachmentItem] = Field(default_factory=list)
@@ -464,6 +486,10 @@ class LedgerDetail(LedgerItem):
         description="是否可删除台账附件（仅调查节点、本人提交前开放；提交后附件只能预览与下载）",
     )
     can_delete: bool = Field(False, description="当前登录人是否可删除本条（前端据此显示删除入口）")
+    can_early_close: bool = Field(
+        False,
+        description="当前登录人是否可提前关闭本条（模块负责人/代表或超管，且流程未结束）",
+    )
     ai_analysis_saved: bool = Field(False, description="是否已有保存成功的 AI 分析（上传/提交前置校验）")
     can_upload_report: bool = Field(False, description="当前登录人此刻是否能上传调查报告（受 AI 前置校验约束）")
     default_analysis_type: str = Field("logic", description="当前环节默认 AI 分析类型")
@@ -475,6 +501,10 @@ class LedgerDetail(LedgerItem):
     return_targets: list[ReturnTargetItem] = Field(
         default_factory=list,
         description="当前查看人可退回的前置环节（按流程顺序，最近的在最后）；无退回权限时为空",
+    )
+    countersigns: list[CountersignRoundItem] = Field(
+        default_factory=list,
+        description="当前进行中的加签轮次（含原审核人与加签人通过情况）",
     )
 
 
@@ -512,6 +542,24 @@ class StepBreakdownItem(BaseModel):
     count: int = 0
 
 
+class LedgerActivityItem(BaseModel):
+    """偏差看盘实时动态事件（提交 / 审核通过 / 退回 / 重新提交 / 关闭）。"""
+
+    key: str
+    ledger_id: UUID
+    code: str
+    final_code: str | None = None
+    title: str
+    department: str
+    action: str
+    action_label: str
+    step: str | None = None
+    step_label: str | None = None
+    actor_name: str | None = None
+    content: str | None = None
+    occurred_at: datetime
+
+
 class LedgerStatisticsData(BaseModel):
     """偏差看盘统计。"""
 
@@ -520,9 +568,11 @@ class LedgerStatisticsData(BaseModel):
     returned: int = 0
     closed: int = 0
     overdue: int = 0
+    today_review_count: int = 0
     department_distribution: list[DistributionItem] = Field(default_factory=list)
     status_distribution: list[StatusDistributionItem] = Field(default_factory=list)
     step_breakdown: list[StepBreakdownItem] = Field(default_factory=list)
+    recent_activities: list[LedgerActivityItem] = Field(default_factory=list)
 
 
 class OptionItem(BaseModel):
@@ -779,6 +829,7 @@ class ReviewRequest(BaseModel):
         description="退回目标环节（仅 rejected 生效）：缺省退到上一环节，可选范围见详情 return_targets",
     )
     reason_category: str | None = Field(None, description="原因分类（QA 审核通过必填）")
+    source: str | None = Field(None, description="偏差来源（所属QA审核通过前必选）")
     deviation_level: str | None = Field(None, description="偏差分级（QA 负责人通过前必填）")
     override_reason: str | None = Field(
         None,
@@ -797,6 +848,77 @@ class ReviewRequest(BaseModel):
     @classmethod
     def _strip_content(cls, value: str) -> str:
         return value.strip()
+
+
+class ReviewOpinionUpdateRequest(BaseModel):
+    """编辑审核意见正文（不改环节 / 结论 / 作者 / 创建时间）。"""
+
+    content: str = Field(..., min_length=1, max_length=2000, description="审核意见正文")
+    create_time: datetime | None = Field(
+        None,
+        description="该条意见原创建时间：并发校验，与当前不一致时提示刷新重试",
+    )
+    author_id: UUID | None = Field(None, description="该条意见原作者：并发校验（可为空）")
+
+    @field_validator("content")
+    @classmethod
+    def _strip_content(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("审核意见不能为空")
+        return cleaned
+
+
+class CountersignApproverItem(BaseModel):
+    """加签轮次中的一个审核人（原审核人或加签人）。"""
+
+    user_id: UUID
+    name: str = Field("-", description="姓名")
+    avatar_url: str | None = Field(None, description="头像地址")
+    kind: str = Field("added", description="original（原审核人）/ added（加签人）")
+    state: str = Field("pending", description="pending / approved / rejected")
+    content: str | None = None
+    acted_at: datetime | None = None
+
+
+class CountersignRoundItem(BaseModel):
+    """进行中的加签轮次：原审核人与加签人全部通过后节点才流转。"""
+
+    id: UUID
+    step: str
+    step_label: str
+    department: str | None = Field(None, description="跨部门行部门名；非跨部门为 null")
+    created_by: UUID | None = None
+    created_by_name: str | None = None
+    created_at: datetime | None = None
+    approvers: list[CountersignApproverItem] = Field(default_factory=list)
+    can_withdraw: bool = Field(False, description="当前查看人（发起人）可撤回尚未处理的加签")
+
+
+class CountersignCreateRequest(BaseModel):
+    """发起加签：为当前环节（跨部门按部门行）增加并列审核人。"""
+
+    step: str | None = Field(None, description="环节，缺省按当前状态推导")
+    department: str | None = Field(None, description="跨部门环节必填：部门行名称")
+    user_ids: list[UUID] = Field(..., min_length=1, description="加签人列表")
+    override_reason: str | None = Field(
+        None,
+        max_length=200,
+        description="管理员代审原因：超级管理员替代本环节处理人发起加签时必填（不少于 4 个字）",
+    )
+
+    @field_validator("user_ids")
+    @classmethod
+    def _dedup_users(cls, value: list[UUID]) -> list[UUID]:
+        seen: set[UUID] = set()
+        result: list[UUID] = []
+        for item in value:
+            if item not in seen:
+                seen.add(item)
+                result.append(item)
+        if not result:
+            raise ValueError("请至少选择一名加签人")
+        return result
 
 
 class ResubmitRequest(BaseModel):
@@ -850,6 +972,74 @@ class BatchStatusRequest(BaseModel):
         if value not in LEDGER_STATUSES:
             raise ValueError("非法状态")
         return value
+
+
+class EarlyCloseRequest(BaseModel):
+    """提前关闭偏差（未结束流程由模块负责人/代表或超管强制关闭）。"""
+
+    reason: str = Field(..., min_length=4, max_length=200, description="提前关闭原因（必填，记入审核意见与审计）")
+
+    @field_validator("reason")
+    @classmethod
+    def _strip_reason(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 4:
+            raise ValueError("提前关闭必须填写原因（不少于 4 个字）")
+        return cleaned
+
+
+class LedgerManageUpdateRequest(BaseModel):
+    """管理编辑：模块负责人/代表或超管修改状态、原因分类、偏差分级与来源。"""
+
+    status: str | None = Field(
+        None,
+        description="目标状态（仅未结束状态之间可改，不能设为已关闭/已取消/已退回）",
+    )
+    reason_category: str | None = Field(None, max_length=50, description="原因分类（传 null 表示清空）")
+    deviation_level: str | None = Field(None, description="偏差分级 minor / moderate / major（传 null 表示清空）")
+    source: str | None = Field(None, max_length=50, description="偏差来源（传 null 表示清空）")
+    reason: str = Field(..., min_length=4, max_length=200, description="修改原因（必填，记入审核意见与审计）")
+
+    @field_validator("status")
+    @classmethod
+    def _check_status(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        if value not in LEDGER_STATUSES:
+            raise ValueError("非法状态")
+        return value
+
+    @field_validator("reason_category")
+    @classmethod
+    def _strip_reason_category(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("原因分类不能为空")
+        return cleaned
+
+    @field_validator("deviation_level")
+    @classmethod
+    def _check_level(cls, value: str | None) -> str | None:
+        if value is not None and value not in DEVIATION_LEVELS:
+            raise ValueError("偏差分级取值不合法")
+        return value
+
+    @field_validator("source")
+    @classmethod
+    def _check_source(cls, value: str | None) -> str | None:
+        if value is not None and value not in DEVIATION_SOURCES:
+            raise ValueError("偏差来源取值不合法")
+        return value
+
+    @field_validator("reason")
+    @classmethod
+    def _strip_manage_reason(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 4:
+            raise ValueError("管理编辑必须填写修改原因（不少于 4 个字）")
+        return cleaned
 
 
 class AttachmentListData(BaseModel):

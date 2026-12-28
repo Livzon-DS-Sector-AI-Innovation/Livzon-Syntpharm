@@ -5,10 +5,11 @@ Pydantic validation schemas for API request/response.
 
 import logging
 from datetime import date, datetime
-from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, Field
+
+from app.shared.schemas import PaginationMeta
 
 logger = logging.getLogger(__name__)
 
@@ -201,6 +202,7 @@ class HplcReferenceUsageBase(BaseModel):
     ref_id: int = Field(..., description="Reference substance ID")
     usage_amount: float = Field(..., description="Usage amount (mg/g)")
     usage_unit: str = Field("mg", max_length=10, description="Usage unit")
+    usage_person_id: UUID | None = Field(None, description="领用人用户UUID")
     usage_person: str | None = Field(None, max_length=100, description="Person who used")
     usage_purpose: str | None = Field(None, max_length=200, description="Usage purpose")
     usage_date: date | None = Field(None, description="Usage date")
@@ -427,7 +429,7 @@ class StorageConditionListApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: list[StorageConditionResponse]
-    meta: dict[str, Any] | None = None
+    meta: PaginationMeta | None = None
 
 
 class UnitApiResponse(BaseModel):
@@ -444,7 +446,7 @@ class UnitListApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: list[UnitResponse]
-    meta: dict[str, Any] | None = None
+    meta: PaginationMeta | None = None
 
 
 class HplcReferenceApiResponse(BaseModel):
@@ -461,7 +463,40 @@ class HplcReferenceListApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: list[HplcReferenceResponse]
-    meta: dict[str, Any] | None = None
+    meta: PaginationMeta | None = None
+
+
+class HplcReferenceUseData(BaseModel):
+    """HPLC reference checkout payload"""
+
+    reference: HplcReferenceResponse
+    usage: HplcReferenceUsageResponse
+
+
+class HplcReferenceUseApiResponse(BaseModel):
+    """HPLC reference checkout response wrapper"""
+
+    code: int = 200
+    message: str = "success"
+    data: HplcReferenceUseData
+
+
+class HplcReferenceUsageListApiResponse(BaseModel):
+    """HPLC reference usage history response wrapper"""
+
+    code: int = 200
+    message: str = "success"
+    data: list[HplcReferenceUsageResponse]
+    meta: PaginationMeta | None = None
+
+
+class BatchImportJobResult(BaseModel):
+    """Counts and diagnostics written by a completed batch import job."""
+
+    success: int
+    failed: int
+    errors: list[str] | None = None
+    message: str | None = None
 
 
 class BatchImportJobData(BaseModel):
@@ -474,7 +509,7 @@ class BatchImportJobData(BaseModel):
 
     job_id: str
     status: str  # running | done | failed
-    result: dict[str, Any] | None = None
+    result: BatchImportJobResult | None = None
     error: str | None = None
 
 
@@ -486,11 +521,27 @@ class BatchImportJobApiResponse(BaseModel):
     data: BatchImportJobData
 
 
+class StaticDataOptionItem(BaseModel):
+    """Label/value dropdown option item"""
+
+    label: str
+    value: str
+
+
+class StaticDataOptionListApiResponse(BaseModel):
+    """Dropdown option list response wrapper"""
+
+    code: int = 200
+    message: str = "success"
+    data: list[StaticDataOptionItem]
+
+
 class StandardStatsData(BaseModel):
     """Counts the standards page renders.
 
     A concrete model rather than `DataApiResponse`'s `data: Any`, so the generated
-    OpenAPI describes the fields the frontend actually reads (`AGENTS.md:133`).
+    OpenAPI describes the fields the frontend actually reads
+    (see backend/AGENTS.md API 规范).
     """
 
     all: int
@@ -542,7 +593,7 @@ class ChromColumnListApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: list[ChromColumnResponse]
-    meta: dict[str, Any] | None = None
+    meta: PaginationMeta | None = None
 
 
 class MediumApiResponse(BaseModel):
@@ -559,7 +610,7 @@ class MediumListApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: list[MediumResponse]
-    meta: dict[str, Any] | None = None
+    meta: PaginationMeta | None = None
 
 
 class StandardApiResponse(BaseModel):
@@ -576,4 +627,4 @@ class StandardListApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: list[StandardResponse]
-    meta: dict[str, Any] | None = None
+    meta: PaginationMeta | None = None

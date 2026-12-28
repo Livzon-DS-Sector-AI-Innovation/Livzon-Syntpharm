@@ -36,7 +36,7 @@ import {
   PRESSURE_INPUT_TYPE,
   productionStatusMeta,
   statusFilterOptions,
-} from '@/lib/production/status-map'
+} from '@/lib/production/statusMap'
 import dayjs from 'dayjs'
 
 const { RangePicker } = DatePicker

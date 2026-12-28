@@ -8,6 +8,7 @@ the standard contract: UUID `id`, `created_at`, `updated_at`, `created_by`,
 """
 
 import logging
+import uuid
 from datetime import date
 from decimal import Decimal
 
@@ -21,6 +22,7 @@ from sqlalchemy import (
     String,
     Text,
 )
+from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.shared.base_model import BaseModel
@@ -123,6 +125,9 @@ class HplcReferenceUsage(BaseModel):
     usage_amount: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False, comment="Usage amount (mg/g)")
     usage_unit: Mapped[str] = mapped_column(String(10), default="mg", comment="Usage unit")
     remaining_after: Mapped[Decimal] = mapped_column(Numeric(10, 2), comment="Remaining amount after usage")
+    usage_person_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), nullable=True, comment="领用人用户UUID"
+    )
     usage_person: Mapped[str | None] = mapped_column(String(100), comment="Person who used")
     usage_purpose: Mapped[str | None] = mapped_column(String(200), comment="Usage purpose/project")
     usage_date: Mapped[date] = mapped_column(Date, default=date.today, comment="Usage date")

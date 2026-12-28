@@ -1,4 +1,4 @@
-import type { User, ImpersonationStatusExtended } from '@/types/user'
+import type { User } from '@/types/user'
 import type { components } from '@/types/generated/schema'
 import { apiFetch, apiFetchRaw, unwrapResponse, getApiBaseUrl } from './base'
 
@@ -40,51 +40,13 @@ function toDisplayUser(data: components['schemas']['UserResponse']): User {
 export async function getCurrentUserApi(authToken: string): Promise<User | null> {
   try {
     const data = unwrapResponse(
-      await apiFetch<components['schemas']['CurrentUserApiResponse']>('/api/v1/identity/me', {
+      await apiFetch<components['schemas']['CurrentUserApiResponse']>(`${getApiBaseUrl()}/api/v1/identity/me`, {
         headers: { Authorization: `Bearer ${authToken}` },
       }),
     )
     return toDisplayUser(data)
   } catch {
     return null
-  }
-}
-
-export async function startImpersonateApi(authToken: string, targetUserId: string): Promise<string> {
-  const result = unwrapResponse(await apiFetch<{ code: number; data: { token: string }; message?: string; meta?: unknown }>(
-    '/api/v1/identity/impersonate/start',
-    {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${authToken}` },
-      body: JSON.stringify({ target_user_id: targetUserId }),
-    },
-  ))
-  if (!result.token) throw new Error('服务端未返回代理 token')
-  return result.token
-}
-
-export async function getImpersonationStatusApi(
-  authToken: string,
-  impersonateToken?: string,
-): Promise<ImpersonationStatusExtended> {
-  const NO_IMPERSONATION: ImpersonationStatusExtended = {
-    is_impersonating: false,
-    real_user: undefined,
-    target_user: undefined,
-    expires_at: undefined,
-  }
-
-  try {
-    const headers: Record<string, string> = { Authorization: `Bearer ${authToken}` }
-    if (impersonateToken) {
-      headers['Cookie'] = `impersonate_token=${impersonateToken}`
-    }
-    return unwrapResponse(await apiFetch<{ code: number; data: ImpersonationStatusExtended; message?: string; meta?: unknown }>(
-      '/api/v1/identity/impersonate/status',
-      { headers },
-    ))
-  } catch {
-    return NO_IMPERSONATION
   }
 }
 
@@ -116,7 +78,9 @@ export async function h5LoginApi(
 export async function getFeishuH5ConfigApi(): Promise<components['schemas']['FeishuH5ConfigData']> {
   try {
     return unwrapResponse(
-      await apiFetch<components['schemas']['FeishuH5ConfigApiResponse']>('/api/v1/identity/auth/h5/config'),
+      await apiFetch<components['schemas']['FeishuH5ConfigApiResponse']>(
+        `${getApiBaseUrl()}/api/v1/identity/auth/h5/config`,
+      ),
     )
   } catch {
     return { enabled: false, app_id: '' }
@@ -130,7 +94,7 @@ export async function getFeishuH5ConfigApi(): Promise<components['schemas']['Fei
  * 是否阻塞登出由调用方决定（清 cookie 才是用户感知的结果）。
  */
 export async function logoutApi(authToken: string): Promise<void> {
-  await apiFetchRaw('/api/v1/identity/auth/logout', {
+  await apiFetchRaw(`${getApiBaseUrl()}/api/v1/identity/auth/logout`, {
     headers: { Authorization: `Bearer ${authToken}` },
   })
 }

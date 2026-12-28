@@ -97,6 +97,7 @@ class StabilitySampleNodeBase(BaseModel):
     node_name: str | None = Field(None, description="节点名称")
     planned_date: datetime | None = Field(None, description="计划取样日期")
     actual_date: datetime | None = Field(None, description="实际取样日期")
+    sample_quantity: Decimal | None = Field(None, description="取样数量")
     status: SampleNodeStatus = Field(SampleNodeStatus.PENDING, description="状态")
     remark: str | None = Field(None, description="备注")
 
@@ -115,6 +116,7 @@ class StabilitySampleNodeUpdate(BaseModel):
     node_name: str | None = None
     planned_date: datetime | None = None
     actual_date: datetime | None = None
+    sample_quantity: Decimal | None = None
     status: SampleNodeStatus | None = None
     remark: str | None = None
 
@@ -313,7 +315,7 @@ class StabilityStudyUpdate(BaseModel):
     start_date: datetime | None = None
     end_date: datetime | None = None
     expiry_date: datetime | None = None
-    sample_intervals: str | None = None
+    sample_intervals: str | list[int] | None = None
     standard_id: UUID | None = None
     standard_name: str | None = None
     standard_version: str | None = None
@@ -348,8 +350,11 @@ class StabilityStudyListResponse(BaseModel):
     study_no: str
     product_code: str
     product_name: str | None = None
+    product_category: str | None = None
     batch_no: str
     study_type: StabilityStudyType
+    temperature: str | None = None
+    humidity: str | None = None
     status: StabilityStudyStatus
     start_date: datetime | None = None
     end_date: datetime | None = None
@@ -435,6 +440,14 @@ class StabilityTrendResponse(BaseModel):
 
 
 # ========== API Response Wrappers ==========
+
+
+class StabilitySampleNodeApiResponse(BaseModel):
+    """稳定性取样节点响应包装"""
+
+    code: int = 200
+    message: str = "success"
+    data: StabilitySampleNodeResponse | None = None
 
 
 class StabilityStudyApiResponse(BaseModel):

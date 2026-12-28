@@ -1,9 +1,11 @@
 'use client'
 
+import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Alert, Button, Col, Row, Spin, theme } from 'antd'
 import { ArrowUpOutlined, ArrowDownOutlined, DownloadOutlined } from '@ant-design/icons'
 import type { EChartsOption } from 'echarts'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import {
   DataTable,
   EmptyState,
@@ -15,8 +17,15 @@ import {
 } from '@/components/ui'
 import { EChart } from '@/components/ui/charts'
 import type { MonthlyTrend, WorkshopRanking } from '@/types/product-output'
-import { fetchAnnualReview, fetchExportAnnualReview } from '@/actions/product-output'
+import {
+  downloadProductOutputExport,
+  fetchAnnualReview,
+  submitAnnualReviewExport,
+} from '@/actions/product-output'
+import { fetchProductOutputExportJobState } from '@/lib/api/client/product-output'
+import { formatError } from '@/lib/errors'
 import { queryKeys } from '@/lib/query/keys'
+import { saveBlob } from '@/lib/utils/download'
 import type { TopProduct } from '@/types/product-output'
 
 interface Props {
@@ -24,7 +33,16 @@ interface Props {
 }
 
 export default function AnnualReviewTab({ year }: Props) {
+  const { message } = useAppError()
   const { token } = theme.useToken()
+  const [exporting, setExporting] = useState(false)
+  const mountedRef = useRef(true)
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
   const { data, isLoading: loading, error: queryError } = useQuery({
     queryKey: queryKeys.annualReview(year),
     queryFn: () => fetchAnnualReview(year),
@@ -33,19 +51,37 @@ export default function AnnualReviewTab({ year }: Props) {
   const error = queryError?.message || null
 
   const handleExport = async () => {
+    if (exporting) return
+    setExporting(true)
     try {
-      const response = await fetchExportAnnualReview(year)
-      const blob = await (response as unknown as Response).blob()
-      const url = window.URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `年度回顾_${year}年.xlsx`
-      document.body.appendChild(a)
-      a.click()
-      window.URL.revokeObjectURL(url)
-      document.body.removeChild(a)
+      const jobId = await submitAnnualReviewExport(year)
+      const deadline = Date.now() + 180_000
+      while (mountedRef.current) {
+        const state = await fetchProductOutputExportJobState(jobId)
+        if (!mountedRef.current) return
+        if (state.status === 'done') {
+          const { blob, filename } = await downloadProductOutputExport(jobId)
+          if (!mountedRef.current) return
+          saveBlob(blob, filename)
+          message.success('导出成功')
+          return
+        }
+        if (state.status === 'failed') {
+          throw new Error(state.error || '年度回顾导出失败')
+        }
+        if (Date.now() > deadline) {
+          throw new Error('导出任务超时，请稍后重试')
+        }
+        await new Promise((resolve) => setTimeout(resolve, 1500))
+      }
     } catch (err) {
-      console.error('Failed to export:', err)
+      if (mountedRef.current) {
+        message.error(formatError(err, '导出失败'))
+      }
+    } finally {
+      if (mountedRef.current) {
+        setExporting(false)
+      }
     }
   }
 
@@ -286,7 +322,7 @@ export default function AnnualReviewTab({ year }: Props) {
       <SectionCard
         title="月度产量趋势"
         extra={
-          <Button icon={<DownloadOutlined />} onClick={handleExport}>
+          <Button icon={<DownloadOutlined />} onClick={handleExport} loading={exporting} disabled={exporting}>
             导出Excel
           </Button>
         }

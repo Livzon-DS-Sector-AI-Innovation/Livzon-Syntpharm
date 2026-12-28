@@ -80,7 +80,7 @@ export function PersonnelTable({ roles: _roles, onAddClick: _onAddClick, onRoleC
       dataIndex: 'roles',
       key: 'roles',
       width: 200,
-      render: (items: Personnel['roles']) => (
+      render: (items: Personnel['roles'] = []) => (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
           {items.length === 0 ? (
             <Text type="secondary" style={{ fontSize: 12 }}>未分配</Text>
@@ -97,7 +97,7 @@ export function PersonnelTable({ roles: _roles, onAddClick: _onAddClick, onRoleC
       dataIndex: 'categories',
       key: 'categories',
       width: 140,
-      render: (items: Personnel['categories']) =>
+      render: (items: Personnel['categories'] = []) =>
         items.length > 0 ? (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
             {items.slice(0, 2).map(c => (

@@ -143,6 +143,22 @@ jobs:
         cache: pnpm
         cache-dependency-path: frontend/pnpm-lock.yaml
     - run: bash scripts/ci.sh typecheck
+  frontend-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+    - uses: actions/checkout@v5
+    - uses: pnpm/action-setup@v6
+      with:
+        version: 10.33.0
+    - uses: actions/setup-node@v5
+      with:
+        node-version: '22'
+        cache: pnpm
+        cache-dependency-path: frontend/pnpm-lock.yaml
+    - run: bash scripts/ci.sh test
   backend-alembic:
     if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest

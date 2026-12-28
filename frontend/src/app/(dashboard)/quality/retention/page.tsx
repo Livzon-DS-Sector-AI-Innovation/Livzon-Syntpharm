@@ -1,7 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, keepPreviousData } from '@tanstack/react-query'
+import { toPageResult } from '@/lib/api/page'
+import { DataUnavailable } from '@/components/common/DataUnavailable'
 import {
   Table,
   Button,
@@ -24,7 +26,6 @@ import {
   RetentionStatusLabels,
   RetentionStatusColors,
   RetentionLedgerFilter,
-  RetentionLedgerListResponse,
 } from '@/types/sampling'
 import { getRetentionLedger } from '@/actions/quality'
 
@@ -45,8 +46,8 @@ export default function RetentionLedgerPage() {
   const [pageSize, setPageSize] = useState(20)
   const [filters, setFilters] = useState<RetentionLedgerFilter>(initialFilters)
 
-  // 加载数据
-  const { data: queryResult, isLoading: loading } = useQuery({
+  // 加载数据（后端返回裸分页对象 { items, total, page, page_size }，由 toPageResult 统一解包）
+  const retentionQuery = useQuery({
     queryKey: ['retention-ledger', filters, page, pageSize],
     queryFn: async () => {
       const response = await getRetentionLedger({
@@ -54,15 +55,14 @@ export default function RetentionLedgerPage() {
         page,
         page_size: pageSize,
       })
-      if (response.code === 200 || response.code === 0) {
-        return response.data as RetentionLedgerListResponse
-      }
-      return null
+      return toPageResult<SampleRetentionLedger>(response)
     },
+    placeholderData: keepPreviousData,
   })
 
-  const data = queryResult?.items || []
-  const total = queryResult?.total || 0
+  const data = retentionQuery.data?.items ?? []
+  const total = retentionQuery.data?.total ?? 0
+  const loading = retentionQuery.isFetching
 
   // 筛选
   const handleSearch = () => {
@@ -229,25 +229,32 @@ export default function RetentionLedgerPage() {
           </Row>
         </div>
 
-        <Table
-          columns={columns}
-          dataSource={data}
-          rowKey="id"
-          loading={loading}
-          scroll={{ x: 1500 }}
-          pagination={{
-            current: page,
-            pageSize: pageSize,
-            total: total,
-            showSizeChanger: true,
-            showQuickJumper: true,
-            showTotal: (total) => `共 ${total} 条`,
-            onChange: (p, ps) => {
-              setPage(p)
-              setPageSize(ps)
-            },
-          }}
-        />
+        {retentionQuery.isError ? (
+          <DataUnavailable
+            error={retentionQuery.error}
+            onRetry={() => void retentionQuery.refetch()}
+          />
+        ) : (
+          <Table
+            columns={columns}
+            dataSource={data}
+            rowKey="id"
+            loading={loading}
+            scroll={{ x: 1500 }}
+            pagination={{
+              current: page,
+              pageSize: pageSize,
+              total: total,
+              showSizeChanger: true,
+              showQuickJumper: true,
+              showTotal: (total) => `共 ${total} 条`,
+              onChange: (p, ps) => {
+                setPage(p)
+                setPageSize(ps)
+              },
+            }}
+          />
+        )}
       </Card>
     </div>
   )

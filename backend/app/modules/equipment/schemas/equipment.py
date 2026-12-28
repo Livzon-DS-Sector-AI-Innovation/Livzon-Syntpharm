@@ -229,6 +229,16 @@ class EquipmentStatistics(BaseModel):
     by_location: dict[str, int]
 
 
+class EquipmentDepartmentOption(BaseModel):
+    """设备模块可选部门项（供下拉选择）"""
+
+    id: uuid.UUID
+    name: str
+    leader_name: str | None = None
+    leader_user_id: uuid.UUID | None = None
+    leader_id: uuid.UUID | None = None
+
+
 class BatchDeleteRequest(BaseModel):
     """批量删除请求"""
 

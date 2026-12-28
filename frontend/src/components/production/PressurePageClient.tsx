@@ -29,7 +29,7 @@ import type { DashboardStats, MergedPressureRow } from '@/types/pressure'
 import {
   PRESSURE_AUDIT_STATUS,
   productionStatusMeta,
-} from '@/lib/production/status-map'
+} from '@/lib/production/statusMap'
 
 const menuItems = [
   {

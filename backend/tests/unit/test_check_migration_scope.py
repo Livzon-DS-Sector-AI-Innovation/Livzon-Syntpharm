@@ -214,6 +214,52 @@ class TestModuleScope:
         assert is_valid is False
         assert modules == {"hr", "safety"}
 
+    def test_extract_schema_from_module_constant(self, tmp_path: Path) -> None:
+        """schema=<CONSTANT> must be resolved, not treated as zero schemas."""
+        migration = tmp_path / "0273_drop_old_tables.py"
+        migration.write_text(
+            "revision: str = '0273_drop_old_tables'\n"
+            "_SCHEMA = 'production'\n"
+            "op.drop_table('old_table', schema=_SCHEMA)\n"
+        )
+
+        schemas = extract_schemas_from_migration(str(migration))
+
+        assert schemas == {"production"}
+
+    def test_extract_schema_from_qualified_sql(self, tmp_path: Path) -> None:
+        """Raw SQL touching another schema must be counted."""
+        migration = tmp_path / "0276_deprecate_permissions.py"
+        migration.write_text(
+            "revision: str = '0276_deprecate_permissions'\n"
+            "op.execute(sa.text('UPDATE permission.permissions SET status = :status'))\n"
+            'op.execute(sa.text(\'INSERT INTO "production"."batches" (id) VALUES (1)\'))\n'
+        )
+
+        schemas = extract_schemas_from_migration(str(migration))
+
+        assert schemas == {"permission", "production"}
+
+    def test_python_import_not_counted_as_sql_schema(self, tmp_path: Path) -> None:
+        """``from collections.abc import ...`` must not be parsed as SQL FROM."""
+        migration = tmp_path / "0276_imports_only.py"
+        migration.write_text(
+            "revision: str = '0276_imports_only'\nfrom collections.abc import Sequence\nimport sqlalchemy as sa\n"
+        )
+
+        assert extract_schemas_from_migration(str(migration)) == set()
+
+    def test_extract_schema_from_fstring_sql_constant(self, tmp_path: Path) -> None:
+        """f-string interpolation of a schema constant must be counted."""
+        migration = tmp_path / "0275_comments.py"
+        migration.write_text(
+            "revision: str = '0275_comments'\n"
+            "_SCHEMA = 'production'\n"
+            "op.execute(sa.text(f'COMMENT ON COLUMN {_SCHEMA}.\"{table}\"{chr(34)}.x IS y'))\n"
+        )
+
+        assert extract_schemas_from_migration(str(migration)) == {"production"}
+
     def test_real_repo_maps_qms_to_quality(self) -> None:
         """The real repository tree maps qms and quality to the quality module."""
         mapping = build_schema_module_map()

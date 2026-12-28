@@ -1,8 +1,8 @@
-# mypy: ignore-errors
 """Registration ledger service."""
 
 import io
 from datetime import date, datetime, timedelta
+from typing import Any, TypedDict
 
 from openpyxl import Workbook, load_workbook
 from sqlalchemy import func, select
@@ -30,10 +30,20 @@ from app.modules.registration.schemas.ledger import (
 # 前端再按 180 天（死线）/365 天（窗口）分「紧急」「临期」两档。
 EXPIRING_SOON_DAYS = 365
 
+
+class ExcelImportResult[T](TypedDict):
+    total_rows: int
+    success_count: int
+    skipped_count: int
+    error_count: int
+    errors: list[str]
+    items: list[T]
+
+
 # ── Excel Parsing Helpers ──────────────────────────────────────────
 
 
-def _parse_date(value) -> date | None:
+def _parse_date(value: object) -> date | None:
     """Parse date from Excel cell (datetime, date, string, or None)."""
     if value is None:
         return None
@@ -54,7 +64,7 @@ def _parse_date(value) -> date | None:
     return None
 
 
-def _parse_str(value) -> str | None:
+def _parse_str(value: object) -> str | None:
     """Parse string from Excel cell, converting numbers to str."""
     if value is None:
         return None
@@ -63,7 +73,7 @@ def _parse_str(value) -> str | None:
     return str(value)
 
 
-def _parse_int(value) -> int | None:
+def _parse_int(value: object) -> int | None:
     """Parse int from Excel cell (int, float, string, or None)."""
     if value is None:
         return None
@@ -79,7 +89,7 @@ def _parse_int(value) -> int | None:
     return None
 
 
-def _find_header_row(ws, expected_headers: list[str], max_scan: int = 10) -> tuple[int, dict[str, int]]:
+def _find_header_row(ws: Any, expected_headers: list[str], max_scan: int = 10) -> tuple[int, dict[str, int]]:
     """
     自动寻找表头行，返回 (header_row_index, {field_name: column_index})
     expected_headers: 期望的表头名称列表
@@ -91,7 +101,7 @@ def _find_header_row(ws, expected_headers: list[str], max_scan: int = 10) -> tup
         matches = sum(1 for h in expected_headers if h in row_values)
         if matches >= len(expected_headers) * 0.5:  # 至少匹配 50%
             # 构建字段映射
-            field_map = {}
+            field_map: dict[str, int] = {}
             for col_idx, val in enumerate(row_values):
                 if val:
                     field_map[val] = col_idx
@@ -101,7 +111,12 @@ def _find_header_row(ws, expected_headers: list[str], max_scan: int = 10) -> tup
     return 1, {}
 
 
-def _get_cell_value(row: tuple, field_map: dict[str, int], field_name: str, default=None):
+def _get_cell_value(
+    row: tuple[object, ...],
+    field_map: dict[str, int],
+    field_name: str,
+    default: object = None,
+) -> object:
     """从行数据中根据字段名获取值"""
     if field_name not in field_map:
         return default
@@ -111,7 +126,7 @@ def _get_cell_value(row: tuple, field_map: dict[str, int], field_name: str, defa
     return row[col_idx]
 
 
-def _fill_merged_cells(ws):
+def _fill_merged_cells(ws: Any) -> None:
     """处理合并单元格，向下填充空值"""
     for merged_range in ws.merged_cells.ranges:
         min_col, min_row, max_col, max_row = (
@@ -204,6 +219,51 @@ async def create_wc_certificate(db: AsyncSession, data: WcCertificateCreate) -> 
 # ── Dashboard Summary ──────────────────────────────────────────────
 
 
+async def _collect_ledger_cert_stats[T: (DomesticApproval, OverseasApproval, CoppCertificate, WcCertificate)](
+    db: AsyncSession,
+    model: type[T],
+    ledger_type: str,
+    current_year: int,
+    today: date,
+    expiring_threshold: date,
+) -> tuple[int, list[ExpiringCertificateItem]]:
+    new_stmt = (
+        select(func.count())
+        .select_from(model)
+        .where(
+            ~model.is_deleted,
+            model.issue_date.isnot(None),
+            func.extract("year", model.issue_date) == current_year,
+        )
+    )
+    new_count = (await db.execute(new_stmt)).scalar() or 0
+
+    expiring_stmt = (
+        select(model)
+        .where(
+            ~model.is_deleted,
+            model.valid_until.isnot(None),
+            model.valid_until <= expiring_threshold,
+        )
+        .order_by(model.valid_until.asc())
+    )
+    items: list[ExpiringCertificateItem] = []
+    for row in (await db.execute(expiring_stmt)).scalars().all():
+        if row.valid_until is None:
+            continue
+        items.append(
+            ExpiringCertificateItem(
+                id=row.id,
+                product_name=row.product_name,
+                certificate_name=row.certificate_name,
+                valid_until=row.valid_until,
+                days_left=(row.valid_until - today).days,
+                ledger_type=ledger_type,
+            )
+        )
+    return new_count, items
+
+
 async def get_ledger_summary(db: AsyncSession) -> LedgerSummary:
     # 国内已获批
     stmt = select(func.count()).select_from(DomesticApproval).where(~DomesticApproval.is_deleted)
@@ -249,50 +309,28 @@ async def get_ledger_summary(db: AsyncSession) -> LedgerSummary:
     today = date.today()
     current_year = today.year
     expiring_threshold = today + timedelta(days=EXPIRING_SOON_DAYS)
-    cert_tables = (
-        (DomesticApproval, "domestic"),
-        (OverseasApproval, "overseas"),
-        (CoppCertificate, "copp"),
-        (WcCertificate, "wc"),
+
+    domestic_new_this_year, domestic_expiring = await _collect_ledger_cert_stats(
+        db, DomesticApproval, "domestic", current_year, today, expiring_threshold
     )
-
-    new_this_year: dict[str, int] = {}
-    expiring: list[ExpiringCertificateItem] = []
-    for model, ledger_type in cert_tables:
-        stmt = (
-            select(func.count())
-            .select_from(model)
-            .where(
-                ~model.is_deleted,
-                model.issue_date.isnot(None),
-                func.extract("year", model.issue_date) == current_year,
-            )
-        )
-        new_this_year[ledger_type] = (await db.execute(stmt)).scalar() or 0
-
-        stmt = (
-            select(model)
-            .where(
-                ~model.is_deleted,
-                model.valid_until.isnot(None),
-                model.valid_until <= expiring_threshold,
-            )
-            .order_by(model.valid_until.asc())
-        )
-        for row in (await db.execute(stmt)).scalars().all():
-            expiring.append(
-                ExpiringCertificateItem(
-                    id=row.id,
-                    product_name=row.product_name,
-                    certificate_name=row.certificate_name,
-                    valid_until=row.valid_until,
-                    days_left=(row.valid_until - today).days,
-                    ledger_type=ledger_type,
-                )
-            )
+    overseas_new_this_year, overseas_expiring = await _collect_ledger_cert_stats(
+        db, OverseasApproval, "overseas", current_year, today, expiring_threshold
+    )
+    copp_new_this_year, copp_expiring = await _collect_ledger_cert_stats(
+        db, CoppCertificate, "copp", current_year, today, expiring_threshold
+    )
+    wc_new_this_year, wc_expiring = await _collect_ledger_cert_stats(
+        db, WcCertificate, "wc", current_year, today, expiring_threshold
+    )
+    expiring: list[ExpiringCertificateItem] = [
+        *domestic_expiring,
+        *overseas_expiring,
+        *copp_expiring,
+        *wc_expiring,
+    ]
 
     # 主证书表：无发证日期/证书名字段，仅纳入有效期预警，不计入"今年新增"
-    stmt = (
+    cert_stmt = (
         select(RegistrationCertificate)
         .where(
             ~RegistrationCertificate.is_deleted,
@@ -301,7 +339,9 @@ async def get_ledger_summary(db: AsyncSession) -> LedgerSummary:
         )
         .order_by(RegistrationCertificate.valid_until.asc())
     )
-    for row in (await db.execute(stmt)).scalars().all():
+    for row in (await db.execute(cert_stmt)).scalars().all():
+        if row.valid_until is None:
+            continue
         expiring.append(
             ExpiringCertificateItem(
                 id=row.id,
@@ -325,10 +365,10 @@ async def get_ledger_summary(db: AsyncSession) -> LedgerSummary:
         wc_count=wc_count,
         reviewing_count=reviewing_count,
         planned_count=planned_count,
-        domestic_new_this_year=new_this_year["domestic"],
-        overseas_new_this_year=new_this_year["overseas"],
-        copp_new_this_year=new_this_year["copp"],
-        wc_new_this_year=new_this_year["wc"],
+        domestic_new_this_year=domestic_new_this_year,
+        overseas_new_this_year=overseas_new_this_year,
+        copp_new_this_year=copp_new_this_year,
+        wc_new_this_year=wc_new_this_year,
         expiring_certificates=expiring,
         expired_count=expired_count,
         expiring_soon_count=len(expiring) - expired_count,
@@ -384,7 +424,7 @@ def export_domestic_approvals_to_excel(data: list[DomesticApproval]) -> bytes:
     return output.getvalue()
 
 
-def import_domestic_approvals_from_excel(file_content: bytes) -> dict:
+def import_domestic_approvals_from_excel(file_content: bytes) -> ExcelImportResult[DomesticApprovalCreate]:
     """
     智能解析 Excel，返回详细结果
     """
@@ -414,7 +454,7 @@ def import_domestic_approvals_from_excel(file_content: bytes) -> dict:
     # 自动寻找表头行
     header_row, field_map = _find_header_row(ws, expected_headers)
 
-    result = {
+    result: ExcelImportResult[DomesticApprovalCreate] = {
         "total_rows": 0,
         "success_count": 0,
         "skipped_count": 0,
@@ -512,7 +552,7 @@ def export_overseas_approvals_to_excel(data: list[OverseasApproval]) -> bytes:
     return output.getvalue()
 
 
-def import_overseas_approvals_from_excel(file_content: bytes) -> dict:
+def import_overseas_approvals_from_excel(file_content: bytes) -> ExcelImportResult[OverseasApprovalCreate]:
     wb = load_workbook(filename=io.BytesIO(file_content), data_only=True)
     ws = wb.active
     _fill_merged_cells(ws)
@@ -533,7 +573,7 @@ def import_overseas_approvals_from_excel(file_content: bytes) -> dict:
     ]
     header_row, field_map = _find_header_row(ws, expected_headers)
 
-    result = {
+    result: ExcelImportResult[OverseasApprovalCreate] = {
         "total_rows": 0,
         "success_count": 0,
         "skipped_count": 0,
@@ -620,7 +660,7 @@ def export_international_reviews_to_excel(data: list[InternationalReview]) -> by
     return output.getvalue()
 
 
-def import_international_reviews_from_excel(file_content: bytes) -> dict:
+def import_international_reviews_from_excel(file_content: bytes) -> ExcelImportResult[InternationalReviewCreate]:
     wb = load_workbook(filename=io.BytesIO(file_content), data_only=True)
     ws = wb.active
     _fill_merged_cells(ws)
@@ -638,7 +678,7 @@ def import_international_reviews_from_excel(file_content: bytes) -> dict:
     ]
     header_row, field_map = _find_header_row(ws, expected_headers)
 
-    result = {
+    result: ExcelImportResult[InternationalReviewCreate] = {
         "total_rows": 0,
         "success_count": 0,
         "skipped_count": 0,
@@ -722,7 +762,7 @@ def export_copp_certificates_to_excel(data: list[CoppCertificate]) -> bytes:
     return output.getvalue()
 
 
-def import_copp_certificates_from_excel(file_content: bytes) -> dict:
+def import_copp_certificates_from_excel(file_content: bytes) -> ExcelImportResult[CoppCertificateCreate]:
     wb = load_workbook(filename=io.BytesIO(file_content), data_only=True)
     ws = wb.active
     _fill_merged_cells(ws)
@@ -740,7 +780,7 @@ def import_copp_certificates_from_excel(file_content: bytes) -> dict:
     ]
     header_row, field_map = _find_header_row(ws, expected_headers)
 
-    result = {
+    result: ExcelImportResult[CoppCertificateCreate] = {
         "total_rows": 0,
         "success_count": 0,
         "skipped_count": 0,
@@ -822,7 +862,7 @@ def export_wc_certificates_to_excel(data: list[WcCertificate]) -> bytes:
     return output.getvalue()
 
 
-def import_wc_certificates_from_excel(file_content: bytes) -> dict:
+def import_wc_certificates_from_excel(file_content: bytes) -> ExcelImportResult[WcCertificateCreate]:
     wb = load_workbook(filename=io.BytesIO(file_content), data_only=True)
     ws = wb.active
     _fill_merged_cells(ws)
@@ -839,7 +879,7 @@ def import_wc_certificates_from_excel(file_content: bytes) -> dict:
     ]
     header_row, field_map = _find_header_row(ws, expected_headers)
 
-    result = {
+    result: ExcelImportResult[WcCertificateCreate] = {
         "total_rows": 0,
         "success_count": 0,
         "skipped_count": 0,

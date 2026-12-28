@@ -30,11 +30,14 @@ import type {
   DeviationAttachmentCommentCreateInput,
   DeviationAttachmentCommentUpdateInput,
   DeviationBatchResult,
+  DeviationCountersignInput,
   DeviationCrossDeptApproveInput,
   DeviationCrossDeptInvestigationInput,
   DeviationCrossDeptRejectInput,
   DeviationDeleteResult,
+  DeviationEarlyCloseInput,
   DeviationFinalCodeInput,
+  DeviationManageUpdateInput,
   DeviationInvestigationDraftInput,
   DeviationInvestigationInput,
   DeviationInvestigationSubmitInput,
@@ -54,6 +57,7 @@ import type {
   DeviationNotifyTestResult,
   DeviationResubmitInput,
   DeviationReviewInput,
+  DeviationReviewOpinionUpdateInput,
   WeeklyConfirmationInput,
   WeeklyConfirmationItem,
   WeeklyConfirmationListData,
@@ -738,15 +742,18 @@ export async function confirmDeptHead(capaId: string, data: unknown): Promise<Ca
 
 // ============ 偏差台账 ============
 
-/** 台账列表：偏差名称 / 状态 / 发生部门 / 发现日期区间筛选，按发现日期倒序 */
+/** 台账列表：偏差名称 / 原因分类 / 来源 / 状态 / 发生部门 / 发现日期区间筛选，按发现日期倒序 */
 export async function fetchDeviationLedgerList(
   params: DeviationLedgerFilters = {},
 ): Promise<DeviationLedgerListResult> {
   const searchParams = new URLSearchParams()
   if (params.title) searchParams.set('title', params.title)
   if (params.reason_category) searchParams.set('reason_category', params.reason_category)
+  if (params.source) searchParams.set('source', params.source)
   if (params.status) searchParams.set('status', params.status)
   if (params.department) searchParams.set('department', params.department)
+  if (params.start_date) searchParams.set('start_date', params.start_date)
+  if (params.end_date) searchParams.set('end_date', params.end_date)
   if (params.page) searchParams.set('page', String(params.page))
   if (params.page_size) searchParams.set('page_size', String(params.page_size))
   const queryString = searchParams.toString()
@@ -968,6 +975,40 @@ export async function fetchReviewDeviationLedger(
   })
 }
 
+/** 编辑审核意见正文（仅作者本人或超管） */
+export async function fetchUpdateDeviationReviewOpinion(
+  id: string,
+  opinionIndex: number,
+  data: DeviationReviewOpinionUpdateInput,
+): Promise<DeviationLedgerDetail> {
+  return apiFetchData<DeviationLedgerDetail>(
+    `/api/v1/quality/deviation/ledger/${id}/review-opinions/${opinionIndex}`,
+    { method: 'PATCH', body: JSON.stringify(data) },
+  )
+}
+
+/** 发起加签：原审核人与加签人全部通过后节点才流转 */
+export async function fetchAddDeviationCountersign(
+  id: string,
+  data: DeviationCountersignInput,
+): Promise<DeviationLedgerDetail> {
+  return apiFetchData<DeviationLedgerDetail>(`/api/v1/quality/deviation/ledger/${id}/countersigns`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  })
+}
+
+/** 撤回加签（仅发起人、且加签尚未被任何人处理） */
+export async function fetchWithdrawDeviationCountersign(
+  id: string,
+  roundId: string,
+): Promise<DeviationLedgerDetail> {
+  return apiFetchData<DeviationLedgerDetail>(
+    `/api/v1/quality/deviation/ledger/${id}/countersigns/${roundId}/withdraw`,
+    { method: 'POST' },
+  )
+}
+
 /** 退回后重新提交 */
 export async function fetchResubmitDeviationLedger(
   id: string,
@@ -986,6 +1027,28 @@ export async function fetchSubmitDeviationFinalCode(
 ): Promise<DeviationLedgerDetail> {
   return apiFetchData<DeviationLedgerDetail>(`/api/v1/quality/deviation/ledger/${id}/final-code`, {
     method: 'POST',
+    body: JSON.stringify(data),
+  })
+}
+
+/** 提前关闭未结束的偏差（仅模块负责人/代表或超管） */
+export async function fetchEarlyCloseDeviationLedger(
+  id: string,
+  data: DeviationEarlyCloseInput,
+): Promise<DeviationLedgerDetail> {
+  return apiFetchData<DeviationLedgerDetail>(`/api/v1/quality/deviation/ledger/${id}/early-close`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  })
+}
+
+/** 管理编辑偏差（仅模块负责人/代表或超管：状态、原因分类、分级、来源） */
+export async function fetchManageDeviationLedger(
+  id: string,
+  data: DeviationManageUpdateInput,
+): Promise<DeviationLedgerDetail> {
+  return apiFetchData<DeviationLedgerDetail>(`/api/v1/quality/deviation/ledger/${id}/manage`, {
+    method: 'PATCH',
     body: JSON.stringify(data),
   })
 }

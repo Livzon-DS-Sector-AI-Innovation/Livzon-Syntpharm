@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -9,7 +8,7 @@ from app.core.browser.service import BrowserContext, BrowserService
 class FakePage:
     """Fake Playwright Page for testing."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.goto = AsyncMock()
         self.title = AsyncMock(return_value="Test Page")
         self.on = MagicMock()
@@ -22,7 +21,7 @@ class FakePage:
 class FakeContext:
     """Fake Playwright BrowserContext for testing."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.page = FakePage()
         self.new_page = AsyncMock(return_value=self.page)
         self.add_init_script = AsyncMock()
@@ -32,7 +31,7 @@ class FakeContext:
 class FakeBrowser:
     """Fake Playwright Browser for testing."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.context = FakeContext()
         self.new_context = AsyncMock(return_value=self.context)
         self.close = AsyncMock()
@@ -41,14 +40,14 @@ class FakeBrowser:
 class FakePlaywright:
     """Fake Playwright instance for testing."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.browser = FakeBrowser()
         self.chromium = MagicMock()
         self.chromium.launch = AsyncMock(return_value=self.browser)
         self.stop = AsyncMock()
 
 
-def _patch_async_playwright(monkeypatch, fake_pw):
+def _patch_async_playwright(monkeypatch: pytest.MonkeyPatch, fake_pw: FakePlaywright) -> None:
     """Patch async_playwright to return a mock with .start() that returns fake_pw."""
     fake = MagicMock()
     fake.start = AsyncMock(return_value=fake_pw)

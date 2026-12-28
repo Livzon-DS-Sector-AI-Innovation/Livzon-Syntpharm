@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """Tests for regulatory_tracker SchedulerEngine integration."""
 
 from __future__ import annotations

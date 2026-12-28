@@ -2,7 +2,7 @@
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
 
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   Card,
@@ -60,6 +60,9 @@ import {
 
 import {
 } from '@/actions/doc-check'
+import { apiGet } from '@/lib/api/client'
+import { unwrapResponse } from '@/lib/api/envelope'
+import type { components } from '@/types/generated/schema'
 import { uploadDocCheckFile } from '@/lib/api/client/quality-doc-check'
 import { confirmDocCheckRecord, startDocCheck, updateDocCheckProblem } from '@/actions/quality'
 
@@ -146,6 +149,15 @@ export default function DocCheckPage() {
   // 轮询定时器
   const pollRef = useRef<NodeJS.Timeout | null>(null)
 
+  useEffect(() => {
+    return () => {
+      if (pollRef.current) {
+        clearInterval(pollRef.current)
+        pollRef.current = null
+      }
+    }
+  }, [])
+
   // ============ 文件上传处理 ============
 
   const handleFileChange = ({ fileList: newFileList }: { fileList: UploadFile[] }) => {
@@ -211,7 +223,7 @@ export default function DocCheckPage() {
 
       if (data.code === 200) {
         message.success({ content: '文件上传成功', key: 'upload' })
-        setUploadedFile(data.data)
+        setUploadedFile(unwrapResponse(data))
       } else {
         message.error({ content: data.message || '文件上传失败', key: 'upload' })
       }
@@ -242,7 +254,7 @@ export default function DocCheckPage() {
       const data = await startDocCheck(uploadedFile.file_id, checkConfig)
 
       if (data.code === 200) {
-        const taskId = data.data.task_id
+        const taskId = unwrapResponse<{ task_id: string }>(data).task_id
         setTaskId(taskId)
         message.success({ content: 'AI预审已启动', key: 'check' })
 
@@ -266,13 +278,14 @@ export default function DocCheckPage() {
 
     pollRef.current = setInterval(async () => {
       try {
-        const response = await fetch(
-          `/api/v1/quality/check/${tid}/progress`
-        )
-        const data = await response.json()
+        const progressData = await apiGet<
+          components['schemas']['DocCheckProgressResponse'] & {
+            result?: CheckMainDetail
+            message?: string
+          }
+        >(`/api/v1/quality/check/${tid}/progress`)
 
-        if (data.code === 200) {
-          const progressData = data.data
+        if (progressData) {
           setCheckProgress(progressData.progress)
           setCurrentStep(progressData.current_step)
 
@@ -401,21 +414,15 @@ export default function DocCheckPage() {
     try {
       message.loading({ content: '正在生成报告...', key: 'export' })
 
-      const response = await fetch(
-        `/api/v1/quality/export/${checkResult.id}?format=pdf`
+      const exportData = await apiGet<components['schemas']['DocCheckExportResponse']>(
+        `/api/v1/quality/export/${checkResult.id}?format=pdf`,
       )
 
-      const data = await response.json()
-
-      if (data.code === 200) {
-        // 下载文件
-        window.open(data.data.download_url, '_blank')
-        message.success({ content: '报告生成成功', key: 'export' })
-      } else {
-        message.error({ content: data.message || '生成失败', key: 'export' })
-      }
-    } catch (_error) {
-      message.error({ content: '生成失败', key: 'export' })
+      // 下载文件
+      window.open(exportData.download_url, '_blank')
+      message.success({ content: '报告生成成功', key: 'export' })
+    } catch (error) {
+      message.error({ content: formatError(error, '生成失败'), key: 'export' })
     }
   }
 
@@ -452,9 +459,10 @@ export default function DocCheckPage() {
   const { refetch: refetchRecords } = useQuery({
     queryKey: ['doc-check-records', RECORDS_PAGE, RECORDS_PAGE_SIZE],
     queryFn: async () => {
-      const response = await fetch(`/api/v1/quality/records?page=${RECORDS_PAGE}&page_size=${RECORDS_PAGE_SIZE}`)
-      const data = await response.json()
-      return data.code === 200 ? (data.data?.items ?? []) : []
+      const records = await apiGet<
+        components['schemas']['DocCheckResponse'][] | { items?: components['schemas']['DocCheckResponse'][] }
+      >(`/api/v1/quality/records?page=${RECORDS_PAGE}&page_size=${RECORDS_PAGE_SIZE}`)
+      return Array.isArray(records) ? records : (records?.items ?? [])
     },
   })
 

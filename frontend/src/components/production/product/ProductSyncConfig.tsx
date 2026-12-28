@@ -1,20 +1,15 @@
 'use client'
-import { formatError } from '@/lib/errors'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState } from 'react'
-import { Modal,
-  Form,
-  Input,
-  Switch,
-  Select,
-  Card,
-  Tag,
-  Button,
-  Space,
-} from 'antd'
+import { useEffect, useState } from 'react'
+import { Button, Card, Form, Input, Modal, Select, Space, Switch, Tag } from 'antd'
 import { SettingOutlined } from '@ant-design/icons'
+import { useQuery } from '@tanstack/react-query'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { formatError } from '@/lib/errors'
+import { unwrapResponse } from '@/lib/api/envelope'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { usePollingJob } from '@/hooks/usePollingJob'
+import { queryKeys } from '@/lib/query/keys'
 import {
   getSyncConfig,
   createSyncConfig,
@@ -22,46 +17,76 @@ import {
   deleteSyncConfig,
   pullFromFeishu,
 } from '@/actions/product-output'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { fetchPullJobState } from '@/lib/api/client/product-output'
+import type { components } from '@/types/generated/schema'
+
+type S = components['schemas']
+type SyncConfig = S['ProductSyncConfigResponse']
+
+/** 同步配置表单值（UI 表单字段） */
+interface SyncConfigFormValues {
+  app_token: string
+  table_id: string
+  auto_sync: boolean
+  sync_direction: string
+}
 
 interface ProductSyncConfigProps {
   productId: string
   onSynced?: () => void
 }
 
-interface SyncConfig {
-  id: string
-  product_id: string
-  app_token: string
-  table_id: string
-  field_mapping: Record<string, string> | null
-  auto_sync: boolean
-  sync_direction: string
-  last_sync_at: string | null
-}
-
 export default function ProductSyncConfig({ productId, onSynced }: ProductSyncConfigProps) {
   const { message } = useAppError()
-  const queryClient = useQueryClient()
+  const refresh = useListRefresh()
   const [configModalVisible, setConfigModalVisible] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [syncing, setSyncing] = useState(false)
+  const [syncJobId, setSyncJobId] = useState<string | null>(null)
+  const [syncStartedAt, setSyncStartedAt] = useState<number | null>(null)
   const [form] = Form.useForm()
 
   const { data: config = null } = useQuery<SyncConfig | null>({
-    queryKey: ['sync-config', productId],
+    queryKey: queryKeys.productSyncConfig(productId),
     queryFn: async () => {
       try {
         const res = await getSyncConfig(productId)
-        if (res.code === 200 && res.data) {
-          return res.data
-        }
+        return unwrapResponse<SyncConfig | null>(res) ?? null
       } catch {
-        // ignore
+        // 未配置同步时后端返回 404，这里按「无配置」处理
+        return null
       }
-      return null
     },
   })
+
+  const job = usePollingJob<S['SyncResult']>({
+    jobId: syncJobId,
+    startedAt: syncStartedAt,
+    queryKey: queryKeys.productOutputSyncJob('pull', syncJobId),
+    fetchJob: (jobId) => fetchPullJobState(productId, jobId),
+  })
+
+  useEffect(() => {
+    if (!syncJobId) return
+    const finish = () => {
+      setSyncJobId(null)
+      setSyncStartedAt(null)
+    }
+    if (job.phase === 'done') {
+      finish()
+      message.success(job.result?.message || '拉取成功')
+      onSynced?.()
+      void refresh([queryKeys.productSyncConfig()])
+    } else if (job.phase === 'failed') {
+      finish()
+      message.error(job.errorMessage || '拉取失败')
+    } else if (job.phase === 'timeout') {
+      finish()
+      message.warning('拉取任务执行超时，请稍后刷新列表确认结果')
+    } else if (job.phase === 'unavailable') {
+      finish()
+      message.warning('查不到拉取任务状态（服务可能已重启），请刷新列表确认结果')
+    }
+  }, [syncJobId, job.phase, job.result, job.errorMessage, message, onSynced, refresh])
 
   const handleOpenConfig = () => {
     if (config) {
@@ -82,32 +107,29 @@ export default function ProductSyncConfig({ productId, onSynced }: ProductSyncCo
   }
 
   const handleSaveConfig = async () => {
-    const values = await form.validateFields()
+    let values: SyncConfigFormValues
+    try {
+      values = await form.validateFields()
+    } catch {
+      // 表单校验失败：antd 已在字段下方提示，不重复报错
+      return
+    }
     setLoading(true)
     try {
       if (config) {
-        const res = await updateSyncConfig(config.id, values)
-        if (res.code === 200) {
-          message.success('配置已更新')
-          queryClient.invalidateQueries({ queryKey: ['sync-config'] })
-        } else {
-          message.error(formatError({ message: res.message }, '更新失败'))
-        }
+        await updateSyncConfig(config.id, values)
+        message.success('配置已更新')
       } else {
-        const res = await createSyncConfig({
+        await createSyncConfig({
           product_id: productId,
           ...values,
         })
-        if (res.code === 200) {
-          message.success('配置已创建')
-          queryClient.invalidateQueries({ queryKey: ['sync-config'] })
-        } else {
-          message.error(formatError({ message: res.message }, '创建失败'))
-        }
+        message.success('配置已创建')
       }
+      await refresh([queryKeys.productSyncConfig()])
       setConfigModalVisible(false)
-    } catch {
-      message.error('保存配置失败')
+    } catch (err) {
+      message.error(formatError(err, '保存配置失败'))
     } finally {
       setLoading(false)
     }
@@ -117,17 +139,23 @@ export default function ProductSyncConfig({ productId, onSynced }: ProductSyncCo
     if (!config) return
     setLoading(true)
     try {
-      const res = await deleteSyncConfig(config.id)
-      if (res.code === 200) {
-        message.success('配置已删除')
-        queryClient.invalidateQueries({ queryKey: ['sync-config'] })
-      } else {
-        message.error(formatError({ message: res.message }, '删除失败'))
-      }
-    } catch {
-      message.error('删除配置失败')
+      await deleteSyncConfig(config.id)
+      message.success('配置已删除')
+      await refresh([queryKeys.productSyncConfig()])
+    } catch (err) {
+      message.error(formatError(err, '删除配置失败'))
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handlePull = async () => {
+    try {
+      const jobId = await pullFromFeishu(productId)
+      setSyncStartedAt(Date.now())
+      setSyncJobId(jobId)
+    } catch (err) {
+      message.error(formatError(err, '拉取失败'))
     }
   }
 
@@ -141,26 +169,7 @@ export default function ProductSyncConfig({ productId, onSynced }: ProductSyncCo
           同步配置
         </Button>
         {config && (
-          <Button
-            onClick={async () => {
-              setSyncing(true)
-              try {
-                const res = await pullFromFeishu(productId)
-                if (res.code === 200) {
-                  message.success(res.data?.message || '拉取成功')
-                  onSynced?.()
-                  queryClient.invalidateQueries({ queryKey: ['sync-config'] })
-                } else {
-                  message.error(formatError({ message: res.message }, '拉取失败'))
-                }
-              } catch {
-                message.error('拉取失败')
-              } finally {
-                setSyncing(false)
-              }
-            }}
-            loading={syncing}
-          >
+          <Button onClick={handlePull} loading={syncJobId !== null}>
             手动拉取
           </Button>
         )}

@@ -184,7 +184,8 @@ export function isSectionVisible(key: DeviationSectionKey, ledger: DeviationLedg
       return (
         actions.includes('approve') ||
         actions.includes('reject') ||
-        actions.includes('resubmit')
+        actions.includes('resubmit') ||
+        actions.includes('countersign')
       )
     case 'final-code':
       // 系统自动确认后展示留痕；历史待确认单据仍按 final_code 动作可见
@@ -222,12 +223,16 @@ export function isSectionActionable(key: DeviationSectionKey, ledger: DeviationL
     case 'investigation':
       return actions.includes('investigate') || ledger.can_edit_investigation === true
     case 'cross-dept-review':
-      return (ledger.cross_dept_reviewers ?? []).some((row) => row.can_approve || row.can_investigate)
+      return (ledger.cross_dept_reviewers ?? []).some(
+        (row) => row.can_approve || row.can_investigate || row.can_add_sign,
+      )
     case 'review':
       return (
         actions.includes('approve') ||
         actions.includes('reject') ||
-        actions.includes('resubmit')
+        actions.includes('resubmit') ||
+        actions.includes('add_sign') ||
+        actions.includes('countersign')
       )
     case 'final-code':
       // 系统自动确认，不产生人工待办

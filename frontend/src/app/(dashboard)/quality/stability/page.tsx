@@ -35,6 +35,7 @@ import {
   LineChartOutlined,
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
+import { PageHeader } from '@/components/ui'
 import {
   StabilityStudy,
   StabilityStudyListItem,
@@ -61,6 +62,8 @@ import {
   getStabilityStudySampleNodes,
 } from '@/actions/quality'
 import { DataUnavailable } from '@/components/common/DataUnavailable'
+import PersonSelect, { type PickedPerson } from '@/components/common/PersonSelect'
+import { unwrapResponse } from '@/lib/api/envelope'
 
 const { RangePicker } = DatePicker
 const { TextArea } = Input
@@ -99,6 +102,7 @@ export default function StabilityStudyPage() {
 
   // 表单
   const [createForm] = Form.useForm()
+  const watchedDeveloperName = Form.useWatch('developer_name', createForm)
   const [submitLoading, setSubmitLoading] = useState(false)
 
   // 打开即加载：已提交的筛选条件 / 翻页变化 → queryKey 变化 → 自动重取。
@@ -152,18 +156,21 @@ export default function StabilityStudyPage() {
     try {
       const response = await getStabilityStudy(record.id)
       if (response.code === 200 || response.code === 0) {
-        setEditingRecord(response.data!)
+        const detail = unwrapResponse<StabilityStudy>(response)
+        setEditingRecord(detail)
         setModalTitle('编辑稳定性试验方案')
         createForm.setFieldsValue({
-          ...response.data,
-          start_date: response.data?.start_date ? dayjs(response.data.start_date) : null,
-          end_date: response.data?.end_date ? dayjs(response.data.end_date) : null,
-          expiry_date: response.data?.expiry_date ? dayjs(response.data.expiry_date) : null,
+          ...detail,
+          start_date: detail?.start_date ? dayjs(detail.start_date) : null,
+          end_date: detail?.end_date ? dayjs(detail.end_date) : null,
+          expiry_date: detail?.expiry_date ? dayjs(detail.expiry_date) : null,
         })
-        // 加载取样节点
+        // 加载取样节点（后端返回裸数组，兼容历史信封格式）
         const nodesResponse = await getStabilityStudySampleNodes(record.id)
-        if (nodesResponse.code === 200 || nodesResponse.code === 0) {
-          setSampleNodes(nodesResponse.data || [])
+        if (Array.isArray(nodesResponse)) {
+          setSampleNodes(nodesResponse)
+        } else if (nodesResponse?.code === 200 || nodesResponse?.code === 0) {
+          setSampleNodes(unwrapResponse<StabilitySampleNode[]>(nodesResponse) ?? [])
         }
         setCreateModalVisible(true)
       } else {
@@ -179,11 +186,13 @@ export default function StabilityStudyPage() {
     try {
       const response = await getStabilityStudy(record.id)
       if (response.code === 200 || response.code === 0) {
-        setViewRecord(response.data!)
-        // 加载取样节点
+        setViewRecord(unwrapResponse<StabilityStudy>(response))
+        // 加载取样节点（后端返回裸数组，兼容历史信封格式）
         const nodesResponse = await getStabilityStudySampleNodes(record.id)
-        if (nodesResponse.code === 200 || nodesResponse.code === 0) {
-          setSampleNodes(nodesResponse.data || [])
+        if (Array.isArray(nodesResponse)) {
+          setSampleNodes(nodesResponse)
+        } else if (nodesResponse?.code === 200 || nodesResponse?.code === 0) {
+          setSampleNodes(unwrapResponse<StabilitySampleNode[]>(nodesResponse) ?? [])
         }
         setViewModalVisible(true)
       } else {
@@ -213,7 +222,8 @@ export default function StabilityStudyPage() {
   const handleSubmit = async (id: string) => {
     try {
       const response = await submitStabilityStudy(id)
-      if (response.code === 200 || response.code === 0 || response.data?.status) {
+      const submitted = unwrapResponse<{ status?: string } | null>(response)
+      if (response.code === 200 || response.code === 0 || submitted?.status) {
         message.success('提交成功')
         void studiesQuery.refetch()
       } else {
@@ -230,7 +240,8 @@ export default function StabilityStudyPage() {
       const response = await approveStabilityStudy(id, {
         approval_status: approved ? 'approved' : 'rejected',
       })
-      if (response.code === 200 || response.code === 0 || response.data?.status) {
+      const approvedPayload = unwrapResponse<{ status?: string } | null>(response)
+      if (response.code === 200 || response.code === 0 || approvedPayload?.status) {
         message.success(approved ? '审批通过' : '已驳回')
         void studiesQuery.refetch()
       } else {
@@ -262,14 +273,15 @@ export default function StabilityStudyPage() {
 
       setSubmitLoading(true)
 
-      let response: { code?: number; message?: string; data?: { study_no?: string; id?: string } }
+      let response: { code: number; message?: string; data?: { study_no?: string; id?: string } }
       if (editingRecord) {
         response = await updateStabilityStudy(editingRecord.id, submitData) as typeof response
       } else {
         response = await createStabilityStudy(submitData) as typeof response
       }
 
-      if (response.code === 200 || response.code === 0 || response.data?.study_no) {
+      const saved = unwrapResponse<{ study_no?: string; id?: string } | null>(response)
+      if (response.code === 200 || response.code === 0 || saved?.study_no) {
         message.success(editingRecord ? '更新成功' : '创建成功')
         setCreateModalVisible(false)
         void studiesQuery.refetch()
@@ -320,6 +332,7 @@ export default function StabilityStudyPage() {
         node_name: `${month}月`,
         planned_date: plannedDate.format('YYYY-MM-DD'),
         status: SampleNodeStatus.PENDING,
+        reminder_sent: false,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       }
@@ -526,14 +539,14 @@ export default function StabilityStudyPage() {
 
   return (
     <div style={{ padding: 24 }}>
-      <h1 className="text-[22px] font-semibold text-[var(--color-charcoal)] mb-4">稳定性</h1>
+      <PageHeader title="稳定性" className="mb-4" />
       <Card>
         <div style={{ marginBottom: 16 }}>
           <Row gutter={16}>
             <Col span={4}>
               <Input
                 placeholder="方案编号"
-                value={filters.study_no}
+                value={filters.study_no ?? ''}
                 onChange={(e) => setFilters({ ...filters, study_no: e.target.value })}
                 allowClear
               />
@@ -541,7 +554,7 @@ export default function StabilityStudyPage() {
             <Col span={4}>
               <Input
                 placeholder="产品编码"
-                value={filters.product_code}
+                value={filters.product_code ?? ''}
                 onChange={(e) => setFilters({ ...filters, product_code: e.target.value })}
                 allowClear
               />
@@ -549,7 +562,7 @@ export default function StabilityStudyPage() {
             <Col span={4}>
               <Input
                 placeholder="产品名称"
-                value={filters.product_name}
+                value={filters.product_name ?? ''}
                 onChange={(e) => setFilters({ ...filters, product_name: e.target.value })}
                 allowClear
               />
@@ -750,8 +763,22 @@ export default function StabilityStudyPage() {
                         </Form.Item>
                       </Col>
                       <Col span={8}>
-                        <Form.Item name="developer_name" label="研发人员">
-                          <Input placeholder="研发人员" />
+                        <Form.Item
+                          name="developer_id"
+                          label="研发人员"
+                          getValueFromEvent={(person: PickedPerson | null) => person?.id}
+                        >
+                          <PersonSelect
+                            allowClear
+                            placeholder="搜索姓名选择研发人员"
+                            label={watchedDeveloperName}
+                            onChange={(person) => {
+                              createForm.setFieldsValue({ developer_name: person?.name ?? undefined })
+                            }}
+                          />
+                        </Form.Item>
+                        <Form.Item name="developer_name" hidden>
+                          <Input />
                         </Form.Item>
                       </Col>
                     </Row>

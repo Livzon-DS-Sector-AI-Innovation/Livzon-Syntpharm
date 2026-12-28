@@ -1,4 +1,5 @@
 import { apiFetchData, apiFetchPaginated, getApiBaseUrl } from '@/lib/api/server/base'
+import type { components, operations } from '@/types/generated/schema'
 import type {
   CqaGroupRule,
   CqaGroupRulePayload,
@@ -7,7 +8,7 @@ import type {
   CpvBatch,
   CpvBatchListResponse,
   CpvBatchWide,
-  CpvCqaAiAnalysis,
+  CpvBatchWideListResponse,
   CpvCqaAnalysis,
   CpvCqaChipsData,
   CpvImportPreview,
@@ -15,12 +16,29 @@ import type {
   CpvOverview,
   CpvParameter,
   CpvProduct,
-  CpvProductListResponse,
+  CpvProductPageResponse,
   CpvProductWithStats,
   CpvQcProductCandidate,
   QcProductItemOption,
   UpdateCpvProductInput,
 } from '@/types/quality-cpv'
+
+type CpvDataType = NonNullable<
+  NonNullable<operations['get_batches_api_v1_quality_cpv_products__product_id__batches_get']['parameters']['query']>['data_type']
+>
+type CpvProductsQuery = NonNullable<
+  operations['get_products_api_v1_quality_cpv_products_get']['parameters']['query']
+>
+type CpvBatchesQuery = NonNullable<
+  operations['get_batches_api_v1_quality_cpv_products__product_id__batches_get']['parameters']['query']
+>
+type CqaAnalysisQuery = NonNullable<
+  operations['get_cqa_analysis_api_v1_quality_cpv_products__cpv_product_id__cqa_analysis_get']['parameters']['query']
+>
+type AttachCpvStandardInput =
+  operations['attach_standard_api_v1_quality_cpv_products__product_id__standards_post']['requestBody']['content']['application/json']
+type QcStandardOption = components['schemas']['QcStandardResponse']
+type AsyncJobAccepted = components['schemas']['AsyncJobAccepted']
 
 export async function createCpvProduct(data: CreateCpvProductPayload): Promise<CpvProduct> {
   return apiFetchData<CpvProduct>(`${getApiBaseUrl()}/api/v1/quality/cpv/products`, {
@@ -99,7 +117,7 @@ export async function deleteCpvParameter(parameterId: string): Promise<void> {
 export async function previewCpvImport(
   formData: FormData,
   productId: string,
-  dataType: 'CPP' | 'CQA',
+  dataType: CpvDataType,
   importMode: string,
 ): Promise<CpvImportPreview> {
   const query = new URLSearchParams({ product_id: productId, data_type: dataType, import_mode: importMode })
@@ -115,7 +133,7 @@ export async function previewCpvImport(
 export async function confirmCpvImport(
   formData: FormData,
   productId: string,
-  dataType: 'CPP' | 'CQA',
+  dataType: CpvDataType,
   importMode: string,
   fileName: string,
   skipErrors: boolean,
@@ -137,10 +155,7 @@ export async function confirmCpvImport(
   })
 }
 
-export async function fetchCpvProducts(params?: {
-  page?: number
-  page_size?: number
-}): Promise<CpvProductListResponse> {
+export async function fetchCpvProducts(params?: CpvProductsQuery): Promise<CpvProductPageResponse> {
   const searchParams = new URLSearchParams()
   if (params?.page) searchParams.set('page', params.page.toString())
   if (params?.page_size) searchParams.set('page_size', params.page_size.toString())
@@ -154,7 +169,7 @@ export async function fetchCpvProduct(productId: string): Promise<CpvProduct> {
   return apiFetchData<CpvProduct>(`${getApiBaseUrl()}/api/v1/quality/cpv/products/${productId}`)
 }
 
-export async function fetchCpvParameters(productId: string, type: 'CPP' | 'CQA'): Promise<CpvParameter[]> {
+export async function fetchCpvParameters(productId: string, type: CpvDataType): Promise<CpvParameter[]> {
   return apiFetchData<CpvParameter[]>(
     `${getApiBaseUrl()}/api/v1/quality/cpv/products/${productId}/parameters?type=${type}`,
   )
@@ -162,7 +177,7 @@ export async function fetchCpvParameters(productId: string, type: 'CPP' | 'CQA')
 
 export async function fetchCpvBatches(
   productId: string,
-  params?: { data_type?: 'CPP' | 'CQA'; page?: number; page_size?: number },
+  params?: CpvBatchesQuery,
 ): Promise<CpvBatchListResponse> {
   const searchParams = new URLSearchParams()
   if (params?.data_type) searchParams.set('data_type', params.data_type)
@@ -177,9 +192,9 @@ export async function fetchCpvBatches(
 
 export async function fetchCpvWide(
   productId: string,
-  dataType: 'CPP' | 'CQA',
+  dataType: CpvDataType,
   pageSize = 2000,
-): Promise<{ items: CpvBatchWide[]; total: number }> {
+): Promise<CpvBatchWideListResponse> {
   const query = `?page=1&page_size=${pageSize}`
   return apiFetchPaginated<CpvBatchWide>(
     `${getApiBaseUrl()}/api/v1/quality/cpv/products/${productId}/${dataType.toLowerCase()}${query}`,
@@ -217,15 +232,7 @@ export async function fetchCqaChips(
 
 export async function fetchCqaAnalysis(
   productId: string,
-  params: {
-    cqa_name: string
-    standard_id?: string | null
-    item_id?: string | null
-    batch_from?: string
-    batch_to?: string
-    date_from?: string
-    date_to?: string
-  },
+  params: CqaAnalysisQuery,
 ): Promise<CpvCqaAnalysis> {
   const searchParams = new URLSearchParams({ cqa_name: params.cqa_name })
   if (params.standard_id) searchParams.set('standard_id', params.standard_id)
@@ -240,11 +247,7 @@ export async function fetchCqaAnalysis(
   )
 }
 
-export interface CqaAiJobState {
-  status: 'running' | 'done' | 'failed'
-  result: CpvCqaAiAnalysis | null
-  error: string | null
-}
+export type CqaAiJobState = components['schemas']['CpvCqaAiJobState']
 
 /**
  * 提交 CQA AI 分析任务，立刻返回 job_id（大模型调用最长 60 秒，不能占住 HTTP 请求）。
@@ -252,16 +255,8 @@ export interface CqaAiJobState {
  */
 export async function generateCqaAiAnalysis(
   productId: string,
-  params: {
-    cqa_name: string
-    standard_id?: string | null
-    item_id?: string | null
-    batch_from?: string
-    batch_to?: string
-    date_from?: string
-    date_to?: string
-  },
-): Promise<{ job_id: string }> {
+  params: CqaAnalysisQuery,
+): Promise<AsyncJobAccepted> {
   const searchParams = new URLSearchParams({ cqa_name: params.cqa_name })
   if (params.standard_id) searchParams.set('standard_id', params.standard_id)
   if (params.item_id) searchParams.set('item_id', params.item_id)
@@ -270,7 +265,7 @@ export async function generateCqaAiAnalysis(
   if (params.date_from) searchParams.set('date_from', params.date_from)
   if (params.date_to) searchParams.set('date_to', params.date_to)
 
-  return apiFetchData<{ job_id: string }>(
+  return apiFetchData<AsyncJobAccepted>(
     `${getApiBaseUrl()}/api/v1/quality/cpv/products/${productId}/cqa/ai-analysis?${searchParams.toString()}`,
     { method: 'POST' },
   )
@@ -289,7 +284,7 @@ export async function fetchCqaAiAnalysisJob(
 /** 给已有 CPV 品种追加一个质量标准，可一并配置该标准的 CQA 项目。 */
 export async function attachCpvStandard(
   productId: string,
-  data: { standard_id: string; cqa_item_ids?: string[] },
+  data: AttachCpvStandardInput,
 ): Promise<CpvProduct> {
   return apiFetchData<CpvProduct>(
     `${getApiBaseUrl()}/api/v1/quality/cpv/products/${productId}/standards`,
@@ -300,8 +295,8 @@ export async function attachCpvStandard(
 /** 取质量检验品种下的标准列表（供「关联标准」选择）。 */
 export async function fetchQcStandards(
   qcProductId: string,
-): Promise<{ id: string; code: string; name: string; is_default: boolean }[]> {
-  return apiFetchData<{ id: string; code: string; name: string; is_default: boolean }[]>(
+): Promise<QcStandardOption[]> {
+  return apiFetchData<QcStandardOption[]>(
     `${getApiBaseUrl()}/api/v1/quality/qc-report/products/${qcProductId}/standards`,
   )
 }

@@ -11,6 +11,7 @@ export const queryKeys = {
   // 模块配置 · 部门联系人
   departmentContacts: ['quality-department-contacts'] as QueryKey,
   deviationStatistics: ['quality-deviation-statistics'] as QueryKey,
+  deviationDashboard: ['quality-deviation-dashboard'] as QueryKey,
   deviationNotify: ['quality-deviation-notify'] as QueryKey,
 
   // 模块配置 · 试剂提醒
@@ -49,6 +50,50 @@ export const queryKeys = {
     params.length > 0 ? ['equipment-maintenance-plans', ...params] : ['equipment-maintenance-plans'],
   equipmentPersonnel: (...params: unknown[]): QueryKey =>
     params.length > 0 ? ['equipment-personnel', ...params] : ['equipment-personnel'],
+  equipmentInspectionTasks: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['equipment-inspection-tasks', ...params] : ['equipment-inspection-tasks'],
+
+  // 研发 · 统计与研究项
+  researchStats: ['research-stats'] as QueryKey,
+  researchTracks: (projectId?: string, trackTypeFilter?: string): QueryKey =>
+    projectId === undefined
+      ? ['research-tracks']
+      : trackTypeFilter === undefined
+        ? ['research-tracks', projectId]
+        : ['research-tracks', projectId, trackTypeFilter],
+  researchTrackDetail: (trackId?: string | null): QueryKey =>
+    trackId ? ['track-detail', trackId] : ['track-detail'],
+
+  // 质量 · 静态数据（标准品 / 培养基 / 液相对照品 / 色谱柱 / 贮存条件 / 总览）
+  staticDataList: (tabKey?: string, ...params: unknown[]): QueryKey =>
+    tabKey === undefined ? ['static-data-list'] : ['static-data-list', tabKey, ...params],
+  staticDataDict: (moduleType: string): QueryKey => ['static-data-dict', moduleType],
+  staticDataRecord: (moduleType: string, id: string | null): QueryKey => [
+    'static-data-record',
+    moduleType,
+    id,
+  ],
+  standardList: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['standard-list', ...params] : ['standard-list'],
+  standardStats: ['standard-stats'] as QueryKey,
+  mediumList: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['medium-list', ...params] : ['medium-list'],
+  mediumStats: ['medium-stats'] as QueryKey,
+  hplcReferenceList: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['hplc-reference-list', ...params] : ['hplc-reference-list'],
+  hplcReferenceStats: ['hplc-reference-stats'] as QueryKey,
+  hplcReferenceRecalAlert: ['hplc-reference-recal-alert'] as QueryKey,
+  hplcReferenceUsageHistory: (recordId?: string, page?: number): QueryKey =>
+    recordId === undefined
+      ? ['hplc-reference-usage-history']
+      : ['hplc-reference-usage-history', recordId, page ?? 1],
+  chromColumnList: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['chrom-column-list', ...params] : ['chrom-column-list'],
+  chromColumnStats: (categoryFilter?: number | 'all'): QueryKey =>
+    categoryFilter === undefined ? ['chrom-column-stats'] : ['chrom-column-stats', categoryFilter],
+  storageConditionList: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['storage-condition-list', ...params] : ['storage-condition-list'],
+  storageConditionStats: ['storage-condition-stats'] as QueryKey,
 
   // 注册 · 法规跟踪仪表盘
   regulationDashboard: ['regulation-dashboard'] as QueryKey,
@@ -92,9 +137,60 @@ export const queryKeys = {
   materialBalance: (...params: unknown[]): QueryKey =>
     params.length > 0 ? ['material-balance', ...params] : ['material-balance'],
 
+  // 生产 · 计划矩阵（M1）
+  planHead: (planId: string): QueryKey => ['plan-head', planId],
+  planMatrix: (planId: string, view = 'natural_month'): QueryKey => ['plan-matrix', planId, view],
+  planValidation: (planId: string): QueryKey => ['plan-validation', planId],
+  planStepSummary: (planId: string, view = 'natural_month'): QueryKey => ['plan-step-summary', planId, view],
+  planAchievement: (planId: string, view = 'natural_month'): QueryKey => ['plan-achievement', planId, view],
+  planLines: (planId: string): QueryKey => ['plan-lines', planId],
+  planEvents: (lineId: string): QueryKey => ['plan-events', lineId],
+  planOutsource: (lineId: string): QueryKey => ['plan-outsource', lineId],
+  planChanges: (planId: string): QueryKey => ['plan-changes', planId],
+  // 生产 · 销售计划（M2）
+  salesPlans: (...filters: unknown[]): QueryKey =>
+    filters.length > 0 ? ['sales-plans', ...filters] : ['sales-plans'],
+  salesPlanHead: (planId: string): QueryKey => ['sales-plan-head', planId],
+  salesVersions: (planId: string): QueryKey => ['sales-versions', planId],
+  salesStockSnapshots: (planMonth?: string): QueryKey => ['sales-stock-snapshots', planMonth ?? null],
+  salesLines: (planId: string): QueryKey => ['sales-lines', planId],
+  salesSummaries: (planId: string): QueryKey => ['sales-summaries', planId],
+  salesValidation: (planId: string): QueryKey => ['sales-validation', planId],
+  salesPendingDeliveries: (planId?: string): QueryKey => ['sales-pending-deliveries', planId ?? null],
+  salesOverdueDeliveries: (planId?: string): QueryKey => ['sales-overdue-deliveries', planId ?? null],
+  salesDeliveryChanges: (lineId: string): QueryKey => ['sales-delivery-changes', lineId],
+  // 生产 · 销售衔接（M3）
+  salesGaps: (planId: string): QueryKey => ['sales-gaps', planId],
+  salesAnalytics: (planMonth: string): QueryKey => ['sales-analytics', planMonth],
+
   // 生产 · 产品产量 / 标签复核
   annualReview: (year: number): QueryKey => ['annual-review', year],
   productOutputAllProducts: ['product-output-all-products'] as QueryKey,
+  /** 产品管理 · 车间产品列表（写后失效） */
+  workshopProducts: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['workshop-products', ...params] : ['workshop-products'],
+  /** 产品产量 · 车间产品汇总（写后失效） */
+  productSummaries: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['product-summaries', ...params] : ['product-summaries'],
+  /** 产品产量 · 记录列表（写后失效） */
+  productOutputs: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['product-outputs', ...params] : ['product-outputs'],
+  /** 产品产量 · 汇总统计 */
+  productOutputSummary: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['product-output-summary', ...params] : ['product-output-summary'],
+  /** 产品同步配置（前缀保持 sync-config，写后失效） */
+  productSyncConfig: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['sync-config', ...params] : ['sync-config'],
+  /** 产品产量 · 飞书同步异步任务轮询 */
+  productOutputSyncJob: (kind: string, jobId: string | null): QueryKey => [
+    'product-output-sync-job',
+    kind,
+    jobId,
+  ],
+  /** 产品产量 · 导出异步任务轮询 */
+  productOutputExportJob: (jobId: string | null): QueryKey => ['product-output-export-job', jobId],
+  /** 产品产量 · 从飞书导入异步任务轮询 */
+  productOutputImportJob: (jobId: string | null): QueryKey => ['product-output-import-job', jobId],
   labelVerifications: (...filters: unknown[]): QueryKey =>
     filters.length > 0 ? ['label-verifications', ...filters] : ['label-verifications'],
   labelVerificationStatistics: ['label-verification-statistics'] as QueryKey,
@@ -159,6 +255,15 @@ export const queryKeys = {
   safetyScheduledTaskFeishuChats: ['safety-scheduled-task-feishu-chats'] as QueryKey,
   safetyPptGenerationJob: (jobId: string | null): QueryKey => ['safety-ppt-generation-job', jobId],
   knowledgeArticle: ['knowledge-article'] as QueryKey,
+  // 生产计划主数据（M0，模块配置 → 计划主数据页签）
+  planMasterWorkshops: ['plan-master-workshops'] as QueryKey,
+  planMasterSteps: ['plan-master-steps'] as QueryKey,
+  planMasterWorkshopSteps: ['plan-master-workshop-steps'] as QueryKey,
+  planMasterStepLinks: ['plan-master-step-links'] as QueryKey,
+  planMasterProducts: ['plan-master-products'] as QueryKey,
+  planMasterCustomers: ['plan-master-customers'] as QueryKey,
+  planMasterSalespeople: ['plan-master-salespeople'] as QueryKey,
+  planMasterBatchSizes: ['plan-master-batch-sizes'] as QueryKey,
   // 质量管理 · 持续工艺验证（CPV）与质量检验台账（QC）
   cppBatches: (productId: string, batchNo: string, startDate: string, endDate: string, page: number): QueryKey =>
     ['cpp-batches', productId, batchNo, startDate, endDate, page],

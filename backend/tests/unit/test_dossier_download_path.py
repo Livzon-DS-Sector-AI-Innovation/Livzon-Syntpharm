@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """导出文件下载路径解析的白名单防护单元测试。
 
 只测纯函数 ``_resolve_export_file``：``filename`` 来自 query（外部不可信），

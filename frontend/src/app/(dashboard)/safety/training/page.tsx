@@ -87,11 +87,8 @@ export default function TrainingPage() {
 
   // Certificate tab state
   const [activeTab, setActiveTab] = useState('training')
-  const [certificates, setCertificates] = useState<TrainingRecord[]>([])
-  const [certTotal, setCertTotal] = useState(0)
   const [certPage, setCertPage] = useState(1)
   const [certPageSize, setCertPageSize] = useState(20)
-  const [certLoading, setCertLoading] = useState(false)
   const [certStatusFilter, setCertStatusFilter] = useState<string | undefined>()
   const [certKeyword, setCertKeyword] = useState('')
 
@@ -120,6 +117,30 @@ export default function TrainingPage() {
   const trainings = trainingsData?.data || []
   const trainingTotal = trainingsData?.total || 0
   const loading = isLoading
+
+  const {
+    data: certificatesData,
+    isLoading: certLoading,
+    refetch: refetchCertificates,
+  } = useQuery({
+    queryKey: ['safety-training-certificates', { certPage, certPageSize, certStatusFilter, certKeyword }],
+    queryFn: async () => {
+      const response = await getTrainingCertificates({
+        page: certPage,
+        page_size: certPageSize,
+        certificate_status: certStatusFilter,
+        keyword: certKeyword || undefined,
+      })
+      if (response.code === 200) {
+        return { data: response.data || [], total: response.meta?.total || 0 }
+      }
+      return { data: [], total: 0 }
+    },
+    enabled: activeTab === 'certificate',
+  })
+
+  const certificates = certificatesData?.data || []
+  const certTotal = certificatesData?.total || 0
 
 
 
@@ -260,26 +281,10 @@ export default function TrainingPage() {
     }
   }
 
-  const loadCertificates = async () => {
-    setCertLoading(true)
-    try {
-      const response = await getTrainingCertificates({
-        page: certPage, page_size: certPageSize,
-        certificate_status: certStatusFilter,
-        keyword: certKeyword || undefined,
-      })
-      if (response.code === 200) {
-        setCertificates(response.data || [])
-        setCertTotal(response.meta?.total || 0)
-      }
-    } catch {
-      message.error('加载证书列表失败')
-    } finally {
-      setCertLoading(false)
-    }
+  const loadCertificates = () => {
+    setCertPage(1)
+    void refetchCertificates()
   }
-
-  // Load certificates when tab switches or filters change
 
   const handleManageRecords = (record: SafetyTraining) => {
     setCurrentTrainingId(record.id)

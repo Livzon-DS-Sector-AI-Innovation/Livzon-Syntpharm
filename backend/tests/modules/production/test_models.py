@@ -1,7 +1,8 @@
-# mypy: ignore-errors
 """Production module model tests."""
 
 from __future__ import annotations
+
+from datetime import date
 
 from sqlalchemy import select
 
@@ -20,7 +21,11 @@ async def test_batch_model_creation(db_session, sample_batch_data):
 
 
 async def test_production_plan_model_creation(db_session, sample_production_plan_data):
-    plan = ProductionPlan(**sample_production_plan_data)
+    plan = ProductionPlan(
+        **sample_production_plan_data,
+        period_start=date(2026, 12, 1),
+        period_end=date(2026, 12, 31),
+    )
     db_session.add(plan)
     await db_session.commit()
 

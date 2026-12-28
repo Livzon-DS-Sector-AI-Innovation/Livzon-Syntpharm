@@ -1,6 +1,6 @@
 # AI Audit Plan
 
-This document defines a fixed audit procedure for the Livzon-Syntpharm monorepo. The audit checks compliance with `AGENTS.md` using 16 fixed categories. Each category references specific AGENTS.md rules, defines exact directories to inspect, and specifies questions to answer.
+This document defines a fixed audit procedure for the Livzon-Syntpharm monorepo. The audit checks compliance with `AGENTS.md` using 17 fixed categories. Each category references specific AGENTS.md rules, defines exact directories to inspect, and specifies questions to answer.
 
 No scanners, scripts, or automation. This document IS the procedure. Feed one category at a time to an AI auditor with the relevant source files.
 
@@ -23,6 +23,8 @@ No scanners, scripts, or automation. This document IS the procedure. Feed one ca
 13. [Docker and deployment](#13-docker-and-deployment)
 14. [E2E](#14-e2e)
 15. [SQL 注入与不安全查询](#15-sql-注入与不安全查询)
+16. [React Hooks 与 React Compiler](#16-react-hooks-与-react-compiler)
+17. [前端测试](#17-前端测试)
 
 ---
 
@@ -378,36 +380,30 @@ Full audit
 
 **认证与权限:**
 
-认证来源：`Authorization: Bearer <jwt>` header 或 `auth_token` cookie（飞书 SSO）。
+认证来源：`Authorization: Bearer <jwt>` header 或 `auth_token` cookie（飞书 SSO / 本地登录）。
 
-**依赖注入** — 从 `app.core.deps` 导入。新增业务接口必须显式选择以下三者之一：
+**唯一规则** — 从 `app.core.deps` 导入。所有挂载的业务与系统路由一律强制登录，必须声明 `current_user: RequiredUser` 或内部依赖 `require_current_user` 的权限依赖（如 `require_permission(...)`），未登录一律返回 401：
 
 ```python
-from app.core.deps import RequiredUser, OptionalUser
+from app.core.deps import RequiredUser
 ```
 
-| 选项 | 参数声明 | 类型 | 未登录行为 | 使用场景 |
-|---|---|---|---|---|
-| `RequiredUser` | `current_user: RequiredUser` | `User` | 返回 401 | **默认**。所有业务 API 必须使用 |
-| `OptionalUser` | `current_user: OptionalUser` | `User \| None` | 返回 `None`（端点可判断） | 少数场景：AI 工具、公开参考数据等允许未登录访问的接口 |
-| public（不注入） | 不声明 `current_user` 参数 | — | 不解析用户 | 仅 SSO 认证流程、飞书 webhook 回调、E2E 测试 |
+- **禁止 `OptionalUser` / `CurrentUser` 作为路由注解**：已停止导出并禁用，仅保留底层原语 `get_current_user` 供 `require_current_user` 复用及测试覆写
+- **禁止 allowlist / 免登录装饰器机制**：不得新增免鉴权白名单或路由标记，由运行期派生路由表测试 `backend/tests/integration/test_route_auth_coverage.py` 在 CI 中强制校验依赖链与真实无 token 401 响应（决策见 `docs/adr/0015-all-routes-require-login.md`）
 
-`OptionalUser` 与 public 的区别：`OptionalUser` 仍然会解析 JWT/cookie，端点可以拿到用户信息做条件逻辑。public 完全不解析，适合无需用户上下文的端点。
-
-**默认规则：**
-- 所有业务 API 默认需要登录，使用 `RequiredUser`
-- 新增业务接口时必须从 `RequiredUser` / `OptionalUser` / public（不声明参数）中显式选择
-- 未声明的业务接口按 `RequiredUser` 处理
-
-**公开接口（无需登录）：**
+**固定豁免接口（物理上无法携带用户 token，写死在派生测试并自证存在）：**
 
 | 端点 | 原因 | 认证方式 |
 |---|---|---|
+| `GET /health`、`/health/live`、`/health/ready` | 容器存活与就绪探针 | 无 |
 | `GET /api/v1/identity/auth/login` | 飞书 SSO 登录入口 | 无 |
 | `GET /api/v1/identity/auth/callback` | 飞书 SSO 回调 | 无 |
 | `GET /api/v1/identity/auth/logout` | 登出 | 无 |
-| `POST /api/v1/identity/auth/test-login` | E2E 测试专用 | `APP_ENV` 环境变量守卫 |
-| `POST /api/v1/hr/webhook/feishu-approval` | 飞书审批回调 | 飞书验证 token + 签名 |
+| `POST /api/v1/identity/auth/local/login` | 本地账号密码登录 | 账号密码校验 |
+| `GET /api/v1/identity/auth/h5/config` | 飞书网页应用免登配置 | 无（仅返回可公开 App ID） |
+| `POST /api/v1/identity/auth/h5/login` | 飞书网页应用免登登录 | 飞书一次性预授权 code |
+| `POST /api/v1/identity/auth/test-login` | E2E 测试专用 | `APP_ENV` 与密钥守卫 |
+| `POST /api/v1/hr/webhook/feishu-approval` | 飞书审批回调 | 飞书验证 token + HMAC 签名 |
 
 **Feishu Webhook 处理：**
 
@@ -440,8 +436,8 @@ from app.core.deps import RequiredUser, OptionalUser
 3. Are all responses using the standard response format from `app/core/response.py`?
 4. Are business logic errors using `app/core/exceptions.py` (not generic HTTPException)?
 5. Do DELETE operations use soft delete (`is_deleted` flag) instead of physical deletion?
-6. Does each endpoint explicitly declare its auth requirement (`RequiredUser`, `OptionalUser`, or public)?
-7. Are any business API endpoints using `OptionalUser` or public when they should use `RequiredUser`?
+6. Does every non-exempt route depend on `RequiredUser` / `require_current_user` (with no `OptionalUser` / `CurrentUser` route annotations or allowlist decorators)?
+7. Are any unauthenticated routes added outside the fixed exempt set enforced by `backend/tests/integration/test_route_auth_coverage.py`?
 8. Do Feishu webhook endpoints verify the request using `_verify_feishu_callback_signature()` from `app/platform/identity/service.py`?
 9. Are Feishu webhook endpoints free of `RequiredUser`, `get_current_user`, and missing token verification?
 10. Do webhook handlers return the challenge response for Feishu URL verification?
@@ -1091,11 +1087,40 @@ Full audit
 5. Are there direct state mutations (array.push, object.property = value)?
 6. Are `useCallback` or `useRef` used appropriately to stabilize dependencies?
 
+## 17. 前端测试
+
+> 本类别涉及受保护治理文档更新，需架构负责人审批（对应 `frontend/AGENTS.md`「前端测试（数据接线测试）」与 `docs/adr/0013-frontend-data-wiring-tests.md`）。
+
+### Audit type
+Full audit
+
+### Rules (from AGENTS.md)
+
+**前端 / 前端测试（数据接线测试）:**
+- 每个新增或变更的渲染路径取数页面必须同步提供数据接线测试；无取数页面按定义排除，不维护例外清单
+- 唯一网络 Mock 接缝为 MSW 拦截全局 `fetch`，禁止 `vi.mock` 自有 API 模块或 Server Actions 模块
+- MSW handler 按模块归属在 `frontend/tests/mocks/handlers/`，必须基于 `@/types/generated/schema` 类型化并构造 API Response Envelope
+- 客户端路径使用 Render Entry，服务端/薄服务端路径使用 Function Entry + 受委托子组件 Render Entry
+- 断言仅针对外部行为（离开页面的 HTTP 请求 URL/query 参数与用户可见的渲染行/合计/空态/错误态）
+
+### Directories to inspect
+- `frontend/src/app/`
+- `frontend/src/components/`
+- `frontend/tests/`
+
+### Questions
+
+1. Does every newly added or modified data-fetching page (on its render path) have a corresponding data-wiring test under `frontend/tests/modules/`?
+2. Is MSW intercepting global `fetch` the sole network mock seam, with zero `vi.mock` calls mocking own API (`@/lib/api/*`) or Server Action (`@/actions/*`) modules?
+3. Are all MSW handlers typed from `@/types/generated/schema` (Generated Types) and constructing full API Response Envelopes (`{ code, message, data, meta? }`)?
+4. Do server-fetching and thin-server pages cover both the server API/action function entry and delegated child component render entry?
+5. Do test assertions target only external behavior (outgoing HTTP URL/query params and visible rendered rows/totals/empty/error states) rather than internal implementation details?
+
 ## Audit procedure
 
 ### Baseline audit (run once for the full repository)
 
-For each category 1–16 in sequence:
+For each category 1–17 in sequence:
 1. Read this category's section above
 2. Read the referenced AGENTS.md sections (including any exception clauses)
 3. Check the [Explicit exceptions](#explicit-exceptions-from-agentsmd) table for this category
@@ -1104,7 +1129,7 @@ For each category 1–16 in sequence:
 6. Report counts: files inspected, not inspected, rules evaluated, not evaluated
 7. Record findings in `docs/ai-audit-findings.md`
 
-After all 16 categories:
+After all 17 categories:
 - Fix confirmed violations that should be corrected immediately
 - Mark accepted exceptions with reason, approver, and date
 - Commit `docs/ai-audit-findings.md`

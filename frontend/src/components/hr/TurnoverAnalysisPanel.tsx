@@ -7,7 +7,7 @@ import { BulbOutlined, ReloadOutlined } from '@ant-design/icons'
 import ReactMarkdown from 'react-markdown'
 import { fetchHrJob } from '@/lib/api/client/hr'
 import { submitTurnoverAnalysisJob } from '@/actions/hr'
-import type { TurnoverAnalysisResponse } from '@/types/hr'
+import type { TurnoverAnalysisData } from '@/types/hr'
 
 type Stage = 'idle' | 'extracting' | 'thinking' | 'streaming' | 'done' | 'error'
 
@@ -21,7 +21,7 @@ const THINKING_STEPS = [
 export default function TurnoverAnalysisPanel() {
   const [stage, setStage] = useState<Stage>('idle')
   const [errorMsg, setErrorMsg] = useState('')
-  const [result, setResult] = useState<TurnoverAnalysisResponse | null>(null)
+  const [result, setResult] = useState<TurnoverAnalysisData | null>(null)
   const [displayedText, setDisplayedText] = useState('')
   const [stepIndex, setStepIndex] = useState(0)
   const [noTransition, setNoTransition] = useState(false)
@@ -31,9 +31,9 @@ export default function TurnoverAnalysisPanel() {
     const lines = [
       `## AI分析`,
       '',
-      result.data.ai_summary,
+      result.ai_summary,
       '',
-      ...result.data.ai_suggestions.flatMap((s, i) => [
+      ...result.ai_suggestions.flatMap((s, i) => [
         `### 建议${i + 1}`,
         s.suggestion,
         '',
@@ -60,22 +60,22 @@ export default function TurnoverAnalysisPanel() {
     return () => clearInterval(timer)
   }, [stage, fullMarkdown])
 
-  /* eslint-disable react-hooks/set-state-in-effect -- Animation timer (setInterval + setStepIndex), not data fetching */
   useEffect(() => {
     if (stage !== 'extracting' && stage !== 'thinking') {
-      setStepIndex(0)
-      setNoTransition(false)
       return
     }
+    let resetTimer: ReturnType<typeof setTimeout> | null = null
+    let raf1 = 0
+    let raf2 = 0
     const timer = setInterval(() => {
       setStepIndex((prev) => {
         const next = prev + 1
         if (next >= THINKING_STEPS.length) {
-          setTimeout(() => {
+          resetTimer = setTimeout(() => {
             setNoTransition(true)
             setStepIndex(0)
-            requestAnimationFrame(() => {
-              requestAnimationFrame(() => {
+            raf1 = requestAnimationFrame(() => {
+              raf2 = requestAnimationFrame(() => {
                 setNoTransition(false)
               })
             })
@@ -84,11 +84,17 @@ export default function TurnoverAnalysisPanel() {
         return next
       })
     }, 3000)
-    return () => clearInterval(timer)
+    return () => {
+      clearInterval(timer)
+      if (resetTimer) clearTimeout(resetTimer)
+      if (raf1) cancelAnimationFrame(raf1)
+      if (raf2) cancelAnimationFrame(raf2)
+    }
   }, [stage])
-  /* eslint-enable react-hooks/set-state-in-effect */
 
   const handleAnalyze = useCallback(async () => {
+    setStepIndex(0)
+    setNoTransition(false)
     setStage('extracting')
     setDisplayedText('')
     setErrorMsg('')
@@ -121,12 +127,7 @@ export default function TurnoverAnalysisPanel() {
           return
         }
         if (state.status === 'done') {
-          const data = {
-            code: 200,
-            message: 'success',
-            data: (state.result ?? {}) as TurnoverAnalysisResponse['data'],
-          } as TurnoverAnalysisResponse
-          setResult(data)
+          setResult((state.result ?? {}) as TurnoverAnalysisData)
 
           setStage('thinking')
           await new Promise((r) => setTimeout(r, 1500))
@@ -210,32 +211,32 @@ export default function TurnoverAnalysisPanel() {
                 <div className="flex justify-between text-sm">
                   <span className="text-[var(--color-slate)]">统计周期</span>
                   <span className="font-medium">
-                    {result.data.raw_data.period_start} 至 {result.data.raw_data.period_end}
+                    {result.raw_data.period_start} 至 {result.raw_data.period_end}
                   </span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-[var(--color-slate)]">入职人数</span>
                   <span className="font-medium text-[var(--color-success)]">
-                    {result.data.raw_data.onboarding_count} 人
+                    {result.raw_data.onboarding_count} 人
                   </span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-[var(--color-slate)]">离职人数</span>
                   <span className="font-medium text-[var(--color-error)]">
-                    {result.data.raw_data.departure_count} 人
+                    {result.raw_data.departure_count} 人
                   </span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-[var(--color-slate)]">人员流失率</span>
                   <span className="font-medium">
-                    {result.data.metrics.turnover_rate}%
+                    {result.metrics.turnover_rate}%
                   </span>
                 </div>
-                {Object.keys(result.data.raw_data.departure_by_reason).length > 0 && (
+                {Object.keys(result.raw_data.departure_by_reason).length > 0 && (
                   <div className="flex justify-between text-sm">
                     <span className="text-[var(--color-slate)]">离职原因分布</span>
                     <span className="font-medium text-right max-w-[70%]">
-                      {Object.entries(result.data.raw_data.departure_by_reason)
+                      {Object.entries(result.raw_data.departure_by_reason)
                         .map(([k, v]) => `${k}(${v})`)
                         .join('、')}
                     </span>

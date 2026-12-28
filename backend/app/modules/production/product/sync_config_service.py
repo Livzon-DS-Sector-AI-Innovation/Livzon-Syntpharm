@@ -43,14 +43,14 @@ class ProductSyncConfigService:
     async def delete_config(self, config_id: uuid.UUID) -> bool:
         return await self.repo.delete(config_id)
 
-    async def sync_push(self, product_id: uuid.UUID) -> SyncResult:
+    async def sync_push(self, product_id: uuid.UUID, only_failed: bool = False) -> SyncResult:
         config = await self.repo.get_by_product_id(product_id)
         if not config:
             return SyncResult(errors=["未找到同步配置"], message="请先配置同步")
 
         field_mapping = json.loads(config.field_mapping) if config.field_mapping else None
         service = ProductSyncService(self.session, config.app_token, config.table_id, field_mapping)
-        result = await service.push_to_feishu(str(product_id))
+        result = await service.push_to_feishu(str(product_id), only_failed=only_failed)
 
         await self.repo.update_last_sync(
             config.id,

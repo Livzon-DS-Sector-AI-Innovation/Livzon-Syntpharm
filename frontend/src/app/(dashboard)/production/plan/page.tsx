@@ -1,5 +1,18 @@
-import { PlanPageClient } from '@/components/production'
+import { BoundaryResult } from '@/components/common/BoundaryResult'
+import { PlanListClient } from '@/components/production/plan/PlanListClient'
+import { PERM } from '@/lib/permissions/codes'
+import { hasPermission } from '@/lib/permissions/server'
 
-export default function PlanPage() {
-  return <PlanPageClient />
+export const dynamic = 'force-dynamic'
+
+export default async function ProductionPlanPage() {
+  if (!(await hasPermission(PERM.plansRead))) {
+    return (
+      <div className="flex min-h-[70vh] items-center justify-center">
+        <BoundaryResult kind="forbidden" subTitle="访问生产计划需要「生产计划 - 查看」权限，请联系管理员分配。" />
+      </div>
+    )
+  }
+
+  return <PlanListClient />
 }

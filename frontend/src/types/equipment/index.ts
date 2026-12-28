@@ -40,11 +40,20 @@ export type {
   MaintenancePlanResponse,
 } from './generated-bridge'
 
-// Export enums and utility types from individual files
-export type { EquipmentStatus, EquipmentImportance, EquipmentClass } from './equipment'
-export type { WorkOrderType, WorkOrderPriority, WorkOrderStatus, VerificationResult } from './work-order'
-export type { CalibrationType, CalibrationResult, CalibrationPlanStatus } from './calibration'
-export type { MaintenancePlanStatus } from './maintenance'
+// Export generated enum & list response aliases from bridge (single source of truth)
+export type {
+  EquipmentStatus,
+  WorkOrderType,
+  WorkOrderPriority,
+  WorkOrderStatus,
+  CalibrationType,
+  CalibrationResult,
+  CalibrationPlanStatus,
+  MaintenancePlanStatus,
+  EquipmentListResponse,
+} from './generated-bridge'
+export type { EquipmentImportance, EquipmentClass } from './equipment'
+export type { VerificationResult } from './work-order'
 export type { FailureCodeType } from './failure-code'
 
 // Export request types from individual files
@@ -55,7 +64,6 @@ export type {
   UpdateEquipmentInput,
   CreateLocationInput,
   UpdateLocationInput,
-  EquipmentListResponse,
   ImportResult,
   ImportRowError,
 } from './equipment'
@@ -94,7 +102,7 @@ export type {
 
 // Export list response types from individual files
 export type { WorkOrderListResponse } from './work-order'
-export type { CalibrationPlanListResponse, CalibrationRecord, CalibrationRecordFilters, CalibrationRecordListResponse } from './calibration'
+export type { CalibrationPlanListResponse, CalibrationRecord, CalibrationRecordFilters, EquipmentCalibrationRecordListResponse } from './calibration'
 export type { SparePartListResponse, StockWarning, SparePartStockResponse } from './spare-part'
 export type { InspectionTemplateListResponse, InspectionRecordItem, InspectionCompleteInput } from './inspection-template'
 export type { MaintenancePlanListResponse } from './maintenance'

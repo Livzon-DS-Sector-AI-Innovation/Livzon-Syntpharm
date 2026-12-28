@@ -106,3 +106,63 @@ async def test_rejects_bad_verification_token(monkeypatch: pytest.MonkeyPatch) -
 async def test_accepts_valid_verification_token(monkeypatch: pytest.MonkeyPatch) -> None:
     _patch_settings(monkeypatch, token="expected")
     await hr_api._verify_feishu_approval_callback(_request(b"{}"), {"header": {"token": "expected"}})
+
+
+async def test_http_webhook_rejects_unsigned_without_side_effect(
+    anonymous_client: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """匿名 POST 飞书审批回调不带有效签名：返回 401 且不触发员工状态翻转。"""
+    called: list[str] = []
+
+    class _SpyService:
+        async def approve_employee(self, employee_number: str) -> Any:
+            called.append(employee_number)
+            raise AssertionError("未签名请求不应调用 approve_employee")
+
+    from app.main import app as fastapi_app
+
+    _patch_settings(monkeypatch, encrypt_key="secret-key")
+    fastapi_app.dependency_overrides[hr_api.get_employee_service] = lambda: _SpyService()
+    try:
+        response = await anonymous_client.post(
+            PATH,
+            json={"employee_number": "E0001"},
+        )
+    finally:
+        fastapi_app.dependency_overrides.pop(hr_api.get_employee_service, None)
+
+    assert response.status_code == 401
+    assert called == []
+
+
+async def test_http_webhook_accepts_valid_hmac_signature(
+    anonymous_client: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """带合法 HMAC-SHA256 签名（timestamp + nonce + encrypt_key + raw_body）的回调正常放行处理。"""
+    approved: list[str] = []
+
+    class _SpyService:
+        async def approve_employee(self, employee_number: str) -> Any:
+            approved.append(employee_number)
+            raise AssertionError("url_verification 不应调用 approve_employee")
+
+    from app.main import app as fastapi_app
+
+    _patch_settings(monkeypatch, encrypt_key="secret-key")
+    raw_body = b'{"challenge": "feishu-ok-token"}'
+    headers = {
+        **_signed_headers("secret-key", raw_body),
+        "Content-Type": "application/json",
+    }
+
+    fastapi_app.dependency_overrides[hr_api.get_employee_service] = lambda: _SpyService()
+    try:
+        response = await anonymous_client.post(PATH, content=raw_body, headers=headers)
+    finally:
+        fastapi_app.dependency_overrides.pop(hr_api.get_employee_service, None)
+
+    assert response.status_code == 200
+    assert response.json() == {"challenge": "feishu-ok-token"}
+    assert approved == []

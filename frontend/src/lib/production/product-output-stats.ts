@@ -22,7 +22,7 @@ export async function fetchAllProductOutputs(params: ProductOutputQueryParams = 
     }
     const items = (response.data ?? []) as ProductOutput[]
     all.push(...items)
-    total = response.meta?.total ?? all.length
+    total = Number(response.meta?.total ?? all.length)
     if (items.length < PAGE_SIZE) break
     page += 1
   }
