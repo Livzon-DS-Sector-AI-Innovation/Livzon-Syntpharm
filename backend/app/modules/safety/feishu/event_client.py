@@ -218,7 +218,7 @@ async def _handle_binary_message(ws, message: bytes) -> Any:  # type: ignore[no-
                         _frame_count["received"],
                     )
             except Exception:
-                logger.info(
+                logger.exception(
                     "安全飞书 CONTROL 帧(无 type header, 共 %d 帧)",
                     _frame_count["received"],
                 )

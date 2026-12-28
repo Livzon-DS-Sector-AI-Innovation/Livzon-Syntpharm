@@ -339,7 +339,7 @@ def _build_record(fields: dict, mapping: dict, defaults: dict | None = None) -> 
         try:
             val = extractor(raw)
         except Exception as e:
-            logger.warning("  Field extract error %s=%r: %s", fs_name, raw, e)
+            logger.exception("  Field extract error %s=%r: %s", fs_name, raw, e)
             val = None
         if val is not None:
             # Serialize JSON fields for raw SQL parameter binding
@@ -435,9 +435,9 @@ async def sync_table(
             inserted += 1
         except Exception as e:
             errors += 1
-            logger.error("  Insert error for record %s: %s", record_id, e)
+            logger.exception("  Insert error for record %s: %s", record_id, e)
             if errors <= 3:
-                logger.error(
+                logger.exception(
                     "  Record data: %s",
                     json.dumps(record, ensure_ascii=False, default=str),
                 )
@@ -461,7 +461,7 @@ async def _sync_one_table(client, config_key, field_map, defaults=None):
                 defaults=defaults,
             )
     except Exception as e:
-        logger.error("Failed to sync %s: %s", cfg["db_table"], e)
+        logger.exception("Failed to sync %s: %s", cfg["db_table"], e)
         return 0, 0
 
 

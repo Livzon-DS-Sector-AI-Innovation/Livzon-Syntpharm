@@ -26,6 +26,8 @@ export type HrSystemSettingsDataSchema = components['schemas']['HrSystemSettings
 export type DirectoryDepartmentNodeSchema = components['schemas']['DirectoryDepartmentNode']
 export type DirectoryPersonItemSchema = components['schemas']['DirectoryPersonItem']
 export type PrejobTemplateSchema = components['schemas']['PrejobTemplateResponse']
+export type HrApiResponseSchema = components['schemas']['ApiResponse']
+export type HrPaginationMetaSchema = components['schemas']['PaginationMeta']
 
 /** 前端历史培训页面（尚未接入后端 OpenAPI 契约）的最小响应结构。 */
 export interface LegacySopCatalogItem {
@@ -987,55 +989,62 @@ export function createHrHandlers(
       recorder,
     ),
 
-    // ── 历史前端培训接口（尚未纳入后端 OpenAPI spec，采用标准 API Response Envelope）──
+    // ── 历史前端培训接口（后端尚无对应路由与 OpenAPI 路径，信封基于生成的 ApiResponse / PaginationMeta 类型化）──
     http.get('*/api/v1/hr/sop-catalog/departments', ({ request }) => {
       recordLegacyRequest(recorder, request)
-      return HttpResponse.json(
-        { code: 200, message: 'success', data: sopDepartments },
-        { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } },
-      )
+      const body: HrApiResponseSchema = { code: 200, message: 'success', data: sopDepartments }
+      return HttpResponse.json(body, {
+        status: 200,
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+      })
     }),
     http.get('*/api/v1/hr/sop-catalog/categories', ({ request }) => {
       recordLegacyRequest(recorder, request)
-      return HttpResponse.json(
-        { code: 200, message: 'success', data: sopCategories },
-        { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } },
-      )
+      const body: HrApiResponseSchema = { code: 200, message: 'success', data: sopCategories }
+      return HttpResponse.json(body, {
+        status: 200,
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+      })
     }),
     http.get('*/api/v1/hr/sop-catalog', ({ request }) => {
       const url = recordLegacyRequest(recorder, request)
       const page = Number(url.searchParams.get('page') ?? 1)
       const pageSize = Number(url.searchParams.get('page_size') ?? 50)
-      return HttpResponse.json(
-        {
-          code: 200,
-          message: 'success',
-          data: sopCatalog,
-          meta: { page, page_size: pageSize, total: sopCatalogTotal },
-        },
-        { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } },
-      )
+      const meta: HrPaginationMetaSchema = { page, page_size: pageSize, total: sopCatalogTotal }
+      const body: HrApiResponseSchema = {
+        code: 200,
+        message: 'success',
+        data: sopCatalog,
+        meta,
+      }
+      return HttpResponse.json(body, {
+        status: 200,
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+      })
     }),
     http.get('*/api/v1/hr/trainers', ({ request }) => {
       const url = recordLegacyRequest(recorder, request)
       const page = Number(url.searchParams.get('page') ?? 1)
       const pageSize = Number(url.searchParams.get('page_size') ?? 50)
-      return HttpResponse.json(
-        {
-          code: 200,
-          message: 'success',
-          data: trainers,
-          meta: { page, page_size: pageSize, total: trainersTotal },
-        },
-        { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } },
-      )
+      const meta: HrPaginationMetaSchema = { page, page_size: pageSize, total: trainersTotal }
+      const body: HrApiResponseSchema = {
+        code: 200,
+        message: 'success',
+        data: trainers,
+        meta,
+      }
+      return HttpResponse.json(body, {
+        status: 200,
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+      })
     }),
     http.get('*/api/v1/hr/training-evaluations/pending', ({ request }) => {
       recordLegacyRequest(recorder, request)
-      return HttpResponse.json(
-        { code: 200, message: 'success', data: pendingEvaluations },
-        { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } },
-      )
+      const body: HrApiResponseSchema = { code: 200, message: 'success', data: pendingEvaluations }
+      return HttpResponse.json(body, {
+        status: 200,
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+      })
     }),
   ]
 }

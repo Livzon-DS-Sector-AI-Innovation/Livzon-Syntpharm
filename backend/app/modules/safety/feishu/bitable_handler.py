@@ -1116,7 +1116,7 @@ async def _create_hazard_from_bitable(
             result = await session.execute(stmt)
             existing_item = result.scalar_one_or_none()
             if existing_item:
-                logger.info(
+                logger.exception(
                     "唯一约束冲突后获取到已有记录: record_id=%s hazard_id=%s hazard_no=%s",
                     record_id,
                     existing_item.id,
