@@ -115,6 +115,14 @@ export const RESOURCE_TO_MENU: Record<string, string> = {
 
   // ── 环保管理 ──
   'environment:module': '@module',
+  'environment:overview': 'environment-overview',
+  'environment:gas': 'environment-gas',
+  'environment:water': 'environment-water',
+  'environment:ldar': 'environment-ldar',
+  'environment:hazardous-waste': 'environment-hazardous-waste',
+  'environment:activated-carbon': 'environment-activated-carbon',
+  'environment:monitoring-plan': 'environment-monitoring-plan',
+  'environment:dictionary': 'environment-settings',
   'environment:admin': 'environment-settings',
 
   // ── 能源管理 ──
@@ -333,8 +341,7 @@ export const MENU_NO_PERMISSION: Record<string, string> = {
   outbound: '出库管理暂未绑定独立权限码',
   stocktake: '功能开发中占位菜单',
 
-  // 环保管理
-  'environment-overview': '环保概览无需独立权限码',
+  // 环保管理（所有子菜单均已绑定独立权限资源）
 
   // 智能体
   'agent-overview': '能力概览无需独立权限码',

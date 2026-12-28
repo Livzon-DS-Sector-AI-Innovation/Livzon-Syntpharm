@@ -272,4 +272,33 @@ export const queryKeys = {
   qcProductDeleteImpact: (productId: string): QueryKey => ['qc-product-delete-impact', productId],
   qcItemAliases: (productId: string): QueryKey => ['qc-item-aliases', productId],
 
+  // 环保管理
+  envOverview: ['env-overview'] as QueryKey,
+  envBatches: (reportType: string): QueryKey => ['env-batches', reportType],
+  envBatch: (batchId: string | null): QueryKey => ['env-batch', batchId],
+  envGasRecords: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['env-gas-records', ...params] : ['env-gas-records'],
+  envGasFilterMeta: ['env-gas-filter-meta'] as QueryKey,
+  envNmhcSummary: (year?: number, outlet?: string): QueryKey => ['env-nmhc-summary', year ?? null, outlet ?? null],
+  envWaterRecords: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['env-water-records', ...params] : ['env-water-records'],
+  envWaterFilterMeta: ['env-water-filter-meta'] as QueryKey,
+  envLdarRecords: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['env-ldar-records', ...params] : ['env-ldar-records'],
+  envWasteRecords: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['env-waste-records', ...params] : ['env-waste-records'],
+  envWasteSyncStatus: ['env-waste-sync-status'] as QueryKey,
+  envDictionaries: (dictType?: string): QueryKey => ['env-dictionaries', dictType ?? 'all'],
+  envCarbonRecords: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['env-carbon-records', ...params] : ['env-carbon-records'],
+  envCarbonHistories: (recordId: string | null): QueryKey => ['env-carbon-histories', recordId],
+  envMonitoringPlan: (year?: number, type?: string, outlet?: string, month?: number, pendingOnly?: boolean): QueryKey => [
+    'env-monitoring-plan',
+    year ?? null,
+    type ?? null,
+    outlet ?? null,
+    month ?? null,
+    Boolean(pendingOnly),
+  ],
+
 } as const

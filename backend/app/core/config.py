@@ -139,6 +139,16 @@ class FeishuProductConfig(BaseModel):
     bitable_output_table_id: str = ""
 
 
+class FeishuEnvironmentConfig(BaseModel):
+    """Environment module — independent Feishu app for waste group chat & Bitable sync."""
+
+    credentials: FeishuAppCredentials = Field(default_factory=FeishuAppCredentials)
+    waste_chat_id: str = ""
+    waste_bitable_app_token: str = ""
+    waste_bitable_table_id: str = ""
+    ws_enabled: bool = False
+
+
 class FeishuAIQueryConfig(BaseModel):
     """AI-powered Bitable query settings."""
 
@@ -158,6 +168,7 @@ class FeishuSettings(BaseModel):
     training: FeishuTrainingConfig = Field(default_factory=FeishuTrainingConfig)
     product: FeishuProductConfig = Field(default_factory=FeishuProductConfig)
     energy: FeishuEnergyConfig = Field(default_factory=FeishuEnergyConfig)
+    environment: FeishuEnvironmentConfig = Field(default_factory=FeishuEnvironmentConfig)
     ai_query: FeishuAIQueryConfig = Field(default_factory=FeishuAIQueryConfig)
 
 

@@ -483,6 +483,12 @@ export const moduleMenus: ModuleMenu[] = [
     path: "/environment",
     children: [
       { key: "environment-overview", label: "环保概览", path: "/environment" },
+      { key: "environment-gas", label: "废气检测台账", path: "/environment/gas" },
+      { key: "environment-water", label: "废水检测台账", path: "/environment/water" },
+      { key: "environment-ldar", label: "LDAR 检测台账", path: "/environment/ldar" },
+      { key: "environment-hazardous-waste", label: "危废入库台账", path: "/environment/hazardous-waste" },
+      { key: "environment-activated-carbon", label: "活性炭换炭管理", path: "/environment/activated-carbon" },
+      { key: "environment-monitoring-plan", label: "自行监测计划", path: "/environment/monitoring-plan" },
       { key: "environment-settings", label: "模块配置", path: "/environment/settings" },
     ],
   },

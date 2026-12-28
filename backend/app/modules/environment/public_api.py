@@ -1,9 +1,17 @@
-"""Environment module public API — cross-module access points.
+"""Environment module public API — cross-module access points."""
 
-Other modules should import from this file instead of directly accessing
-internal service/repository/models.
-"""
+from __future__ import annotations
 
-# TODO: Module under development — add public API exports when service/repository are implemented
+from sqlalchemy.ext.asyncio import AsyncSession
 
-__all__: list[str] = []
+from app.modules.environment.schemas import EnvironmentOverviewData
+from app.modules.environment.service import EnvironmentService
+
+
+async def get_environment_summary(session: AsyncSession) -> EnvironmentOverviewData:
+    """Return read-only environment module summary counts."""
+    service = EnvironmentService(session)
+    return await service.get_overview(user_perms=set(), is_superuser=True)
+
+
+__all__ = ["get_environment_summary"]

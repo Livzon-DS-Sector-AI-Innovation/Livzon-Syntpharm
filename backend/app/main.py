@@ -280,6 +280,17 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
             extra={"biz_module": "app.main", "stage": "product_sync_retry"},
         )
 
+    # ── 环保管理定时任务（活性炭每日 09:00 提醒 / 危废每 10 分钟对账）──
+    try:
+        from app.modules.environment.scheduler import register as register_environment_scheduler
+
+        register_environment_scheduler()
+    except Exception:
+        logger.exception(
+            "环保管理定时任务注册失败",
+            extra={"biz_module": "app.main", "stage": "environment_scheduler"},
+        )
+
     # ── 设备模块飞书 WebSocket 长连接（独立交互机器人，原生 WebSocket） ──
     equipment_ws_task: asyncio.Task[None] | None = None
     if settings.feishu.equipment.credentials.app_id and settings.feishu.equipment.credentials.app_secret:
@@ -291,6 +302,11 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     from app.modules.safety.feishu.event_client import start_ws
 
     asyncio.create_task(_run_bg_coro("safety_feishu_ws", start_ws()))
+
+    # ── 环保模块专属飞书事件订阅（危废群消息 & 多维表格变更）──
+    from app.modules.environment.feishu_sync import start_env_ws
+
+    asyncio.create_task(_run_bg_coro("environment_feishu_ws", start_env_ws()))
 
     # ── Livzon 助手飞书交互卡片回调（开发环境可用 WebSocket 长连接）──
     if settings.LIVZON_FEISHU_CARD_CALLBACK_WS_ENABLED:
