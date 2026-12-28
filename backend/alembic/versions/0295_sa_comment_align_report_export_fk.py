@@ -21,8 +21,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0289_sa_comment_align_report_export_fk"
-down_revision: str | None = "0288_sa_template_type_unify"
+revision: str = "0295_sa_comment_align_report_export_fk"
+down_revision: str | None = "0294_sa_template_type_unify"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

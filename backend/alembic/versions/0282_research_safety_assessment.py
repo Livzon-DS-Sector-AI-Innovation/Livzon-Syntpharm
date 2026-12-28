@@ -31,8 +31,8 @@ from sqlalchemy.dialects.postgresql import UUID
 
 from alembic import op
 
-revision: str = "0276_research_safety_assessment"
-down_revision: str | None = "0267_drugs_registration_number_partial_unique"
+revision: str = "0282_research_safety_assessment"
+down_revision: str | None = "0281_add_operator_id_to_rd_research_findings"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

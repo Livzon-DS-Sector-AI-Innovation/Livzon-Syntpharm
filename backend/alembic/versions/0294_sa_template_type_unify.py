@@ -16,8 +16,8 @@ from collections.abc import Sequence
 
 from alembic import op
 
-revision: str = "0288_sa_template_type_unify"
-down_revision: str | None = "0287_sa_thermal_waived"
+revision: str = "0294_sa_template_type_unify"
+down_revision: str | None = "0293_sa_thermal_waived"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

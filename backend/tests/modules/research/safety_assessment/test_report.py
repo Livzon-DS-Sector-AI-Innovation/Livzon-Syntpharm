@@ -34,7 +34,7 @@ EXPECTED_KEYS = {
 }
 
 
-def _context(**overrides):
+def _context(**overrides: object) -> dict[str, object]:
     base = {
         "project_name": "测试品种",
         "api_name": "测试 API",

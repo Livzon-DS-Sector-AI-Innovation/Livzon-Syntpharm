@@ -5,6 +5,7 @@ HAZOP 已按需求 #255 剔除，但代码与表保留（方案 A），相关函
 """
 
 from types import SimpleNamespace
+from typing import cast
 
 from app.modules.research.safety_assessment.constants import (
     GRADE_HIGH,
@@ -12,6 +13,7 @@ from app.modules.research.safety_assessment.constants import (
     GRADE_MEDIUM,
     GRADE_UNKNOWN,
 )
+from app.modules.research.safety_assessment.models import SaHazopDeviation
 from app.modules.research.safety_assessment.service import overall
 
 
@@ -25,9 +27,9 @@ def test_overall_grade_equals_heat_grade_only() -> None:
     assert overall.worst_grade(GRADE_LOW, GRADE_HIGH) == GRADE_HIGH
 
 
-def _dev(**kwargs):
+def _dev(**kwargs: object) -> SaHazopDeviation:
     """构造一个只带判断字段的偏差替身。"""
-    base = {
+    base: dict[str, object] = {
         "applicable": True,
         "edited": True,
         "original_likelihood": None,
@@ -38,7 +40,7 @@ def _dev(**kwargs):
         "suggested_severity": None,
     }
     base.update(kwargs)
-    return SimpleNamespace(**base)
+    return cast(SaHazopDeviation, SimpleNamespace(**base))
 
 
 def test_worst_grade_picks_severe() -> None:

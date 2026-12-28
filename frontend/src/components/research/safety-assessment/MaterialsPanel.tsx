@@ -34,7 +34,6 @@ import {
   uploadSaFileAction,
 } from '@/actions/research/safety-assessment'
 import { fetchReactionSnapshot } from '@/lib/api/client/research/safety-assessment'
-import styles from './materials-panel.module.css'
 import {
   SA_MATERIAL_ROLE_LABELS,
   SA_MATERIAL_ROLE_OPTIONS,
@@ -636,7 +635,7 @@ export function MaterialsPanel({
         <Table<SaMaterialRead>
           rowKey="id"
           size="middle"
-          className={styles.table}
+          className="sa-materials-table"
           columns={columns}
           dataSource={rows}
           pagination={false}

@@ -15,8 +15,8 @@ from sqlalchemy.dialects.postgresql import UUID
 
 from alembic import op
 
-revision: str = "0284_sa_report_exports"
-down_revision: str | None = "0283_sa_regulatory_list_source"
+revision: str = "0290_sa_report_exports"
+down_revision: str | None = "0289_sa_regulatory_list_source"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

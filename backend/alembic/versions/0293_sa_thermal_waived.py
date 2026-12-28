@@ -16,8 +16,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0287_sa_thermal_waived"
-down_revision: str | None = "0286_sa_material_alias"
+revision: str = "0293_sa_thermal_waived"
+down_revision: str | None = "0292_sa_material_alias"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

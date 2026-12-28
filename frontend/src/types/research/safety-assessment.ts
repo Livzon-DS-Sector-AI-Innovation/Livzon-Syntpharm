@@ -5,6 +5,7 @@
  */
 
 import { NEUTRAL, SEMANTIC } from '@/lib/design'
+import type { components } from '@/types/generated/schema'
 
 export type SaRiskGrade = 'low' | 'medium' | 'high' | 'unknown'
 
@@ -173,7 +174,6 @@ export interface SaMaterialRead {
   notes: string | null
   /** 该 CAS 是否已有 SDS 文件 */
   has_sds: boolean
-  notes: string | null
 }
 
 /** 新增/编辑物料时提交的字段（编辑时全部可选） */
@@ -380,12 +380,7 @@ export const SA_FILE_KIND_LABELS: Record<SaFileKind, string> = {
 }
 
 /** 上传接口返回，对应后端 `schemas.SaUploadResult` */
-export interface SaUploadResult {
-  object_key: string
-  file_name: string
-  file_size: number
-  content_type: string | null
-}
+export type SaUploadResult = components['schemas']['SaUploadResult']
 
 /* ------------------------------------------------------------------ 法规清单 */
 

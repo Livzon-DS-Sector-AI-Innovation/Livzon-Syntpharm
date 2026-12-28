@@ -18,7 +18,7 @@ _SCRIPT_DIR = _BACKEND_DIR / "scripts" / "migration"
 if str(_SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPT_DIR))
 
-from project_portable import (  # noqa: E402
+from project_portable import (  # type: ignore[import-not-found]  # noqa: E402
     BUNDLE_FORMAT,
     Bundle,
     _coerce,

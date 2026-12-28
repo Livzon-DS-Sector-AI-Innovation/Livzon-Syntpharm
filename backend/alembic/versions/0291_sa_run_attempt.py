@@ -16,8 +16,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0285_sa_run_attempt"
-down_revision: str | None = "0284_sa_report_exports"
+revision: str = "0291_sa_run_attempt"
+down_revision: str | None = "0290_sa_report_exports"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
