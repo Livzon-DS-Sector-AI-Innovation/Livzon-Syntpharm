@@ -10,7 +10,6 @@ from typing import Any
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import get_settings
 from app.core.jobs import JobRunner, submit_job, submit_job_safe
 from app.core.storage import delete_object, get_object
 from app.core.storage import is_enabled as minio_enabled
@@ -331,7 +330,7 @@ class HazardService:
                 if os.path.exists(abs_path):
                     os.remove(abs_path)
         except OSError:
-            logger.debug("忽略异常 @ %s", "HazardService._cleanup_file", extra={"step": "cleanup_file"})
+            logger.exception("忽略异常 @ %s", "HazardService._cleanup_file", extra={"step": "cleanup_file"})
 
     @staticmethod
     def _cleanup_json_array_files(json_str: str | None) -> None:
@@ -344,7 +343,7 @@ class HazardService:
                     if isinstance(p, str):
                         HazardService._cleanup_file(p)
         except (json.JSONDecodeError, TypeError):
-            logger.debug(
+            logger.exception(
                 "忽略异常 @ %s",
                 "HazardService._cleanup_json_array_files",
                 extra={"step": "cleanup_json_array_files"},
@@ -579,7 +578,7 @@ class HazardService:
             try:
                 valid_ids.append(str(uuid.UUID(str(raw))))
             except (ValueError, AttributeError, TypeError):
-                logger.warning("整改负责人 UUID 非法，已忽略: %r", raw, extra={"raw_value": repr(raw)})
+                logger.exception("整改负责人 UUID 非法，已忽略: %r", raw, extra={"raw_value": repr(raw)})
         if not valid_ids:
             data.pop("rectification_responsible_person_ids", None)
             return
@@ -1064,14 +1063,14 @@ class HazardService:
                 )
             except Exception as e:
                 await knowledge_sp.rollback()
-                logger.warning(
+                logger.exception(
                     "法规知识库加载失败，继续不使用知识增强: %s",
                     e,
                     extra={"knowledge": "regulations", "error": str(e)},
                 )
                 knowledge_context = None
         except Exception as e:
-            logger.warning(
+            logger.exception(
                 "法规知识库加载失败，继续不使用知识增强: %s",
                 e,
                 extra={"knowledge": "regulations", "error": str(e)},
@@ -1126,7 +1125,7 @@ class HazardService:
             try:
                 photos = _json.loads(defect_photos.replace("\\", "/"))
             except (_json.JSONDecodeError, TypeError):
-                logger.warning(
+                logger.exception(
                     "defect_photos JSON 解析失败，返回空列表: raw=%s",
                     defect_photos[:200],
                     extra={"field": "defect_photos", "step": "parse_photos_json"},
@@ -1188,7 +1187,7 @@ class HazardService:
                         extra={"path": found_path, "mime": mime},
                     )
                 except Exception as exc:
-                    logger.warning("无法读取图片 %s: %s", found_path, exc, extra={"path": found_path})
+                    logger.exception("无法读取图片 %s: %s", found_path, exc, extra={"path": found_path})
             else:
                 # 本地文件不存在 → MinIO 模式下存的是 object_key，回落到对象存储读取
                 if minio_enabled():
@@ -1313,13 +1312,13 @@ class HazardService:
                 )
             except Exception as e:
                 await knowledge_sp.rollback()
-                logger.warning(
+                logger.exception(
                     "法规知识库加载失败，继续不使用知识增强: %s",
                     e,
                     extra={"knowledge": "regulations", "error": str(e)},
                 )
         except Exception as e:
-            logger.warning(
+            logger.exception(
                 "法规知识库加载失败，继续不使用知识增强: %s",
                 e,
                 extra={"knowledge": "regulations", "error": str(e)},
@@ -1565,16 +1564,16 @@ class HazardService:
     # ── AI 服务工厂 ──
 
     async def _get_ai_service(self) -> "AIService":
-        """获取文本模型 AIService（硬编码配置）"""
+        """获取文本模型 AIService"""
         from app.modules.safety.service.config import create_ai_service
 
-        return await create_ai_service("text")  # type: ignore[no-any-return]
+        return await create_ai_service("text")
 
     async def _get_vision_ai_service(self) -> "AIService":
-        """获取视觉模型 AIService（硬编码配置）"""
+        """获取视觉模型 AIService"""
         from app.modules.safety.service.config import create_ai_service
 
-        return await create_ai_service("vision")  # type: ignore[no-any-return]
+        return await create_ai_service("vision")
 
     async def run_hazard_ai_script(self, hazard_id: uuid.UUID, script_number: int) -> HazardReport | None:
         """执行隐患AI工作流脚本（1=AI隐患识别）。
@@ -1718,8 +1717,10 @@ async def _build_verify_card_content(
     level_labels = {1: "（部门负责人）", 2: "（分管领导）", 3: "（检查人员）"}
     level_text = level_labels.get(level, f"{level}级")
 
-    bitable_file_token = get_settings().feishu.safety.bitable_app_token
-    bitable_table_id = get_settings().feishu.safety.hazard_table_id
+    from app.shared.module_settings import get_secret_setting, get_setting
+
+    bitable_file_token = await get_secret_setting("safety", "SAFETY_FEISHU_BITABLE_APP_TOKEN", "")
+    bitable_table_id = await get_setting("safety", "SAFETY_FEISHU_BITABLE_HAZARD_TABLE_ID", "")
     bitable_url = (
         (f"https://www.feishu.cn/base/{bitable_file_token}?table={bitable_table_id}&record={hazard.feishu_record_id}")
         if hazard.feishu_record_id
@@ -2107,11 +2108,11 @@ async def _send_verify_notification(hazard: HazardReport, level: int) -> None:
                     extra={"hazard_no": hazard.hazard_no},
                 )
     except Exception as e:
-        logger.debug(
+        logger.exception(
             f"VERIFY_EXCEPTION: hazard_no={hazard.hazard_no} level={level} error={e}",
             extra={"hazard_no": hazard.hazard_no, "verify_level": level},
         )
-        logger.warning(
+        logger.exception(
             "复核通知异常: hazard_no=%s level=%s error=%s",
             hazard.hazard_no,
             level,
@@ -2201,8 +2202,10 @@ async def _send_rectification_notification(hazard: HazardReport) -> None:
                 },
             )
 
-        bitable_file_token = get_settings().feishu.safety.bitable_app_token
-        bitable_table_id = get_settings().feishu.safety.hazard_table_id
+        from app.shared.module_settings import get_secret_setting, get_setting
+
+        bitable_file_token = await get_secret_setting("safety", "SAFETY_FEISHU_BITABLE_APP_TOKEN", "")
+        bitable_table_id = await get_setting("safety", "SAFETY_FEISHU_BITABLE_HAZARD_TABLE_ID", "")
         bitable_url = (
             (
                 f"https://www.feishu.cn/base/{bitable_file_token}"
@@ -2493,13 +2496,13 @@ async def _send_rectification_notification(hazard: HazardReport) -> None:
             )
 
     except Exception as e:
-        logger.debug(
+        logger.exception(
             "RECTIFY_EXCEPTION: hazard_no=%s error=%s",
             hazard.hazard_no,
             e,
             extra={"hazard_no": hazard.hazard_no},
         )
-        logger.warning(
+        logger.exception(
             "整改通知异常: error=%s hazard_no=%s",
             e,
             hazard.hazard_no,

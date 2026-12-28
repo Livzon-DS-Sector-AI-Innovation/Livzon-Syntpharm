@@ -369,7 +369,7 @@ class DocCheckService:
             )
             return CheckStatus.COMPLETED.value
         except BadRequestException as exc:
-            logger.warning("文档校验前置条件不满足: check_id=%s detail=%s", check_id, exc.detail)
+            logger.exception("文档校验前置条件不满足: check_id=%s detail=%s", check_id, exc.detail)
             await self.repo.update_check(
                 check_id,
                 {"status": CheckStatus.FAILED.value, "result_summary": str(exc.detail or "校验执行失败")},
@@ -427,7 +427,7 @@ class DocCheckService:
             try:
                 await self.update_problem(problem_id, payload, operator)
             except (NotFoundException, BadRequestException) as exc:
-                logger.info("批量处理跳过问题: problem_id=%s detail=%s", problem_id, exc.detail)
+                logger.exception("批量处理跳过问题: problem_id=%s detail=%s", problem_id, exc.detail)
                 skipped.append(problem_id)
             else:
                 updated += 1
@@ -471,13 +471,24 @@ class DocCheckService:
         return cleaned[:MAX_DOC_CHARS]
 
     async def _analyze(self, check: SopAiCheckMain, text: str) -> tuple[str, list[dict[str, Any]]]:
+        from app.shared.module_settings import resolve_feature_llm
+
+        choice = await resolve_feature_llm(
+            "quality",
+            "DOC_CHECK_AI_CONFIG",
+            feature_label="QMS 文件审核",
+            expected_type="text",
+            db=self.session,
+        )
         payload = await llm_client.chat_json(
             messages=[
                 {"role": "system", "content": await self._get_system_prompt()},
                 {"role": "user", "content": self._build_prompt(check.file_name or "", check.file_type or "", text)},
             ],
+            config_id=choice.config_id,
+            model_name=choice.model_name,
             expected_keys=["summary", "problems"],
-            temperature=0.3,
+            feature_name=choice.feature_name,
         )
         summary = _clip(payload.get("summary"), 4000) or "AI 未返回总体结论，请人工复核"
         raw_items = payload.get("problems")

@@ -54,8 +54,6 @@ _TRACKED_DEPENDENCIES = (
 # 独立轮询循环（main.py lifespan 里 asyncio.ensure_future 启动，不经 SchedulerRegistry）
 _STANDALONE_LOOPS: tuple[tuple[str, str, str], ...] = (
     ("energy_collection_loop", "interval 300s", "能耗数据自动采集"),
-    ("maintenance_plan_loop", "interval 60s", "设备保养计划生成"),
-    ("timeout_scan_loop", "interval 60s", "设备工单超时扫描"),
     ("member_sync_loop", "interval 按配置", "飞书组织成员同步"),
 )
 

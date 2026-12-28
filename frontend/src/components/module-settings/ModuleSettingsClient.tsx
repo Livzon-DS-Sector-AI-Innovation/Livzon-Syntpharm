@@ -1,7 +1,5 @@
 'use client'
 
-import { useAppError } from '@/components/common/AppErrorProvider'
-import { formatError } from '@/lib/errors'
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button, Empty, Input, Skeleton, Switch, Tooltip } from 'antd'
@@ -12,14 +10,20 @@ import {
   ThunderboltOutlined,
   UploadOutlined,
 } from '@ant-design/icons'
-import { batchUpdateModuleSettings, getModuleSettings } from '@/actions/module-settings'
-import type { ModuleSetting } from '@/types/module-settings'
-import { usePermission } from '@/hooks/usePermission'
-import { useListRefresh } from '@/hooks/useListRefresh'
-import { queryKeys } from '@/lib/query/keys'
-import { PERM } from '@/lib/permissions/codes'
+import {
+  batchUpdateModuleSettings,
+  getModuleLLMCatalog,
+  getModuleSettings,
+} from '@/actions/module-settings'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import { BatchResultModal, type BatchResult } from '@/components/settings'
 import { FieldHint, PageContainer, PageHeader, SectionCard } from '@/components/ui'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { usePermission } from '@/hooks/usePermission'
+import { formatError } from '@/lib/errors'
+import { MODULE_SETTING_PERM, type PermissionCode } from '@/lib/permissions/codes'
+import { queryKeys } from '@/lib/query/keys'
+import type { ModuleSetting } from '@/types/module-settings'
 import BatchToggleModal from './BatchToggleModal'
 import ImportSettingsModal from './ImportSettingsModal'
 import RuntimeSettingGroups from './RuntimeSettingGroups'
@@ -34,6 +38,22 @@ import {
   type SettingQuery,
 } from './runtimeSettingsMeta'
 
+const MODULE_UPDATE_PERM_MAP: Record<string, PermissionCode> = {
+  production: MODULE_SETTING_PERM.productionSettingUpdate,
+  equipment: MODULE_SETTING_PERM.equipmentSettingUpdate,
+  safety: MODULE_SETTING_PERM.safetySettingUpdate,
+  environment: MODULE_SETTING_PERM.environmentSettingUpdate,
+  energy: MODULE_SETTING_PERM.energySettingUpdate,
+  warehouse: MODULE_SETTING_PERM.warehouseSettingUpdate,
+  procurement: MODULE_SETTING_PERM.procurementSettingUpdate,
+  administration: MODULE_SETTING_PERM.administrationSettingUpdate,
+  hr: MODULE_SETTING_PERM.hrSettingUpdate,
+  research: MODULE_SETTING_PERM.researchSettingUpdate,
+  registration: MODULE_SETTING_PERM.registrationSettingUpdate,
+  quality: MODULE_SETTING_PERM.qualitySettingUpdate,
+  agent: MODULE_SETTING_PERM.agentSettingUpdate,
+}
+
 interface ModuleSettingsClientProps {
   moduleCode: string
   moduleName: string
@@ -46,10 +66,10 @@ interface ModuleSettingsClientProps {
 }
 
 /**
- * 模块运行时配置清单。
+ * 业务模块运行时配置清单（13 个业务模块共用）。
  *
- * 结构：工具行（检索 / 筛选 / 排序 / 导出 / 批量）→ 按功能域分组 → 行内就地编辑。
- * 12 个业务模块共用本组件，模块差异全部由后端 ``core.module_settings`` 的数据驱动。
+ * 后端读写各自模块自有 `{schema}.module_settings`（`/api/v1/{module}/settings`），
+ * 权限严格受本模块 `{module}:setting:read` / `{module}:setting:update` 管控。
  */
 export default function ModuleSettingsClient({
   moduleCode,
@@ -60,10 +80,9 @@ export default function ModuleSettingsClient({
   const { message } = useAppError()
   const invalidateKeys = useListRefresh()
 
-  // hook 必须写在任何 early return 之前
   const { can, loading: permissionLoading } = usePermission()
-  // 保存/导入落到 module-setting:manage 接口，只认 configManage 会出现「能点保存但 403」
-  const canManage = !permissionLoading && (can(PERM.configManage) || can(PERM.moduleSettingManage))
+  const updatePerm = MODULE_UPDATE_PERM_MAP[moduleCode]
+  const canManage = !permissionLoading && Boolean(updatePerm && can(updatePerm))
 
   const [query, setQuery] = useState<SettingQuery>(DEFAULT_QUERY)
   const [batchOpen, setBatchOpen] = useState(false)
@@ -79,24 +98,46 @@ export default function ModuleSettingsClient({
     },
   })
 
+  const hasLlmChoices = useMemo(
+    () => settings.some((item) => item.value_type === 'llm_choice'),
+    [settings],
+  )
+
+  const { data: llmCatalog = [] } = useQuery({
+    queryKey: queryKeys.moduleLlmCatalog(moduleCode),
+    queryFn: () => getModuleLLMCatalog(moduleCode),
+    enabled: hasLlmChoices,
+  })
+
   const groups = useMemo(() => buildGroupedSettings(settings, query), [settings, query])
   const visibleCount = groups.reduce((total, group) => total + group.items.length, 0)
   const adjustedCount = settings.filter(isManuallyAdjusted).length
   const switches = boolSettings(settings)
   const filtering = query.keyword.trim() !== '' || query.onlyAdjusted
 
-  const refresh = () => invalidateKeys([queryKeys.moduleSettings(moduleCode)])
+  const labelByKey = useMemo(
+    () => new Map(settings.map((item) => [item.key, item.label?.trim() || item.key])),
+    [settings],
+  )
+
+  const refresh = () =>
+    invalidateKeys([
+      queryKeys.moduleSettings(moduleCode),
+      ...(hasLlmChoices ? [queryKeys.moduleLlmCatalog(moduleCode)] : []),
+    ])
 
   const runBatch = async (targets: ModuleSetting[], value: 'true' | 'false') => {
     if (targets.length === 0) return
     setBatchLoading(true)
     try {
-      const data = await batchUpdateModuleSettings(buildBatchPayload(targets, value))
+      const data = await batchUpdateModuleSettings(moduleCode, buildBatchPayload(targets, value))
+      const failedKeys = new Set(data.failed.map((f) => f.key))
+      const succeededKeys = targets.map((t) => t.key).filter((k) => !failedKeys.has(k))
       setResult({
-        succeeded: data.succeeded,
+        succeeded: succeededKeys,
         failed: data.failed.map((item) => ({
           key: item.key,
-          label: item.label ?? item.key,
+          label: labelByKey.get(item.key) ?? item.key,
           reason: item.reason,
         })),
       })
@@ -129,7 +170,7 @@ export default function ModuleSettingsClient({
       {embedded ? null : <PageHeader title={`${moduleName}配置`} subtitle={moduleDescription} />}
 
       <SectionCard
-        title="可调参数"
+        title="可调参数与 AI 模型"
         meta={countMeta}
         className="settings-region-card"
         extra={
@@ -189,10 +230,8 @@ export default function ModuleSettingsClient({
             className="py-10"
             description={
               <div className="text-[length:var(--fs-body)] text-[var(--color-steel)]">
-                <div className="text-[var(--color-charcoal)]">本模块还没有可调参数</div>
-                <div className="mt-1">
-                  新增配置项请联系系统管理员在「系统配置」中登记；登记后会自动出现在这里。
-                </div>
+                <div className="text-[var(--color-charcoal)]">本模块当前暂无可调运行参数</div>
+                <div className="mt-1">模块接入新的运行参数或 AI 功能后会自动呈现在此处。</div>
               </div>
             }
           />
@@ -211,6 +250,7 @@ export default function ModuleSettingsClient({
         ) : (
           <RuntimeSettingGroups
             groups={groups}
+            llmCatalog={llmCatalog}
             canManage={canManage}
             batchLoading={batchLoading}
             onSaved={() => void refresh()}
@@ -225,6 +265,7 @@ export default function ModuleSettingsClient({
 
       {batchOpen && (
         <BatchToggleModal
+          moduleCode={moduleCode}
           settings={switches}
           onClose={() => setBatchOpen(false)}
           onSaved={() => void refresh()}

@@ -23,6 +23,7 @@ from app.core.job_store import JobStore, start_job
 from app.core.llm.client import llm_client
 from app.modules.warehouse.schemas import MaterialOcrResultPayload
 from app.shared.config_reader import get_module_setting, get_module_setting_int
+from app.shared.module_settings import resolve_feature_llm
 
 logger = logging.getLogger(__name__)
 
@@ -139,7 +140,7 @@ async def extract_document_payload[T: BaseModel](
                 extra={"biz_module": MODULE},
             )
         except Exception as exc:  # noqa: BLE001 - 视觉不可用时降级 OCR
-            logger.warning(
+            logger.exception(
                 "vision extraction unavailable, fallback to ocr",
                 extra={"biz_module": MODULE, "error_type": exc.__class__.__name__},
             )
@@ -168,7 +169,7 @@ async def extract_document_payload[T: BaseModel](
                 extra={"biz_module": MODULE},
             )
         except Exception as exc:  # noqa: BLE001 - 视觉不可用时回退文本/OCR
-            logger.warning(
+            logger.exception(
                 "pdf vision extraction unavailable, fallback to text",
                 extra={"biz_module": MODULE, "error_type": exc.__class__.__name__},
             )
@@ -205,7 +206,20 @@ async def _extract_by_vision[T: BaseModel](
 ) -> T:
     encoded = base64.b64encode(data).decode("ascii")
     image_url = f"data:{mime};base64,{encoded}"
-    raw = await llm_client.chat_vision_json(prompt, [image_url], expected_keys=expected_keys)
+    choice = await resolve_feature_llm(
+        "warehouse",
+        "MATERIAL_OCR_VISION_AI_CONFIG",
+        feature_label="物料单据视觉识别",
+        expected_type="vision",
+    )
+    raw = await llm_client.chat_vision_json(
+        prompt,
+        [image_url],
+        config_id=choice.config_id,
+        model_name=choice.model_name,
+        expected_keys=expected_keys,
+        feature_name=choice.feature_name,
+    )
     return payload_model.model_validate(raw)
 
 
@@ -253,7 +267,19 @@ async def _extract_by_text[T: BaseModel](
         {"role": "system", "content": prompt},
         {"role": "user", "content": f"以下是文档识别出的文本：\n{text[:12000]}"},
     ]
-    raw = await llm_client.chat_json(messages, expected_keys=expected_keys)
+    choice = await resolve_feature_llm(
+        "warehouse",
+        "MATERIAL_OCR_TEXT_AI_CONFIG",
+        feature_label="物料信息文本解析",
+        expected_type="text",
+    )
+    raw = await llm_client.chat_json(
+        messages,
+        config_id=choice.config_id,
+        model_name=choice.model_name,
+        expected_keys=expected_keys,
+        feature_name=choice.feature_name,
+    )
     return payload_model.model_validate(raw)
 
 
@@ -272,7 +298,7 @@ def _pdf_text(data: bytes) -> str:
         try:
             os.unlink(temp_path)
         except OSError:
-            logger.debug("temp pdf cleanup failed", extra={"biz_module": MODULE})
+            logger.exception("temp pdf cleanup failed", extra={"biz_module": MODULE})
 
 
 async def _ocr_text(data: bytes, file_name: str) -> str:
@@ -289,7 +315,7 @@ async def _ocr_text(data: bytes, file_name: str) -> str:
         try:
             os.unlink(temp_path)
         except OSError:
-            logger.debug("temp image cleanup failed", extra={"biz_module": MODULE})
+            logger.exception("temp image cleanup failed", extra={"biz_module": MODULE})
 
 
 async def submit_material_ocr(

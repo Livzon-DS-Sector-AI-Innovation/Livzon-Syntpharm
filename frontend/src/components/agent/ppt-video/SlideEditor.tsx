@@ -255,7 +255,21 @@ export default function SlideEditor({ detail, slide, voices, onDetailChange }: P
         message.error(job.error_message || '试听合成失败，请稍后重试')
         return
       }
-      const audio = job.result as unknown as PreviewResult | undefined
+      const rawResult = job.result
+      const audio: PreviewResult | null =
+        rawResult &&
+        typeof rawResult === 'object' &&
+        typeof rawResult.audio_url === 'string' &&
+        typeof rawResult.duration_ms === 'number' &&
+        typeof rawResult.slide_no === 'number' &&
+        typeof rawResult.audio_sha256 === 'string'
+          ? {
+              slide_no: rawResult.slide_no,
+              audio_url: rawResult.audio_url,
+              duration_ms: rawResult.duration_ms,
+              audio_sha256: rawResult.audio_sha256,
+            }
+          : null
       if (!audio?.audio_url) {
         message.error('试听合成结果缺失，请重试')
         return

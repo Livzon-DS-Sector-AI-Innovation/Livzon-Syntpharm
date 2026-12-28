@@ -140,7 +140,7 @@ describe('质量模块首页与模块配置数据接线（quality & quality/sett
     // 页签：运行配置
     await user.click(screen.getByRole('tab', { name: '运行配置' }))
     expect(await screen.findByText('偏差默认超期天数')).toBeInTheDocument()
-    expect(recorder.byPath('/api/v1/module-settings').length).toBeGreaterThanOrEqual(1)
+    expect(recorder.byPath('/api/v1/quality/settings').length).toBeGreaterThanOrEqual(1)
   })
 
   it('quality/settings 有权用户可加载仪器提醒、稳定性提醒与试剂库存提醒 3 个迁入页签', async () => {

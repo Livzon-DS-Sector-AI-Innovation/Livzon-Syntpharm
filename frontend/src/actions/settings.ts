@@ -1,20 +1,34 @@
 'use server'
 
 import { cookies } from 'next/headers'
-import type { LLMConfig, LLMConfigFormData, LLMConfigUpdate, FeishuConfigUpsert } from '@/types/settings'
+import type {
+  FeishuConfigUpsert,
+  LLMConfig,
+  LLMConfigFormData,
+  LLMConfigReferencesResponse,
+  LLMConfigUpdate,
+  LLMProbeModelsResponse,
+  PlatformSetting,
+  PlatformSettingBatchResult,
+  PlatformSettingBatchUpdate,
+  PlatformSettingUpdate,
+} from '@/types/settings'
 import type { ApiResponse } from '@/types/common'
-import type { components } from '@/types/generated/schema'
 import {
-  getLLMConfigs as getLLMConfigsServer,
-  getLLMConfig as getLLMConfigServer,
-  createLLMConfig as createLLMConfigServer,
-  updateLLMConfig as updateLLMConfigServer,
-  deleteLLMConfig as deleteLLMConfigServer,
-  testLLMConnection as testLLMConnectionServer,
-  getLivzonFeishuConfig as getLivzonFeishuConfigServer,
-  saveLivzonFeishuConfig as saveLivzonFeishuConfigServer,
-  testLivzonFeishuConfig as testLivzonFeishuConfigServer,
-  syncLivzonFeishuContacts as syncLivzonFeishuContactsServer,
+  fetchBatchUpdatePlatformSettings,
+  fetchCreateLLMConfig,
+  fetchDeleteLLMConfig,
+  fetchLLMConfig,
+  fetchLLMConfigReferences,
+  fetchLLMConfigs,
+  fetchLivzonFeishuConfig,
+  fetchPlatformSettings,
+  fetchProbeLLMModels,
+  fetchSaveLivzonFeishuConfig,
+  fetchSyncLivzonFeishuContacts,
+  fetchTestLivzonFeishuConfig,
+  fetchUpdateLLMConfig,
+  fetchUpdatePlatformSetting,
 } from '@/lib/api/server/settings'
 
 async function getAuthToken(): Promise<string | undefined> {
@@ -23,58 +37,81 @@ async function getAuthToken(): Promise<string | undefined> {
 }
 
 function wrap<T>(data: unknown): ApiResponse<T> {
-  // Include `message` — the shared envelope marks it required, and the backend
-  // always returns one (build_response defaults it to "success"). The previous
-  // local type made it optional, which let this envelope be built incomplete.
   return { code: 0, message: 'success', data: data as T }
 }
 
 export async function getLLMConfigs(configType?: string) {
   const token = await getAuthToken()
-  return wrap<LLMConfig[]>(await getLLMConfigsServer(configType, token))
+  return wrap<LLMConfig[]>(await fetchLLMConfigs(configType, token))
 }
 
 export async function getLLMConfig(id: string) {
   const token = await getAuthToken()
-  return wrap<LLMConfig>(await getLLMConfigServer(id, token))
+  return wrap<LLMConfig>(await fetchLLMConfig(id, token))
 }
 
 export async function createLLMConfig(data: LLMConfigFormData) {
   const token = await getAuthToken()
-  return wrap<LLMConfig>(await createLLMConfigServer(data, token))
+  return wrap<LLMConfig>(await fetchCreateLLMConfig(data, token))
 }
 
 export async function updateLLMConfig(id: string, data: LLMConfigUpdate) {
   const token = await getAuthToken()
-  return wrap<LLMConfig>(await updateLLMConfigServer(id, data, token))
+  return wrap<LLMConfig>(await fetchUpdateLLMConfig(id, data, token))
 }
 
 export async function deleteLLMConfig(id: string) {
   const token = await getAuthToken()
-  return wrap<null>(await deleteLLMConfigServer(id, token))
+  return wrap<null>(await fetchDeleteLLMConfig(id, token))
 }
 
-export async function testLLMConnection() {
+export async function probeLLMModels(id: string) {
   const token = await getAuthToken()
-  return wrap<components['schemas']['LLMHealthResult']>(await testLLMConnectionServer(token))
+  return wrap<LLMProbeModelsResponse>(await fetchProbeLLMModels(id, token))
+}
+
+export async function getLLMConfigReferences(id: string) {
+  const token = await getAuthToken()
+  return wrap<LLMConfigReferencesResponse>(await fetchLLMConfigReferences(id, token))
+}
+
+export async function getPlatformSettings(domain?: string): Promise<PlatformSetting[]> {
+  const token = await getAuthToken()
+  return fetchPlatformSettings(domain, token)
+}
+
+export async function updatePlatformSetting(
+  domain: string,
+  key: string,
+  data: PlatformSettingUpdate,
+): Promise<PlatformSetting> {
+  const token = await getAuthToken()
+  return fetchUpdatePlatformSetting(domain, key, data, token)
+}
+
+export async function batchUpdatePlatformSettings(
+  data: PlatformSettingBatchUpdate,
+): Promise<PlatformSettingBatchResult> {
+  const token = await getAuthToken()
+  return fetchBatchUpdatePlatformSettings(data, token)
 }
 
 export async function getLivzonFeishuConfig() {
   const token = await getAuthToken()
-  return getLivzonFeishuConfigServer(token)
+  return fetchLivzonFeishuConfig(token)
 }
 
 export async function saveLivzonFeishuConfig(data: FeishuConfigUpsert) {
   const token = await getAuthToken()
-  return saveLivzonFeishuConfigServer(data, token)
+  return fetchSaveLivzonFeishuConfig(data, token)
 }
 
 export async function testLivzonFeishuConfig(data?: FeishuConfigUpsert) {
   const token = await getAuthToken()
-  return testLivzonFeishuConfigServer(data, token)
+  return fetchTestLivzonFeishuConfig(data, token)
 }
 
 export async function syncLivzonFeishuContacts() {
   const token = await getAuthToken()
-  return syncLivzonFeishuContactsServer(token)
+  return fetchSyncLivzonFeishuContacts(token)
 }

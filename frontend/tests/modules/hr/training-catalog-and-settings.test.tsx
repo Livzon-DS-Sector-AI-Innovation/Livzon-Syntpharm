@@ -232,12 +232,10 @@ describe('hr 培训目录、内训师、效果评估、入职培训与模块配�
     expect(await screen.findByDisplayValue('cli_hr_test_001')).toBeInTheDocument()
     expect(recorder.byPath('/api/v1/hr/system-settings')).toHaveLength(1)
 
-    // 切换到「运行配置」页签（ModuleSettingsClient -> GET /api/v1/module-settings）
+    // 切换到「运行配置」页签（ModuleSettingsClient -> GET /api/v1/hr/settings）
     await user.click(screen.getByRole('tab', { name: /运行配置/ }))
     expect(await screen.findByText('组织架构自动同步')).toBeInTheDocument()
-    expect(
-      recorder.byPath('/api/v1/module-settings').some((r) => r.searchParams.get('module') === 'hr'),
-    ).toBe(true)
+    expect(recorder.byPath('/api/v1/hr/settings').length).toBeGreaterThanOrEqual(1)
   })
 
   it('HrSettingsPage (/hr/settings)：无 hr:admin:read 权限时展示人事模块联系人降级页', async () => {

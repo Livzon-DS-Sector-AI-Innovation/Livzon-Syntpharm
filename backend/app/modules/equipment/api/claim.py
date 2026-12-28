@@ -29,7 +29,9 @@ async def claim_work_order(
 ) -> DataResponse[WorkOrderResponse]:
     assert current_user is not None
 
-    dept_id = settings.feishu.platform.equipment_dept_id
+    from app.shared.module_settings import get_setting
+
+    dept_id = (await get_setting("equipment", "FEISHU_DEPT_ID", "", db=db)).strip()
     if not dept_id:
         raise AppException(message="设备部未配置")
 

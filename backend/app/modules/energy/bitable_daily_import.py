@@ -36,11 +36,22 @@ class EnergyBitableDailyImport:
 
     def __init__(self, app_token: str | None = None) -> None:
         self.client = FeishuClient()
-        self.app_token = app_token or _settings.feishu.energy.alert_app_token
+        self._explicit_app_token = app_token
+        self.app_token = app_token or ""
+
+    async def _resolve_app_token(self) -> str:
+        if self._explicit_app_token:
+            return self._explicit_app_token
+        from app.shared.module_settings import get_secret_setting
+
+        token = await get_secret_setting("energy", "FEISHU_ENERGY_ALERT_APP_TOKEN", "")
+        self.app_token = token
+        return token
 
     async def list_records(self, table_id: str, page_size: int = 100) -> list[dict[str, Any]]:
         """获取数据表中的所有记录"""
-        path = f"/bitable/v1/apps/{self.app_token}/tables/{table_id}/records"
+        app_token = await self._resolve_app_token()
+        path = f"/bitable/v1/apps/{app_token}/tables/{table_id}/records"
         all_records = []
         page_token = None
 
