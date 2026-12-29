@@ -209,7 +209,7 @@ RESOURCE_LABELS: dict[str, str] = {
     "quality:ai-log": "AI交互日志",
     "quality:capa": "CAPA管理",
     "quality:cpv": "持续工艺确认(CPV)",
-    "quality:deviation": "质量事件台账",
+    "quality:deviation": "质量事项",
     "quality:doc-check": "文件检查",
     "quality:export": "数据导出",
     "quality:fqc": "FQC成品检验",
@@ -1001,12 +1001,12 @@ QUALITY_PERMISSIONS: tuple[PermissionDef, ...] = (
     PermissionDef("quality:qc-report:import", "质量检验台账 - 导入", "quality", "qc-report", "import"),
     PermissionDef("quality:qc-report:read", "质量检验台账 - 查看", "quality", "qc-report", "read"),
     PermissionDef("quality:qc-report:update", "质量检验台账 - 编辑", "quality", "qc-report", "update"),
-    PermissionDef("quality:deviation:approve", "质量事件台账 - 审批", "quality", "deviation", "approve"),
-    PermissionDef("quality:deviation:create", "质量事件台账 - 新增", "quality", "deviation", "create"),
-    PermissionDef("quality:deviation:delete", "质量事件台账 - 删除", "quality", "deviation", "delete"),
-    PermissionDef("quality:deviation:read", "质量事件台账 - 查看", "quality", "deviation", "read"),
-    PermissionDef("quality:deviation:submit", "质量事件台账 - 提交", "quality", "deviation", "submit"),
-    PermissionDef("quality:deviation:update", "质量事件台账 - 编辑", "quality", "deviation", "update"),
+    PermissionDef("quality:deviation:approve", "质量事项 - 审批", "quality", "deviation", "approve"),
+    PermissionDef("quality:deviation:create", "质量事项 - 新增", "quality", "deviation", "create"),
+    PermissionDef("quality:deviation:delete", "质量事项 - 删除", "quality", "deviation", "delete"),
+    PermissionDef("quality:deviation:read", "质量事项 - 查看", "quality", "deviation", "read"),
+    PermissionDef("quality:deviation:submit", "质量事项 - 提交", "quality", "deviation", "submit"),
+    PermissionDef("quality:deviation:update", "质量事项 - 编辑", "quality", "deviation", "update"),
     PermissionDef("quality:doc-check:cancel", "文件检查 - 取消", "quality", "doc-check", "cancel"),
     PermissionDef("quality:doc-check:create", "文件检查 - 新增", "quality", "doc-check", "create"),
     PermissionDef("quality:doc-check:delete", "文件检查 - 删除", "quality", "doc-check", "delete"),
@@ -1350,6 +1350,47 @@ AGENT_PERMISSIONS: tuple[PermissionDef, ...] = (
     PermissionDef("agent:ppt-video:manage", "PPT 配音视频 - 管理", "agent", "ppt-video", "manage"),
 )
 
+# ── 业务模块细粒度权限码：environment（环保管理）─────────────────
+
+ENVIRONMENT_PERMISSIONS: tuple[PermissionDef, ...] = (
+    PermissionDef("environment:overview:read", "查看环保概览", "environment", "overview", "read"),
+    PermissionDef("environment:gas:read", "查看废气检测台账", "environment", "gas", "read"),
+    PermissionDef("environment:gas:upload", "上传废气检测报告", "environment", "gas", "upload"),
+    PermissionDef("environment:gas:review", "核对确认废气检测结果", "environment", "gas", "review"),
+    PermissionDef("environment:gas:void", "作废废气检测记录", "environment", "gas", "void"),
+    PermissionDef("environment:gas:export", "导出废气检测台账", "environment", "gas", "export"),
+    PermissionDef("environment:water:read", "查看废水检测台账", "environment", "water", "read"),
+    PermissionDef("environment:water:upload", "上传废水检测报告", "environment", "water", "upload"),
+    PermissionDef("environment:water:review", "核对确认废水检测结果", "environment", "water", "review"),
+    PermissionDef("environment:water:void", "作废废水检测记录", "environment", "water", "void"),
+    PermissionDef("environment:water:export", "导出废水检测台账", "environment", "water", "export"),
+    PermissionDef("environment:ldar:read", "查看 LDAR 检测台账", "environment", "ldar", "read"),
+    PermissionDef("environment:ldar:upload", "上传 LDAR 检测报告", "environment", "ldar", "upload"),
+    PermissionDef("environment:ldar:review", "核对确认 LDAR 检测结果", "environment", "ldar", "review"),
+    PermissionDef("environment:ldar:void", "作废 LDAR 检测记录", "environment", "ldar", "void"),
+    PermissionDef("environment:ldar:export", "导出 LDAR 检测台账", "environment", "ldar", "export"),
+    PermissionDef("environment:hazardous-waste:read", "查看危废入库台账", "environment", "hazardous-waste", "read"),
+    PermissionDef("environment:hazardous-waste:write", "维护危废入库记录", "environment", "hazardous-waste", "write"),
+    PermissionDef("environment:hazardous-waste:void", "作废危废入库记录", "environment", "hazardous-waste", "void"),
+    PermissionDef("environment:hazardous-waste:export", "导出危废入库台账", "environment", "hazardous-waste", "export"),
+    PermissionDef("environment:hazardous-waste:sync", "同步危废多维表格", "environment", "hazardous-waste", "sync"),
+    PermissionDef("environment:activated-carbon:read", "查看活性炭换炭台账", "environment", "activated-carbon", "read"),
+    PermissionDef(
+        "environment:activated-carbon:write", "维护活性炭换炭记录", "environment", "activated-carbon", "write"
+    ),
+    PermissionDef("environment:activated-carbon:void", "作废活性炭换炭记录", "environment", "activated-carbon", "void"),
+    PermissionDef(
+        "environment:activated-carbon:export", "导出活性炭换炭台账", "environment", "activated-carbon", "export"
+    ),
+    PermissionDef("environment:monitoring-plan:read", "查看自行监测计划", "environment", "monitoring-plan", "read"),
+    PermissionDef("environment:monitoring-plan:upload", "上传自行监测计划", "environment", "monitoring-plan", "upload"),
+    PermissionDef(
+        "environment:monitoring-plan:export", "导出自行监测未检清单", "environment", "monitoring-plan", "export"
+    ),
+    PermissionDef("environment:dictionary:read", "查看环保别名字典", "environment", "dictionary", "read"),
+    PermissionDef("environment:dictionary:write", "维护环保别名字典", "environment", "dictionary", "write"),
+)
+
 
 # 全部权限码（业务模块接入存量接口时，把业务权限码合并进来即可，权限树会自动生长）
 ALL_PERMISSIONS: tuple[PermissionDef, ...] = (
@@ -1368,6 +1409,7 @@ ALL_PERMISSIONS: tuple[PermissionDef, ...] = (
     + HR_PERMISSIONS
     + PRODUCTION_PERMISSIONS
     + AGENT_PERMISSIONS
+    + ENVIRONMENT_PERMISSIONS
 )
 
 
@@ -1597,12 +1639,15 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("research:experiment-log:export", "GET", "/api/v1/research/export/experiment-logs"),
     ApiBindingDef("research:project:export", "GET", "/api/v1/research/export/projects"),
     ApiBindingDef("research:track:export", "GET", "/api/v1/research/export/tracks"),
+    ApiBindingDef("research:ich:read", "GET", "/api/v1/research/ich/jobs/{job_id}"),
     ApiBindingDef("research:ich:read", "GET", "/api/v1/research/ich/records"),
     ApiBindingDef("research:ich:read", "GET", "/api/v1/research/ich/records/{record_id}"),
     ApiBindingDef("research:initiation:read", "GET", "/api/v1/research/initiations"),
+    ApiBindingDef("research:optimization:read", "GET", "/api/v1/research/edbo/jobs/{job_id}"),
     ApiBindingDef("research:optimization:read", "GET", "/api/v1/research/optimizations"),
     ApiBindingDef("research:optimization:read", "GET", "/api/v1/research/optimizations/{optimization_id}"),
     ApiBindingDef("research:pilot-study:read", "GET", "/api/v1/research/pilot-studies"),
+    ApiBindingDef("research:pilot-workflow:read", "GET", "/api/v1/research/pilot/jobs/{job_id}"),
     ApiBindingDef("research:pilot-workflow:read", "GET", "/api/v1/research/pilot/workflow"),
     ApiBindingDef("research:pilot-workflow:read", "GET", "/api/v1/research/pilot/workflow/{workflow_id}"),
     ApiBindingDef(
@@ -1905,6 +1950,87 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     # ── environment / administration / warehouse / procurement 模板端点 ──
     ApiBindingDef("environment:module:read", "GET", "/api/v1/environment"),
     ApiBindingDef("environment:module:read", "GET", "/api/v1/environment/"),
+    # ── environment 业务接口 ──
+    ApiBindingDef("environment:overview:read", "GET", "/api/v1/environment/overview"),
+    ApiBindingDef("environment:overview:read", "GET", "/api/v1/environment/reports/batches"),
+    ApiBindingDef("environment:overview:read", "GET", "/api/v1/environment/reports/batches/{batch_id}"),
+    ApiBindingDef("environment:gas:upload", "POST", "/api/v1/environment/reports/documents/{doc_id}/retry"),
+    ApiBindingDef("environment:overview:read", "GET", "/api/v1/environment/reports/documents/{doc_id}/file"),
+    ApiBindingDef("environment:gas:upload", "POST", "/api/v1/environment/gas/upload"),
+    ApiBindingDef("environment:gas:read", "GET", "/api/v1/environment/gas/records"),
+    ApiBindingDef("environment:gas:read", "GET", "/api/v1/environment/gas/filter-meta"),
+    ApiBindingDef("environment:gas:review", "PUT", "/api/v1/environment/gas/records/{record_id}"),
+    ApiBindingDef("environment:gas:review", "POST", "/api/v1/environment/gas/records/{record_id}/confirm"),
+    ApiBindingDef("environment:gas:review", "POST", "/api/v1/environment/gas/records/batch-confirm"),
+    ApiBindingDef("environment:gas:void", "POST", "/api/v1/environment/gas/records/{record_id}/void"),
+    ApiBindingDef("environment:gas:export", "GET", "/api/v1/environment/gas/export"),
+    ApiBindingDef("environment:gas:read", "GET", "/api/v1/environment/gas/nmhc-summary"),
+    ApiBindingDef("environment:water:upload", "POST", "/api/v1/environment/water/upload"),
+    ApiBindingDef("environment:water:read", "GET", "/api/v1/environment/water/records"),
+    ApiBindingDef("environment:water:read", "GET", "/api/v1/environment/water/filter-meta"),
+    ApiBindingDef("environment:water:review", "PUT", "/api/v1/environment/water/records/{record_id}"),
+    ApiBindingDef("environment:water:review", "POST", "/api/v1/environment/water/records/{record_id}/confirm"),
+    ApiBindingDef("environment:water:review", "POST", "/api/v1/environment/water/records/batch-confirm"),
+    ApiBindingDef("environment:water:void", "POST", "/api/v1/environment/water/records/{record_id}/void"),
+    ApiBindingDef("environment:water:export", "GET", "/api/v1/environment/water/export"),
+    ApiBindingDef("environment:ldar:upload", "POST", "/api/v1/environment/ldar/upload"),
+    ApiBindingDef("environment:ldar:read", "GET", "/api/v1/environment/ldar/records"),
+    ApiBindingDef("environment:ldar:review", "PUT", "/api/v1/environment/ldar/records/{record_id}"),
+    ApiBindingDef("environment:ldar:review", "POST", "/api/v1/environment/ldar/records/{record_id}/confirm"),
+    ApiBindingDef("environment:ldar:void", "POST", "/api/v1/environment/ldar/records/{record_id}/void"),
+    ApiBindingDef("environment:ldar:export", "GET", "/api/v1/environment/ldar/export"),
+    ApiBindingDef("environment:dictionary:read", "GET", "/api/v1/environment/dictionaries"),
+    ApiBindingDef("environment:dictionary:write", "POST", "/api/v1/environment/dictionaries"),
+    ApiBindingDef("environment:dictionary:write", "PUT", "/api/v1/environment/dictionaries/{alias_id}"),
+    ApiBindingDef("environment:dictionary:write", "DELETE", "/api/v1/environment/dictionaries/{alias_id}"),
+    ApiBindingDef("environment:hazardous-waste:read", "GET", "/api/v1/environment/hazardous-waste/records"),
+    ApiBindingDef("environment:hazardous-waste:write", "POST", "/api/v1/environment/hazardous-waste/records"),
+    ApiBindingDef(
+        "environment:hazardous-waste:write",
+        "PUT",
+        "/api/v1/environment/hazardous-waste/records/{record_id}",
+    ),
+    ApiBindingDef(
+        "environment:hazardous-waste:write",
+        "POST",
+        "/api/v1/environment/hazardous-waste/records/{record_id}/confirm",
+    ),
+    ApiBindingDef(
+        "environment:hazardous-waste:void",
+        "POST",
+        "/api/v1/environment/hazardous-waste/records/{record_id}/void",
+    ),
+    ApiBindingDef("environment:hazardous-waste:read", "GET", "/api/v1/environment/hazardous-waste/sync-status"),
+    ApiBindingDef("environment:hazardous-waste:sync", "POST", "/api/v1/environment/hazardous-waste/sync-trigger"),
+    ApiBindingDef("environment:hazardous-waste:export", "GET", "/api/v1/environment/hazardous-waste/export"),
+    ApiBindingDef("environment:activated-carbon:read", "GET", "/api/v1/environment/activated-carbon/records"),
+    ApiBindingDef("environment:activated-carbon:write", "POST", "/api/v1/environment/activated-carbon/records"),
+    ApiBindingDef(
+        "environment:activated-carbon:write",
+        "PUT",
+        "/api/v1/environment/activated-carbon/records/{record_id}",
+    ),
+    ApiBindingDef(
+        "environment:activated-carbon:write",
+        "POST",
+        "/api/v1/environment/activated-carbon/records/{record_id}/replace",
+    ),
+    ApiBindingDef(
+        "environment:activated-carbon:void",
+        "POST",
+        "/api/v1/environment/activated-carbon/records/{record_id}/void",
+    ),
+    ApiBindingDef(
+        "environment:activated-carbon:read",
+        "GET",
+        "/api/v1/environment/activated-carbon/records/{record_id}/histories",
+    ),
+    ApiBindingDef("environment:activated-carbon:write", "POST", "/api/v1/environment/activated-carbon/reminders/run"),
+    ApiBindingDef("environment:activated-carbon:export", "GET", "/api/v1/environment/activated-carbon/export"),
+    ApiBindingDef("environment:monitoring-plan:read", "GET", "/api/v1/environment/monitoring-plan/template"),
+    ApiBindingDef("environment:monitoring-plan:upload", "POST", "/api/v1/environment/monitoring-plan/upload"),
+    ApiBindingDef("environment:monitoring-plan:read", "GET", "/api/v1/environment/monitoring-plan/matrix"),
+    ApiBindingDef("environment:monitoring-plan:export", "GET", "/api/v1/environment/monitoring-plan/export-pending"),
     ApiBindingDef("administration:module:read", "GET", "/api/v1/administration"),
     ApiBindingDef("administration:module:read", "GET", "/api/v1/administration/"),
     # ── administration 业务接口 ──
@@ -2470,6 +2596,7 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("energy:monthly-record:read", "GET", "/api/v1/energy/monthly/{record_id}"),
     ApiBindingDef("energy:monthly-record:delete", "DELETE", "/api/v1/energy/monthly/{record_id}"),
     ApiBindingDef("energy:monthly-record:create", "POST", "/api/v1/energy/monthly/import/feishu"),
+    ApiBindingDef("energy:monthly-record:create", "GET", "/api/v1/energy/monthly/import-jobs/{job_id}"),
     # ── equipment ──
     ApiBindingDef("equipment:equipment:read", "GET", "/api/v1/equipment/categories"),
     ApiBindingDef("equipment:equipment:read", "GET", "/api/v1/equipment/categories/{category_id}"),
@@ -3095,6 +3222,7 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("quality:instrument:read", "GET", "/api/v1/quality/instrument"),
     ApiBindingDef("quality:instrument:create", "POST", "/api/v1/quality/instrument"),
     ApiBindingDef("quality:instrument:create", "POST", "/api/v1/quality/instrument/feishu-contacts/resolve-user"),
+    ApiBindingDef("quality:instrument:read", "GET", "/api/v1/quality/instrument/jobs/{job_id}"),
     ApiBindingDef("quality:instrument:create", "POST", "/api/v1/quality/instrument/recognize"),
     ApiBindingDef("quality:instrument:read", "GET", "/api/v1/quality/instrument/record/for-reminder"),
     ApiBindingDef("quality:instrument:create", "POST", "/api/v1/quality/instrument/record/remind"),
@@ -3288,6 +3416,7 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("hr:employees:read", "GET", "/api/v1/hr/employees/{employee_id}/onboarding-evaluation"),
     ApiBindingDef("hr:training-sign-in-sheet:create", "POST", "/api/v1/hr/training-sign-in-sheet"),
     ApiBindingDef("hr:training-notifications:create", "POST", "/api/v1/hr/training-notifications/send"),
+    ApiBindingDef("hr:training-notifications:create", "GET", "/api/v1/hr/training-notifications/jobs/{job_id}"),
     ApiBindingDef("hr:training-select-tasks:create", "POST", "/api/v1/hr/training-select-tasks/send"),
     ApiBindingDef("hr:training-select-tasks:read", "GET", "/api/v1/hr/training-select-tasks/{token}"),
     ApiBindingDef("hr:training-select-tasks:update", "POST", "/api/v1/hr/training-select-tasks/{token}/submit"),
@@ -3425,7 +3554,7 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
         "/api/v1/production/product-output/export-jobs/{job_id}/download",
     ),
     ApiBindingDef("production:product-output:read", "GET", "/api/v1/production/product-output/annual-review"),
-    ApiBindingDef("production:product-output:export", "GET", "/api/v1/production/product-output/annual-review/export"),
+    ApiBindingDef("production:product-output:export", "POST", "/api/v1/production/product-output/annual-review/export"),
     ApiBindingDef("production:product-output:read", "GET", "/api/v1/production/product-output/{record_id}"),
     ApiBindingDef("production:product-output:create", "POST", "/api/v1/production/product-output"),
     ApiBindingDef("production:product-output:update", "PUT", "/api/v1/production/product-output/{record_id}"),
@@ -3766,6 +3895,11 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
         "registration:dossier:read",
         "GET",
         "/api/v1/registration/dossier-writer/jobs/{job_id}",
+    ),
+    ApiBindingDef(
+        "registration:dossier:read",
+        "GET",
+        "/api/v1/registration/dossier-writer/async-jobs/{job_id}",
     ),
     ApiBindingDef(
         "registration:dossier:update",

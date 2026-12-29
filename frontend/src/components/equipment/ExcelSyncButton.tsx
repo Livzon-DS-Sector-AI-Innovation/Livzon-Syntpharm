@@ -11,7 +11,7 @@ import { Button,
 } from 'antd'
 import { UploadOutlined } from '@ant-design/icons'
 import type { UploadProps } from 'antd'
-import { syncEquipmentExcel } from '@/lib/api/client/equipment'
+import { syncEquipmentExcel } from '@/actions/equipment'
 
 const ALLOWED_TYPES = ['application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']
 const ALLOWED_EXTENSIONS = ['.xls', '.xlsx']

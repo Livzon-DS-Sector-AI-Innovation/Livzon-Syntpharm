@@ -77,6 +77,7 @@ class StaticDataService:
         usage_purpose: str | None,
         remark: str | None,
         user_id: UUID,
+        usage_person_id: UUID | None = None,
     ) -> Any:
         """Use HPLC reference substance"""
         try:
@@ -88,6 +89,7 @@ class StaticDataService:
                 usage_purpose,
                 remark,
                 user_id,
+                usage_person_id=usage_person_id,
             )
             return obj, usage_log
         except ValueError as e:

@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """CPV Excel 预览、列映射与导入模式测试。
 
 CPP 表现在按表头自动解析建参：`收率（%）` 会拆成参数名「收率」+ 单位「%」，
@@ -8,15 +7,19 @@ CPP 表现在按表头自动解析建参：`收率（%）` 会拆成参数名「
 from __future__ import annotations
 
 import uuid
+from collections.abc import Sequence
 from datetime import datetime
 from io import BytesIO
+from typing import Any
 
 import pytest
 from openpyxl import Workbook
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestException
 from app.modules.quality.cpv import repository as repo
 from app.modules.quality.cpv import service
+from app.modules.quality.cpv.models.cpv_product import CpvProduct
 from app.modules.quality.cpv.schemas import (
     CpvImportConfirmRequest,
     CpvParameterCreate,
@@ -27,7 +30,7 @@ HEADERS = ["批号", "生产日期", "收率（%）", "收率（%）控制下限
 PARAM_NAME = "收率"
 
 
-def _build_excel(rows: list[list], headers: list[str] | None = None) -> bytes:
+def _build_excel(rows: Sequence[Sequence[Any]], headers: list[str] | None = None) -> bytes:
     workbook = Workbook()
     worksheet = workbook.active
     worksheet.append(headers or HEADERS)
@@ -49,7 +52,7 @@ def _request(product_id, import_mode: str = "create", skip_errors: bool = False)
     )
 
 
-async def _prepare_product(db_session):
+async def _prepare_product(db_session: AsyncSession) -> CpvProduct:
     product = await service.create_product(
         db_session,
         CpvProductCreate(

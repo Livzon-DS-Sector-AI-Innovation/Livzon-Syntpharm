@@ -14,16 +14,20 @@ from app.core.config import get_settings
 from app.core.database import async_session_factory, get_db
 from app.core.deps import RequiredUser, require_route_permission
 from app.core.exceptions import AppException, BadRequestException, NotFoundException
+from app.core.job_repository import JobRepository
 from app.core.job_store import JobStore, get_job_state_or_404, start_job
-from app.core.response import build_response, error_response
-from app.shared.schemas import AsyncJobAccepted, AsyncJobAcceptedResponse, AsyncJobStateResponse
+from app.core.jobs import submit_job
+from app.core.response import build_response
+from app.shared.schemas import (
+    AsyncJobAccepted,
+    AsyncJobAcceptedResponse,
+)
 
 from .field_models import FieldFillResult, FieldMapping
 from .models import ChapterAsset, DossierChapter, ProductDossier
 from .schemas import (
     AIConfirmData,
     AIConfirmRequest,
-    AIConfirmResponse,
     AssetCategoryListApiResponse,
     AssetCategoryUpdateData,
     AssetCategoryUpdateRequest,
@@ -40,9 +44,12 @@ from .schemas import (
     ChapterDetailApiResponse,
     ChapterPreviewApiResponse,
     ChapterTreeApiResponse,
+    DossierAiPreviewJobState,
+    DossierAiPreviewJobStateApiResponse,
+    DossierAsyncJobState,
+    DossierAsyncJobStateApiResponse,
     ExportApiResponse,
     ExportRequest,
-    FieldFillApiResponse,
     FieldMappingListApiResponse,
     FillResultListApiResponse,
     InitChapterConfigApiResponse,
@@ -60,7 +67,6 @@ from .schemas import (
     SplitConfirmResponse,
     SplitPreviewData,
     SplitPreviewRequest,
-    SplitPreviewResponse,
     StringListApiResponse,
     TemplateUploadApiResponse,
 )
@@ -114,7 +120,7 @@ async def create_product_dossier(
         dossier = await service.create_product_dossier(data)
         return build_response(data=ProductDossierResponse.model_validate(dossier), message="创建成功")
     except ValueError as e:
-        return error_response(message=str(e), status_code=400)
+        raise BadRequestException(str(e)) from e
 
 
 @router.get("/products", response_model=ProductDossierListApiResponse)
@@ -210,11 +216,27 @@ async def upload_templates(
         try:
             # 读取文件内容
             content = await file.read()
-            logger.info(f"[Upload] Processing file: {file.filename}, size: {len(content)} bytes")
+            logger.info(
+                "Processing uploaded template file",
+                extra={
+                    "biz_module": "registration",
+                    "dossier_id": str(dossier_id),
+                    "file_name": file.filename,
+                    "size_bytes": len(content),
+                },
+            )
 
             # 保存模板
             template = await service.save_template_file(dossier_id, file.filename, content)
-            logger.info(f"[Upload] Saved template: {template.id}, filename: {template.original_filename}")
+            logger.info(
+                "Saved uploaded template file",
+                extra={
+                    "biz_module": "registration",
+                    "dossier_id": str(dossier_id),
+                    "template_id": str(template.id),
+                    "file_name": template.original_filename,
+                },
+            )
 
             results.append(
                 {
@@ -226,7 +248,10 @@ async def upload_templates(
                 }
             )
         except Exception as e:
-            logger.error(f"[Upload] Failed to save {file.filename}: {e}", exc_info=True)
+            logger.exception(
+                "Failed to save uploaded template file",
+                extra={"biz_module": "registration", "dossier_id": str(dossier_id), "file_name": file.filename},
+            )
             results.append({"filename": file.filename, "status": "failed", "error": str(e)})
 
     # 更新品种状态为 template_uploaded
@@ -266,8 +291,7 @@ async def parse_templates(
 
     if result["success"]:
         return build_response(data=result, message=result["message"])
-    else:
-        return error_response(message=result["message"], detail=result.get("error"))
+    raise BadRequestException(result["message"])
 
 
 # ====== Chapter ======
@@ -412,8 +436,7 @@ async def export_dossier(
 
     if result["success"]:
         return build_response(data=result, message=result["message"])
-    else:
-        return error_response(message=result["message"])
+    raise BadRequestException(result["message"])
 
 
 # 下载白名单根：导出目录默认落在 STORAGE_ROOT 下（service.storage_root），
@@ -501,8 +524,7 @@ async def get_chapter_preview(
 
     if result["success"]:
         return build_response(data=result, message="获取预览成功")
-    else:
-        return error_response(message=result["message"])
+    raise BadRequestException(result["message"])
 
 
 @router.get("/chapters/{chapter_id}/docx-file")
@@ -549,8 +571,7 @@ async def match_assets_to_chapters(
 
     if result["success"]:
         return build_response(data=result, message=result["message"])
-    else:
-        return error_response(message=result["message"])
+    raise BadRequestException(result["message"])
 
 
 # ====== Field Mapping ======
@@ -560,38 +581,41 @@ from .field_fill_service import FieldFillService  # noqa: E402
 # from .field_mapping_config import S6_FIELD_MAPPINGS  # 已废弃
 
 
-@router.post("/chapters/{chapter_id}/fill-fields", response_model=FieldFillApiResponse)
+@router.post("/chapters/{chapter_id}/fill-fields", status_code=202, response_model=AsyncJobAcceptedResponse)
 async def fill_chapter_fields(
     current_user: RequiredUser,
     chapter_id: UUID,
     db: AsyncSession = Depends(get_db),
-) -> Any:
-    """执行字段填充 - 从素材提取内容并填充到章节"""
+) -> AsyncJobAcceptedResponse:
+    """提交章节字段填充后台任务（OCR/Word 转换耗时 >5s，通过 GET /async-jobs/{job_id} 轮询结果）"""
     service = DossierService(db)
-    fill_service = FieldFillService(db)
-
-    # 获取章节信息
     chapter = await service.get_chapter_detail(chapter_id)
     if not chapter:
         raise NotFoundException("章节")
-
-    # 获取品种信息
     dossier = await service.get_product_dossier(chapter.product_dossier_id)
     if not dossier:
         raise NotFoundException("品种资料")
 
-    # 获取章节素材
-    assets = await service.list_chapter_assets(chapter_id)
+    dossier_id = chapter.product_dossier_id
 
-    # 获取章节模型用于填充
-    ch_model = await db.get(DossierChapter, chapter_id)
-    if not ch_model:
-        raise NotFoundException("章节")
+    async def _run(_job_id: UUID) -> dict[str, Any]:
+        async with async_session_factory() as job_db:
+            job_service = DossierService(job_db)
+            job_fill_service = FieldFillService(job_db)
+            job_dossier = await job_service.get_product_dossier(dossier_id)
+            job_chapter = await job_db.get(DossierChapter, chapter_id)
+            if not job_dossier or not job_chapter:
+                raise RuntimeError("章节或品种资料不存在")
+            job_assets = await job_service.list_chapter_assets(chapter_id)
+            result = await job_fill_service.fill_chapter_fields(job_dossier, job_chapter, job_assets)
+            await job_db.commit()
+            return dict(result)
 
-    # 执行填充
-    result = await fill_service.fill_chapter_fields(dossier, ch_model, assets)
-
-    return build_response(data=result, message=result["message"])
+    job_id = await submit_job("registration.dossier-fill-fields", _run)
+    return AsyncJobAcceptedResponse(
+        message="章节字段填充任务已提交",
+        data=AsyncJobAccepted(job_id=str(job_id)),
+    )
 
 
 @router.get("/chapters/{chapter_code}/field-mappings", response_model=FieldMappingListApiResponse)
@@ -726,12 +750,12 @@ async def ai_preview_extraction(
     ch_result = await db.execute(ch_stmt)
     chapter = ch_result.scalar_one_or_none()
     if not chapter:
-        return error_response(message="章节不存在", status_code=404)
+        raise NotFoundException("章节", str(chapter_id))
 
     pd_stmt = select(ProductDossier).where(ProductDossier.id == chapter.product_dossier_id)
     pd_result = await db.execute(pd_stmt)
     if not pd_result.scalar_one_or_none():
-        return error_response(message="品种资料不存在", status_code=404)
+        raise NotFoundException("品种资料", str(chapter.product_dossier_id))
 
     async def _run(_job: str) -> dict[str, Any]:
         async with async_session_factory() as job_db:
@@ -750,50 +774,84 @@ async def ai_preview_extraction(
     return AsyncJobAcceptedResponse(data=AsyncJobAccepted(job_id=job_id))
 
 
-@router.get("/jobs/{job_id}", response_model=AsyncJobStateResponse)
+@router.get("/jobs/{job_id}", response_model=DossierAiPreviewJobStateApiResponse)
 async def get_dossier_job_status(
     current_user: RequiredUser,
     job_id: str,
-) -> AsyncJobStateResponse:
+) -> DossierAiPreviewJobStateApiResponse:
     """查询 AI 预览后台任务状态（404 = 查不到，前端按兜底态处理）。"""
-    return AsyncJobStateResponse(data=get_job_state_or_404(_dossier_job_store, job_id))
+    state = get_job_state_or_404(_dossier_job_store, job_id)
+    return DossierAiPreviewJobStateApiResponse(data=DossierAiPreviewJobState.model_validate(state.model_dump()))
 
 
-@router.post("/chapters/{chapter_id}/ai-confirm", response_model=AIConfirmResponse)
+@router.get("/async-jobs/{job_id}", response_model=DossierAsyncJobStateApiResponse)
+async def get_dossier_async_job_status(
+    current_user: RequiredUser,
+    job_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> DossierAsyncJobStateApiResponse:
+    """查询申报资料编写异步任务状态（fill-fields / ai-confirm / split-preview 共用持久化任务表）。"""
+    try:
+        parsed_id = UUID(job_id)
+    except ValueError as exc:
+        raise NotFoundException("任务") from exc
+
+    job = await JobRepository(db).get(parsed_id)
+    if job is None:
+        raise NotFoundException("任务")
+
+    return DossierAsyncJobStateApiResponse(
+        data=DossierAsyncJobState.model_validate(
+            {
+                "job_id": str(job.id),
+                "status": job.state,
+                "result": job.result,
+                "error": job.error,
+            }
+        )
+    )
+
+
+@router.post("/chapters/{chapter_id}/ai-confirm", status_code=202, response_model=AsyncJobAcceptedResponse)
 async def ai_confirm_and_fill(
     current_user: RequiredUser,
     chapter_id: UUID,
     data: AIConfirmRequest,
     db: AsyncSession = Depends(get_db),
-) -> AIConfirmResponse:
-    """AI 填充确认：用户确认后写入文档"""
+) -> AsyncJobAcceptedResponse:
+    """提交 AI 填充确认后台任务（含 LLM 定位与 docx 写入 >5s，轮询 GET /async-jobs/{job_id}）"""
     from .ai_fill_service import AIFillService
-    from .models import DossierChapter, ProductDossier
 
-    # 获取章节和品种信息
     ch_stmt = select(DossierChapter).where(DossierChapter.id == chapter_id)
     ch_result = await db.execute(ch_stmt)
     chapter = ch_result.scalar_one_or_none()
-
     if not chapter:
         raise NotFoundException("章节")
 
     pd_stmt = select(ProductDossier).where(ProductDossier.id == chapter.product_dossier_id)
     pd_result = await db.execute(pd_stmt)
     dossier = pd_result.scalar_one_or_none()
-
     if not dossier:
         raise NotFoundException("品种资料")
 
-    user_confirmed_fields = data.fields
+    dossier_id = chapter.product_dossier_id
+    user_confirmed_fields = list(data.fields)
 
-    service = AIFillService(db)
-    result = await service.confirm_and_fill(dossier, chapter, user_confirmed_fields)
+    async def _run(_job_id: UUID) -> dict[str, Any]:
+        async with async_session_factory() as job_db:
+            job_chapter = await job_db.get(DossierChapter, chapter_id)
+            job_dossier = await job_db.get(ProductDossier, dossier_id)
+            if not job_chapter or not job_dossier:
+                raise RuntimeError("章节或品种资料不存在")
+            service = AIFillService(job_db)
+            result = await service.confirm_and_fill(job_dossier, job_chapter, user_confirmed_fields)
+            await job_db.commit()
+            return AIConfirmData.model_validate(result).model_dump(mode="json")
 
-    return AIConfirmResponse(
-        code=200,
-        data=AIConfirmData.model_validate(result),
-        message=result.get("message", "完成"),
+    job_id = await submit_job("registration.dossier-ai-confirm", _run)
+    return AsyncJobAcceptedResponse(
+        message="AI 填充确认任务已提交",
+        data=AsyncJobAccepted(job_id=str(job_id)),
     )
 
 
@@ -812,36 +870,39 @@ async def get_asset_categories(
     return build_response(data=categories, message="获取成功")
 
 
-@router.post("/assets/{asset_id}/split-preview", response_model=SplitPreviewResponse)
+@router.post("/assets/{asset_id}/split-preview", status_code=202, response_model=AsyncJobAcceptedResponse)
 async def split_preview(
     current_user: RequiredUser,
     asset_id: UUID,
     data: SplitPreviewRequest,
     db: AsyncSession = Depends(get_db),
-) -> SplitPreviewResponse:
-    """AI 拆分预览：识别多页 PDF 每页的类型"""
+) -> AsyncJobAcceptedResponse:
+    """提交多页 PDF AI 拆分预览后台任务（含 OCR+LLM >5s，轮询 GET /async-jobs/{job_id}）"""
     from .ai_fill_service import AIFillService
-    from .models import ChapterAsset
 
     stmt = select(ChapterAsset).where(ChapterAsset.id == asset_id)
     db_result = await db.execute(stmt)
     asset = db_result.scalar_one_or_none()
-
     if not asset:
         raise NotFoundException("素材")
 
-    available_appendix_slots = data.available_appendix_slots
+    available_appendix_slots = list(data.available_appendix_slots)
 
-    service = AIFillService(db)
-    result = await service.preview_page_splits(asset, available_appendix_slots)
+    async def _run(_job_id: UUID) -> dict[str, Any]:
+        async with async_session_factory() as job_db:
+            job_asset = await job_db.get(ChapterAsset, asset_id)
+            if not job_asset:
+                raise RuntimeError("素材不存在")
+            service = AIFillService(job_db)
+            result = await service.preview_page_splits(job_asset, available_appendix_slots)
+            if not result.get("success"):
+                raise RuntimeError(result.get("message") or "页面拆分预览失败")
+            return SplitPreviewData.model_validate(result).model_dump(mode="json")
 
-    if not result["success"]:
-        raise AppException(status_code=500, message=result["message"])
-
-    return SplitPreviewResponse(
-        code=200,
-        data=SplitPreviewData.model_validate(result),
-        message=result["message"],
+    job_id = await submit_job("registration.dossier-split-preview", _run)
+    return AsyncJobAcceptedResponse(
+        message="AI 拆分预览任务已提交",
+        data=AsyncJobAccepted(job_id=str(job_id)),
     )
 
 
@@ -876,7 +937,7 @@ async def split_confirm_and_insert(
     result = await service.confirm_page_splits_and_insert(dossier, chapter, splits)
 
     if not result["success"]:
-        raise AppException(status_code=500, message=result["message"])
+        raise BadRequestException(result["message"])
 
     return SplitConfirmResponse(
         code=200,

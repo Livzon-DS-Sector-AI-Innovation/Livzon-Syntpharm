@@ -36,6 +36,40 @@ export const AGENT_PERM = {
   pptVideoManage: 'agent:ppt-video:manage',
 } as const
 
+/** 环保管理（environment）接口级权限码，与后端 ENVIRONMENT_PERMISSIONS 一一对应 */
+export const ENVIRONMENT_PERM = {
+  envOverviewRead: 'environment:overview:read',
+  envGasRead: 'environment:gas:read',
+  envGasUpload: 'environment:gas:upload',
+  envGasReview: 'environment:gas:review',
+  envGasVoid: 'environment:gas:void',
+  envGasExport: 'environment:gas:export',
+  envWaterRead: 'environment:water:read',
+  envWaterUpload: 'environment:water:upload',
+  envWaterReview: 'environment:water:review',
+  envWaterVoid: 'environment:water:void',
+  envWaterExport: 'environment:water:export',
+  envLdarRead: 'environment:ldar:read',
+  envLdarUpload: 'environment:ldar:upload',
+  envLdarReview: 'environment:ldar:review',
+  envLdarVoid: 'environment:ldar:void',
+  envLdarExport: 'environment:ldar:export',
+  envWasteRead: 'environment:hazardous-waste:read',
+  envWasteWrite: 'environment:hazardous-waste:write',
+  envWasteVoid: 'environment:hazardous-waste:void',
+  envWasteExport: 'environment:hazardous-waste:export',
+  envWasteSync: 'environment:hazardous-waste:sync',
+  envCarbonRead: 'environment:activated-carbon:read',
+  envCarbonWrite: 'environment:activated-carbon:write',
+  envCarbonVoid: 'environment:activated-carbon:void',
+  envCarbonExport: 'environment:activated-carbon:export',
+  envPlanRead: 'environment:monitoring-plan:read',
+  envPlanUpload: 'environment:monitoring-plan:upload',
+  envPlanExport: 'environment:monitoring-plan:export',
+  envDictRead: 'environment:dictionary:read',
+  envDictWrite: 'environment:dictionary:write',
+} as const
+
 /**
  * 模块管理入口码（每模块 1 个）：进入本模块「模块配置」页、管理岗位角色与授权。
  *
@@ -702,6 +736,7 @@ export const PERM = {
   ...HR_PERM,
   ...PRODUCTION_PERM,
   ...AGENT_PERM,
+  ...ENVIRONMENT_PERM,
 } as const
 
 export type PermissionCode = (typeof PERM)[keyof typeof PERM]

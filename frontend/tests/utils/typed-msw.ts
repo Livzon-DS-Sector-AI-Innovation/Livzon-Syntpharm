@@ -20,6 +20,12 @@ export type PostResponse200<P extends keyof paths> = paths[P] extends {
   ? JsonContent<C>
   : never
 
+export type PutResponse200<P extends keyof paths> = paths[P] extends {
+  put: { responses: { 200: { content: infer C } } }
+}
+  ? JsonContent<C>
+  : never
+
 export interface CapturedRequest {
   method: string
   pathname: string
@@ -86,6 +92,26 @@ export function mockTypedPost<P extends keyof paths>(
   recorder?: RequestRecorder,
 ): HttpHandler {
   return http.post(toMswPath(String(path)), async ({ request, params }) => {
+    const url = new URL(request.url)
+    recorder?.requests.push({
+      method: request.method,
+      pathname: url.pathname,
+      searchParams: url.searchParams,
+    })
+    const body = await resolver({ url, params, request })
+    return HttpResponse.json(body as Record<string, unknown>, {
+      status: 200,
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    })
+  })
+}
+
+export function mockTypedPut<P extends keyof paths>(
+  path: P,
+  resolver: (ctx: TypedResolverContext) => PutResponse200<P> | Promise<PutResponse200<P>>,
+  recorder?: RequestRecorder,
+): HttpHandler {
+  return http.put(toMswPath(String(path)), async ({ request, params }) => {
     const url = new URL(request.url)
     recorder?.requests.push({
       method: request.method,

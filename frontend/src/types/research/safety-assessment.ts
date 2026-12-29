@@ -5,6 +5,7 @@
  */
 
 import { NEUTRAL, SEMANTIC } from '@/lib/design'
+import type { components } from '@/types/generated/schema'
 
 export type SaRiskGrade = 'low' | 'medium' | 'high' | 'unknown'
 
@@ -377,13 +378,8 @@ export const SA_FILE_KIND_LABELS: Record<SaFileKind, string> = {
   sds: '物质 SDS',
 }
 
-/** 上传接口返回，对应后端 `schemas.SaUploadResult` */
-export interface SaUploadResult {
-  object_key: string
-  file_name: string
-  file_size: number
-  content_type: string | null
-}
+/** 上传接口返回 — 取自 OpenAPI `SaUploadResult` */
+export type SaUploadResult = components['schemas']['SaUploadResult']
 
 /* ------------------------------------------------------------------ 法规清单 */
 

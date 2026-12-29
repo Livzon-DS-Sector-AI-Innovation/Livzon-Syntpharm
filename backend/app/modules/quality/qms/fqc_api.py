@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """FQC (Finished Product Quality Control) inspection API routes"""
 
 from datetime import datetime
@@ -129,7 +128,7 @@ async def put(
         raise BadRequestException(str(e))
 
 
-@router.delete("/inspections/{inspection_id}")
+@router.delete("/inspections/{inspection_id}", response_model=FQCInspectionApiResponse)
 async def delete(
     inspection_id: UUID,
     current_user: RequiredUser,

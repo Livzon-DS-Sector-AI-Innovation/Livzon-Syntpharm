@@ -455,6 +455,10 @@ class EmployeeService:
                     }
                 )
             except Exception as e:
+                logger.exception(
+                    "发送培训飞书通知失败",
+                    extra={"biz_module": "hr", "employee_number": emp.employee_number},
+                )
                 failed += 1
                 details.append(
                     {

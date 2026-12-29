@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """用户管理列表：offset/limit 服务端分页契约。
 
 背景（2026-11-05）：前端用户列表曾经只发一次请求（后端按默认 offset=0/limit=20 返回），
@@ -10,7 +9,7 @@
 """
 
 import uuid
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -107,7 +106,7 @@ async def _call(
         must_change_password=None,
         offset=offset,
         limit=limit,
-        db=object(),
+        db=cast(Any, object()),
     )
 
 

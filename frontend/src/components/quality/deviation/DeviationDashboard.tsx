@@ -37,9 +37,9 @@ export function DeviationDashboard({ initialStatistics }: DeviationDashboardProp
     <div className="flex flex-col gap-5">
       {/* 面包屑由 PageHeader 提升到 AppShell 的统一面包屑，页面内不再单独渲染 */}
       <PageHeader
-        title="质量事件平台"
+        title="智能QA"
         subtitle="公司质量事件（偏差、缺陷、OOS/OOT）的统一登记、调查与整改闭环平台"
-        breadcrumbs={[{ label: '质量管理', href: '/quality' }, { label: '质量事件平台' }]}
+        breadcrumbs={[{ label: '质量管理', href: '/quality' }, { label: '智能QA' }]}
         actions={
           <>
             <Button icon={<ReloadOutlined />} loading={query.isFetching} onClick={handleRefresh}>
@@ -62,7 +62,7 @@ export function DeviationDashboard({ initialStatistics }: DeviationDashboardProp
       ) : (
         // 取数失败渲染降级区块，而不是用 0 值和空图冒充「暂无数据」
         <DataUnavailable
-          description="统计接口未返回数据，看板暂不可用；可重试，或直接进入质量事件台账查看明细。"
+          description="统计接口未返回数据，看板暂不可用；可重试，或直接进入质量事项查看明细。"
           onRetry={handleRefresh}
         />
       )}

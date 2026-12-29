@@ -1,4 +1,5 @@
 import type { components } from '@/types/generated/schema'
+import type { PaginatedResponse } from '@/types/common'
 
 // CPV 类型定义：契约类型一律从生成产物派生（禁止手写与生成物重复的 API 类型）。
 // 后端未导出为 OpenAPI schema 的少数类型（大项规则、项目候选、分页外壳）保留手写。
@@ -62,46 +63,11 @@ export type CqaGroupRule = Req<Schemas['CqaGroupRuleResponse']>
 
 export type CqaGroupRulePayload = Omit<Schemas['CqaGroupRuleCreate'], 'product_id'> & { product_id?: string | null }
 
-/** 新建品种时可选的质量检验项目：后端未导出为 OpenAPI schema，保留手写（PR #293 审计响应已说明豁免，后端补 schema 见 issue #301） */
-export interface QcProductItemOption {
-  id: string
-  item_name: string
-  value_type: string
-  unit: string | null
-  sub_label: string | null
-  sort_order: number
-  is_enabled: boolean
-  /** 后端按大项映射规则算好的考察项名，前端不再自行推断 */
-  cqa_group?: string | null
-  /** 该标准下是否已纳入 CQA，用于切换标准时回显勾选 */
-  is_cqa?: boolean
-}
+/** 新建品种/关联标准时可选的质量检验项目（直接绑定 GET /api/v1/quality/qc-report/products/{product_id}/items 的生成契约） */
+export type QcProductItemOption = Schemas['QcItemResponse']
 
-// ── 分页外壳（后端未导出为 OpenAPI schema） ──
-export interface CpvProductListResponse {
-  items: CpvProductWithStats[]
-  total: number
-  page: number
-  page_size: number
-}
-
-export interface CpvBatchListResponse {
-  items: CpvBatch[]
-  total: number
-  page: number
-  page_size: number
-}
-
-export interface CpvBatchWideListResponse {
-  items: CpvBatchWide[]
-  total: number
-  page: number
-  page_size: number
-}
-
-export interface CpvImportTaskListResponse {
-  items: CpvImportTask[]
-  total: number
-  page: number
-  page_size: number
-}
+// ── 分页外壳（复用绑定生成 PaginationMeta 的 PaginatedResponse） ──
+export type CpvProductPageResponse = PaginatedResponse<CpvProductWithStats>
+export type CpvBatchListResponse = PaginatedResponse<CpvBatch>
+export type CpvBatchWideListResponse = PaginatedResponse<CpvBatchWide>
+export type CpvImportTaskListResponse = PaginatedResponse<CpvImportTask>

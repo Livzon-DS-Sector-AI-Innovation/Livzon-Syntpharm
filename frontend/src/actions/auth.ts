@@ -5,15 +5,14 @@ import { formatError } from '@/lib/errors'
 import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
-import type { User, ImpersonationStatusExtended } from '@/types/user'
+import { unwrapResponse } from '@/lib/api/envelope'
+import type { User } from '@/types/user'
 import type { FeishuLoginActionResult, LoginActionState } from '@/types/auth'
 import {
   loginApi,
   h5LoginApi,
   getCurrentUserApi,
   logoutApi,
-  startImpersonateApi,
-  getImpersonationStatusApi,
 } from '@/lib/api/server/auth'
 import { resolveLandingPath } from '@/lib/permissions/server'
 
@@ -93,7 +92,7 @@ export async function loginWithPassword(
       return { error: getErrorMessage(json) }
     }
 
-    const token = json?.data.access_token
+    const token = json ? unwrapResponse(json)?.access_token : undefined
     if (!token) {
       return { error: '登录响应缺少 token，请检查后端接口' }
     }
@@ -139,7 +138,7 @@ export async function loginWithFeishuCode(code: string): Promise<FeishuLoginActi
       return { error: getErrorMessage(json) }
     }
 
-    const accessToken = json?.data.access_token
+    const accessToken = json ? unwrapResponse(json)?.access_token : undefined
     if (!accessToken) {
       return { error: '登录响应缺少 token，请检查后端接口' }
     }
@@ -181,38 +180,4 @@ export async function logout() {
   // 整棵 layout 失效：否则退出后仍可能命中带旧账号数据的 RSC 缓存
   revalidatePath('/', 'layout')
   redirect('/login')
-}
-
-export async function startImpersonate(targetUserId: string): Promise<void> {
-  const cookieStore = await cookies()
-  const token = cookieStore.get('auth_token')
-  if (!token?.value) throw new Error('未登录')
-
-  const impersonateToken = await startImpersonateApi(token.value, targetUserId)
-
-  const headersList = await headers()
-  const proto = headersList.get('x-forwarded-proto') || 'http'
-  const isHttps = proto === 'https'
-  cookieStore.set('impersonate_token', impersonateToken, {
-    httpOnly: true,
-    secure: isHttps,
-    sameSite: 'lax',
-    path: '/',
-    maxAge: 60 * 60 * 2,
-  })
-}
-
-export async function stopImpersonate(): Promise<void> {
-  const cookieStore = await cookies()
-  cookieStore.delete('impersonate_token')
-}
-
-export async function getImpersonationStatusExtended(): Promise<ImpersonationStatusExtended> {
-  const cookieStore = await cookies()
-  const token = cookieStore.get('auth_token')
-  const impCookie = cookieStore.get('impersonate_token')
-  if (!token?.value) {
-    return { is_impersonating: false, real_user: undefined, target_user: undefined, expires_at: undefined }
-  }
-  return getImpersonationStatusApi(token.value, impCookie?.value)
 }

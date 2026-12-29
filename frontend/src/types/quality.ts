@@ -3,119 +3,10 @@
 
 import type { components, operations } from '@/types/generated/schema'
 
-// ============ Deviation Types ============
-export type DeviationLevel = 'minor' | 'moderate' | 'major';
-export type DeviationStatus =
-  | 'draft'
-  | 'pending_ai_analysis'
-  | 'pending_investigation'
-  | 'pending_dept_head_review'
-  | 'pending_cross_dept_head_review'
-  | 'pending_qa_review'
-  | 'pending_qa_head_review'
-  | 'pending_production_head_review'
-  | 'pending_quality_head_review'
-  | 'pending_final_code'
-  | 'returned'
-  | 'closed'
-  | 'cancelled';
-
-export type ApprovalStep =
-  | 'ai_analysis'
-  | 'investigation'
-  | 'dept_head_review'
-  | 'cross_dept_head_review'
-  | 'qa_review'
-  | 'qa_head_review'
-  | 'production_head_review'
-  | 'quality_head_review'
-  | 'final_code_input';
-
-export type ReasonCategory = '人员' | '设施/设备' | '产品/物料' | '文件' | '环境' | '其它';
-
-export interface CrossDeptReviewer {
-  department: string;
-  investigators: string[];
-}
-
-export interface CapaProposal {
-  summary: string;
-  executor: string;
-  expectedCompletionDate: string;
-}
-
-export interface InvestigationRecord {
-  content?: string;
-  nonconformityDescription?: string;
-  rootCauseAnalysis?: string;
-  riskAssessment?: string;
-  urgentMeasures?: string;
-  author: string;
-  department?: string;
-  createTime: string;
-  attachments?: string[];
-  isModified?: boolean;
-  modifyTime?: string;
-  capaProposals?: CapaProposal[];
-}
-
-export interface ReviewOpinion {
-  content: string;
-  author: string;
-  step: ApprovalStep | string;
-  result: 'approved' | 'rejected' | 'resubmitted';
-  createTime: string;
-}
-
 // ============ CAPA Types ============
-export type CapaWorkflowStatus =
-  | 'draft'
-  | 'part_a'
-  | 'part_b'
-  | 'part_c'
-  | 'pending_dept_head_confirm'
-  | 'pending_qa_review'
-  | 'pending_q_head_approval'
-  | 'executing'
-  | 'pending_evaluation'
-  | 'submitted'
-  | 'under_execution'
-  | 'evaluation'
-  | 'closed'
-  | 'returned'
-  | 'cancelled';
-
-export type CapaSource = 'deviation' | 'audit' | 'customer_complaint' | 'internal_inspection';
-export type CapaCategory = 'A' | 'B' | 'C';
-
-export interface CapaItem {
-  id: string;
-  description: string;
-  content?: string;
-  responsible_user_id: string;
-  responsible_person?: string;
-  due_date: string;
-  deadline?: string;
-  status: string;
-  [key: string]: unknown;
-}
-
-export interface DeptHeadConfirmation {
-  department: string;
-  deptHeadUserId: string;
-  result: string;
-  opinion: string;
-  confirmTime: string;
-}
-
-export interface ExecutionTrack {
-  id: string;
-  executionStatus: string;
-  execution_date?: string;
-  execution_notes?: string;
-  qaConfirmer?: string;
-  qaConfirmDate?: string;
-}
+export type CapaWorkflowStatus = components['schemas']['CapaWorkflowStatus']
+export type CapaSource = components['schemas']['CapaSource']
+export type CapaCategory = components['schemas']['CapaCategory']
 
 export type CapaListItem = components['schemas']['CapaResponse']
 
@@ -130,9 +21,6 @@ export type UpdateDepartmentContactRequest = components['schemas']['DepartmentCo
 export type DepartmentMemberOption = components['schemas']['MemberOption']
 
 // ============ Department Weekly Confirmation Types ============
-export type ProductionStatus = 'production' | 'stopped'
-export type DeviationConfirmationStatus = 'submitted' | 'unsubmitted'
-
 export type WeeklyConfirmationItem = components['schemas']['WeeklyConfirmationItem']
 export type WeeklyConfirmationListData = components['schemas']['WeeklyConfirmationListData']
 export type WeeklyConfirmationInput = components['schemas']['WeeklyConfirmationUpsertRequest']
@@ -143,41 +31,6 @@ export type DeviationNotifyEvents = components['schemas']['NotifyEvents']
 export type DeviationNotifySettingsUpdate = components['schemas']['NotifySettingsUpdateRequest']
 export type DeviationNotifyTarget = components['schemas']['NotifyTargetItem']
 export type DeviationNotifyTestResult = components['schemas']['NotifyTestResultData']
-
-// ============ Filter Types ============
-export interface CapaFilters {
-  status?: CapaWorkflowStatus | '';
-  source?: CapaSource | '';
-  category?: CapaCategory | '';
-  keyword?: string;
-  page?: number;
-  page_size?: number;
-}
-
-
-
-
-// ============ File Attachment Types ============
-export interface FileAttachmentInfo {
-  bucketId?: string;
-  fileName?: string;
-  filePath?: string;
-  downloadUrl?: string;
-}
-
-// ============ Attachment Review Types ============
-export interface AttachmentReview {
-  id: string;
-  deviation_id?: string;
-  capa_id?: string;
-  attachment_url: string;
-  reviewer_id: string;
-  review_time?: string;
-  content: string;
-  status: string;
-  created_at: string;
-  updated_at: string;
-}
 
 // ============ LC Report Types ============
 export interface ImpurityResult {
@@ -348,19 +201,7 @@ export type ObsoleteData = components['schemas']['ObsoleteSubmit']
 
 // ============ ApprovalRecord Types ============
 
-export interface ApprovalRecord {
-  id: string
-  standard_id: string
-  approval_level: number
-  approval_status: string
-  approver_role?: string
-  approver_id?: string
-  approver_name?: string
-  approved_at?: string
-  comments?: string
-  created_at: string
-  updated_at: string
-}
+export type ApprovalRecord = components['schemas']['ApprovalRecordResponse']
 
 // ============ Query Parameters ============
 
@@ -370,26 +211,8 @@ export type StandardQueryParams = NonNullable<
 
 // ============ AI 交互日志 ============
 
-export interface AiLogItem {
-  id: string
-  bill_no: string | null
-  operate_type: string
-  operator: string
-  system_prompt: string | null
-  user_input: string | null
-  ai_response: string | null
-  error_message: string | null
-  tokens_used: number | null
-  latency_ms: number | null
-  created_at: string
-}
-
-export interface AiLogListResponse {
-  items: AiLogItem[]
-  total: number
-  page: number
-  page_size: number
-}
+export type AiLogItem = components['schemas']['AiLogItem']
+export type AiLogListResponse = components['schemas']['AiLogPaginatedListResponse']
 
 /** AI 交互日志查询参数：来自 OpenAPI 契约（list_ai_logs），含 page/page_size */
 export type AiLogFilter = NonNullable<

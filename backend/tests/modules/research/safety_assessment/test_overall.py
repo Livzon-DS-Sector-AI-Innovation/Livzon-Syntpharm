@@ -5,6 +5,7 @@ HAZOP 已按需求 #255 剔除，但代码与表保留（方案 A），相关函
 """
 
 from types import SimpleNamespace
+from typing import Any
 
 from app.modules.research.safety_assessment.constants import (
     GRADE_HIGH,
@@ -25,9 +26,9 @@ def test_overall_grade_equals_heat_grade_only() -> None:
     assert overall.worst_grade(GRADE_LOW, GRADE_HIGH) == GRADE_HIGH
 
 
-def _dev(**kwargs):
+def _dev(**kwargs: Any) -> Any:
     """构造一个只带判断字段的偏差替身。"""
-    base = {
+    base: dict[str, Any] = {
         "applicable": True,
         "edited": True,
         "original_likelihood": None,

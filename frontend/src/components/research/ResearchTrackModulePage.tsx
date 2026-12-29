@@ -4,8 +4,11 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {Card, Select, Table, Tag, Tabs, Button, Drawer, Descriptions} from 'antd'
 import { ExperimentOutlined, SearchOutlined, EyeOutlined, CheckCircleOutlined, UnorderedListOutlined, ReloadOutlined } from '@ant-design/icons'
+import { PageHeader } from '@/components/ui'
 import { fetchAllTracks, fetchRdProjects } from '@/lib/api/client/research/rd-project'
-import { RdResearchTrack } from '@/types/research/rd-project'
+import type { components } from '@/types/generated/schema'
+
+type ResearchTrackListItem = components['schemas']['ResearchTrackListItem']
 
 const TRACK_TYPE_TABS = [
   { key: 'all', label: '全部研究项', icon: <UnorderedListOutlined /> },
@@ -63,7 +66,7 @@ export function ResearchTrackModulePage() {
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null)
   const [activeType, setActiveType] = useState<string>('all')
   const [detailOpen, setDetailOpen] = useState(false)
-  const [selectedTrack, setSelectedTrack] = useState<RdResearchTrack | null>(null)
+  const [selectedTrack, setSelectedTrack] = useState<ResearchTrackListItem | null>(null)
 
   const { data: projects = [] } = useQuery({
     queryKey: ['rd-projects-list'],
@@ -77,8 +80,8 @@ export function ResearchTrackModulePage() {
     queryKey: ['research-tracks-all', selectedProjectId, activeType],
     queryFn: async () => {
       const data = await fetchAllTracks({
-        projectId: selectedProjectId || undefined,
-        trackType: activeType === 'all' ? undefined : activeType,
+        project_id: selectedProjectId || undefined,
+        track_type: activeType === 'all' ? undefined : activeType,
       })
       return data || []
     },
@@ -89,7 +92,7 @@ export function ResearchTrackModulePage() {
       title: '研究项名称',
       dataIndex: 'name',
       key: 'name',
-      render: (text: string, record: RdResearchTrack) => (
+      render: (text: string, record: ResearchTrackListItem) => (
         <a onClick={() => { setSelectedTrack(record); setDetailOpen(true) }}>{text}</a>
       ),
     },
@@ -133,10 +136,11 @@ export function ResearchTrackModulePage() {
 
   return (
     <div>
-      <div style={{ marginBottom: 16 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 600, margin: 0 }}>研究项管理</h1>
-        <p style={{ color: '#666', margin: '4px 0 0 0' }}>管理跨阶段研究活动：杂质研究、晶型研究、稳定性考察、质量标准等</p>
-      </div>
+      <PageHeader
+        title="研究项管理"
+        subtitle="管理跨阶段研究活动：杂质研究、晶型研究、稳定性考察、质量标准等"
+        className="mb-4"
+      />
 
       <Card style={{ marginBottom: 16 }}>
         <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 16 }}>
@@ -191,7 +195,7 @@ export function ResearchTrackModulePage() {
         {selectedTrack && (
           <Descriptions column={1} bordered size="small">
             <Descriptions.Item label="名称">{selectedTrack.name}</Descriptions.Item>
-            <Descriptions.Item label="所属项目">{(selectedTrack as RdResearchTrack & { project_name?: string }).project_name || '-'}</Descriptions.Item>
+            <Descriptions.Item label="所属项目">{selectedTrack.project_name || '-'}</Descriptions.Item>
             <Descriptions.Item label="类型">
               <Tag color={typeColorMap[selectedTrack.type]}>{typeLabels[selectedTrack.type] || selectedTrack.type}</Tag>
             </Descriptions.Item>

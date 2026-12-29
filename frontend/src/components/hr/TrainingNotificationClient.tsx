@@ -3,8 +3,7 @@ import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
 import { useSearchParams } from "next/navigation"
 
-import { useEffect,
-  useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { SubMenuItem } from '@/lib/menu-config'
 import {
   Button,
@@ -29,7 +28,8 @@ import {
   fetchDepartments,
   fetchEmployees,
   fetchTrainingLedgerPages,
-  } from '@/lib/api/client/hr'
+  fetchTrainingNotifyJobClient,
+} from '@/lib/api/client/hr'
 import { createTrainingLedger, createTrainingLedgerPage, sendTrainingNotification, generateTrainingNotification, generateTrainingSignInSheet, generateTrainingEvaluation } from '@/actions/hr'
 import { moduleMenus } from '@/lib/menu-config'
 import type { Employee } from '@/types/hr'
@@ -88,6 +88,13 @@ export default function TrainingNotificationClient() {
   const [addingToLedger, setAddingToLedger] = useState(false)
   const searchParams = useSearchParams()
   const [sendingNotify, setSendingNotify] = useState(false)
+  const mountedRef = useRef(true)
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
   const [trainerDept, setTrainerDept] = useState<string | undefined>(() => {
     const dept = searchParams.get('dept')
     return dept ? decodeURIComponent(dept) : undefined
@@ -287,12 +294,33 @@ export default function TrainingNotificationClient() {
         issuer_department: values.issuer_department || values.department,
         issue_date: values.issue_date ? values.issue_date.format('YYYY-MM-DD') : values.training_date.format('YYYY-MM-DD'),
       }
-      await sendTrainingNotification(payload)
-      message.success('培训通知已发送')
+      const accepted = await sendTrainingNotification(payload)
+      const deadline = Date.now() + 180_000
+      while (mountedRef.current) {
+        const state = await fetchTrainingNotifyJobClient(accepted.job_id)
+        if (!mountedRef.current) return
+        if (state.status === 'done') {
+          const sent = state.result?.sent ?? 0
+          const failed = state.result?.failed ?? 0
+          message.success(`培训通知发送完成：成功 ${sent} 人，失败 ${failed} 人`)
+          return
+        }
+        if (state.status === 'failed') {
+          throw new Error(state.error || '培训通知发送失败')
+        }
+        if (Date.now() > deadline) {
+          throw new Error('培训通知发送超时，请稍后确认送达状态')
+        }
+        await new Promise((resolve) => setTimeout(resolve, 1500))
+      }
     } catch (err: unknown) {
-      message.error(formatError(err, '发送失败'))
+      if (mountedRef.current) {
+        message.error(formatError(err, '发送失败'))
+      }
     } finally {
-      setSendingNotify(false)
+      if (mountedRef.current) {
+        setSendingNotify(false)
+      }
     }
   }
 

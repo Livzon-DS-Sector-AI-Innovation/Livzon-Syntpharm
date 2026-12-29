@@ -1,8 +1,7 @@
 'use client'
 
 import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useState} from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   Button,
@@ -22,10 +21,17 @@ import {
   ThunderboltOutlined, CheckOutlined,
   ReloadOutlined, FileImageOutlined,
 } from '@ant-design/icons'
-import type { ChapterAsset } from '@/types/dossier-writer'
-import type { AIPreviewResult, AIFieldResult, PageSplitInfo } from '@/types/dossier-writer'
+import type {
+  ChapterAsset,
+  AIPreviewResult,
+  AIFieldResult,
+  AIFillResult,
+  PageSplitInfo,
+  PageSplitPreviewResult,
+} from '@/types/dossier-writer'
 import { fetchAssetCategories, fetchSelectedAssets } from '@/lib/api/client/dossier-writer'
-import { aiConfirmAndFill, aiPreviewJob, aiPreviewSubmit, splitPreview, splitConfirmAndInsert } from '@/actions/dossier-writer'
+import { unwrapResponse } from '@/lib/api/envelope'
+import { aiConfirmAndFill, aiPreviewJob, aiPreviewSubmit, fetchDossierAsyncJob, splitPreview, splitConfirmAndInsert } from '@/actions/dossier-writer'
 import { testLLMConnection } from '@/actions/settings'
 
 const { Text, Paragraph } = Typography
@@ -41,6 +47,17 @@ interface AiFillPanelProps {
 
 export function AiFillPanel({ chapterId, chapterCode, assets: _assets, refreshKey, onAssetsChange, onFillComplete }: AiFillPanelProps) {
   const { message } = useAppError()
+  const activeChapterRef = useRef(chapterId)
+  const mountedRef = useRef(true)
+  useEffect(() => {
+    activeChapterRef.current = chapterId
+  }, [chapterId])
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
 
   // Categories (for display labels)
 
@@ -73,10 +90,8 @@ export function AiFillPanel({ chapterId, chapterCode, assets: _assets, refreshKe
     queryFn: async () => {
       try {
         const res = await testLLMConnection()
-        const ok = res && typeof res === 'object' && 'data' in res
-          ? (res.data as { status: string }).status === 'ok'
-          : false
-        return ok
+        const payload = unwrapResponse<{ status?: string } | null>(res)
+        return payload?.status === 'ok'
       } catch {
         return false
       }
@@ -153,7 +168,7 @@ export function AiFillPanel({ chapterId, chapterCode, assets: _assets, refreshKe
           return
         }
         if (state.status === 'done') {
-          result = state.result
+          result = (state.result ?? null) as AIPreviewResult | null
           break
         }
       }
@@ -164,18 +179,19 @@ export function AiFillPanel({ chapterId, chapterCode, assets: _assets, refreshKe
       }
 
       if (result.success) {
+        const resultFields = result.fields ?? []
         setPreviewResult(result)
-        setEditedFields(result.fields)
+        setEditedFields(resultFields)
         
         // 检查是否部分成功
         if (result.partial_success) {
           if (result.llm_error) {
-            message.error(`LLM 服务未配置，文本字段提取失败。${result.fields.length - (result.failed_count ?? 0)}/${result.fields.length} 个非文本字段已完成。`)
+            message.error(`LLM 服务未配置，文本字段提取失败。${resultFields.length - (result.failed_count ?? 0)}/${resultFields.length} 个非文本字段已完成。`)
           } else {
-            message.warning(`部分提取成功: ${result.fields.length - (result.failed_count ?? 0)}/${result.fields.length} 个字段，其余字段提取失败`)
+            message.warning(`部分提取成功: ${resultFields.length - (result.failed_count ?? 0)}/${resultFields.length} 个字段，其余字段提取失败`)
           }
         } else {
-          message.success(`提取完成: ${result.fields.length} 个字段`)
+          message.success(`提取完成: ${resultFields.length} 个字段`)
         }
       } else {
         // 提取失败，显示详细错误信息
@@ -189,9 +205,10 @@ export function AiFillPanel({ chapterId, chapterCode, assets: _assets, refreshKe
         } else {
           // 如果有详细错误信息，构建更详细的提示
           if (result.error_details && Array.isArray(result.error_details)) {
-            const details = result.error_details.slice(0, 3).map((err: { filename?: string; reason?: string } | string) => {
-              if (typeof err === "object" && err !== null && "filename" in err && "reason" in err && err.filename && err.reason) {
-                return `${err.filename}: ${err.reason}`
+            const details = result.error_details.slice(0, 3).map((err: unknown) => {
+              if (typeof err === 'object' && err !== null && 'filename' in err && 'reason' in err) {
+                const { filename, reason } = err as { filename?: string; reason?: string }
+                if (filename && reason) return `${filename}: ${reason}`
               }
               return typeof err === 'string' ? err : JSON.stringify(err)
             }).join('; ')
@@ -226,12 +243,35 @@ export function AiFillPanel({ chapterId, chapterCode, assets: _assets, refreshKe
     })
   }
 
-  // Confirm and fill
+  // Confirm and fill（后台异步任务提交 + 轮询，切章或卸载时中止更新）
   const handleConfirmFill = async () => {
+    if (filling) return
+    const targetChapterId = chapterId
     setFilling(true)
     try {
-      const result = await aiConfirmAndFill(chapterId, { fields: editedFields })
-      if (result.success) {
+      const jobId = await aiConfirmAndFill(targetChapterId, { fields: editedFields })
+      const POLL_MS = 1500
+      const TIMEOUT_MS = 10 * 60_000
+      const startedAt = Date.now()
+      let result: AIFillResult | null = null
+      for (;;) {
+        if (!mountedRef.current || activeChapterRef.current !== targetChapterId) return
+        if (Date.now() - startedAt > TIMEOUT_MS) {
+          throw new Error('AI 填充超时，请稍后重试')
+        }
+        await new Promise((resolve) => setTimeout(resolve, POLL_MS))
+        if (!mountedRef.current || activeChapterRef.current !== targetChapterId) return
+        const state = await fetchDossierAsyncJob(jobId)
+        if (state.status === 'failed') {
+          throw new Error(state.error || '填充失败')
+        }
+        if (state.status === 'done') {
+          result = (state.result ?? null) as AIFillResult | null
+          break
+        }
+      }
+      if (!mountedRef.current || activeChapterRef.current !== targetChapterId) return
+      if (result?.success) {
         setFillResults(result.results || [])
         setFillDone(true)
         onFillComplete?.()
@@ -243,13 +283,17 @@ export function AiFillPanel({ chapterId, chapterCode, assets: _assets, refreshKe
           message.warning(`部分填充成功: ${filled}/${total} 个字段`)
         }
       } else {
-        message.error(result.message || '填充失败', 8)
+        message.error(result?.message || '填充失败', 8)
       }
     } catch (err: unknown) {
-      message.error((err instanceof Error ? err.message : null) || '填充失败', 8)
+      if (mountedRef.current) {
+        message.error((err instanceof Error ? err.message : null) || '填充失败', 8)
+      }
       console.error('[AI Fill] 异常:', err)
     } finally {
-      setFilling(false)
+      if (mountedRef.current) {
+        setFilling(false)
+      }
     }
   }
 
@@ -295,17 +339,42 @@ export function AiFillPanel({ chapterId, chapterCode, assets: _assets, refreshKe
     setAssetSelectModalOpen(true)
   }
 
-  // Page split for image fields
+  // Page split for image fields（后台异步任务提交 + 轮询，切章或卸载时中止更新）
   const handlePageSplit = async (asset: ChapterAsset) => {
+    if (splitLoading) return
+    const targetChapterId = chapterId
     setSplitAsset(asset)
     setSplitLoading(true)
     setSplitModalOpen(true)
     try {
       const slots = imageFields.map(f => f.field_name)
-      const result = await splitPreview(asset.id, slots)
-      setSplitPages(result.pages || [])
+      const jobId = await splitPreview(asset.id, slots)
+      const POLL_MS = 1500
+      const TIMEOUT_MS = 10 * 60_000
+      const startedAt = Date.now()
+      let result: PageSplitPreviewResult | null = null
+      for (;;) {
+        if (!mountedRef.current || activeChapterRef.current !== targetChapterId) return
+        if (Date.now() - startedAt > TIMEOUT_MS) {
+          throw new Error('页面拆分超时，请稍后重试')
+        }
+        await new Promise((resolve) => setTimeout(resolve, POLL_MS))
+        if (!mountedRef.current || activeChapterRef.current !== targetChapterId) return
+        const state = await fetchDossierAsyncJob(jobId)
+        if (state.status === 'failed') {
+          throw new Error(state.error || '页面拆分失败')
+        }
+        if (state.status === 'done') {
+          result = (state.result ?? null) as PageSplitPreviewResult | null
+          break
+        }
+      }
+      if (!mountedRef.current || activeChapterRef.current !== targetChapterId) return
+      setSplitPages(result?.pages || [])
     } catch (err: unknown) {
-      message.error((err instanceof Error ? err.message : null) || '页面拆分失败')
+      if (mountedRef.current) {
+        message.error((err instanceof Error ? err.message : null) || '页面拆分失败')
+      }
     } finally {
       setSplitLoading(false)
     }
@@ -579,7 +648,13 @@ export function AiFillPanel({ chapterId, chapterCode, assets: _assets, refreshKe
                       >
                         <div className="flex justify-between items-center">
                           <span className="text-sm">{f.field_name}</span>
-                          <span className="text-gray-400 text-xs ml-2">{f.value || '待插入'}</span>
+                          <span className="text-gray-400 text-xs ml-2">
+                            {typeof f.value === 'string' || typeof f.value === 'number'
+                              ? f.value
+                              : f.value != null
+                                ? JSON.stringify(f.value)
+                                : '待插入'}
+                          </span>
                         </div>
                       </Select.Option>
                     ))}

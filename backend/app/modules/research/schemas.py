@@ -359,6 +359,7 @@ class RdResearchFindingBase(BaseModel):
     conclusion: str | None = Field(None, description="结论")
     confidence: str = Field("preliminary", max_length=50, description="preliminary/confirmed/final")
     experiment_date: date | None = None
+    operator_id: UUID | None = None
     operator: str | None = None
     experiment_conditions: dict[str, Any] | None = None
     materials_used: dict[str, Any] | None = None
@@ -380,6 +381,7 @@ class RdResearchFindingUpdate(BaseModel):
     conclusion: str | None = None
     confidence: str | None = Field(None, max_length=50)
     experiment_date: date | None = None
+    operator_id: UUID | None = None
     operator: str | None = None
     experiment_conditions: dict[str, Any] | None = None
     materials_used: dict[str, Any] | None = None
@@ -1102,3 +1104,193 @@ class ResearchTrackDetailResponse(BaseModel):
     id: Any = Field(None, description="研究项 ID")
     findings: list[Any] = Field(default_factory=list, description="研究发现")
     conclusion_history: list[Any] = Field(default_factory=list, description="结论版本历史")
+
+
+class ResearchReportJobResult(BaseModel):
+    """AI 报告生成任务完成结果。"""
+
+    content: str
+    structure: dict[str, Any] | None = None
+    data_sources: list[str] = Field(default_factory=list)
+
+
+class ResearchReportJobState(BaseModel):
+    """AI 报告生成后台任务状态。"""
+
+    status: Literal["running", "done", "failed"]
+    result: ResearchReportJobResult | None = None
+    error: str | None = None
+
+
+class ResearchReportJobStateApiResponse(BaseModel):
+    """AI 报告生成后台任务状态响应包装。"""
+
+    code: int = 200
+    message: str = "success"
+    data: ResearchReportJobState
+
+
+class ScopeGenerateRequest(BaseModel):
+    """生成反应范围请求体。"""
+
+    components: dict[str, Any] = Field(
+        ...,
+        description="组件定义，支持直接值列表或数值/分类范围定义",
+    )
+    objectives: list[str] = Field(default_factory=list, description="优化目标名称列表")
+    batch_size: int = Field(default=5, ge=1, le=100, description="通量大小")
+
+
+class RouteCreateRequest(BaseModel):
+    """创建打通路线请求体。"""
+
+    project_id: str = Field(default="default", description="项目ID")
+    route_no: str | None = Field(None, description="路线编号")
+    name: str = Field(default="新路线", description="路线名称")
+    source: str = Field(default="manual", description="来源")
+    source_reference: str | None = Field(None, description="来源参考")
+    description: str | None = Field(None, description="路线描述")
+
+
+class RouteUpdateRequest(BaseModel):
+    """更新打通路线请求体。"""
+
+    name: str | None = None
+    source: str | None = None
+    source_reference: str | None = None
+    description: str | None = None
+    status: str | None = None
+    current_module: str | None = None
+    literature_sources: Any = None
+    candidate_routes: Any = None
+    selected_route_ids: Any = None
+    experiment_plans: Any = None
+    assessment: Any = None
+    deliverables: Any = None
+    end_date: Any = None
+
+
+class RouteExperimentCreateRequest(BaseModel):
+    """创建路线实验记录请求体。"""
+
+    model_config = {"populate_by_name": True}
+
+    experiment_no: str | None = None
+    title: str = "实验记录"
+    description: str | None = None
+    date: str | None = None
+    operator: str | None = None
+    status: str = "planned"
+    reaction_temp: Any = None
+    reaction_time: Any = None
+    yield_pct: Any = Field(None, alias="yield")
+    purity: Any = None
+    impurities: Any = None
+    result_summary: str | None = None
+
+
+class RouteExperimentUpdateRequest(BaseModel):
+    """更新路线实验记录请求体。"""
+
+    model_config = {"populate_by_name": True}
+
+    title: str | None = None
+    description: str | None = None
+    date: str | None = None
+    operator: str | None = None
+    status: str | None = None
+    reaction_temp: Any = None
+    reaction_time: Any = None
+    yield_pct: Any = Field(None, alias="yield")
+    purity: Any = None
+    impurities: Any = None
+    result_summary: str | None = None
+
+
+class OptimizationCreateRequest(BaseModel):
+    """创建工艺优化请求体。"""
+
+    optimization_no: str | None = None
+    project_id: str | None = None
+    source_route_id: str | None = None
+    source_route_name: str | None = None
+    name: str = "新工艺优化"
+    description: str = ""
+
+
+class OptimizationUpdateRequest(BaseModel):
+    """更新工艺优化请求体（白名单字段）。"""
+
+    project_id: str | None = None
+    source_route_id: str | None = None
+    source_route_name: str | None = None
+    name: str | None = None
+    description: str | None = None
+    status: str | None = None
+    current_module: str | None = None
+    doe_experiment: Any = None
+    impurity_study: Any = None
+    crystal_form_study: Any = None
+    quality_standard_set: Any = None
+    scale_up_study: Any = None
+    start_date: Any = None
+    end_date: Any = None
+
+
+class PublishConclusionRequest(BaseModel):
+    """发布新结论版本请求体。"""
+
+    conclusion: str = ""
+    confidence: str = "preliminary"
+
+
+class StageTransitionRequest(BaseModel):
+    """研发项目阶段流转请求体。"""
+
+    target_stage: str = Field(..., min_length=1, description="目标阶段")
+    review_notes: str | None = Field(None, description="评审备注")
+
+
+class ResearchIchJobState(BaseModel):
+    """ICH 分析后台任务状态。"""
+
+    job_id: str
+    status: Literal["running", "done", "failed"]
+    result: IchRecordResponse | None = None
+    error: str | None = None
+
+
+class ResearchIchJobStateApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: ResearchIchJobState
+
+
+class ResearchEdboJobState(BaseModel):
+    """EDBO 优化与反应范围生成后台任务状态。"""
+
+    job_id: str
+    status: Literal["running", "done", "failed"]
+    result: EDBOOptimizeResponse | ScopeGenerateResponse | dict[str, Any] | None = None
+    error: str | None = None
+
+
+class ResearchEdboJobStateApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: ResearchEdboJobState
+
+
+class ResearchPilotJobState(BaseModel):
+    """中试工作流启动/审批推进后台任务状态。"""
+
+    job_id: str
+    status: Literal["running", "done", "failed"]
+    result: PilotWorkflowStartResult | PilotWorkflowApproveResult | dict[str, Any] | None = None
+    error: str | None = None
+
+
+class ResearchPilotJobStateApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: ResearchPilotJobState

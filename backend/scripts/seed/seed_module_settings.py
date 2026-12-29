@@ -671,6 +671,35 @@ DEFAULT_SETTINGS = [
         "string",
         "反应安全评估使用的 LLM 配置（配置名称或 id；留空=全局默认活跃配置）",
     ),
+    # 环保管理模块
+    (
+        "environment",
+        "ENV_CARBON_REMINDER_ENABLED",
+        "true",
+        "bool",
+        "是否启用活性炭换炭到期飞书提醒",
+    ),
+    (
+        "environment",
+        "ENV_CARBON_REMINDER_HOUR",
+        "9",
+        "int",
+        "活性炭换炭提醒每日扫描小时（0-23，Asia/Shanghai）",
+    ),
+    (
+        "environment",
+        "ENV_WASTE_SYNC_ENABLED",
+        "false",
+        "bool",
+        "是否启用危废群消息与多维表格定时补偿对账",
+    ),
+    (
+        "environment",
+        "ENV_REPORT_MAX_MB",
+        "30",
+        "int",
+        "环保检测报告单文件上传大小上限（MB）",
+    ),
 ]
 
 #: 展示元数据：(module, key) -> (中文名, 功能域分组, 是否密钥类, 取值提示)
@@ -1021,6 +1050,31 @@ SETTING_METADATA: dict[tuple[str, str], tuple[str, str, bool, str | None]] = {
         "同步设置",
         False,
         "槽车溶剂表业务字段到飞书字段名的 JSON 映射",
+    ),
+    # ── 环保管理 ──
+    ("environment", "ENV_CARBON_REMINDER_ENABLED"): (
+        "活性炭到期提醒开关",
+        "通知与提醒",
+        False,
+        "开启后每日自动扫描并在到期前 30 天、15 天各提醒一次负责人",
+    ),
+    ("environment", "ENV_CARBON_REMINDER_HOUR"): (
+        "活性炭提醒扫描小时",
+        "调度任务",
+        False,
+        "0-23 整数（北京时间），默认 9 点",
+    ),
+    ("environment", "ENV_WASTE_SYNC_ENABLED"): (
+        "危废同步对账开关",
+        "飞书集成",
+        False,
+        "开启后每 10 分钟补偿拉取群消息并与危废多维表格对账",
+    ),
+    ("environment", "ENV_REPORT_MAX_MB"): (
+        "检测报告上传上限（MB）",
+        "功能开关",
+        False,
+        "单份 PDF 检测报告允许上传的最大体积（MB），默认 30",
     ),
 }
 

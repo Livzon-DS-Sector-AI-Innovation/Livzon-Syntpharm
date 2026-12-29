@@ -25,6 +25,7 @@ export type ModuleSettingsCustomComponent =
   | 'research-sa-regulatory'
   | 'warehouse-feishu'
   | 'production-master-data'
+  | 'environment-dictionary'
 
 export interface ModuleSettingsTab {
   key: string
@@ -200,8 +201,17 @@ export const MODULE_SETTINGS: Record<string, ModuleSettingsDefinition> = {
   environment: {
     moduleCode: 'environment',
     moduleLabel: '环保管理',
-    description: '本模块的岗位角色与授权。',
-    tabs: [PERMISSION_TAB],
+    description: '本模块的岗位角色与授权、标准名称对照字典、危废多维表同步状态与运行时参数。',
+    tabs: [
+      PERMISSION_TAB,
+      {
+        key: 'dictionary',
+        label: '字典与同步',
+        kind: 'custom',
+        component: 'environment-dictionary',
+      },
+      RUNTIME(),
+    ],
   },
 }
 

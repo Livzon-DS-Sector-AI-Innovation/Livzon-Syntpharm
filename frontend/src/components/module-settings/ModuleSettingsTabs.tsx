@@ -40,6 +40,10 @@ const CUSTOM_COMPONENTS: Record<ModuleSettingsCustomComponent, React.ComponentTy
   'production-master-data': dynamic(() => import('@/components/production').then((mod) => mod.PlanMasterDataClient), {
     loading: TAB_FALLBACK,
   }),
+  'environment-dictionary': dynamic(
+    () => import('@/components/environment').then((mod) => mod.DictionaryAndSyncPanel),
+    { loading: TAB_FALLBACK },
+  ),
 }
 
 /**

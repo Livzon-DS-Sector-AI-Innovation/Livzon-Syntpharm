@@ -6,26 +6,25 @@ type Schemas = components['schemas']
 
 // ── 原料报告单默认夹具 ─────────────────────────────────────────
 
-export const DEFAULT_MATERIAL_REPORTS = [
+export const DEFAULT_MATERIAL_REPORTS: Schemas['ReportListItem'][] = [
   {
     id: 'mr-1',
     report_no: 'MR-202603-001',
     template_id: 'tpl-1',
     template_name: '原料药检验报告模板',
-    material_name: '枸橼酸铋钾',
-    batch_no: 'RM260301',
+    report_title: '枸橼酸铋钾入厂检验报告',
+    report_date: '2026-03-10',
     status: 'draft',
     created_at: '2026-03-10T09:00:00Z',
-    updated_at: '2026-03-10T09:00:00Z',
   },
 ]
 
-export const DEFAULT_MATERIAL_REPORT_TEMPLATES = [
+export const DEFAULT_MATERIAL_REPORT_TEMPLATES: Schemas['TemplateResponse'][] = [
   {
     id: 'tpl-1',
     template_name: '原料药检验报告模板',
+    template_file_url: '/files/api_report_tpl.docx',
     template_description: '标准原料药 COA 模板',
-    file_name: 'api_report_tpl.docx',
     is_active: true,
     created_at: '2026-01-10T08:00:00Z',
     field_mapping: { material_name: '物料名称', batch_no: '批号' },
@@ -38,7 +37,7 @@ export const DEFAULT_MATERIAL_REPORT_TEMPLATES = [
   },
 ]
 
-export const DEFAULT_MATERIAL_REPORT_DETAIL = {
+export const DEFAULT_MATERIAL_REPORT_DETAIL: Schemas['ReportDetailResponse'] = {
   ...DEFAULT_MATERIAL_REPORTS[0],
   static_data: { material_name: '枸橼酸铋钾', batch_no: 'RM260301' },
   items: [{ row_index: 0, item: '外观', result: '白色粉末' }],
@@ -140,26 +139,30 @@ export const DEFAULT_SOP_AI_DETAIL: Schemas['CheckRecordDetail'] = {
 
 // ── 业务静态数据（Static Data）默认夹具 ────────────────────────
 
-export const DEFAULT_CHROM_COLUMNS = [
+export const DEFAULT_CHROM_COLUMNS: Schemas['ChromColumnResponse'][] = [
   {
-    id: 1,
+    id: '1',
     col_code: 'COL-C18-001',
     col_type: 'C18',
     spec: '4.6×250mm, 5μm',
     manufacturer: 'Waters',
+    serial_no: 'SN-C18-001',
+    purchase_date: '2026-01-01',
     used_times: 120,
     max_use_times: 500,
     use_start_date: '2026-01-10',
+    storage_cond_code: 'SC-COOL',
     col_status: 0,
     column_category: 1,
     location: '色谱柱柜 A1',
     remark: '艾普拉唑专用柱',
+    created_at: '2026-01-01T08:00:00Z',
   },
 ]
 
-export const DEFAULT_HPLC_REFERENCES = [
+export const DEFAULT_HPLC_REFERENCES: Schemas['HplcReferenceResponse'][] = [
   {
-    id: 11,
+    id: '11',
     ref_code: 'REF-ILP-001',
     ref_name: '艾普拉唑对照品',
     project_name: '艾普拉唑',
@@ -167,49 +170,59 @@ export const DEFAULT_HPLC_REFERENCES = [
     spec: '100mg',
     purity: 99.82,
     quantity: 5,
+    remaining_unit: 'mg',
     stock_status: '充足',
     open_date: '2026-02-01',
     expire_date: '2027-02-01',
     location: '对照品冰箱 1-A',
     has_coa: true,
+    need_recal: false,
     ref_status: 0,
+    created_at: '2026-02-01T08:00:00Z',
   },
 ]
 
-export const DEFAULT_MEDIUMS = [
+export const DEFAULT_MEDIUMS: Schemas['MediumResponse'][] = [
   {
-    id: 21,
+    id: '21',
     medium_code: 'MED-TSA-001',
     medium_name: '胰酪大豆胨琼脂培养基',
     medium_type: '干粉培养基',
     manufacturer: '广东环凯',
+    batch_no: 'MED-202601',
+    spec: '250g/瓶',
+    storage_cond_code: 'SC-COOL',
     verify_status: '已验证',
-    stock_qty: 15,
+    stock_num: 15,
     min_stock: 5,
-    unit: '瓶',
+    unit_code: '瓶',
     expire_date: '2027-06-01',
     status: 0,
+    created_at: '2026-01-01T08:00:00Z',
   },
 ]
 
-export const DEFAULT_STATIC_STANDARDS = [
+export const DEFAULT_STATIC_STANDARDS: Schemas['StandardResponse'][] = [
   {
-    id: 31,
+    id: '31',
     std_code: 'STD-USP-001',
     std_name: '枸橼酸铋钾工作标准品',
     std_type: 'working',
+    batch_no: 'STD-202601',
     manufacturer: '中检院',
     quantity: 8,
     min_stock: 2,
-    unit: '支',
+    unit_code: '支',
+    storage_cond_code: 'SC-COOL',
     expire_date: '2027-05-01',
     std_status: 0,
+    created_at: '2026-01-01T08:00:00Z',
   },
 ]
 
-export const DEFAULT_STORAGE_CONDITIONS = [
+export const DEFAULT_STORAGE_CONDITIONS: Schemas['StorageConditionResponse'][] = [
   {
-    id: 41,
+    id: '41',
     cond_code: 'SC-COOL',
     cond_name: '阴凉避光保存',
     temp_min: 2,
@@ -217,7 +230,7 @@ export const DEFAULT_STORAGE_CONDITIONS = [
     humidity: '≤60%',
     status: 0,
     remark: '冷库 2~8℃',
-    create_time: '2026-01-01 08:00:00',
+    created_at: '2026-01-01T08:00:00Z',
   },
 ]
 
@@ -264,16 +277,31 @@ export function createQualityDocsStaticHandlers(
     // 原料检验报告单（静态路由先于 /{report_id}）
     mockTypedGet(
       '/api/v1/quality/material-report/statistics',
-      () => ({
-        code: 200,
-        message: 'success',
-        data: {
-          total_count: overrides.materialReportsTotal ?? reports.length,
-          draft_count: 1,
-          completed_count: 0,
-          approved_count: 0,
-        },
-      }),
+      () => {
+        const byTemplate: Record<string, number> = {}
+        let draftCount = 0
+        let completedCount = 0
+        let approvedCount = 0
+        for (const r of reports) {
+          if (r.status === 'draft') draftCount += 1
+          else if (r.status === 'completed') completedCount += 1
+          else if (r.status === 'approved') approvedCount += 1
+          if (r.template_name) {
+            byTemplate[r.template_name] = (byTemplate[r.template_name] ?? 0) + 1
+          }
+        }
+        return {
+          code: 200,
+          message: 'success',
+          data: {
+            total_count: overrides.materialReportsTotal ?? reports.length,
+            draft_count: draftCount,
+            completed_count: completedCount,
+            approved_count: approvedCount,
+            by_template: byTemplate,
+          },
+        }
+      },
       recorder,
     ),
     mockTypedGet(
@@ -463,11 +491,22 @@ export function createQualityDocsStaticHandlers(
     ),
     mockTypedGet(
       '/api/v1/quality/static-data/medium/stats',
-      () => ({
-        code: 200,
-        message: 'success',
-        data: { all: mediums.length, verified: 1, pending: 0, expired: 0, lowStock: 0 },
-      }),
+      () => {
+        const now = Date.now()
+        const verified = mediums.filter((m) => m.verify_status === '已验证').length
+        const pending = mediums.filter((m) => m.verify_status === '待验证').length
+        const expired = mediums.filter(
+          (m) => Boolean(m.expire_date) && new Date(m.expire_date as string).getTime() < now,
+        ).length
+        const lowStock = mediums.filter(
+          (m) => (m.stock_num ?? 0) <= (m.min_stock ?? 0),
+        ).length
+        return {
+          code: 200,
+          message: 'success',
+          data: { all: mediums.length, verified, pending, expired, lowStock },
+        }
+      },
       recorder,
     ),
     mockTypedGet(
@@ -491,11 +530,24 @@ export function createQualityDocsStaticHandlers(
     ),
     mockTypedGet(
       '/api/v1/quality/static-data/standard/stats',
-      () => ({
-        code: 200,
-        message: 'success',
-        data: { all: staticStds.length, active: 1, expired: 0, lowStock: 0, national: 0 },
-      }),
+      () => {
+        const now = Date.now()
+        const active = staticStds.filter((s) => s.std_status === 0).length
+        const expired = staticStds.filter(
+          (s) =>
+            s.std_status === 2 ||
+            (Boolean(s.expire_date) && new Date(s.expire_date as string).getTime() < now),
+        ).length
+        const lowStock = staticStds.filter(
+          (s) => (s.quantity ?? 0) <= (s.min_stock ?? 0),
+        ).length
+        const national = staticStds.filter((s) => s.std_type === 'national').length
+        return {
+          code: 200,
+          message: 'success',
+          data: { all: staticStds.length, active, expired, lowStock, national },
+        }
+      },
       recorder,
     ),
     mockTypedGet(

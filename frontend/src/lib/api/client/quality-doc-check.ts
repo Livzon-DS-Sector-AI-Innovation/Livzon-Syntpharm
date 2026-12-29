@@ -1,21 +1,14 @@
-// 文件上传必须走浏览器直传（FormData），Server Action 无法把 File 以 multipart 形式
-// 交给后端，故按 AGENTS.md 的上传例外条款放在 lib/api/client/。
-// 其余 JSON 写操作见 actions/quality.ts。
+// 上传写操作已迁至 Server Action（@/actions/quality-doc-check），本文件仅保留兼容转发入口。
+// 浏览器端不再直接发起 POST 写请求，见 frontend/AGENTS.md「写操作必须用 Server Actions」。
 
+import { uploadDocCheckFileAction } from '@/actions/quality-doc-check'
 import type { ApiResponse } from '@/types/common'
+import type { components } from '@/types/generated/schema'
 
-const API_BASE = '/api/v1/quality'
-
-async function parseEnvelope<T>(res: Response, fallback: string): Promise<ApiResponse<T>> {
-  const body = (await res.json()) as ApiResponse<T>
-  if (!res.ok) {
-    throw new Error(body?.message || fallback)
-  }
-  return body
-}
-
-/** 上传文件并登记元数据（文档预审用） */
-export async function uploadDocCheckFile<T>(formData: FormData): Promise<ApiResponse<T>> {
-  const res = await fetch(`${API_BASE}/upload`, { method: 'POST', body: formData })
-  return parseEnvelope<T>(res, '文件上传失败')
+/** 上传待校验文档并登记元数据（经 Server Action 转发）。 */
+export async function uploadDocCheckFile<
+  T = components['schemas']['DocCheckUploadResponse'],
+>(formData: FormData): Promise<ApiResponse<T>> {
+  const response = await uploadDocCheckFileAction(formData)
+  return response as unknown as ApiResponse<T>
 }

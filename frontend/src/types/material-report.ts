@@ -1,9 +1,12 @@
 /**
- * 原料报告单类型定义
+ * 原料报告单类型定义（绑定 OpenAPI Generated Types）
  */
+
+import type { components } from '@/types/generated/schema'
 
 // ============ 模板相关类型 ============
 
+/** UI 表格列编辑器配置（本地表单结构） */
 export interface TemplateColumnConfig {
   key: string
   label: string
@@ -13,109 +16,25 @@ export interface TemplateColumnConfig {
   options?: { label: string; value: string }[]
 }
 
-export interface TableFieldsConfig {
-  columns: TemplateColumnConfig[]
+export type TemplateUpdate = components['schemas']['TemplateUpdate']
+export type TemplateResponse = Omit<components['schemas']['TemplateResponse'], 'table_fields'> & {
+  table_fields: { columns?: TemplateColumnConfig[] }
 }
-
-export interface TemplateCreate {
-  template_name: string
-  template_description?: string
-  field_mapping?: Record<string, unknown>
-  table_fields?: TableFieldsConfig
-}
-
-export interface TemplateUpdate {
-  template_name?: string
-  template_description?: string
-  field_mapping?: Record<string, unknown>
-  table_fields?: TableFieldsConfig
-  is_active?: boolean
-}
-
-export interface TemplateResponse {
-  id: string
-  template_name: string
-  template_file_url: string
-  template_description?: string
-  field_mapping: Record<string, unknown>
-  table_fields: TableFieldsConfig
-  is_active: boolean
-  created_at: string
-  updated_at?: string
-}
-
-export interface TemplateListItem {
-  id: string
-  template_name: string
-  template_description?: string
-  is_active: boolean
-  created_at: string
-}
+export type TemplateListItem = components['schemas']['TemplateListItem']
 
 // ============ 报告单相关类型 ============
 
-export interface ReportCreate {
-  template_id?: string
-  report_title: string
-  report_date: string
-  static_data?: Record<string, unknown>
-}
-
-export interface ReportUpdate {
-  template_id?: string
-  report_title?: string
-  report_date?: string
-  static_data?: Record<string, unknown>
-  status?: string
-}
-
-export interface ReportItemData {
-  row_index: number
-  field_key: string
-  field_value?: string
-}
-
-export interface ReportItemsBatchSave {
-  items: ReportItemData[]
-}
-
-export interface ReportResponse {
-  id: string
-  report_no: string
-  template_id?: string
-  template_name?: string
-  report_title: string
-  report_date: string
-  static_data?: Record<string, unknown>
-  status: string
-  generated_file_url?: string
-  created_at: string
-  updated_at?: string
-}
-
-export interface ReportDetailResponse extends ReportResponse {
-  template?: TemplateResponse
+export type ReportCreate = components['schemas']['ReportCreate']
+export type ReportUpdate = components['schemas']['ReportUpdate']
+export type ReportItemData = components['schemas']['ReportItemData']
+export type ReportItemsBatchSave = components['schemas']['ReportItemsBatchSave']
+export type ReportResponse = components['schemas']['ReportResponse']
+export type ReportDetailResponse = Omit<components['schemas']['ReportDetailResponse'], 'template' | 'items'> & {
+  template?: TemplateResponse | null
   items: Record<string, unknown>[]
 }
-
-export interface ReportListItem {
-  id: string
-  report_no: string
-  template_id?: string
-  template_name?: string
-  report_title: string
-  report_date: string
-  status: string
-  created_at: string
-}
-
-export interface ReportStatistics {
-  total_count: number
-  draft_count: number
-  completed_count: number
-  approved_count: number
-  by_template: Record<string, number>
-}
+export type ReportListItem = components['schemas']['ReportListItem']
+export type ReportStatistics = components['schemas']['ReportStatistics']
 
 // ============ 状态映射 ============
 

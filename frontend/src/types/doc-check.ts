@@ -1,6 +1,9 @@
 /**
- * 文档AI校验模块类型定义
- * 文件合规校验模块的类型声明
+ * 文档AI校验模块 UI 视图模型与表单入参类型
+ *
+ * 说明：本文件仅用于前端页面与 Server Action 组装后的 UI ViewModel / 表单输入，
+ * 不直接用于 `apiFetch` 请求或响应契约；底层 `/api/v1/quality/sop-ai/*` 契约统一在
+ * `lib/api/server/doc-check.ts` 中直接绑定 `@/types/generated/schema`。
  */
 
 import type { ApiResponse } from './common'
@@ -15,21 +18,6 @@ export type RiskLevel = 'high' | 'medium' | 'low'
 export type HandleStatus = 'pending' | 'confirmed' | 'ignored' | 'fixed'
 export type CheckItemType = 'duplicate' | 'conflict' | 'regulation' | 'internal_control'
 
-// ============ 文件类型 ============
-
-export interface DocFile {
-  id?: string
-  file_name: string
-  file_path?: string
-  file_no?: string
-  file_version?: string
-  file_type?: FileType
-  preparer?: string
-  prepare_date?: string
-  file_size?: number
-  file_ext?: string
-}
-
 // ============ 校验配置类型 ============
 
 export interface CheckConfig {
@@ -41,16 +29,6 @@ export interface CheckConfig {
   // 后台参数
   severe_duplicate_threshold: number // 严重重复阈值（默认85%）
   suspected_duplicate_threshold: number // 疑似重复阈值（默认70%）
-}
-
-// ============ 校验进度类型 ============
-
-export interface CheckProgress {
-  status: CheckStatus
-  progress: number // 0-100
-  current_step: string
-  message?: string
-  error?: string
 }
 
 // 校验步骤
@@ -125,12 +103,6 @@ export interface UploadFileRequest {
 export interface StartCheckRequest {
   file_id: string
   file_name?: string
-  check_config: CheckConfig
-  operator?: string
-}
-
-export interface BatchCheckRequest {
-  file_ids: string[]
   check_config: CheckConfig
   operator?: string
 }
