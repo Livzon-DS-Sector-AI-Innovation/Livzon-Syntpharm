@@ -243,6 +243,21 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     except Exception:
         logger.exception("SOP AI 定时任务注册失败", extra={"biz_module": "app.main", "stage": "sop_ai_scheduler"})
 
+    # QC 设备台账：注册飞书卡片回调处理器 + SchedulerEngine 校准到期提醒定时任务
+    try:
+        from app.modules.quality.qc_equipment.scheduled import register as register_qc_equipment_scheduler
+        from app.modules.quality.qc_equipment.service.feishu_card import (
+            register_card_action_handler as register_qc_equipment_card_handler,
+        )
+
+        register_qc_equipment_card_handler()
+        register_qc_equipment_scheduler()
+    except Exception:
+        logger.exception(
+            "QC 设备台账调度/卡片处理器注册失败",
+            extra={"biz_module": "app.main", "stage": "qc_equipment"},
+        )
+
     # 校验全部 13 个业务模块的 module_settings ORM 模型已注册（保障 LLM 删除影响扫描不漏模块）
     from app.shared.module_settings import assert_all_module_settings_registered
 

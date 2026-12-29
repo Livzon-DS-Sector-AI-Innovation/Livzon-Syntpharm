@@ -1,0 +1,577 @@
+'use client'
+
+import { useCallback, useMemo, useState } from 'react'
+import {
+  Alert,
+  Button,
+  Card,
+  Input,
+  Popconfirm,
+  Segmented,
+  Select,
+  Space,
+  Table,
+  Tag,
+  Tooltip,
+} from 'antd'
+import type { TableColumnsType } from 'antd'
+import { BellOutlined, CalendarOutlined, DownloadOutlined, ReloadOutlined } from '@ant-design/icons'
+import { useQuery } from '@tanstack/react-query'
+import { createQcEquipmentExportAction, pushQcEquipmentRemindersAction } from '@/actions/qc-equipment'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { DataUnavailable } from '@/components/common/DataUnavailable'
+import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
+import { UserLabel } from '@/components/common/UserAvatar'
+import { StatCard, StatRow } from '@/components/ui'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { usePermission } from '@/hooks/usePermission'
+import { usePollingJob, type PollingJobState } from '@/hooks/usePollingJob'
+import { useUrlFilterState } from '@/hooks/useUrlFilterState'
+import {
+  fetchQcEquipmentDashboardClient,
+  fetchQcEquipmentDetailClient,
+  fetchQcExportTaskClient,
+  getQcExportDownloadUrl,
+} from '@/lib/api/client/qc-equipment'
+import { PERM } from '@/lib/permissions/codes'
+import { queryKeys } from '@/lib/query/keys'
+import type {
+  QcCalibrationDashboardItem,
+  QcEquipmentItem,
+  QcExportTaskStatus,
+} from '@/types/qc-equipment'
+import { DUE_STATE_META, STATUS_META } from './columnDefs'
+import { EquipmentDetailDrawer } from './EquipmentDetailDrawer'
+import { EquipmentFormModal } from './EquipmentFormModal'
+import { ScheduleCalibrationModal } from './ScheduleCalibrationModal'
+
+function mapExportToPollingState(task: QcExportTaskStatus): PollingJobState<QcExportTaskStatus> {
+  const isRunning = task.status === 'pending' || task.status === 'running'
+  const isFailed = task.status === 'failed'
+  return {
+    job_id: task.id,
+    status: isRunning ? 'running' : isFailed ? 'failed' : 'done',
+    error: task.error_message ?? null,
+    result: task,
+  }
+}
+
+const DEFAULT_DASHBOARD_FILTERS = {
+  cal_type: 'external',
+  due_state: 'all',
+  keyword: '',
+  team_dept_id: '',
+  is_ext_physical_send: '',
+  page: 1,
+  page_size: 20,
+}
+
+export function CalibrationDashboardTab() {
+  const { message, showError } = useAppError()
+  const { can, loading: permLoading } = usePermission()
+  const refresh = useListRefresh()
+
+  const [filters, setFilters] = useUrlFilterState({
+    defaults: DEFAULT_DASHBOARD_FILTERS,
+    transientKeys: ['page', 'page_size'],
+    prefix: 'qcd_',
+  })
+
+  const calType: 'external' | 'internal' = filters.cal_type === 'internal' ? 'internal' : 'external'
+
+  const [selectedRowKeys, setSelectedRowKeys] = useState<string[]>([])
+  const [pushing, setPushing] = useState(false)
+  const [detailId, setDetailId] = useState<string | null>(null)
+  const [scheduleTarget, setScheduleTarget] = useState<QcCalibrationDashboardItem | null>(null)
+  const [editingItem, setEditingItem] = useState<QcEquipmentItem | null>(null)
+  const [editModalOpen, setEditModalOpen] = useState(false)
+
+  // 异步导出状态
+  const [exportTaskId, setExportTaskId] = useState<string | null>(null)
+  const [exportStartedAt, setExportStartedAt] = useState<number | null>(null)
+  const [creatingExport, setCreatingExport] = useState(false)
+
+  const queryParams = useMemo(
+    () => ({
+      cal_type: calType,
+      due_state: filters.due_state === 'all' ? undefined : filters.due_state,
+      keyword: filters.keyword || undefined,
+      team_dept_id: filters.team_dept_id || undefined,
+      is_ext_physical_send:
+        calType === 'external'
+          ? filters.is_ext_physical_send === 'true'
+            ? true
+            : filters.is_ext_physical_send === 'false'
+              ? false
+              : undefined
+          : undefined,
+      page: filters.page,
+      page_size: filters.page_size,
+    }),
+    [calType, filters],
+  )
+
+  const dashboardQuery = useQuery({
+    queryKey: queryKeys.qcEquipmentDashboard(queryParams),
+    queryFn: () => fetchQcEquipmentDashboardClient(queryParams),
+  })
+
+  const fetchExportJob = useCallback(async (id: string) => {
+    const task = await fetchQcExportTaskClient(id)
+    return mapExportToPollingState(task)
+  }, [])
+
+  const exportPolling = usePollingJob<QcExportTaskStatus>({
+    jobId: exportTaskId,
+    startedAt: exportStartedAt,
+    queryKey: queryKeys.qcEquipmentExportTask(exportTaskId),
+    fetchJob: fetchExportJob,
+  })
+
+  const invalidateDashboard = useCallback(async () => {
+    await refresh([
+      queryKeys.qcEquipmentDashboard(),
+      queryKeys.qcEquipmentList(),
+      queryKeys.qcEquipmentReminderLogs(),
+      queryKeys.qcEquipmentAuditLogs(),
+    ])
+  }, [refresh])
+
+  const canPush = !permLoading && can(PERM.qcEquipmentSubmit)
+  const canUpdate = !permLoading && can(PERM.qcEquipmentUpdate)
+  const canExport = !permLoading && can(PERM.qcEquipmentExport)
+
+  const handleOpenEdit = useCallback(async (equipmentId: string) => {
+    try {
+      const detail = await fetchQcEquipmentDetailClient(equipmentId)
+      setEditingItem(detail)
+      setEditModalOpen(true)
+    } catch (err) {
+      showError(err)
+    }
+  }, [showError])
+
+  const handlePushReminders = useCallback(
+    async (equipmentIds: string[]) => {
+      if (equipmentIds.length === 0) {
+        message.warning('请先选择需要推送提醒的设备')
+        return
+      }
+      setPushing(true)
+      try {
+        const res = await pushQcEquipmentRemindersAction({
+          targets: equipmentIds.map((id) => ({ equipment_id: id, cal_type: calType })),
+        })
+        message.success(`飞书提醒已推送：成功 ${res.sent_count} 条，失败 ${res.failed_count} 条`)
+        setSelectedRowKeys([])
+        await invalidateDashboard()
+      } catch (err) {
+        showError(err)
+      } finally {
+        setPushing(false)
+      }
+    },
+    [calType, invalidateDashboard, message, showError],
+  )
+
+  const handleExportDue = async () => {
+    setCreatingExport(true)
+    try {
+      const task = await createQcEquipmentExportAction({
+        mode: calType === 'external' ? 'due_external' : 'due_internal',
+        use_user_view: false,
+        include_retired: false,
+        keyword: filters.keyword || null,
+        team_dept_id: filters.team_dept_id || null,
+        due_state: filters.due_state === 'all' ? null : filters.due_state,
+        is_ext_physical_send:
+          calType === 'external'
+            ? filters.is_ext_physical_send === 'true'
+              ? true
+              : filters.is_ext_physical_send === 'false'
+                ? false
+                : null
+            : null,
+        sort_order: 'asc',
+      })
+      setExportTaskId(task.id)
+      setExportStartedAt(Date.now())
+      message.info('已提交校准到期清单导出任务')
+    } catch (err) {
+      showError(err)
+    } finally {
+      setCreatingExport(false)
+    }
+  }
+
+  const payload = dashboardQuery.data?.data
+  const activeStats = calType === 'external' ? payload?.external_stats : payload?.internal_stats
+  const items = payload?.items ?? []
+  const total = dashboardQuery.data?.meta?.total ?? 0
+
+  const columns = useMemo<TableColumnsType<QcCalibrationDashboardItem>>(
+    () => [
+      {
+        title: '设备编号',
+        dataIndex: 'equipment_code',
+        width: 130,
+        fixed: 'left',
+        render: (val: string, record) => (
+          <Button type="link" size="small" className="p-0" onClick={() => setDetailId(record.equipment_id)}>
+            {val}
+          </Button>
+        ),
+      },
+      { title: '设备名称', dataIndex: 'name', width: 170, ellipsis: true },
+      {
+        title: '设备状态',
+        dataIndex: 'status',
+        width: 90,
+        render: (v: string) => (
+          <Tag color={STATUS_META[v]?.color ?? 'default'}>{STATUS_META[v]?.label ?? v}</Tag>
+        ),
+      },
+      { title: '归属班组', dataIndex: 'team_name', width: 130, render: (v: string | null) => v || '-' },
+      { title: '存放位置', dataIndex: 'location_name', width: 140, render: (v: string | null) => v || '-' },
+      {
+        title: 'QC 负责人',
+        dataIndex: 'owner_name',
+        width: 130,
+        render: (v: string | null) => (v ? <UserLabel name={v} avatarSize={20} /> : '-'),
+      },
+      ...(calType === 'external'
+        ? [
+            {
+              title: '实物送外',
+              dataIndex: 'is_ext_physical_send',
+              width: 100,
+              render: (v: boolean) => (v ? <Tag color="warning">送外(60天)</Tag> : <Tag>常规(30天)</Tag>),
+            },
+          ]
+        : []),
+      {
+        title: '到期状态',
+        dataIndex: 'due_state',
+        width: 145,
+        render: (v: string, record: QcCalibrationDashboardItem) => {
+          const meta = DUE_STATE_META[v] ?? { label: v, color: 'default' }
+          const suffix =
+            record.days_remaining !== null && record.days_remaining !== undefined
+              ? ` (${record.days_remaining}天)`
+              : ''
+          return (
+            <Tag color={meta.color}>
+              {meta.label}
+              {suffix}
+            </Tag>
+          )
+        },
+      },
+      { title: '下次校准日期', dataIndex: 'next_cal_date', width: 120, render: (v: string | null) => v || '-' },
+      {
+        title: '计划校准状态',
+        dataIndex: 'planned_cal_date',
+        width: 165,
+        render: (v: string | null, record) => {
+          if (!v) return <span className="text-[var(--ant-color-text-tertiary)]">未标记</span>
+          return (
+            <Space size={4}>
+              <Tag color={record.planned_state === 'plan_overdue' ? 'error' : 'processing'}>
+                {record.planned_state === 'plan_overdue' ? '计划已逾期' : '已安排'} {v}
+              </Tag>
+            </Space>
+          )
+        },
+      },
+      {
+        title: '校准依据',
+        dataIndex: 'cal_basis',
+        width: 180,
+        ellipsis: true,
+        render: (v: string | null) => v || '-',
+      },
+      {
+        title: '操作',
+        key: 'actions',
+        fixed: 'right',
+        width: 245,
+        render: (_, record) => (
+          <Space size={4}>
+            {canUpdate ? (
+              <Tooltip title={record.can_edit ? undefined : '仅本班组或管理员可操作'}>
+                <Button
+                  type="link"
+                  size="small"
+                  icon={<CalendarOutlined />}
+                  disabled={!record.can_edit}
+                  onClick={() => setScheduleTarget(record)}
+                >
+                  标记安排
+                </Button>
+              </Tooltip>
+            ) : null}
+            {canUpdate ? (
+              <Button
+                type="link"
+                size="small"
+                disabled={!record.can_edit}
+                onClick={() => void handleOpenEdit(record.equipment_id)}
+              >
+                更新日期
+              </Button>
+            ) : null}
+            {canPush ? (
+              <Popconfirm
+                title={`向 ${record.equipment_code} 负责人及校准人推送飞书提醒卡片？`}
+                onConfirm={() => void handlePushReminders([record.equipment_id])}
+              >
+                <Button type="link" size="small" icon={<BellOutlined />}>
+                  推送
+                </Button>
+              </Popconfirm>
+            ) : null}
+          </Space>
+        ),
+      },
+    ],
+    [calType, canPush, canUpdate, handleOpenEdit, handlePushReminders],
+  )
+
+  return (
+    <div className="space-y-4">
+      {payload ? (
+        <Alert
+          type="info"
+          showIcon
+          title={`提醒规则：常规外校提前 ${payload.config.ext_remind_days} 天 · 实物送外提前 ${payload.config.ext_physical_remind_days} 天 · 内校提前 ${payload.config.int_remind_days} 天 · 每日 ${payload.config.daily_remind_time} 自动推送（超期复催频次：${payload.config.overdue_repeat_freq === 'daily' ? '每日' : payload.config.overdue_repeat_freq === 'weekly' ? '每周' : '每3天'}）`}
+        />
+      ) : null}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Segmented
+          value={calType}
+          onChange={(val) => {
+            setSelectedRowKeys([])
+            setFilters({
+              cal_type: String(val),
+              is_ext_physical_send: '',
+              page: 1,
+            })
+          }}
+          options={[
+            {
+              label: `外部校准看板（超期 ${payload?.external_stats.overdue ?? 0} / 临期 ${payload?.external_stats.due_soon ?? 0}）`,
+              value: 'external',
+            },
+            {
+              label: `内部校准看板（超期 ${payload?.internal_stats.overdue ?? 0} / 临期 ${payload?.internal_stats.due_soon ?? 0}）`,
+              value: 'internal',
+            },
+          ]}
+        />
+        <Space>
+          {canPush && selectedRowKeys.length > 0 ? (
+            <Popconfirm
+              title={`确认向已勾选的 ${selectedRowKeys.length} 台设备发送飞书校准提醒卡片？`}
+              onConfirm={() => void handlePushReminders(selectedRowKeys)}
+            >
+              <Button type="primary" icon={<BellOutlined />} loading={pushing}>
+                批量推送提醒（{selectedRowKeys.length}）
+              </Button>
+            </Popconfirm>
+          ) : null}
+          {canExport ? (
+            <Button icon={<DownloadOutlined />} loading={creatingExport} onClick={() => void handleExportDue()}>
+              导出当前到期清单
+            </Button>
+          ) : null}
+          <Button icon={<ReloadOutlined />} onClick={() => void dashboardQuery.refetch()} />
+        </Space>
+      </div>
+
+      {activeStats ? (
+        <StatRow columns={5}>
+          <StatCard
+            label="已超期"
+            value={activeStats.overdue}
+            tone="error"
+            active={filters.due_state === 'overdue'}
+            onClick={() => setFilters({ due_state: filters.due_state === 'overdue' ? 'all' : 'overdue', page: 1 })}
+          />
+          <StatCard
+            label="即将到期"
+            value={activeStats.due_soon}
+            tone="warning"
+            active={filters.due_state === 'due_soon'}
+            onClick={() => setFilters({ due_state: filters.due_state === 'due_soon' ? 'all' : 'due_soon', page: 1 })}
+          />
+          <StatCard
+            label="已标记安排"
+            value={activeStats.planned}
+            tone="brand"
+            hint="计划日前暂停自动催办"
+          />
+          <StatCard
+            label="计划已逾期"
+            value={activeStats.plan_overdue}
+            tone="crimson"
+            hint="超计划日未回填，已恢复催办"
+          />
+          <StatCard
+            label="正常在期"
+            value={activeStats.normal}
+            tone="success"
+            active={filters.due_state === 'normal'}
+            onClick={() => setFilters({ due_state: filters.due_state === 'normal' ? 'all' : 'normal', page: 1 })}
+          />
+        </StatRow>
+      ) : null}
+
+      {exportTaskId ? (
+        <Alert
+          type={
+            exportPolling.phase === 'done'
+              ? 'success'
+              : exportPolling.phase === 'failed'
+                ? 'error'
+                : 'info'
+          }
+          showIcon
+          title={
+            exportPolling.phase === 'done'
+              ? `到期清单已导出完成（共 ${exportPolling.result?.row_count ?? 0} 条）`
+              : exportPolling.phase === 'failed'
+                ? `导出失败：${exportPolling.errorMessage || '请重试'}`
+                : '正在生成校准到期清单 Excel...'
+          }
+          action={
+            <Space>
+              {exportPolling.phase === 'done' ? (
+                <Button
+                  type="primary"
+                  size="small"
+                  icon={<DownloadOutlined />}
+                  href={getQcExportDownloadUrl(exportTaskId)}
+                >
+                  下载 Excel
+                </Button>
+              ) : null}
+              <Button
+                size="small"
+                onClick={() => {
+                  setExportTaskId(null)
+                  setExportStartedAt(null)
+                }}
+              >
+                关闭
+              </Button>
+            </Space>
+          }
+        />
+      ) : null}
+
+      <Card size="small">
+        <Space wrap>
+          <Input.Search
+            allowClear
+            className="w-64"
+            placeholder="搜索编号 / 设备名称 / 依据"
+            value={filters.keyword}
+            onChange={(e) => setFilters({ keyword: e.target.value, page: 1 })}
+            onSearch={(val) => setFilters({ keyword: val, page: 1 })}
+          />
+          <Select
+            className="w-40"
+            value={filters.due_state}
+            options={[
+              { value: 'all', label: '全部到期状态' },
+              { value: 'overdue', label: '已超期' },
+              { value: 'due_soon', label: '即将到期' },
+              { value: 'normal', label: '正常' },
+            ]}
+            onChange={(val) => setFilters({ due_state: val, page: 1 })}
+          />
+          <div className="w-52">
+            <DepartmentTreeSelect
+              allowClear
+              value={filters.team_dept_id || undefined}
+              placeholder="按归属班组筛选"
+              onChange={(val) => setFilters({ team_dept_id: val ?? '', page: 1 })}
+            />
+          </div>
+          {calType === 'external' ? (
+            <Select
+              allowClear
+              className="w-44"
+              placeholder="实物送外方式"
+              value={filters.is_ext_physical_send || undefined}
+              options={[
+                { value: 'true', label: '实物送外（60天）' },
+                { value: 'false', label: '常规现场（30天）' },
+              ]}
+              onChange={(val) => setFilters({ is_ext_physical_send: val ?? '', page: 1 })}
+            />
+          ) : null}
+        </Space>
+      </Card>
+
+      {dashboardQuery.isError ? (
+        <DataUnavailable error={dashboardQuery.error} onRetry={() => void dashboardQuery.refetch()} />
+      ) : (
+        <Table<QcCalibrationDashboardItem>
+          rowKey="equipment_id"
+          size="small"
+          loading={dashboardQuery.isLoading}
+          dataSource={items}
+          columns={columns}
+          scroll={{ x: 'max-content' }}
+          rowSelection={
+            canPush
+              ? {
+                  selectedRowKeys,
+                  onChange: (keys) => setSelectedRowKeys(keys.map(String)),
+                }
+              : undefined
+          }
+          pagination={{
+            current: filters.page,
+            pageSize: filters.page_size,
+            total,
+            showSizeChanger: true,
+            showTotal: (t) => `共 ${t} 台需校准设备`,
+            onChange: (page, pageSize) => setFilters({ page, page_size: pageSize }),
+          }}
+        />
+      )}
+
+      <EquipmentDetailDrawer equipmentId={detailId} onClose={() => setDetailId(null)} />
+
+      <ScheduleCalibrationModal
+        open={Boolean(scheduleTarget)}
+        equipmentId={scheduleTarget?.equipment_id ?? null}
+        equipmentCode={scheduleTarget?.equipment_code ?? ''}
+        equipmentName={scheduleTarget?.name ?? ''}
+        calType={calType}
+        onClose={() => setScheduleTarget(null)}
+        onSuccess={() => {
+          setScheduleTarget(null)
+          void invalidateDashboard()
+        }}
+      />
+
+      <EquipmentFormModal
+        open={editModalOpen}
+        editingItem={editingItem}
+        onClose={() => {
+          setEditModalOpen(false)
+          setEditingItem(null)
+        }}
+        onSuccess={() => {
+          setEditModalOpen(false)
+          setEditingItem(null)
+          void invalidateDashboard()
+        }}
+      />
+    </div>
+  )
+}

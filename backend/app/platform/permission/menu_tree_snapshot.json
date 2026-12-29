@@ -798,6 +798,16 @@
           ]
         },
         {
+          "key": "qc-equipment",
+          "title": "QC设备台账",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "qc-equipment"
+          ],
+          "children": []
+        },
+        {
           "key": "material-mgmt",
           "title": "物料管理",
           "disabled": false,

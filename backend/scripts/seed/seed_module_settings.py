@@ -597,6 +597,20 @@ DEFAULT_SETTINGS = [
         "string",
         "槽车溶剂表业务字段到飞书字段名的映射（JSON）",
     ),
+    # 质量管理 - QC 设备台账校准提醒配置
+    ("quality", "QC_EQUIPMENT_EXT_REMIND_DAYS", "30", "int", "QC设备非实物送外（现场外校）提前提醒天数"),
+    ("quality", "QC_EQUIPMENT_EXT_PHYSICAL_REMIND_DAYS", "60", "int", "QC设备实物需送外校准提前提醒天数"),
+    ("quality", "QC_EQUIPMENT_INT_REMIND_DAYS", "30", "int", "QC设备内部校准提前提醒天数"),
+    ("quality", "QC_EQUIPMENT_REMINDER_ENABLED", "true", "bool", "QC设备校准到期自动推送总开关"),
+    ("quality", "QC_EQUIPMENT_DAILY_REMIND_TIME", "09:00", "string", "QC设备每日定时扫描推送时间（Asia/Shanghai）"),
+    ("quality", "QC_EQUIPMENT_OVERDUE_REPEAT_FREQ", "weekly_mon", "string", "QC设备超期未闭环再次自动催办频次"),
+    (
+        "quality",
+        "QC_EQUIPMENT_CYCLE_DEVIATION_WARN_DAYS",
+        "15",
+        "int",
+        "QC设备下次校准日期与周期推算偏差提示阈值（天）",
+    ),
     # Platform-level AI settings
     (
         "core",
@@ -730,6 +744,49 @@ SETTING_METADATA: dict[tuple[str, str], tuple[str, str, bool, str | None]] = {
         "通知与提醒",
         False,
         "JSON：enabled / chat_id / events（flow、ai_done、overdue、weekly、gmp_group）",
+    ),
+    # ── 质量 · QC 设备台账校准提醒 ──
+    ("quality", "QC_EQUIPMENT_EXT_REMIND_DAYS"): (
+        "QC设备非实物送外提前提醒天数",
+        "通知与提醒",
+        False,
+        "可选 7 / 15 / 30 / 60 / 90",
+    ),
+    ("quality", "QC_EQUIPMENT_EXT_PHYSICAL_REMIND_DAYS"): (
+        "QC设备实物送外提前提醒天数",
+        "通知与提醒",
+        False,
+        "可选 7 / 15 / 30 / 60 / 90",
+    ),
+    ("quality", "QC_EQUIPMENT_INT_REMIND_DAYS"): (
+        "QC设备内部校准提前提醒天数",
+        "通知与提醒",
+        False,
+        "可选 7 / 15 / 30 / 60 / 90",
+    ),
+    ("quality", "QC_EQUIPMENT_REMINDER_ENABLED"): (
+        "QC设备校准自动提醒开关",
+        "通知与提醒",
+        False,
+        "true / false",
+    ),
+    ("quality", "QC_EQUIPMENT_DAILY_REMIND_TIME"): (
+        "QC设备每日提醒时间",
+        "通知与提醒",
+        False,
+        "HH:MM，如 09:00（Asia/Shanghai）",
+    ),
+    ("quality", "QC_EQUIPMENT_OVERDUE_REPEAT_FREQ"): (
+        "QC设备超期再催频次",
+        "通知与提醒",
+        False,
+        "daily / every_3_days / weekly_mon",
+    ),
+    ("quality", "QC_EQUIPMENT_CYCLE_DEVIATION_WARN_DAYS"): (
+        "QC设备周期偏差提示阈值(天)",
+        "通知与提醒",
+        False,
+        "≥1 的整数，默认 15",
     ),
     # ── 研发 · 文档生成 ──
     ("research", "DOC_GEN_EXTRACT_MODEL"): ("抽取主模型", "文档生成", False, "跑量用的快模型"),

@@ -17465,6 +17465,370 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quality/qc-equipment/equipments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 分页查询 QC 设备台账 */
+        get: operations["list_equipments_api_v1_quality_qc_equipment_equipments_get"];
+        put?: never;
+        /** 单条新增 QC 设备 */
+        post: operations["create_equipment_api_v1_quality_qc_equipment_equipments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/qc-equipment/equipments/{equipment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取单台 QC 设备详情 */
+        get: operations["get_equipment_api_v1_quality_qc_equipment_equipments__equipment_id__get"];
+        /** 单条编辑 QC 设备 */
+        put: operations["update_equipment_api_v1_quality_qc_equipment_equipments__equipment_id__put"];
+        post?: never;
+        /** 管理员软删除误录设备 */
+        delete: operations["delete_equipment_api_v1_quality_qc_equipment_equipments__equipment_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/qc-equipment/equipments/{equipment_id}/reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 管理员重新启用退役设备 */
+        post: operations["reactivate_equipment_api_v1_quality_qc_equipment_equipments__equipment_id__reactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/qc-equipment/equipments/{equipment_id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Web 端标记已安排校准并填写计划日期 */
+        post: operations["schedule_calibration_api_v1_quality_qc_equipment_equipments__equipment_id__schedule_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/qc-equipment/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 校准到期汇总看板（外/内双页签） */
+        get: operations["get_dashboard_api_v1_quality_qc_equipment_dashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/qc-equipment/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 下载标准 QC 设备导入模板 (.xlsx) */
+        get: operations["download_template_api_v1_quality_qc_equipment_template_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/qc-equipment/imports/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 阶段一：上传 Excel 提交异步校验 */
+        post: operations["upload_import_file_api_v1_quality_qc_equipment_imports_upload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/qc-equipment/imports/{batch_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询批量导入批次状态 */
+        get: operations["get_import_batch_api_v1_quality_qc_equipment_imports__batch_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/qc-equipment/imports/{batch_id}/rows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 分页查询导入校验明细行 */
+        get: operations["list_import_rows_api_v1_quality_qc_equipment_imports__batch_id__rows_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/qc-equipment/imports/{batch_id}/failed-export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 导出导入失败行 Excel 供修正补导 */
+        get: operations["export_failed_import_rows_api_v1_quality_qc_equipment_imports__batch_id__failed_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/qc-equipment/imports/{batch_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 阶段二：二次确认并异步导入通过行 */
+        post: operations["confirm_import_batch_api_v1_quality_qc_equipment_imports__batch_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/qc-equipment/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 提交异步导出任务（自定义列+ALCOA+留痕） */
+        post: operations["create_export_api_v1_quality_qc_equipment_exports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/qc-equipment/exports/{export_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询异步导出任务状态 */
+        get: operations["get_export_status_api_v1_quality_qc_equipment_exports__export_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/qc-equipment/exports/{export_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 下载异步生成的导出 Excel */
+        get: operations["download_export_api_v1_quality_qc_equipment_exports__export_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/qc-equipment/reminders/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 手动推送单个/批量校准提醒 */
+        post: operations["push_reminders_api_v1_quality_qc_equipment_reminders_push_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/qc-equipment/reminders/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 分页查询校准提醒推送记录 */
+        get: operations["list_reminder_logs_api_v1_quality_qc_equipment_reminders_logs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/qc-equipment/audit-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 分页查询 ALCOA+ 永久审计日志 */
+        get: operations["list_audit_logs_api_v1_quality_qc_equipment_audit_logs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/qc-equipment/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取当前用户自定义列视图 */
+        get: operations["get_my_view_api_v1_quality_qc_equipment_view_get"];
+        /** 保存当前用户自定义列视图 */
+        put: operations["save_my_view_api_v1_quality_qc_equipment_view_put"];
+        post?: never;
+        /** 恢复默认全列显示 */
+        delete: operations["reset_my_view_api_v1_quality_qc_equipment_view_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/qc-equipment/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取设备管理位置树（只读） */
+        get: operations["get_locations_api_v1_quality_qc_equipment_locations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/qc-equipment/recipients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询校准提醒接收人映射列表 */
+        get: operations["list_recipients_api_v1_quality_qc_equipment_recipients_get"];
+        put?: never;
+        /** 管理员新增校准提醒接收人配置 */
+        post: operations["create_recipient_api_v1_quality_qc_equipment_recipients_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quality/qc-equipment/recipients/{recipient_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 管理员更新校准提醒接收人配置 */
+        put: operations["update_recipient_api_v1_quality_qc_equipment_recipients__recipient_id__put"];
+        post?: never;
+        /** 管理员删除校准提醒接收人配置 */
+        delete: operations["delete_recipient_api_v1_quality_qc_equipment_recipients__recipient_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quality/sop-ai/config": {
         parameters: {
             query?: never;
@@ -27917,6 +28281,11 @@ export interface components {
              * File
              * @description 照片文件
              */
+            file: string;
+        };
+        /** Body_upload_import_file_api_v1_quality_qc_equipment_imports_upload_post */
+        Body_upload_import_file_api_v1_quality_qc_equipment_imports_upload_post: {
+            /** File */
             file: string;
         };
         /** Body_upload_pilot_document_api_v1_research_pilot_workflow__workflow_id__upload_post */
@@ -63154,6 +63523,66 @@ export interface components {
             /** Data */
             data: components["schemas"]["QcAttentionBatch"][];
         };
+        /** QcAuditFieldChange */
+        QcAuditFieldChange: {
+            /** Field */
+            field: string;
+            /** Label */
+            label: string;
+            /** Old */
+            old?: string | null;
+            /** New */
+            new?: string | null;
+        };
+        /** QcAuditLogItem */
+        QcAuditLogItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Equipment Id */
+            equipment_id?: string | null;
+            /** Equipment Code */
+            equipment_code?: string | null;
+            /** Equipment Name */
+            equipment_name?: string | null;
+            /** Action */
+            action: string;
+            /** Operator Id */
+            operator_id?: string | null;
+            /** Operator Name */
+            operator_name: string;
+            /** Source */
+            source: string;
+            /** Changed Fields */
+            changed_fields?: components["schemas"]["QcAuditFieldChange"][] | null;
+            /** Summary */
+            summary?: string | null;
+            /** Batch Id */
+            batch_id?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** QcAuditLogListResponse */
+        QcAuditLogListResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["QcAuditLogItem"][];
+            meta: components["schemas"]["PaginationMeta"];
+        };
         /** QcBatchApiResponse */
         QcBatchApiResponse: {
             /**
@@ -63294,6 +63723,156 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** QcCalibrationDashboardConfigSnapshot */
+        QcCalibrationDashboardConfigSnapshot: {
+            /** Ext Remind Days */
+            ext_remind_days: number;
+            /** Ext Physical Remind Days */
+            ext_physical_remind_days: number;
+            /** Int Remind Days */
+            int_remind_days: number;
+            /** Reminder Enabled */
+            reminder_enabled: boolean;
+            /** Daily Remind Time */
+            daily_remind_time: string;
+            /** Overdue Repeat Freq */
+            overdue_repeat_freq: string;
+        };
+        /** QcCalibrationDashboardItem */
+        QcCalibrationDashboardItem: {
+            /**
+             * Equipment Id
+             * Format: uuid
+             */
+            equipment_id: string;
+            /** Equipment Code */
+            equipment_code: string;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /** Team Dept Id */
+            team_dept_id?: string | null;
+            /** Team Name */
+            team_name?: string | null;
+            /** Location Name */
+            location_name?: string | null;
+            /** Owner User Id */
+            owner_user_id?: string | null;
+            /** Owner Name */
+            owner_name?: string | null;
+            /**
+             * Cal Type
+             * @enum {string}
+             */
+            cal_type: "external" | "internal";
+            /**
+             * Is Ext Physical Send
+             * @default false
+             */
+            is_ext_physical_send: boolean;
+            /** Cal Cycle Months */
+            cal_cycle_months?: number | null;
+            /** Last Cal Date */
+            last_cal_date?: string | null;
+            /** Next Cal Date */
+            next_cal_date?: string | null;
+            /** Days Remaining */
+            days_remaining?: number | null;
+            /**
+             * Due State
+             * @enum {string}
+             */
+            due_state: "overdue" | "due_soon" | "normal" | "not_required" | "unset";
+            /** Lead Days */
+            lead_days: number;
+            /** Cal Agency */
+            cal_agency?: string | null;
+            /** Cal Basis */
+            cal_basis?: string | null;
+            /** Cal Params */
+            cal_params?: string | null;
+            /** Planned Cal Date */
+            planned_cal_date?: string | null;
+            /** Planned By Name */
+            planned_by_name?: string | null;
+            /** Planned Note */
+            planned_note?: string | null;
+            /**
+             * Planned State
+             * @default none
+             * @enum {string}
+             */
+            planned_state: "none" | "scheduled" | "plan_overdue";
+            /** Last Reminded At */
+            last_reminded_at?: string | null;
+            /**
+             * Can Edit
+             * @default false
+             */
+            can_edit: boolean;
+        };
+        /** QcCalibrationDashboardPayload */
+        QcCalibrationDashboardPayload: {
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            external_stats: components["schemas"]["QcCalibrationSideStats"];
+            internal_stats: components["schemas"]["QcCalibrationSideStats"];
+            config: components["schemas"]["QcCalibrationDashboardConfigSnapshot"];
+            /**
+             * Cal Type
+             * @enum {string}
+             */
+            cal_type: "external" | "internal";
+            /** Items */
+            items: components["schemas"]["QcCalibrationDashboardItem"][];
+        };
+        /** QcCalibrationDashboardResponse */
+        QcCalibrationDashboardResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["QcCalibrationDashboardPayload"];
+            meta: components["schemas"]["PaginationMeta"];
+        };
+        /** QcCalibrationSideStats */
+        QcCalibrationSideStats: {
+            /**
+             * Overdue
+             * @default 0
+             */
+            overdue: number;
+            /**
+             * Due Soon
+             * @default 0
+             */
+            due_soon: number;
+            /**
+             * Normal
+             * @default 0
+             */
+            normal: number;
+            /**
+             * Planned
+             * @default 0
+             */
+            planned: number;
+            /**
+             * Plan Overdue
+             * @default 0
+             */
+            plan_overdue: number;
+        };
         /** QcDeleteApiResponse */
         QcDeleteApiResponse: {
             /**
@@ -63320,6 +63899,615 @@ export interface components {
              * @default true
              */
             deleted: boolean;
+        };
+        /** QcEquipmentActionPayload */
+        QcEquipmentActionPayload: {
+            /**
+             * Success
+             * @default true
+             */
+            success: boolean;
+            /**
+             * Message
+             * @default 操作成功
+             */
+            message: string;
+        };
+        /** QcEquipmentActionResponse */
+        QcEquipmentActionResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["QcEquipmentActionPayload"];
+        };
+        /** QcEquipmentCreate */
+        QcEquipmentCreate: {
+            /**
+             * Equipment Code
+             * @description 设备编号
+             */
+            equipment_code: string;
+            /**
+             * Name
+             * @description 设备名称
+             */
+            name: string;
+            /** Manufacturer */
+            manufacturer?: string | null;
+            /** Model Spec */
+            model_spec?: string | null;
+            /** Serial No */
+            serial_no?: string | null;
+            /** Asset No */
+            asset_no?: string | null;
+            /** Commissioning Date */
+            commissioning_date?: string | null;
+            /** Team Dept Id */
+            team_dept_id?: string | null;
+            /** Team Name */
+            team_name?: string | null;
+            /** Location Id */
+            location_id?: string | null;
+            /** Location Name */
+            location_name?: string | null;
+            /** Owner User Id */
+            owner_user_id?: string | null;
+            /** Owner Name */
+            owner_name?: string | null;
+            /** @default normal */
+            status: components["schemas"]["QcEquipmentStatus"];
+            /** Remarks */
+            remarks?: string | null;
+            /**
+             * Need Ext Calibration
+             * @default true
+             */
+            need_ext_calibration: boolean;
+            /**
+             * Is Ext Physical Send
+             * @default false
+             */
+            is_ext_physical_send: boolean;
+            /** Ext Cal Cycle Months */
+            ext_cal_cycle_months?: number | null;
+            /** Last Ext Cal Date */
+            last_ext_cal_date?: string | null;
+            /** Next Ext Cal Date */
+            next_ext_cal_date?: string | null;
+            /** Ext Cal Agency */
+            ext_cal_agency?: string | null;
+            /** Ext Cal Basis */
+            ext_cal_basis?: string | null;
+            /** Ext Cal Params */
+            ext_cal_params?: string | null;
+            /**
+             * Need Int Calibration
+             * @default false
+             */
+            need_int_calibration: boolean;
+            /** Int Cal Cycle Months */
+            int_cal_cycle_months?: number | null;
+            /** Last Int Cal Date */
+            last_int_cal_date?: string | null;
+            /** Next Int Cal Date */
+            next_int_cal_date?: string | null;
+            /** Int Cal Basis */
+            int_cal_basis?: string | null;
+            /** Int Cal Params */
+            int_cal_params?: string | null;
+        };
+        /** QcEquipmentDetailResponse */
+        QcEquipmentDetailResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["QcEquipmentItem"];
+        };
+        /** QcEquipmentItem */
+        QcEquipmentItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Equipment Code */
+            equipment_code: string;
+            /** Name */
+            name: string;
+            /** Manufacturer */
+            manufacturer?: string | null;
+            /** Model Spec */
+            model_spec?: string | null;
+            /** Serial No */
+            serial_no?: string | null;
+            /** Asset No */
+            asset_no?: string | null;
+            /** Commissioning Date */
+            commissioning_date?: string | null;
+            /** Team Dept Id */
+            team_dept_id?: string | null;
+            /** Team Name */
+            team_name?: string | null;
+            /** Location Id */
+            location_id?: string | null;
+            /** Location Name */
+            location_name?: string | null;
+            /** Owner User Id */
+            owner_user_id?: string | null;
+            /** Owner Name */
+            owner_name?: string | null;
+            /** Status */
+            status: string;
+            /** Remarks */
+            remarks?: string | null;
+            /** Need Ext Calibration */
+            need_ext_calibration: boolean;
+            /** Is Ext Physical Send */
+            is_ext_physical_send: boolean;
+            /** Ext Cal Cycle Months */
+            ext_cal_cycle_months?: number | null;
+            /** Last Ext Cal Date */
+            last_ext_cal_date?: string | null;
+            /** Next Ext Cal Date */
+            next_ext_cal_date?: string | null;
+            /** Ext Cal Agency */
+            ext_cal_agency?: string | null;
+            /** Ext Cal Basis */
+            ext_cal_basis?: string | null;
+            /** Ext Cal Params */
+            ext_cal_params?: string | null;
+            /** Ext Planned Cal Date */
+            ext_planned_cal_date?: string | null;
+            /** Ext Planned By Id */
+            ext_planned_by_id?: string | null;
+            /** Ext Planned By Name */
+            ext_planned_by_name?: string | null;
+            /** Ext Planned At */
+            ext_planned_at?: string | null;
+            /** Ext Planned Note */
+            ext_planned_note?: string | null;
+            /** Ext Last Reminded At */
+            ext_last_reminded_at?: string | null;
+            /** Need Int Calibration */
+            need_int_calibration: boolean;
+            /** Int Cal Cycle Months */
+            int_cal_cycle_months?: number | null;
+            /** Last Int Cal Date */
+            last_int_cal_date?: string | null;
+            /** Next Int Cal Date */
+            next_int_cal_date?: string | null;
+            /** Int Cal Basis */
+            int_cal_basis?: string | null;
+            /** Int Cal Params */
+            int_cal_params?: string | null;
+            /** Int Planned Cal Date */
+            int_planned_cal_date?: string | null;
+            /** Int Planned By Id */
+            int_planned_by_id?: string | null;
+            /** Int Planned By Name */
+            int_planned_by_name?: string | null;
+            /** Int Planned At */
+            int_planned_at?: string | null;
+            /** Int Planned Note */
+            int_planned_note?: string | null;
+            /** Int Last Reminded At */
+            int_last_reminded_at?: string | null;
+            /** Ext Days Remaining */
+            ext_days_remaining?: number | null;
+            /**
+             * Ext Due State
+             * @default unset
+             * @enum {string}
+             */
+            ext_due_state: "overdue" | "due_soon" | "normal" | "not_required" | "unset";
+            /**
+             * Ext Lead Days
+             * @default 30
+             */
+            ext_lead_days: number;
+            /**
+             * Ext Planned State
+             * @default none
+             * @enum {string}
+             */
+            ext_planned_state: "none" | "scheduled" | "plan_overdue";
+            /** Int Days Remaining */
+            int_days_remaining?: number | null;
+            /**
+             * Int Due State
+             * @default unset
+             * @enum {string}
+             */
+            int_due_state: "overdue" | "due_soon" | "normal" | "not_required" | "unset";
+            /**
+             * Int Lead Days
+             * @default 30
+             */
+            int_lead_days: number;
+            /**
+             * Int Planned State
+             * @default none
+             * @enum {string}
+             */
+            int_planned_state: "none" | "scheduled" | "plan_overdue";
+            /**
+             * Can Edit
+             * @default false
+             */
+            can_edit: boolean;
+            /** Warnings */
+            warnings?: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** QcEquipmentListPayload */
+        QcEquipmentListPayload: {
+            /** Items */
+            items: components["schemas"]["QcEquipmentItem"][];
+            status_summary: components["schemas"]["QcEquipmentStatusSummary"];
+        };
+        /** QcEquipmentListResponse */
+        QcEquipmentListResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["QcEquipmentListPayload"];
+            meta: components["schemas"]["PaginationMeta"];
+        };
+        /** QcEquipmentReactivateRequest */
+        QcEquipmentReactivateRequest: {
+            /**
+             * Target Status
+             * @default normal
+             * @enum {string}
+             */
+            target_status: "normal" | "running" | "maintenance" | "other";
+            /** Reason */
+            reason?: string | null;
+        };
+        /** QcEquipmentScheduleRequest */
+        QcEquipmentScheduleRequest: {
+            /**
+             * Cal Type
+             * @enum {string}
+             */
+            cal_type: "external" | "internal";
+            /**
+             * Planned Date
+             * Format: date
+             */
+            planned_date: string;
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * QcEquipmentStatus
+         * @description QC 设备生命周期状态（原需求 F5 + 确认表 Q7）.
+         * @enum {string}
+         */
+        QcEquipmentStatus: "normal" | "running" | "maintenance" | "retired" | "other";
+        /** QcEquipmentStatusSummary */
+        QcEquipmentStatusSummary: {
+            /**
+             * Total Active
+             * @default 0
+             */
+            total_active: number;
+            /**
+             * Normal
+             * @default 0
+             */
+            normal: number;
+            /**
+             * Running
+             * @default 0
+             */
+            running: number;
+            /**
+             * Maintenance
+             * @default 0
+             */
+            maintenance: number;
+            /**
+             * Other
+             * @default 0
+             */
+            other: number;
+            /**
+             * Retired
+             * @default 0
+             */
+            retired: number;
+        };
+        /** QcEquipmentUpdate */
+        QcEquipmentUpdate: {
+            /** Equipment Code */
+            equipment_code?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Manufacturer */
+            manufacturer?: string | null;
+            /** Model Spec */
+            model_spec?: string | null;
+            /** Serial No */
+            serial_no?: string | null;
+            /** Asset No */
+            asset_no?: string | null;
+            /** Commissioning Date */
+            commissioning_date?: string | null;
+            /** Team Dept Id */
+            team_dept_id?: string | null;
+            /** Team Name */
+            team_name?: string | null;
+            /** Location Id */
+            location_id?: string | null;
+            /** Location Name */
+            location_name?: string | null;
+            /** Owner User Id */
+            owner_user_id?: string | null;
+            /** Owner Name */
+            owner_name?: string | null;
+            status?: components["schemas"]["QcEquipmentStatus"] | null;
+            /** Remarks */
+            remarks?: string | null;
+            /** Need Ext Calibration */
+            need_ext_calibration?: boolean | null;
+            /** Is Ext Physical Send */
+            is_ext_physical_send?: boolean | null;
+            /** Ext Cal Cycle Months */
+            ext_cal_cycle_months?: number | null;
+            /** Last Ext Cal Date */
+            last_ext_cal_date?: string | null;
+            /** Next Ext Cal Date */
+            next_ext_cal_date?: string | null;
+            /** Ext Cal Agency */
+            ext_cal_agency?: string | null;
+            /** Ext Cal Basis */
+            ext_cal_basis?: string | null;
+            /** Ext Cal Params */
+            ext_cal_params?: string | null;
+            /** Need Int Calibration */
+            need_int_calibration?: boolean | null;
+            /** Int Cal Cycle Months */
+            int_cal_cycle_months?: number | null;
+            /** Last Int Cal Date */
+            last_int_cal_date?: string | null;
+            /** Next Int Cal Date */
+            next_int_cal_date?: string | null;
+            /** Int Cal Basis */
+            int_cal_basis?: string | null;
+            /** Int Cal Params */
+            int_cal_params?: string | null;
+        };
+        /** QcExportCreateRequest */
+        QcExportCreateRequest: {
+            /**
+             * Mode
+             * @default ledger
+             * @enum {string}
+             */
+            mode: "ledger" | "due_external" | "due_internal";
+            /** Columns */
+            columns?: string[];
+            /**
+             * Use User View
+             * @default true
+             */
+            use_user_view: boolean;
+            /** Keyword */
+            keyword?: string | null;
+            /**
+             * Include Retired
+             * @default false
+             */
+            include_retired: boolean;
+            /** Statuses */
+            statuses?: string[];
+            /** Team Dept Id */
+            team_dept_id?: string | null;
+            /** Location Id */
+            location_id?: string | null;
+            /** Owner User Id */
+            owner_user_id?: string | null;
+            /** Need Ext Calibration */
+            need_ext_calibration?: boolean | null;
+            /** Is Ext Physical Send */
+            is_ext_physical_send?: boolean | null;
+            /** Need Int Calibration */
+            need_int_calibration?: boolean | null;
+            /** Due State */
+            due_state?: string | null;
+            /** Ext Next From */
+            ext_next_from?: string | null;
+            /** Ext Next To */
+            ext_next_to?: string | null;
+            /** Int Next From */
+            int_next_from?: string | null;
+            /** Int Next To */
+            int_next_to?: string | null;
+            /** Selected Ids */
+            selected_ids?: string[];
+            /** Sort By */
+            sort_by?: string | null;
+            /**
+             * Sort Order
+             * @default asc
+             * @enum {string}
+             */
+            sort_order: "asc" | "desc";
+        };
+        /** QcExportTaskCreateResponse */
+        QcExportTaskCreateResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["QcExportTaskStatus"];
+        };
+        /** QcExportTaskStatus */
+        QcExportTaskStatus: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Job Id */
+            job_id?: string | null;
+            /** Mode */
+            mode: string;
+            /** Status */
+            status: string;
+            /**
+             * Row Count
+             * @default 0
+             */
+            row_count: number;
+            /** File Name */
+            file_name?: string | null;
+            /** Error Message */
+            error_message?: string | null;
+            /**
+             * Created By Name
+             * @default
+             */
+            created_by_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** QcExportTaskStatusResponse */
+        QcExportTaskStatusResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["QcExportTaskStatus"];
+        };
+        /** QcImportBatchCreateResponse */
+        QcImportBatchCreateResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["QcImportBatchStatus"];
+        };
+        /** QcImportBatchStatus */
+        QcImportBatchStatus: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** File Name */
+            file_name: string;
+            /** Parse Job Id */
+            parse_job_id?: string | null;
+            /** Commit Job Id */
+            commit_job_id?: string | null;
+            /** Status */
+            status: string;
+            /**
+             * Total Rows
+             * @default 0
+             */
+            total_rows: number;
+            /**
+             * Valid Rows
+             * @default 0
+             */
+            valid_rows: number;
+            /**
+             * Warning Rows
+             * @default 0
+             */
+            warning_rows: number;
+            /**
+             * Error Rows
+             * @default 0
+             */
+            error_rows: number;
+            /**
+             * Imported Rows
+             * @default 0
+             */
+            imported_rows: number;
+            /** Error Message */
+            error_message?: string | null;
+            /**
+             * Created By Name
+             * @default
+             */
+            created_by_name: string;
+            /** Confirmed At */
+            confirmed_at?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** QcImportBatchStatusResponse */
+        QcImportBatchStatusResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["QcImportBatchStatus"];
         };
         /** QcImportCommitApiResponse */
         QcImportCommitApiResponse: {
@@ -63370,6 +64558,14 @@ export interface components {
              * @description 两份文件不一致的层，最终用了哪份的值、是否人工裁决
              */
             standard_sources?: components["schemas"]["QcStandardSourceItem"][];
+        };
+        /** QcImportConfirmRequest */
+        QcImportConfirmRequest: {
+            /**
+             * Include Warnings
+             * @default true
+             */
+            include_warnings: boolean;
         };
         /**
          * QcImportExtraColumn
@@ -63488,6 +64684,46 @@ export interface components {
             unmatched_items?: components["schemas"]["QcUnmatchedItem"][];
             /** @description 交叉印证统计：一致 / 待确认 / 仅结果表有 */
             summary?: components["schemas"]["QcImportSummary"] | null;
+        };
+        /** QcImportRowItem */
+        QcImportRowItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Row No */
+            row_no: number;
+            /** Status */
+            status: string;
+            /** Equipment Code */
+            equipment_code?: string | null;
+            /** Equipment Name */
+            equipment_name?: string | null;
+            /** Errors */
+            errors?: string[];
+            /** Warnings */
+            warnings?: string[];
+            /** Normalized Data */
+            normalized_data?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** QcImportRowListResponse */
+        QcImportRowListResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["QcImportRowItem"][];
+            meta: components["schemas"]["PaginationMeta"];
         };
         /** QcImportSummary */
         QcImportSummary: {
@@ -63679,6 +64915,36 @@ export interface components {
             sigma_basis_period?: string | null;
             /** Is Enabled */
             is_enabled?: boolean | null;
+        };
+        /** QcLocationNode */
+        QcLocationNode: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Code */
+            code: string;
+            /** Parent Id */
+            parent_id?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Children */
+            children?: components["schemas"]["QcLocationNode"][];
+        };
+        /** QcLocationTreeResponse */
+        QcLocationTreeResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["QcLocationNode"][];
         };
         /** QcProductApiResponse */
         QcProductApiResponse: {
@@ -63961,6 +65227,254 @@ export interface components {
              * @default 0
              */
             changed_value_count: number;
+        };
+        /** QcReminderLogItem */
+        QcReminderLogItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Reminder Round Id
+             * Format: uuid
+             */
+            reminder_round_id: string;
+            /**
+             * Equipment Id
+             * Format: uuid
+             */
+            equipment_id: string;
+            /** Equipment Code */
+            equipment_code: string;
+            /** Equipment Name */
+            equipment_name: string;
+            /** Cal Type */
+            cal_type: string;
+            /** Trigger Type */
+            trigger_type: string;
+            /** Due Date Snapshot */
+            due_date_snapshot?: string | null;
+            /** Days Remaining */
+            days_remaining?: number | null;
+            /** Recipient User Id */
+            recipient_user_id?: string | null;
+            /** Recipient Name */
+            recipient_name: string;
+            /** Feishu Message Id */
+            feishu_message_id?: string | null;
+            /** Status */
+            status: string;
+            /** Error Message */
+            error_message?: string | null;
+            /** Triggered By Name */
+            triggered_by_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** QcReminderLogListResponse */
+        QcReminderLogListResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["QcReminderLogItem"][];
+            meta: components["schemas"]["PaginationMeta"];
+        };
+        /** QcReminderPushRequest */
+        QcReminderPushRequest: {
+            /** Targets */
+            targets: components["schemas"]["QcReminderPushTarget"][];
+        };
+        /** QcReminderPushResponse */
+        QcReminderPushResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["QcReminderPushResult"];
+        };
+        /** QcReminderPushResult */
+        QcReminderPushResult: {
+            /**
+             * Mode
+             * @default sync
+             * @enum {string}
+             */
+            mode: "sync" | "async";
+            /** Job Id */
+            job_id?: string | null;
+            /**
+             * Total Targets
+             * @default 0
+             */
+            total_targets: number;
+            /**
+             * Sent Count
+             * @default 0
+             */
+            sent_count: number;
+            /**
+             * Failed Count
+             * @default 0
+             */
+            failed_count: number;
+            /**
+             * Skipped Count
+             * @default 0
+             */
+            skipped_count: number;
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+        };
+        /** QcReminderPushTarget */
+        QcReminderPushTarget: {
+            /**
+             * Equipment Id
+             * Format: uuid
+             */
+            equipment_id: string;
+            /**
+             * Cal Type
+             * @enum {string}
+             */
+            cal_type: "external" | "internal";
+        };
+        /** QcReminderRecipientCreate */
+        QcReminderRecipientCreate: {
+            /**
+             * Scope Type
+             * @default team
+             * @enum {string}
+             */
+            scope_type: "team" | "global_engineering";
+            /** Team Dept Id */
+            team_dept_id?: string | null;
+            /** Team Name */
+            team_name?: string | null;
+            /**
+             * Cal Type
+             * @default all
+             * @enum {string}
+             */
+            cal_type: "all" | "external" | "internal";
+            /**
+             * Role Tag
+             * @default qc_owner
+             * @enum {string}
+             */
+            role_tag: "qc_owner" | "engineering_calibrator";
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** User Name */
+            user_name: string;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /** QcReminderRecipientItem */
+        QcReminderRecipientItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Scope Type */
+            scope_type: string;
+            /** Team Dept Id */
+            team_dept_id?: string | null;
+            /** Team Name */
+            team_name?: string | null;
+            /** Cal Type */
+            cal_type: string;
+            /** Role Tag */
+            role_tag: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** User Name */
+            user_name: string;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** QcReminderRecipientListResponse */
+        QcReminderRecipientListResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            /** Data */
+            data: components["schemas"]["QcReminderRecipientItem"][];
+        };
+        /** QcReminderRecipientResponse */
+        QcReminderRecipientResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["QcReminderRecipientItem"];
+        };
+        /** QcReminderRecipientUpdate */
+        QcReminderRecipientUpdate: {
+            /** Scope Type */
+            scope_type?: ("team" | "global_engineering") | null;
+            /** Team Dept Id */
+            team_dept_id?: string | null;
+            /** Team Name */
+            team_name?: string | null;
+            /** Cal Type */
+            cal_type?: ("all" | "external" | "internal") | null;
+            /** Role Tag */
+            role_tag?: ("qc_owner" | "engineering_calibrator") | null;
+            /** User Id */
+            user_id?: string | null;
+            /** User Name */
+            user_name?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
         };
         /** QcStandardApiResponse */
         QcStandardApiResponse: {
@@ -64559,6 +66073,43 @@ export interface components {
              * @description 当前已对应的列名
              */
             matched_column_name?: string | null;
+        };
+        /** QcUserViewItem */
+        QcUserViewItem: {
+            /** Visible Columns */
+            visible_columns: string[];
+            /** Column Widths */
+            column_widths?: {
+                [key: string]: number;
+            } | null;
+            /**
+             * Is Default
+             * @default true
+             */
+            is_default: boolean;
+        };
+        /** QcUserViewResponse */
+        QcUserViewResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["QcUserViewItem"];
+        };
+        /** QcUserViewUpdate */
+        QcUserViewUpdate: {
+            /** Visible Columns */
+            visible_columns: string[];
+            /** Column Widths */
+            column_widths?: {
+                [key: string]: number;
+            } | null;
         };
         /**
          * QualificationLevelEnum
@@ -125367,6 +126918,1009 @@ export interface operations {
                 };
                 content: {
                     "application/json; charset=utf-8": components["schemas"]["QcItemAliasApiResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_equipments_api_v1_quality_qc_equipment_equipments_get: {
+        parameters: {
+            query?: {
+                /** @description 关键字全局搜索 */
+                keyword?: string | null;
+                /** @description 是否显示退役设备 */
+                include_retired?: boolean;
+                /** @description 设备状态多选 */
+                statuses?: string[] | null;
+                equipment_code?: string | null;
+                name?: string | null;
+                manufacturer?: string | null;
+                model_spec?: string | null;
+                serial_no?: string | null;
+                asset_no?: string | null;
+                ext_cal_agency?: string | null;
+                ext_cal_basis?: string | null;
+                int_cal_basis?: string | null;
+                team_dept_id?: string | null;
+                location_id?: string | null;
+                owner_user_id?: string | null;
+                need_ext_calibration?: boolean | null;
+                is_ext_physical_send?: boolean | null;
+                need_int_calibration?: boolean | null;
+                ext_due_state?: string | null;
+                int_due_state?: string | null;
+                commissioning_from?: string | null;
+                commissioning_to?: string | null;
+                ext_next_from?: string | null;
+                ext_next_to?: string | null;
+                int_next_from?: string | null;
+                int_next_to?: string | null;
+                sort_by?: string | null;
+                sort_order?: "asc" | "desc";
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcEquipmentListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_equipment_api_v1_quality_qc_equipment_equipments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QcEquipmentCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcEquipmentDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_equipment_api_v1_quality_qc_equipment_equipments__equipment_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                equipment_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcEquipmentDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_equipment_api_v1_quality_qc_equipment_equipments__equipment_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                equipment_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QcEquipmentUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcEquipmentDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_equipment_api_v1_quality_qc_equipment_equipments__equipment_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                equipment_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcEquipmentActionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reactivate_equipment_api_v1_quality_qc_equipment_equipments__equipment_id__reactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                equipment_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QcEquipmentReactivateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcEquipmentDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    schedule_calibration_api_v1_quality_qc_equipment_equipments__equipment_id__schedule_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                equipment_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QcEquipmentScheduleRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcEquipmentDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_dashboard_api_v1_quality_qc_equipment_dashboard_get: {
+        parameters: {
+            query?: {
+                cal_type?: "external" | "internal";
+                /** @description overdue/due_soon/normal */
+                due_state?: string | null;
+                keyword?: string | null;
+                team_dept_id?: string | null;
+                is_ext_physical_send?: boolean | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcCalibrationDashboardResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_template_api_v1_quality_qc_equipment_template_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_import_file_api_v1_quality_qc_equipment_imports_upload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_import_file_api_v1_quality_qc_equipment_imports_upload_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcImportBatchCreateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_import_batch_api_v1_quality_qc_equipment_imports__batch_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcImportBatchStatusResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_import_rows_api_v1_quality_qc_equipment_imports__batch_id__rows_get: {
+        parameters: {
+            query?: {
+                /** @description valid/warning/error/imported */
+                status?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcImportRowListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_failed_import_rows_api_v1_quality_qc_equipment_imports__batch_id__failed_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_import_batch_api_v1_quality_qc_equipment_imports__batch_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QcImportConfirmRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcImportBatchStatusResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_export_api_v1_quality_qc_equipment_exports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QcExportCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcExportTaskCreateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_export_status_api_v1_quality_qc_equipment_exports__export_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcExportTaskStatusResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_export_api_v1_quality_qc_equipment_exports__export_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                export_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    push_reminders_api_v1_quality_qc_equipment_reminders_push_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QcReminderPushRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcReminderPushResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_reminder_logs_api_v1_quality_qc_equipment_reminders_logs_get: {
+        parameters: {
+            query?: {
+                equipment_id?: string | null;
+                cal_type?: string | null;
+                trigger_type?: string | null;
+                status?: string | null;
+                keyword?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcReminderLogListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_audit_logs_api_v1_quality_qc_equipment_audit_logs_get: {
+        parameters: {
+            query?: {
+                equipment_id?: string | null;
+                action?: string | null;
+                keyword?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcAuditLogListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_my_view_api_v1_quality_qc_equipment_view_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcUserViewResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_my_view_api_v1_quality_qc_equipment_view_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QcUserViewUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcUserViewResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_my_view_api_v1_quality_qc_equipment_view_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcEquipmentActionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_locations_api_v1_quality_qc_equipment_locations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcLocationTreeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_recipients_api_v1_quality_qc_equipment_recipients_get: {
+        parameters: {
+            query?: {
+                scope_type?: string | null;
+                team_dept_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcReminderRecipientListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_recipient_api_v1_quality_qc_equipment_recipients_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QcReminderRecipientCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcReminderRecipientResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_recipient_api_v1_quality_qc_equipment_recipients__recipient_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recipient_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QcReminderRecipientUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcReminderRecipientResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_recipient_api_v1_quality_qc_equipment_recipients__recipient_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recipient_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcEquipmentActionResponse"];
                 };
             };
             /** @description Validation Error */

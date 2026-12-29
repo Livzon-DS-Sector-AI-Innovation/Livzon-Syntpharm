@@ -1,0 +1,589 @@
+"""QC 设备校准提醒接收人维护、手动批量推送与定时扫描服务."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import uuid
+from datetime import UTC, date, datetime
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.database import async_session_factory
+from app.core.exceptions import BadRequestException, NotFoundException
+from app.core.jobs import submit_job
+from app.modules.quality.qc_equipment import repository as repo
+from app.modules.quality.qc_equipment.models import (
+    QcEquipment,
+    QcEquipmentReminderLog,
+    QcEquipmentReminderRecipient,
+    QcEquipmentStatus,
+)
+from app.modules.quality.qc_equipment.schemas import (
+    CalibrationType,
+    QcReminderPushRequest,
+    QcReminderPushResult,
+    QcReminderPushTarget,
+    QcReminderRecipientCreate,
+    QcReminderRecipientItem,
+    QcReminderRecipientUpdate,
+)
+from app.modules.quality.qc_equipment.service.audit import record_audit_log
+from app.modules.quality.qc_equipment.service.feishu_card import (
+    BIZ_TYPE_QC_EQUIPMENT,
+    build_reminder_card_markdown,
+)
+from app.modules.quality.qc_equipment.service.ledger import SHANGHAI_TZ, compute_calibration_state, today_shanghai
+from app.modules.quality.qc_equipment.service.settings import QcEquipmentSettings, load_qc_equipment_settings
+from app.platform.identity.service import send_livzon_feishu_form_callback_card
+
+logger = logging.getLogger(__name__)
+
+_SYNC_PUSH_THRESHOLD = 10
+_RETRY_BACKOFF_SECONDS: tuple[int, ...] = (1, 2, 4)
+
+
+# ── 接收人映射 CRUD ───────────────────────────────────────────────────
+
+
+async def list_reminder_recipients(
+    db: AsyncSession,
+    *,
+    scope_type: str | None = None,
+    team_dept_id: uuid.UUID | None = None,
+) -> list[QcReminderRecipientItem]:
+    rows = await repo.list_recipients(db, scope_type=scope_type, team_dept_id=team_dept_id)
+    return [QcReminderRecipientItem.model_validate(r) for r in rows]
+
+
+async def create_reminder_recipient(
+    db: AsyncSession,
+    *,
+    payload: QcReminderRecipientCreate,
+    operator_id: uuid.UUID,
+) -> QcReminderRecipientItem:
+    if payload.scope_type == "team" and payload.team_dept_id is None and not payload.team_name:
+        raise BadRequestException("按班组配置接收人时必须选择归属班组")
+    row = QcEquipmentReminderRecipient(
+        scope_type=payload.scope_type,
+        team_dept_id=payload.team_dept_id if payload.scope_type == "team" else None,
+        team_name=payload.team_name if payload.scope_type == "team" else None,
+        cal_type=payload.cal_type,
+        role_tag=payload.role_tag,
+        user_id=payload.user_id,
+        user_name=payload.user_name,
+        is_active=payload.is_active,
+        created_by=operator_id,
+        updated_by=operator_id,
+    )
+    db.add(row)
+    await db.flush()
+    return QcReminderRecipientItem.model_validate(row)
+
+
+async def update_reminder_recipient(
+    db: AsyncSession,
+    *,
+    recipient_id: uuid.UUID,
+    payload: QcReminderRecipientUpdate,
+    operator_id: uuid.UUID,
+) -> QcReminderRecipientItem:
+    res = await db.execute(
+        select(QcEquipmentReminderRecipient).where(
+            QcEquipmentReminderRecipient.id == recipient_id,
+            QcEquipmentReminderRecipient.is_deleted.is_(False),
+        )
+    )
+    row = res.scalars().first()
+    if row is None:
+        raise NotFoundException("提醒接收人配置", str(recipient_id))
+    for k, v in payload.model_dump(exclude_unset=True).items():
+        setattr(row, k, v)
+    if row.scope_type == "global_engineering":
+        row.team_dept_id = None
+        row.team_name = None
+    row.updated_by = operator_id
+    await db.flush()
+    return QcReminderRecipientItem.model_validate(row)
+
+
+async def delete_reminder_recipient(
+    db: AsyncSession,
+    *,
+    recipient_id: uuid.UUID,
+    operator_id: uuid.UUID,
+) -> None:
+    res = await db.execute(
+        select(QcEquipmentReminderRecipient).where(
+            QcEquipmentReminderRecipient.id == recipient_id,
+            QcEquipmentReminderRecipient.is_deleted.is_(False),
+        )
+    )
+    row = res.scalars().first()
+    if row is None:
+        raise NotFoundException("提醒接收人配置", str(recipient_id))
+    row.is_deleted = True
+    row.updated_by = operator_id
+    await db.flush()
+
+
+# ── 精准接收人聚合（Q12：设备负责人 ∪ 班组配置 ∪ 全局工程部） ─────────
+
+
+def resolve_recipients_for_equipment(
+    eq: QcEquipment,
+    *,
+    cal_type: CalibrationType,
+    active_recipients: list[QcEquipmentReminderRecipient],
+) -> list[uuid.UUID]:
+    ordered: list[uuid.UUID] = []
+    seen: set[uuid.UUID] = set()
+
+    def _add(uid: uuid.UUID | None) -> None:
+        if uid is not None and uid not in seen:
+            seen.add(uid)
+            ordered.append(uid)
+
+    _add(eq.owner_user_id)
+
+    for rec in active_recipients:
+        if rec.cal_type not in ("all", cal_type):
+            continue
+        if rec.scope_type == "global_engineering":
+            _add(rec.user_id)
+        elif rec.scope_type == "team":
+            if eq.team_dept_id is not None and rec.team_dept_id == eq.team_dept_id:
+                _add(rec.user_id)
+            elif (
+                eq.team_dept_id is None
+                and eq.team_name
+                and rec.team_name
+                and eq.team_name.strip() == rec.team_name.strip()
+            ):
+                _add(rec.user_id)
+
+    return ordered
+
+
+async def _send_card_with_retry(
+    db: AsyncSession,
+    *,
+    user_ids: list[uuid.UUID],
+    title: str,
+    markdown: str,
+    header_template: str,
+    business_ref: dict[str, Any],
+    expires_days: int,
+) -> dict[str, Any]:
+    """飞书外部调用 3 次指数退避重试（1s/2s/4s），保证容错不吞异常."""
+    last_exc: Exception | None = None
+    for attempt in range(len(_RETRY_BACKOFF_SECONDS) + 1):
+        try:
+            return await send_livzon_feishu_form_callback_card(
+                db,
+                user_ids=user_ids,
+                title=title,
+                markdown=markdown,
+                header_template=header_template,
+                action_key="schedule_calibration",
+                action_label="标记已安排校准",
+                business_ref=business_ref,
+                expires_days=expires_days,
+            )
+        except Exception as exc:
+            last_exc = exc
+            if attempt < len(_RETRY_BACKOFF_SECONDS):
+                delay = _RETRY_BACKOFF_SECONDS[attempt]
+                logger.warning(
+                    "飞书校准卡片发送失败，%ss 后第 %s 次重试: %s",
+                    delay,
+                    attempt + 1,
+                    exc,
+                    extra={"biz_module": "quality.qc_equipment"},
+                )
+                await asyncio.sleep(delay)
+    assert last_exc is not None
+    raise last_exc
+
+
+async def push_single_equipment_reminder(
+    db: AsyncSession,
+    *,
+    eq: QcEquipment,
+    cal_type: CalibrationType,
+    trigger_type: str,
+    active_recipients: list[QcEquipmentReminderRecipient],
+    triggered_by: uuid.UUID | None,
+    triggered_by_name: str,
+    source: str,
+    today: date,
+    settings: QcEquipmentSettings,
+) -> tuple[int, int, int]:
+    """为单台设备的单个校准方向推送飞书交互卡片并写留痕，返回 (sent, failed, skipped)."""
+    if eq.status == QcEquipmentStatus.RETIRED.value:
+        return 0, 0, 1
+
+    due_date = eq.next_ext_cal_date if cal_type == "external" else eq.next_int_cal_date
+    days_remaining = (due_date - today).days if due_date is not None else None
+    recipient_ids = resolve_recipients_for_equipment(eq, cal_type=cal_type, active_recipients=active_recipients)
+    if not recipient_ids:
+        logger.warning(
+            "设备缺少校准提醒接收人，跳过推送: code=%s cal_type=%s",
+            eq.equipment_code,
+            cal_type,
+            extra={"biz_module": "quality.qc_equipment"},
+        )
+        return 0, 0, 1
+
+    round_id = uuid.uuid4()
+    title, header_template, markdown = build_reminder_card_markdown(
+        eq, cal_type=cal_type, due_date=due_date, days_remaining=days_remaining
+    )
+    expires_days = max(90, (settings.ext_physical_remind_days + 30))
+    business_ref = {
+        "biz_type": BIZ_TYPE_QC_EQUIPMENT,
+        "reminder_round_id": str(round_id),
+        "equipment_id": str(eq.id),
+        "equipment_code": eq.equipment_code,
+        "cal_type": cal_type,
+        "due_date": due_date.isoformat() if due_date else None,
+    }
+
+    sent_cnt = 0
+    failed_cnt = 0
+    try:
+        send_res = await _send_card_with_retry(
+            db,
+            user_ids=recipient_ids,
+            title=title,
+            markdown=markdown,
+            header_template=header_template,
+            business_ref=business_ref,
+            expires_days=expires_days,
+        )
+        for item in send_res.get("results") or []:
+            ok = item.get("status") == "sent"
+            if ok:
+                sent_cnt += 1
+            else:
+                failed_cnt += 1
+            rec_uid = uuid.UUID(item["user_id"]) if item.get("user_id") else None
+            db.add(
+                QcEquipmentReminderLog(
+                    reminder_round_id=round_id,
+                    equipment_id=eq.id,
+                    equipment_code=eq.equipment_code,
+                    equipment_name=eq.name,
+                    cal_type=cal_type,
+                    trigger_type=trigger_type,
+                    due_date_snapshot=due_date,
+                    days_remaining=days_remaining,
+                    recipient_user_id=rec_uid,
+                    recipient_name=str(item.get("name") or ""),
+                    feishu_open_id=item.get("feishu_open_id"),
+                    feishu_message_id=item.get("message_id"),
+                    feishu_card_id=item.get("card_id"),
+                    status="sent" if ok else "failed",
+                    error_message=item.get("error_message"),
+                    triggered_by=triggered_by,
+                    triggered_by_name=triggered_by_name,
+                )
+            )
+    except Exception as exc:
+        logger.exception(
+            "QC 设备校准卡片发送异常: code=%s cal_type=%s",
+            eq.equipment_code,
+            cal_type,
+            extra={"biz_module": "quality.qc_equipment"},
+        )
+        failed_cnt = len(recipient_ids)
+        for uid in recipient_ids:
+            db.add(
+                QcEquipmentReminderLog(
+                    reminder_round_id=round_id,
+                    equipment_id=eq.id,
+                    equipment_code=eq.equipment_code,
+                    equipment_name=eq.name,
+                    cal_type=cal_type,
+                    trigger_type=trigger_type,
+                    due_date_snapshot=due_date,
+                    days_remaining=days_remaining,
+                    recipient_user_id=uid,
+                    recipient_name="",
+                    status="failed",
+                    error_message=str(exc),
+                    triggered_by=triggered_by,
+                    triggered_by_name=triggered_by_name,
+                )
+            )
+
+    if sent_cnt > 0:
+        now_utc = datetime.now(UTC)
+        if cal_type == "external":
+            eq.ext_last_reminded_at = now_utc
+        else:
+            eq.int_last_reminded_at = now_utc
+
+    cal_label = "外部" if cal_type == "external" else "内部"
+    record_audit_log(
+        db,
+        action="reminder_pushed",
+        operator_id=triggered_by,
+        operator_name=triggered_by_name,
+        source=source,
+        equipment=eq,
+        summary=f"推送{cal_label}校准飞书提醒（成功 {sent_cnt} 人，失败 {failed_cnt} 人）",
+        batch_id=round_id,
+    )
+    await db.flush()
+    return sent_cnt, failed_cnt, 0
+
+
+async def push_manual_reminders(
+    db: AsyncSession,
+    *,
+    payload: QcReminderPushRequest,
+    operator_id: uuid.UUID,
+    operator_name: str,
+) -> QcReminderPushResult:
+    """手动单个或批量推送提醒（>10 条自动转异步任务，满足 5 秒红线）."""
+    targets = payload.targets
+    if len(targets) > _SYNC_PUSH_THRESHOLD:
+        serialized = [{"equipment_id": str(t.equipment_id), "cal_type": t.cal_type} for t in targets]
+
+        async def _batch_runner(job_id: uuid.UUID) -> dict[str, Any]:
+            async with async_session_factory() as bg_db:
+                req = QcReminderPushRequest(
+                    targets=[
+                        QcReminderPushTarget(equipment_id=uuid.UUID(item["equipment_id"]), cal_type=item["cal_type"])
+                        for item in serialized
+                    ]
+                )
+                res = await _execute_manual_push_sync(
+                    bg_db,
+                    targets=req.targets,
+                    operator_id=operator_id,
+                    operator_name=operator_name,
+                    trigger_type="manual_batch",
+                )
+                await bg_db.commit()
+                return res.model_dump(mode="json")
+
+        job_id = await submit_job("quality.qc-equipment-reminder-push", _batch_runner)
+        return QcReminderPushResult(
+            mode="async",
+            job_id=job_id,
+            total_targets=len(targets),
+            message=f"已提交 {len(targets)} 条后台推送任务，稍后可在推送记录中查看结果",
+        )
+
+    trigger_type = "manual_single" if len(targets) == 1 else "manual_batch"
+    return await _execute_manual_push_sync(
+        db,
+        targets=targets,
+        operator_id=operator_id,
+        operator_name=operator_name,
+        trigger_type=trigger_type,
+    )
+
+
+async def _execute_manual_push_sync(
+    db: AsyncSession,
+    *,
+    targets: list[QcReminderPushTarget],
+    operator_id: uuid.UUID,
+    operator_name: str,
+    trigger_type: str,
+) -> QcReminderPushResult:
+    settings = await load_qc_equipment_settings(db)
+    today = today_shanghai()
+    active_recipients = await repo.list_recipients(db, active_only=True)
+
+    total_sent = 0
+    total_failed = 0
+    total_skipped = 0
+
+    for target in targets:
+        eq = await repo.get_equipment_by_id(db, target.equipment_id)
+        if eq is None:
+            total_skipped += 1
+            continue
+        s, f, sk = await push_single_equipment_reminder(
+            db,
+            eq=eq,
+            cal_type=target.cal_type,
+            trigger_type=trigger_type,
+            active_recipients=active_recipients,
+            triggered_by=operator_id,
+            triggered_by_name=operator_name,
+            source="web",
+            today=today,
+            settings=settings,
+        )
+        total_sent += s
+        total_failed += f
+        total_skipped += sk
+
+    return QcReminderPushResult(
+        mode="sync",
+        total_targets=len(targets),
+        sent_count=total_sent,
+        failed_count=total_failed,
+        skipped_count=total_skipped,
+        message=f"推送完成：成功 {total_sent} 人次，失败 {total_failed} 人次，跳过 {total_skipped} 台",
+    )
+
+
+# ── 定时扫描（动态读取配置 + 当日幂等去重 + 超期再催频次） ─────────────
+
+
+def _should_repeat_overdue(
+    *,
+    repeat_freq: str,
+    today: date,
+    last_sent_date: date | None,
+) -> bool:
+    if last_sent_date is None:
+        return True
+    if last_sent_date >= today:
+        return False
+    if repeat_freq == "daily":
+        return True
+    if repeat_freq == "every_3_days":
+        return (today - last_sent_date).days >= 3
+    # weekly_mon：每周一自动再催一次
+    return today.weekday() == 0
+
+
+async def run_scheduled_reminder_scan(db: AsyncSession, *, force: bool = False) -> dict[str, int]:
+    """执行一次 QC 设备校准到期定时扫描（支持动态配置时间、当日幂等防重）."""
+    settings = await load_qc_equipment_settings(db)
+    if not force and not settings.reminder_enabled:
+        return {"scanned": 0, "sent": 0, "failed": 0, "skipped": 0}
+
+    now_local = datetime.now(SHANGHAI_TZ)
+    today = now_local.date()
+    if not force and now_local.strftime("%H:%M") < settings.daily_remind_time:
+        return {"scanned": 0, "sent": 0, "failed": 0, "skipped": 0}
+
+    active_recipients = await repo.list_recipients(db, active_only=True)
+    stmt = select(QcEquipment).where(
+        QcEquipment.is_deleted.is_(False),
+        QcEquipment.status != QcEquipmentStatus.RETIRED.value,
+    )
+    equipments = list((await db.execute(stmt)).scalars().all())
+
+    # 预查当日与历史推送记录，保证幂等防重与超期再催节流
+    day_start_utc = datetime(today.year, today.month, today.day, tzinfo=SHANGHAI_TZ).astimezone(UTC)
+    sent_today_res = await db.execute(
+        select(QcEquipmentReminderLog.equipment_id, QcEquipmentReminderLog.cal_type).where(
+            QcEquipmentReminderLog.status == "sent",
+            QcEquipmentReminderLog.created_at >= day_start_utc,
+        )
+    )
+    sent_today_keys: set[tuple[uuid.UUID, str]] = {(row[0], str(row[1])) for row in sent_today_res.all()}
+
+    due_sent_res = await db.execute(
+        select(
+            QcEquipmentReminderLog.equipment_id,
+            QcEquipmentReminderLog.cal_type,
+            QcEquipmentReminderLog.due_date_snapshot,
+        ).where(
+            QcEquipmentReminderLog.status == "sent",
+            QcEquipmentReminderLog.trigger_type == "scheduled_due",
+        )
+    )
+    due_already_sent: set[tuple[uuid.UUID, str, date | None]] = {
+        (row[0], str(row[1]), row[2]) for row in due_sent_res.all()
+    }
+
+    scanned = 0
+    total_sent = 0
+    total_failed = 0
+    total_skipped = 0
+
+    for eq in equipments:
+        for cal_type in ("external", "internal"):
+            ct: CalibrationType = "external" if cal_type == "external" else "internal"
+            need_cal = eq.need_ext_calibration if ct == "external" else eq.need_int_calibration
+            next_date = eq.next_ext_cal_date if ct == "external" else eq.next_int_cal_date
+            planned_date = eq.ext_planned_cal_date if ct == "external" else eq.int_planned_cal_date
+            last_reminded_at = eq.ext_last_reminded_at if ct == "external" else eq.int_last_reminded_at
+            lead_days = (
+                (settings.ext_physical_remind_days if eq.is_ext_physical_send else settings.ext_remind_days)
+                if ct == "external"
+                else settings.int_remind_days
+            )
+
+            _, due_state, plan_state = compute_calibration_state(
+                status=eq.status,
+                need_cal=need_cal,
+                next_cal_date=next_date,
+                lead_days=lead_days,
+                planned_cal_date=planned_date,
+                today=today,
+            )
+            if due_state not in ("overdue", "due_soon"):
+                continue
+
+            scanned += 1
+            if (eq.id, ct) in sent_today_keys:
+                total_skipped += 1
+                continue
+
+            # 计划校准有效期内（today <= planned_date）暂停自动催办
+            if plan_state == "scheduled":
+                total_skipped += 1
+                continue
+
+            last_sent_date = last_reminded_at.astimezone(SHANGHAI_TZ).date() if last_reminded_at else None
+
+            trigger_type: str | None = None
+            if plan_state == "plan_overdue":
+                if _should_repeat_overdue(
+                    repeat_freq=settings.overdue_repeat_freq,
+                    today=today,
+                    last_sent_date=last_sent_date,
+                ):
+                    trigger_type = "scheduled_planned_overdue"
+            elif due_state == "overdue":
+                if _should_repeat_overdue(
+                    repeat_freq=settings.overdue_repeat_freq,
+                    today=today,
+                    last_sent_date=last_sent_date,
+                ):
+                    trigger_type = "scheduled_overdue"
+            elif due_state == "due_soon":
+                if (eq.id, ct, next_date) not in due_already_sent:
+                    trigger_type = "scheduled_due"
+
+            if trigger_type is None:
+                total_skipped += 1
+                continue
+
+            s, f, sk = await push_single_equipment_reminder(
+                db,
+                eq=eq,
+                cal_type=ct,
+                trigger_type=trigger_type,
+                active_recipients=active_recipients,
+                triggered_by=None,
+                triggered_by_name="系统定时任务",
+                source="scheduler",
+                today=today,
+                settings=settings,
+            )
+            total_sent += s
+            total_failed += f
+            total_skipped += sk
+            if s > 0:
+                sent_today_keys.add((eq.id, ct))
+
+    return {
+        "scanned": scanned,
+        "sent": total_sent,
+        "failed": total_failed,
+        "skipped": total_skipped,
+    }

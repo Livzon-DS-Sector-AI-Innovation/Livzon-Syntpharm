@@ -1,0 +1,347 @@
+import type { HttpHandler } from 'msw'
+import type { components } from '@/types/generated/schema'
+import { mockTypedGet, type RequestRecorder } from '../../utils/typed-msw'
+
+type Schemas = components['schemas']
+
+export const DEFAULT_QC_EQUIPMENTS: Schemas['QcEquipmentItem'][] = [
+  {
+    id: 'qc-eq-1',
+    equipment_code: 'QC-011',
+    name: '赛多利斯分析天平',
+    manufacturer: 'Sartorius',
+    model_spec: 'MSA225P',
+    serial_no: 'SN-2026-001',
+    asset_no: 'FA-001',
+    commissioning_date: '2024-01-15',
+    team_dept_id: 'dept-qc-1',
+    team_name: '理化一班',
+    location_id: 'loc-qc-1',
+    location_name: '质检楼201天平室',
+    owner_user_id: 'u-qc-owner',
+    owner_name: '张三',
+    status: 'normal',
+    remarks: '十万分之一天平',
+    need_ext_calibration: true,
+    is_ext_physical_send: true,
+    ext_cal_cycle_months: 12,
+    last_ext_cal_date: '2025-05-01',
+    next_ext_cal_date: '2026-05-01',
+    ext_cal_agency: '广东省计量科学研究院',
+    ext_cal_basis: 'JJG 1036-2022',
+    ext_cal_params: '0.01mg~220g 示值误差',
+    ext_planned_cal_date: null,
+    ext_planned_note: null,
+    ext_planned_by_name: null,
+    ext_planned_at: null,
+    need_int_calibration: true,
+    int_cal_cycle_months: 3,
+    last_int_cal_date: '2026-01-15',
+    next_int_cal_date: '2026-04-15',
+    int_cal_basis: 'SOP-QC-008',
+    int_cal_params: '砝码核查点 10g/100g',
+    int_planned_cal_date: '2026-04-10',
+    int_planned_note: '已安排内校',
+    int_planned_by_name: '张三',
+    int_planned_at: '2026-04-01T08:00:00Z',
+    ext_due_state: 'due_soon',
+    ext_days_remaining: 25,
+    ext_lead_days: 60,
+    ext_planned_state: 'none',
+    int_due_state: 'overdue',
+    int_days_remaining: -2,
+    int_lead_days: 30,
+    int_planned_state: 'scheduled',
+    can_edit: true,
+    warnings: [],
+    created_at: '2025-01-01T08:00:00Z',
+    updated_at: '2026-04-01T08:00:00Z',
+  },
+  {
+    id: 'qc-eq-2',
+    equipment_code: 'QC-099',
+    name: '老旧电导率仪',
+    manufacturer: 'Mettler',
+    model_spec: 'FE38',
+    serial_no: 'SN-OLD-099',
+    asset_no: null,
+    commissioning_date: '2018-03-01',
+    team_dept_id: 'dept-qc-1',
+    team_name: '理化一班',
+    location_id: 'loc-qc-1',
+    location_name: '质检楼201天平室',
+    owner_user_id: 'u-qc-owner',
+    owner_name: '张三',
+    status: 'retired',
+    remarks: '已退役归档',
+    need_ext_calibration: false,
+    is_ext_physical_send: false,
+    ext_cal_cycle_months: null,
+    last_ext_cal_date: null,
+    next_ext_cal_date: null,
+    ext_cal_agency: null,
+    ext_cal_basis: null,
+    ext_cal_params: null,
+    ext_planned_cal_date: null,
+    ext_planned_note: null,
+    ext_planned_by_name: null,
+    ext_planned_at: null,
+    need_int_calibration: false,
+    int_cal_cycle_months: null,
+    last_int_cal_date: null,
+    next_int_cal_date: null,
+    int_cal_basis: null,
+    int_cal_params: null,
+    int_planned_cal_date: null,
+    int_planned_note: null,
+    int_planned_by_name: null,
+    int_planned_at: null,
+    ext_due_state: 'not_required',
+    ext_days_remaining: null,
+    ext_lead_days: 30,
+    ext_planned_state: 'none',
+    int_due_state: 'not_required',
+    int_days_remaining: null,
+    int_lead_days: 30,
+    int_planned_state: 'none',
+    can_edit: false,
+    warnings: [],
+    created_at: '2025-01-01T08:00:00Z',
+    updated_at: '2026-03-01T08:00:00Z',
+  },
+]
+
+export const DEFAULT_QC_DASHBOARD_ITEMS: Schemas['QcCalibrationDashboardItem'][] = [
+  {
+    equipment_id: 'qc-eq-1',
+    equipment_code: 'QC-011',
+    name: '赛多利斯分析天平',
+    status: 'normal',
+    team_dept_id: 'dept-qc-1',
+    team_name: '理化一班',
+    location_name: '质检楼201天平室',
+    owner_name: '张三',
+    cal_type: 'external',
+    is_ext_physical_send: true,
+    cal_cycle_months: 12,
+    last_cal_date: '2025-05-01',
+    next_cal_date: '2026-05-01',
+    cal_agency: '广东省计量科学研究院',
+    cal_basis: 'JJG 1036-2022',
+    cal_params: '0.01mg~220g 示值误差',
+    due_state: 'due_soon',
+    days_remaining: 25,
+    lead_days: 60,
+    planned_cal_date: null,
+    planned_note: null,
+    planned_by_name: null,
+    planned_state: 'none',
+    can_edit: true,
+  },
+]
+
+export const DEFAULT_QC_AUDIT_LOGS: Schemas['QcAuditLogItem'][] = [
+  {
+    id: 'audit-1',
+    equipment_id: 'qc-eq-1',
+    equipment_code: 'QC-011',
+    action: 'create',
+    source: 'web',
+    operator_id: 'u-qc-owner',
+    operator_name: '张三',
+    summary: '新增设备 QC-011（赛多利斯分析天平）',
+    changed_fields: [{ field: 'status', label: '设备状态', old: null, new: 'normal' }],
+    created_at: '2026-04-01T08:00:00Z',
+  },
+]
+
+export const DEFAULT_QC_REMINDER_LOGS: Schemas['QcReminderLogItem'][] = [
+  {
+    id: 'rem-log-1',
+    reminder_round_id: 'round-1',
+    equipment_id: 'qc-eq-1',
+    equipment_code: 'QC-011',
+    equipment_name: '赛多利斯分析天平',
+    cal_type: 'external',
+    trigger_type: 'scheduled_due',
+    due_date_snapshot: '2026-05-01',
+    days_remaining: 25,
+    recipient_user_id: 'u-qc-owner',
+    recipient_name: '张三',
+    status: 'sent',
+    feishu_message_id: 'om_123',
+    error_message: null,
+    triggered_by_name: '系统定时任务',
+    created_at: '2026-04-01T08:30:00Z',
+  },
+]
+
+export interface QualityQcEquipmentHandlerOverrides {
+  qcEquipments?: Schemas['QcEquipmentItem'][]
+  qcDashboardItems?: Schemas['QcCalibrationDashboardItem'][]
+  qcAuditLogs?: Schemas['QcAuditLogItem'][]
+  qcReminderLogs?: Schemas['QcReminderLogItem'][]
+}
+
+export function createQualityQcEquipmentHandlers(
+  recorder?: RequestRecorder,
+  overrides: QualityQcEquipmentHandlerOverrides = {},
+): HttpHandler[] {
+  const allEquipments = overrides.qcEquipments ?? DEFAULT_QC_EQUIPMENTS
+  const dashItems = overrides.qcDashboardItems ?? DEFAULT_QC_DASHBOARD_ITEMS
+  const auditLogs = overrides.qcAuditLogs ?? DEFAULT_QC_AUDIT_LOGS
+  const reminderLogs = overrides.qcReminderLogs ?? DEFAULT_QC_REMINDER_LOGS
+
+  return [
+    mockTypedGet(
+      '/api/v1/quality/qc-equipment/equipments',
+      ({ url }) => {
+        const includeRetired = url.searchParams.get('include_retired') === 'true'
+        const keyword = (url.searchParams.get('keyword') ?? '').trim().toLowerCase()
+        const filtered = allEquipments.filter((e) => {
+          if (!includeRetired && e.status === 'retired') return false
+          if (keyword && !`${e.equipment_code} ${e.name}`.toLowerCase().includes(keyword)) {
+            return false
+          }
+          return true
+        })
+        return {
+          code: 200,
+          message: 'success',
+          data: {
+            items: filtered,
+            status_summary: {
+              total_active: allEquipments.filter((e) => e.status !== 'retired').length,
+              normal: allEquipments.filter((e) => e.status === 'normal').length,
+              running: allEquipments.filter((e) => e.status === 'running').length,
+              maintenance: allEquipments.filter((e) => e.status === 'maintenance').length,
+              other: allEquipments.filter((e) => e.status === 'other').length,
+              retired: allEquipments.filter((e) => e.status === 'retired').length,
+            },
+          },
+          meta: {
+            page: 1,
+            page_size: 20,
+            total: filtered.length,
+            total_pages: 1,
+          },
+        }
+      },
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/quality/qc-equipment/dashboard',
+      ({ url }) => {
+        const calType: 'external' | 'internal' =
+          url.searchParams.get('cal_type') === 'internal' ? 'internal' : 'external'
+        const scopedItems = dashItems.map((item) => ({ ...item, cal_type: calType }))
+        return {
+          code: 200,
+          message: 'success',
+          data: {
+            today: '2026-04-06',
+            cal_type: calType,
+            external_stats: {
+              overdue: 0,
+              due_soon: 1,
+              normal: 0,
+              planned: 0,
+              plan_overdue: 0,
+            },
+            internal_stats: {
+              overdue: 1,
+              due_soon: 0,
+              normal: 0,
+              planned: 1,
+              plan_overdue: 0,
+            },
+            config: {
+              ext_remind_days: 30,
+              ext_physical_remind_days: 60,
+              int_remind_days: 30,
+              reminder_enabled: true,
+              daily_remind_time: '08:30',
+              overdue_repeat_freq: 'every_3_days',
+            },
+            items: scopedItems,
+          },
+          meta: {
+            page: 1,
+            page_size: 20,
+            total: scopedItems.length,
+            total_pages: 1,
+          },
+        }
+      },
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/quality/qc-equipment/view',
+      () => ({
+        code: 200,
+        message: 'success',
+        data: {
+          visible_columns: [],
+          column_widths: {},
+          is_default: true,
+        },
+      }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/quality/qc-equipment/locations',
+      () => ({
+        code: 200,
+        message: 'success',
+        data: [
+          {
+            id: 'loc-qc-1',
+            name: '质检楼201天平室',
+            code: 'QC-201',
+            children: [],
+          },
+        ],
+      }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/quality/qc-equipment/audit-logs',
+      () => ({
+        code: 200,
+        message: 'success',
+        data: auditLogs,
+        meta: {
+          page: 1,
+          page_size: 20,
+          total: auditLogs.length,
+          total_pages: 1,
+        },
+      }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/quality/qc-equipment/reminders/logs',
+      () => ({
+        code: 200,
+        message: 'success',
+        data: reminderLogs,
+        meta: {
+          page: 1,
+          page_size: 20,
+          total: reminderLogs.length,
+          total_pages: 1,
+        },
+      }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/quality/qc-equipment/recipients',
+      () => ({
+        code: 200,
+        message: 'success',
+        data: [],
+      }),
+      recorder,
+    ),
+  ]
+}

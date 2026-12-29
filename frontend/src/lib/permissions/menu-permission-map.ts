@@ -242,6 +242,7 @@ export const RESOURCE_TO_MENU: Record<string, string> = {
   'quality:ai-log': 'ai-log',
   'quality:capa': '@other',
   'quality:cpv': 'cpv',
+  'quality:qc-equipment': 'qc-equipment',
   'quality:qc-report': 'quality-inspection',
   'quality:deviation': 'deviation-ledger',
   'quality:doc-check': 'doc-check-list',

@@ -133,3 +133,20 @@ def get_inspection_schedule_generator() -> Any:
     from app.modules.equipment.scheduled import InspectionScheduleGenerator
 
     return InspectionScheduleGenerator()
+
+
+async def get_location_tree(db: AsyncSession) -> list[dict[str, Any]]:
+    """获取设备管理位置树只读快照（纯 dict 结构，供跨模块下拉复用）."""
+
+    def _serialize(node: Any) -> dict[str, Any]:
+        return {
+            "id": str(node.id),
+            "name": node.name,
+            "code": node.code,
+            "parent_id": str(node.parent_id) if node.parent_id else None,
+            "description": node.description,
+            "children": [_serialize(child) for child in (node.children or [])],
+        }
+
+    roots = await service.get_location_tree(db)
+    return [_serialize(root) for root in roots]

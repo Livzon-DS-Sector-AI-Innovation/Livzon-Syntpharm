@@ -1,0 +1,936 @@
+'use client'
+
+import { useCallback, useMemo, useState } from 'react'
+import {
+  Alert,
+  Button,
+  Card,
+  Checkbox,
+  Col,
+  DatePicker,
+  Form,
+  Input,
+  Modal,
+  Popconfirm,
+  Row,
+  Select,
+  Space,
+  Switch,
+  Table,
+  Tag,
+  Tooltip,
+  TreeSelect,
+} from 'antd'
+import type { TableColumnsType, TableProps } from 'antd'
+import {
+  DownloadOutlined,
+  FilterOutlined,
+  PlusOutlined,
+  ReloadOutlined,
+  SettingOutlined,
+  UploadOutlined,
+} from '@ant-design/icons'
+import dayjs from 'dayjs'
+import { useQuery } from '@tanstack/react-query'
+import {
+  createQcEquipmentExportAction,
+  deleteQcEquipmentAction,
+  reactivateQcEquipmentAction,
+  resetQcEquipmentUserViewAction,
+  saveQcEquipmentUserViewAction,
+} from '@/actions/qc-equipment'
+import { useAppError } from '@/components/common/AppErrorProvider'
+import { DataUnavailable } from '@/components/common/DataUnavailable'
+import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
+import PersonSelect, { type PickedPerson } from '@/components/common/PersonSelect'
+import { UserLabel } from '@/components/common/UserAvatar'
+import { StatCard, StatRow } from '@/components/ui'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { usePermission } from '@/hooks/usePermission'
+import { usePollingJob, type PollingJobState } from '@/hooks/usePollingJob'
+import { useUrlFilterState } from '@/hooks/useUrlFilterState'
+import {
+  fetchQcEquipmentLocationsClient,
+  fetchQcEquipmentViewClient,
+  fetchQcEquipmentsClient,
+  fetchQcExportTaskClient,
+  getQcExportDownloadUrl,
+} from '@/lib/api/client/qc-equipment'
+import { PERM } from '@/lib/permissions/codes'
+import { queryKeys } from '@/lib/query/keys'
+import type {
+  QcEquipmentItem,
+  QcEquipmentListQuery,
+  QcExportTaskStatus,
+  QcLocationNode,
+} from '@/types/qc-equipment'
+import { BatchImportModal } from './BatchImportModal'
+import {
+  ALL_QC_COLUMN_KEYS,
+  DUE_STATE_META,
+  QC_EQUIPMENT_COLUMNS,
+  STATUS_META,
+  STATUS_OPTIONS,
+} from './columnDefs'
+import { EquipmentDetailDrawer } from './EquipmentDetailDrawer'
+import { EquipmentFormModal } from './EquipmentFormModal'
+
+interface LocationTreeOption {
+  value: string
+  title: string
+  children?: LocationTreeOption[]
+}
+
+function toLocationOptions(nodes: QcLocationNode[]): LocationTreeOption[] {
+  return nodes.map((n) => ({
+    value: n.id,
+    title: n.name,
+    children: n.children && n.children.length > 0 ? toLocationOptions(n.children) : undefined,
+  }))
+}
+
+function mapExportToPollingState(task: QcExportTaskStatus): PollingJobState<QcExportTaskStatus> {
+  const isRunning = task.status === 'pending' || task.status === 'running'
+  const isFailed = task.status === 'failed'
+  return {
+    job_id: task.id,
+    status: isRunning ? 'running' : isFailed ? 'failed' : 'done',
+    error: task.error_message ?? null,
+    result: task,
+  }
+}
+
+const DEFAULT_FILTERS = {
+  keyword: '',
+  include_retired: false,
+  statuses: [] as string[],
+  team_dept_id: '',
+  location_id: '',
+  owner_user_id: '',
+  need_ext_calibration: '',
+  is_ext_physical_send: '',
+  need_int_calibration: '',
+  ext_due_state: '',
+  int_due_state: '',
+  manufacturer: '',
+  model_spec: '',
+  serial_no: '',
+  asset_no: '',
+  ext_cal_agency: '',
+  ext_cal_basis: '',
+  int_cal_basis: '',
+  ext_next_from: '',
+  ext_next_to: '',
+  int_next_from: '',
+  int_next_to: '',
+  sort_by: 'equipment_code',
+  sort_order: 'asc',
+  page: 1,
+  page_size: 20,
+}
+
+export function EquipmentLedgerTab() {
+  const { message, showError } = useAppError()
+  const { can, loading: permLoading } = usePermission()
+  const refresh = useListRefresh()
+
+  const [filters, setFilters, resetFilters] = useUrlFilterState({
+    defaults: DEFAULT_FILTERS,
+    transientKeys: ['page', 'page_size'],
+    prefix: 'qc_',
+  })
+
+  const [advancedOpen, setAdvancedOpen] = useState(false)
+  const [selectedRowKeys, setSelectedRowKeys] = useState<string[]>([])
+  const [detailId, setDetailId] = useState<string | null>(null)
+  const [formOpen, setFormOpen] = useState(false)
+  const [editingItem, setEditingItem] = useState<QcEquipmentItem | null>(null)
+  const [importOpen, setImportOpen] = useState(false)
+
+  // 自定义列弹窗
+  const [columnModalOpen, setColumnModalOpen] = useState(false)
+  const [draftColumns, setDraftColumns] = useState<string[]>(ALL_QC_COLUMN_KEYS)
+  const [savingView, setSavingView] = useState(false)
+
+  // 退役设备重新启用弹窗
+  const [reactivatingItem, setReactivatingItem] = useState<QcEquipmentItem | null>(null)
+  const [reactivating, setReactivating] = useState(false)
+  const [reactivateForm] = Form.useForm()
+
+  // 异步导出状态
+  const [exportTaskId, setExportTaskId] = useState<string | null>(null)
+  const [exportStartedAt, setExportStartedAt] = useState<number | null>(null)
+  const [creatingExport, setCreatingExport] = useState(false)
+
+  const listParams = useMemo<QcEquipmentListQuery>(() => {
+    const parseTriBool = (v: string) => (v === 'true' ? true : v === 'false' ? false : undefined)
+    return {
+      keyword: filters.keyword || undefined,
+      include_retired: filters.include_retired,
+      statuses: filters.statuses.length > 0 ? [...filters.statuses] : undefined,
+      team_dept_id: filters.team_dept_id || undefined,
+      location_id: filters.location_id || undefined,
+      owner_user_id: filters.owner_user_id || undefined,
+      need_ext_calibration: parseTriBool(filters.need_ext_calibration),
+      is_ext_physical_send: parseTriBool(filters.is_ext_physical_send),
+      need_int_calibration: parseTriBool(filters.need_int_calibration),
+      ext_due_state: filters.ext_due_state || undefined,
+      int_due_state: filters.int_due_state || undefined,
+      manufacturer: filters.manufacturer || undefined,
+      model_spec: filters.model_spec || undefined,
+      serial_no: filters.serial_no || undefined,
+      asset_no: filters.asset_no || undefined,
+      ext_cal_agency: filters.ext_cal_agency || undefined,
+      ext_cal_basis: filters.ext_cal_basis || undefined,
+      int_cal_basis: filters.int_cal_basis || undefined,
+      ext_next_from: filters.ext_next_from || undefined,
+      ext_next_to: filters.ext_next_to || undefined,
+      int_next_from: filters.int_next_from || undefined,
+      int_next_to: filters.int_next_to || undefined,
+      sort_by: filters.sort_by || 'equipment_code',
+      sort_order: filters.sort_order === 'desc' ? 'desc' : 'asc',
+      page: filters.page,
+      page_size: filters.page_size,
+    }
+  }, [filters])
+
+  const listQuery = useQuery({
+    queryKey: queryKeys.qcEquipmentList(listParams),
+    queryFn: () => fetchQcEquipmentsClient(listParams),
+  })
+
+  const viewQuery = useQuery({
+    queryKey: queryKeys.qcEquipmentView,
+    queryFn: fetchQcEquipmentViewClient,
+    staleTime: 60_000,
+  })
+
+  const locationQuery = useQuery({
+    queryKey: queryKeys.qcEquipmentLocations,
+    queryFn: fetchQcEquipmentLocationsClient,
+    staleTime: 60_000,
+  })
+
+  const locationOptions = useMemo(
+    () => toLocationOptions(locationQuery.data ?? []),
+    [locationQuery.data],
+  )
+
+  const fetchExportJob = useCallback(async (id: string) => {
+    const task = await fetchQcExportTaskClient(id)
+    return mapExportToPollingState(task)
+  }, [])
+
+  const exportPolling = usePollingJob<QcExportTaskStatus>({
+    jobId: exportTaskId,
+    startedAt: exportStartedAt,
+    queryKey: queryKeys.qcEquipmentExportTask(exportTaskId),
+    fetchJob: fetchExportJob,
+  })
+
+  const visibleColumnKeys = useMemo(() => {
+    const configured = viewQuery.data?.visible_columns
+    if (!configured || configured.length === 0) return ALL_QC_COLUMN_KEYS
+    const valid = configured.filter((k) => ALL_QC_COLUMN_KEYS.includes(k))
+    return valid.length > 0 ? valid : ALL_QC_COLUMN_KEYS
+  }, [viewQuery.data?.visible_columns])
+
+  const invalidateLedger = useCallback(async () => {
+    await refresh([
+      queryKeys.qcEquipmentList(),
+      queryKeys.qcEquipmentDashboard(),
+      queryKeys.qcEquipmentAuditLogs(),
+    ])
+  }, [refresh])
+
+  const handleDelete = useCallback(
+    async (item: QcEquipmentItem) => {
+      try {
+        await deleteQcEquipmentAction(item.id)
+        message.success(`已软删除误录设备 ${item.equipment_code}，编号已释放可复用`)
+        await invalidateLedger()
+      } catch (err) {
+        showError(err)
+      }
+    },
+    [invalidateLedger, message, showError],
+  )
+
+  const handleReactivate = async (values: { target_status: 'normal' | 'running' | 'maintenance' | 'other'; reason?: string }) => {
+    if (!reactivatingItem) return
+    setReactivating(true)
+    try {
+      await reactivateQcEquipmentAction(reactivatingItem.id, {
+        target_status: values.target_status,
+        reason: values.reason?.trim() || null,
+      })
+      message.success(`设备 ${reactivatingItem.equipment_code} 已重新启用`)
+      setReactivatingItem(null)
+      reactivateForm.resetFields()
+      await invalidateLedger()
+    } catch (err) {
+      showError(err)
+    } finally {
+      setReactivating(false)
+    }
+  }
+
+  const handleCreateExport = async (scope: 'filtered' | 'selected') => {
+    if (scope === 'selected' && selectedRowKeys.length === 0) {
+      message.warning('请先勾选需要导出的设备')
+      return
+    }
+    setCreatingExport(true)
+    try {
+      const task = await createQcEquipmentExportAction({
+        mode: 'ledger',
+        use_user_view: true,
+        columns: visibleColumnKeys,
+        selected_ids: scope === 'selected' ? selectedRowKeys : [],
+        keyword: scope === 'filtered' ? (listParams.keyword ?? null) : null,
+        include_retired: scope === 'filtered' ? Boolean(listParams.include_retired) : true,
+        statuses: scope === 'filtered' ? (listParams.statuses ?? []) : [],
+        team_dept_id: scope === 'filtered' ? (listParams.team_dept_id ?? null) : null,
+        location_id: scope === 'filtered' ? (listParams.location_id ?? null) : null,
+        owner_user_id: scope === 'filtered' ? (listParams.owner_user_id ?? null) : null,
+        need_ext_calibration: scope === 'filtered' ? (listParams.need_ext_calibration ?? null) : null,
+        is_ext_physical_send: scope === 'filtered' ? (listParams.is_ext_physical_send ?? null) : null,
+        need_int_calibration: scope === 'filtered' ? (listParams.need_int_calibration ?? null) : null,
+        ext_next_from: scope === 'filtered' ? (listParams.ext_next_from ?? null) : null,
+        ext_next_to: scope === 'filtered' ? (listParams.ext_next_to ?? null) : null,
+        int_next_from: scope === 'filtered' ? (listParams.int_next_from ?? null) : null,
+        int_next_to: scope === 'filtered' ? (listParams.int_next_to ?? null) : null,
+        sort_by: listParams.sort_by ?? null,
+        sort_order: listParams.sort_order ?? 'asc',
+      })
+      setExportTaskId(task.id)
+      setExportStartedAt(Date.now())
+      message.info('已提交后台导出任务，生成完成后可立即下载')
+    } catch (err) {
+      showError(err)
+    } finally {
+      setCreatingExport(false)
+    }
+  }
+
+  const handleSaveView = async () => {
+    if (draftColumns.length === 0) {
+      message.warning('请至少保留一列')
+      return
+    }
+    setSavingView(true)
+    try {
+      await saveQcEquipmentUserViewAction({ visible_columns: draftColumns })
+      message.success('个人列视图已保存')
+      setColumnModalOpen(false)
+      await refresh([queryKeys.qcEquipmentView])
+    } catch (err) {
+      showError(err)
+    } finally {
+      setSavingView(false)
+    }
+  }
+
+  const handleResetView = async () => {
+    setSavingView(true)
+    try {
+      await resetQcEquipmentUserViewAction()
+      setDraftColumns(ALL_QC_COLUMN_KEYS)
+      message.success('已恢复系统默认全列视图')
+      setColumnModalOpen(false)
+      await refresh([queryKeys.qcEquipmentView])
+    } catch (err) {
+      showError(err)
+    } finally {
+      setSavingView(false)
+    }
+  }
+
+  const canCreate = !permLoading && can(PERM.qcEquipmentCreate)
+  const canUpdate = !permLoading && can(PERM.qcEquipmentUpdate)
+  const canDelete = !permLoading && can(PERM.qcEquipmentDelete)
+  const canImport = !permLoading && can(PERM.qcEquipmentImport)
+  const canExport = !permLoading && can(PERM.qcEquipmentExport)
+  const canApprove = !permLoading && can(PERM.qcEquipmentApprove)
+
+  const columns = useMemo<TableColumnsType<QcEquipmentItem>>(() => {
+    const colMap = new Map(QC_EQUIPMENT_COLUMNS.map((c) => [c.key, c]))
+    const renderDueState = (state: string, days: number | null | undefined) => {
+      const meta = DUE_STATE_META[state] ?? { label: state, color: 'default' }
+      const suffix = days !== null && days !== undefined ? ` (${days}天)` : ''
+      return <Tag color={meta.color}>{meta.label}{suffix}</Tag>
+    }
+
+    const dynamicCols: TableColumnsType<QcEquipmentItem> = visibleColumnKeys
+      .map((key) => colMap.get(key))
+      .filter((meta): meta is NonNullable<typeof meta> => Boolean(meta))
+      .map((meta) => {
+        const sortOrder =
+          filters.sort_by === meta.key
+            ? filters.sort_order === 'desc'
+              ? ('descend' as const)
+              : ('ascend' as const)
+            : null
+
+        const baseCol: TableColumnsType<QcEquipmentItem>[number] = {
+          title: meta.label,
+          dataIndex: meta.key,
+          key: meta.key,
+          width: meta.defaultWidth,
+          ellipsis: true,
+          sorter: meta.sortable ? true : false,
+          sortOrder: meta.sortable ? sortOrder : undefined,
+        }
+
+        if (meta.key === 'equipment_code') {
+          return {
+            ...baseCol,
+            fixed: 'left',
+            render: (val: string, record) => (
+              <Button type="link" size="small" className="p-0" onClick={() => setDetailId(record.id)}>
+                {val}
+              </Button>
+            ),
+          }
+        }
+        if (meta.key === 'status') {
+          return {
+            ...baseCol,
+            render: (val: string) => {
+              const info = STATUS_META[val] ?? { label: val, color: 'default' }
+              return <Tag color={info.color}>{info.label}</Tag>
+            },
+          }
+        }
+        if (meta.key === 'owner_name') {
+          return {
+            ...baseCol,
+            render: (val: string | null) => (val ? <UserLabel name={val} avatarSize={20} /> : '-'),
+          }
+        }
+        if (meta.key === 'need_ext_calibration' || meta.key === 'need_int_calibration') {
+          return {
+            ...baseCol,
+            render: (val: boolean) => (val ? <Tag color="processing">需要</Tag> : <Tag>免校</Tag>),
+          }
+        }
+        if (meta.key === 'is_ext_physical_send') {
+          return {
+            ...baseCol,
+            render: (val: boolean, record) =>
+              record.need_ext_calibration ? (
+                val ? (
+                  <Tag color="warning">实物送外</Tag>
+                ) : (
+                  <Tag>现场</Tag>
+                )
+              ) : (
+                '-'
+              ),
+          }
+        }
+        if (meta.key === 'ext_due_state') {
+          return {
+            ...baseCol,
+            render: (_: unknown, record) => renderDueState(record.ext_due_state, record.ext_days_remaining),
+          }
+        }
+        if (meta.key === 'int_due_state') {
+          return {
+            ...baseCol,
+            render: (_: unknown, record) => renderDueState(record.int_due_state, record.int_days_remaining),
+          }
+        }
+        return {
+          ...baseCol,
+          render: (val: unknown) => (val !== null && val !== undefined && val !== '' ? String(val) : '-'),
+        }
+      })
+
+    dynamicCols.push({
+      title: '操作',
+      key: 'actions',
+      fixed: 'right',
+      width: 210,
+      render: (_, record) => (
+        <Space size={4}>
+          <Button type="link" size="small" onClick={() => setDetailId(record.id)}>
+            详情
+          </Button>
+          {canUpdate && record.status !== 'retired' ? (
+            <Tooltip title={record.can_edit ? undefined : '仅本班组或管理员可编辑'}>
+              <Button
+                type="link"
+                size="small"
+                disabled={!record.can_edit}
+                onClick={() => {
+                  setEditingItem(record)
+                  setFormOpen(true)
+                }}
+              >
+                编辑
+              </Button>
+            </Tooltip>
+          ) : null}
+          {canApprove && record.status === 'retired' ? (
+            <Button
+              type="link"
+              size="small"
+              onClick={() => {
+                setReactivatingItem(record)
+                reactivateForm.setFieldsValue({ target_status: 'normal', reason: '' })
+              }}
+            >
+              重新启用
+            </Button>
+          ) : null}
+          {canDelete && record.status !== 'retired' ? (
+            <Popconfirm
+              title={`确认软删除误录设备 ${record.equipment_code}？`}
+              description="仅限误录数据清理，删除后编号可复用且永久记录审计日志。"
+              onConfirm={() => void handleDelete(record)}
+            >
+              <Button type="link" size="small" danger>
+                删除
+              </Button>
+            </Popconfirm>
+          ) : null}
+        </Space>
+      ),
+    })
+
+    return dynamicCols
+  }, [
+    visibleColumnKeys,
+    filters.sort_by,
+    filters.sort_order,
+    canUpdate,
+    canApprove,
+    canDelete,
+    reactivateForm,
+    handleDelete,
+  ])
+
+  const handleTableChange: TableProps<QcEquipmentItem>['onChange'] = (pagination, _filters, sorter) => {
+    const patch: Partial<typeof DEFAULT_FILTERS> = {
+      page: pagination.current ?? 1,
+      page_size: pagination.pageSize ?? 20,
+    }
+    if (!Array.isArray(sorter) && sorter.field) {
+      patch.sort_by = String(sorter.field)
+      patch.sort_order = sorter.order === 'descend' ? 'desc' : 'asc'
+    }
+    setFilters(patch)
+  }
+
+  const summary = listQuery.data?.data.status_summary
+  const items = listQuery.data?.data.items ?? []
+  const total = listQuery.data?.meta?.total ?? 0
+
+  return (
+    <div className="space-y-4">
+      {summary ? (
+        <StatRow columns={5}>
+          <StatCard label="在用设备总数" value={summary.total_active} tone="brand" hint="不含退役设备" />
+          <StatCard label="正常" value={summary.normal} tone="success" />
+          <StatCard label="运行" value={summary.running} tone="brand" />
+          <StatCard label="维修" value={summary.maintenance} tone="warning" />
+          <StatCard label="退役（归档）" value={summary.retired} hint="默认隐藏，编号锁定" />
+        </StatRow>
+      ) : null}
+
+      {exportTaskId ? (
+        <Alert
+          type={
+            exportPolling.phase === 'done'
+              ? 'success'
+              : exportPolling.phase === 'failed'
+                ? 'error'
+                : 'info'
+          }
+          showIcon
+          title={
+            exportPolling.phase === 'done'
+              ? `导出文件已就绪（共 ${exportPolling.result?.row_count ?? 0} 条）`
+              : exportPolling.phase === 'failed'
+                ? `导出失败：${exportPolling.errorMessage || '请重试'}`
+                : '正在后台生成 Excel 导出文件...'
+          }
+          action={
+            <Space>
+              {exportPolling.phase === 'done' ? (
+                <Button
+                  type="primary"
+                  size="small"
+                  icon={<DownloadOutlined />}
+                  href={getQcExportDownloadUrl(exportTaskId)}
+                >
+                  下载 Excel
+                </Button>
+              ) : null}
+              <Button
+                size="small"
+                onClick={() => {
+                  setExportTaskId(null)
+                  setExportStartedAt(null)
+                }}
+              >
+                关闭
+              </Button>
+            </Space>
+          }
+        />
+      ) : null}
+
+      <Card size="small">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Space wrap>
+            <Input.Search
+              allowClear
+              className="w-72"
+              placeholder="搜索编号 / 名称 / 型号 / 厂家 / 序列号 / 资产号"
+              value={filters.keyword}
+              onChange={(e) => setFilters({ keyword: e.target.value, page: 1 })}
+              onSearch={(val) => setFilters({ keyword: val, page: 1 })}
+            />
+            <Space size={6}>
+              <span className="text-sm text-[var(--ant-color-text-secondary)]">显示退役设备</span>
+              <Switch
+                size="small"
+                checked={filters.include_retired}
+                onChange={(checked) => setFilters({ include_retired: checked, page: 1 })}
+              />
+            </Space>
+            <Button
+              icon={<FilterOutlined />}
+              onClick={() => setAdvancedOpen((prev) => !prev)}
+            >
+              {advancedOpen ? '收起高级筛选' : '高级筛选'}
+            </Button>
+            <Button onClick={resetFilters}>重置筛选</Button>
+          </Space>
+
+          <Space wrap>
+            <Button
+              icon={<SettingOutlined />}
+              onClick={() => {
+                setDraftColumns(visibleColumnKeys)
+                setColumnModalOpen(true)
+              }}
+            >
+              自定义列
+            </Button>
+            {canExport ? (
+              <>
+                <Button
+                  icon={<DownloadOutlined />}
+                  loading={creatingExport}
+                  onClick={() => void handleCreateExport('filtered')}
+                >
+                  导出当前筛选
+                </Button>
+                {selectedRowKeys.length > 0 ? (
+                  <Button
+                    icon={<DownloadOutlined />}
+                    loading={creatingExport}
+                    onClick={() => void handleCreateExport('selected')}
+                  >
+                    导出勾选（{selectedRowKeys.length}）
+                  </Button>
+                ) : null}
+              </>
+            ) : null}
+            {canImport ? (
+              <Button icon={<UploadOutlined />} onClick={() => setImportOpen(true)}>
+                批量导入
+              </Button>
+            ) : null}
+            {canCreate ? (
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={() => {
+                  setEditingItem(null)
+                  setFormOpen(true)
+                }}
+              >
+                新增设备
+              </Button>
+            ) : null}
+            <Button icon={<ReloadOutlined />} onClick={() => void listQuery.refetch()} />
+          </Space>
+        </div>
+
+        {advancedOpen ? (
+          <div className="mt-4 border-t border-[var(--ant-color-border-secondary)] pt-4">
+            <Row gutter={[12, 12]}>
+              <Col xs={24} sm={12} md={6}>
+                <Select
+                  mode="multiple"
+                  allowClear
+                  className="w-full"
+                  placeholder="设备状态"
+                  value={filters.statuses}
+                  options={STATUS_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
+                  onChange={(vals) => setFilters({ statuses: vals, page: 1 })}
+                />
+              </Col>
+              <Col xs={24} sm={12} md={6}>
+                <DepartmentTreeSelect
+                  allowClear
+                  value={filters.team_dept_id || undefined}
+                  placeholder="按归属班组筛选"
+                  onChange={(val) => setFilters({ team_dept_id: val ?? '', page: 1 })}
+                />
+              </Col>
+              <Col xs={24} sm={12} md={6}>
+                <TreeSelect
+                  allowClear
+                  showSearch
+                  className="w-full"
+                  treeDefaultExpandAll
+                  treeData={locationOptions}
+                  treeNodeFilterProp="title"
+                  placeholder="按存放位置筛选"
+                  value={filters.location_id || undefined}
+                  onChange={(val) => setFilters({ location_id: val ?? '', page: 1 })}
+                />
+              </Col>
+              <Col xs={24} sm={12} md={6}>
+                <PersonSelect
+                  allowClear
+                  value={filters.owner_user_id || undefined}
+                  placeholder="按负责人筛选"
+                  onChange={(person: PickedPerson | null) =>
+                    setFilters({ owner_user_id: person?.id ?? '', page: 1 })
+                  }
+                />
+              </Col>
+              <Col xs={24} sm={12} md={6}>
+                <Select
+                  allowClear
+                  className="w-full"
+                  placeholder="外校到期状态"
+                  value={filters.ext_due_state || undefined}
+                  options={[
+                    { value: 'overdue', label: '外校已超期' },
+                    { value: 'due_soon', label: '外校即将到期' },
+                    { value: 'normal', label: '外校正常' },
+                    { value: 'not_required', label: '免外校' },
+                  ]}
+                  onChange={(val) => setFilters({ ext_due_state: val ?? '', page: 1 })}
+                />
+              </Col>
+              <Col xs={24} sm={12} md={6}>
+                <Select
+                  allowClear
+                  className="w-full"
+                  placeholder="内校到期状态"
+                  value={filters.int_due_state || undefined}
+                  options={[
+                    { value: 'overdue', label: '内校已超期' },
+                    { value: 'due_soon', label: '内校即将到期' },
+                    { value: 'normal', label: '内校正常' },
+                    { value: 'not_required', label: '免内校' },
+                  ]}
+                  onChange={(val) => setFilters({ int_due_state: val ?? '', page: 1 })}
+                />
+              </Col>
+              <Col xs={24} sm={12} md={6}>
+                <Select
+                  allowClear
+                  className="w-full"
+                  placeholder="是否实物送外"
+                  value={filters.is_ext_physical_send || undefined}
+                  options={[
+                    { value: 'true', label: '实物送外（提前60天）' },
+                    { value: 'false', label: '非实物送外（提前30天）' },
+                  ]}
+                  onChange={(val) => setFilters({ is_ext_physical_send: val ?? '', page: 1 })}
+                />
+              </Col>
+              <Col xs={24} sm={12} md={6}>
+                <Input
+                  allowClear
+                  placeholder="外部校准机构"
+                  value={filters.ext_cal_agency}
+                  onChange={(e) => setFilters({ ext_cal_agency: e.target.value, page: 1 })}
+                />
+              </Col>
+              <Col xs={24} sm={12} md={6}>
+                <Input
+                  allowClear
+                  placeholder="生产厂家"
+                  value={filters.manufacturer}
+                  onChange={(e) => setFilters({ manufacturer: e.target.value, page: 1 })}
+                />
+              </Col>
+              <Col xs={24} sm={12} md={6}>
+                <Input
+                  allowClear
+                  placeholder="外部校准依据"
+                  value={filters.ext_cal_basis}
+                  onChange={(e) => setFilters({ ext_cal_basis: e.target.value, page: 1 })}
+                />
+              </Col>
+              <Col xs={24} sm={12} md={6}>
+                <DatePicker.RangePicker
+                  className="w-full"
+                  placeholder={['下次外校起', '下次外校止']}
+                  value={
+                    filters.ext_next_from && filters.ext_next_to
+                      ? [dayjs(filters.ext_next_from), dayjs(filters.ext_next_to)]
+                      : null
+                  }
+                  onChange={(dates) =>
+                    setFilters({
+                      ext_next_from: dates?.[0]?.format('YYYY-MM-DD') ?? '',
+                      ext_next_to: dates?.[1]?.format('YYYY-MM-DD') ?? '',
+                      page: 1,
+                    })
+                  }
+                />
+              </Col>
+              <Col xs={24} sm={12} md={6}>
+                <DatePicker.RangePicker
+                  className="w-full"
+                  placeholder={['下次内校起', '下次内校止']}
+                  value={
+                    filters.int_next_from && filters.int_next_to
+                      ? [dayjs(filters.int_next_from), dayjs(filters.int_next_to)]
+                      : null
+                  }
+                  onChange={(dates) =>
+                    setFilters({
+                      int_next_from: dates?.[0]?.format('YYYY-MM-DD') ?? '',
+                      int_next_to: dates?.[1]?.format('YYYY-MM-DD') ?? '',
+                      page: 1,
+                    })
+                  }
+                />
+              </Col>
+            </Row>
+          </div>
+        ) : null}
+      </Card>
+
+      {listQuery.isError ? (
+        <DataUnavailable error={listQuery.error} onRetry={() => void listQuery.refetch()} />
+      ) : (
+        <Table<QcEquipmentItem>
+          rowKey="id"
+          size="small"
+          loading={listQuery.isLoading}
+          dataSource={items}
+          columns={columns}
+          scroll={{ x: 'max-content' }}
+          rowSelection={{
+            selectedRowKeys,
+            onChange: (keys) => setSelectedRowKeys(keys.map(String)),
+          }}
+          pagination={{
+            current: filters.page,
+            pageSize: filters.page_size,
+            total,
+            showSizeChanger: true,
+            showTotal: (t) => `共 ${t} 台设备`,
+          }}
+          onChange={handleTableChange}
+        />
+      )}
+
+      <EquipmentFormModal
+        open={formOpen}
+        editingItem={editingItem}
+        onClose={() => {
+          setFormOpen(false)
+          setEditingItem(null)
+        }}
+        onSuccess={() => {
+          setFormOpen(false)
+          setEditingItem(null)
+          void invalidateLedger()
+        }}
+      />
+
+      <EquipmentDetailDrawer equipmentId={detailId} onClose={() => setDetailId(null)} />
+
+      <BatchImportModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        onImported={() => void invalidateLedger()}
+      />
+
+      <Modal
+        open={columnModalOpen}
+        title="自定义展示列（仅对当前登录用户生效）"
+        width={680}
+        onCancel={() => setColumnModalOpen(false)}
+        footer={
+          <div className="flex items-center justify-between">
+            <Button onClick={() => void handleResetView()} loading={savingView}>
+              恢复系统默认
+            </Button>
+            <Space>
+              <Button onClick={() => setColumnModalOpen(false)}>取消</Button>
+              <Button type="primary" loading={savingView} onClick={() => void handleSaveView()}>
+                保存视图
+              </Button>
+            </Space>
+          </div>
+        }
+      >
+        <Checkbox.Group
+          className="w-full"
+          value={draftColumns}
+          onChange={(vals) => setDraftColumns(vals.map(String))}
+        >
+          <Row gutter={[8, 8]}>
+            {QC_EQUIPMENT_COLUMNS.map((col) => (
+              <Col span={8} key={col.key}>
+                <Checkbox value={col.key}>
+                  {col.label}
+                  <span className="ml-1 text-xs text-[var(--ant-color-text-tertiary)]">({col.group})</span>
+                </Checkbox>
+              </Col>
+            ))}
+          </Row>
+        </Checkbox.Group>
+      </Modal>
+
+      <Modal
+        open={Boolean(reactivatingItem)}
+        title={`重新启用退役设备：${reactivatingItem?.equipment_code ?? ''}`}
+        onCancel={() => setReactivatingItem(null)}
+        footer={null}
+        destroyOnHidden
+      >
+        <Form form={reactivateForm} layout="vertical" onFinish={handleReactivate}>
+          <Form.Item
+            name="target_status"
+            label="恢复后的设备状态"
+            rules={[{ required: true, message: '请选择目标状态' }]}
+          >
+            <Select
+              options={STATUS_OPTIONS.filter((o) => o.value !== 'retired').map((o) => ({
+                value: o.value,
+                label: o.label,
+              }))}
+            />
+          </Form.Item>
+          <Form.Item name="reason" label="重新启用原因">
+            <Input.TextArea rows={2} placeholder="选填，将记入永久审计日志" maxLength={500} />
+          </Form.Item>
+          <div className="flex justify-end">
+            <Space>
+              <Button onClick={() => setReactivatingItem(null)}>取消</Button>
+              <Button type="primary" htmlType="submit" loading={reactivating}>
+                确认重新启用
+              </Button>
+            </Space>
+          </div>
+        </Form>
+      </Modal>
+    </div>
+  )
+}

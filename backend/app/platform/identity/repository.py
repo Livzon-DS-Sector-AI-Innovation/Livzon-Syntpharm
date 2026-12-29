@@ -607,6 +607,72 @@ class FeishuCardActionRepository:
         )
         return result.scalar_one_or_none()
 
+    async def get_by_id_for_update(self, session: AsyncSession, action_id: UUID | str) -> FeishuCardAction | None:
+        if isinstance(action_id, str):
+            try:
+                action_id = UUID(action_id)
+            except ValueError:
+                return None
+        result = await session.execute(
+            select(FeishuCardAction)
+            .where(
+                FeishuCardAction.id == action_id,
+                FeishuCardAction.is_deleted == False,  # noqa: E712
+            )
+            .with_for_update()
+        )
+        return result.scalar_one_or_none()
+
+    async def supersede_sibling_pending_actions(
+        self,
+        session: AsyncSession,
+        *,
+        round_id: str,
+        exclude_action_id: UUID | None = None,
+        summary: str = "同轮提醒已由同事处理",
+    ) -> int:
+        """同轮多人推送中，首位接收人提交后作废同轮其余待处理卡片动作."""
+        conditions = [
+            FeishuCardAction.is_deleted == False,  # noqa: E712
+            FeishuCardAction.status == "pending",
+            FeishuCardAction.business_ref["reminder_round_id"].astext == round_id,
+        ]
+        if exclude_action_id is not None:
+            conditions.append(FeishuCardAction.id != exclude_action_id)
+        result = await session.execute(select(FeishuCardAction).where(*conditions).with_for_update())
+        actions = list(result.scalars().all())
+        for act in actions:
+            act.status = "superseded"
+            act.callback_summary = {"result": "superseded", "reason": summary}
+        if actions:
+            await session.flush()
+        return len(actions)
+
+    async def supersede_qc_equipment_pending_actions(
+        self,
+        session: AsyncSession,
+        *,
+        equipment_id: str,
+        cal_type: str,
+        summary: str = "已在系统标记已安排校准",
+    ) -> int:
+        """作废同一设备同一校准类型所有待处理卡片动作."""
+        conditions = [
+            FeishuCardAction.is_deleted == False,  # noqa: E712
+            FeishuCardAction.status == "pending",
+            FeishuCardAction.business_ref["biz_type"].astext == "qc_equipment_calibration",
+            FeishuCardAction.business_ref["equipment_id"].astext == equipment_id,
+            FeishuCardAction.business_ref["cal_type"].astext == cal_type,
+        ]
+        result = await session.execute(select(FeishuCardAction).where(*conditions).with_for_update())
+        actions = list(result.scalars().all())
+        for act in actions:
+            act.status = "superseded"
+            act.callback_summary = {"result": "superseded", "reason": summary}
+        if actions:
+            await session.flush()
+        return len(actions)
+
     async def set_message_id_for_card(
         self,
         session: AsyncSession,

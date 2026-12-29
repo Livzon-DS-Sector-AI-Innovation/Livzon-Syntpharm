@@ -248,6 +248,12 @@ export const moduleMenus: ModuleMenu[] = [
           { key: "instrument-records", label: "校准记录", path: "/quality/instrument/records" },
         ],
       },
+      // ── QC设备台账 ──
+      {
+        key: "qc-equipment",
+        label: "QC设备台账",
+        path: "/quality/qc-equipment",
+      },
       // ── 物料管理 ──
       {
         key: "material-mgmt",
