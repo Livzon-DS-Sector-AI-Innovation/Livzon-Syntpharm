@@ -15,7 +15,7 @@ import {
   Progress,
   Spin,
 } from 'antd'
-import {ProjectOutlined, ExperimentOutlined, CheckCircleOutlined} from '@ant-design/icons'
+import {ProjectOutlined, PlayCircleOutlined, CheckCircleOutlined} from '@ant-design/icons'
 import { fetchStatsOverview, fetchProjectProgress, RdStatsOverview, RdProjectProgress } from '@/lib/api/client/research/rd-project'
 import { STAGE_LABELS, TRACK_TYPE_LABELS } from '@/types/research/rd-project'
 
@@ -71,6 +71,13 @@ export function StatsPage() {
 
   if (!stats) return null
 
+  // 三张概览卡片的统计口径（后端 stats/overview 的 projects 维度，已含全部在研与历史项目）：
+  // - 研发项目：项目总数
+  // - 进行中：状态为「进行中」的项目数
+  // - 已完成：状态为「已完成全部研发阶段」的项目数
+  const activeCount = stats.projects.by_status.active ?? 0
+  const completedCount = stats.projects.by_status.completed ?? 0
+
   // Stage distribution table data
   const stageData = Object.entries(stats.projects.by_stage).map(([stage, count]) => ({
     key: stage,
@@ -108,15 +115,16 @@ export function StatsPage() {
       dataIndex: 'status',
       key: 'status',
       render: (status: string, record: RdProjectProgress) => {
-        // Derive meaningful status from current_stage when status is always 'initiation'
+        // status 现在可由项目表单写入，直接展示真实状态；
+        // 仅当状态缺失时才回退到「按当前阶段推导」的历史展示口径。
         const stage = record.current_stage
         const stageStatusLabels: Record<string, string> = {
-          initiation: '立项评审',
+          initiation: '立项管理中',
           route_dev: '路线开发中',
           optimization: '工艺优化中',
           pilot: '中试研究中',
           validation: '工艺验证中',
-          filing: '申报准备中',
+          filing: '注册申报中',
         }
         const stageStatusColors: Record<string, string> = {
           initiation: 'blue',
@@ -126,11 +134,11 @@ export function StatsPage() {
           validation: 'green',
           filing: 'pink',
         }
-        if (stage && stageStatusLabels[stage]) {
+        if (!status && stage && stageStatusLabels[stage]) {
           return <Tag color={stageStatusColors[stage]}>{stageStatusLabels[stage]}</Tag>
         }
         const statusLabels: Record<string, string> = {
-          initiation: '立项',
+          initiation: '未启动',
           active: '进行中',
           completed: '已完成',
           on_hold: '已暂停',
@@ -182,25 +190,25 @@ export function StatsPage() {
           </Link>
         </Col>
         <Col xs={12} sm={12} md={6}>
-          <Link href="/research/research-tracks" style={{ display: 'block' }}>
+          <Link href="/research/projects?status=active" style={{ display: 'block' }}>
             <Card hoverable>
               <Statistic
-                title="研究项"
-                value={stats.tracks.total}
-                prefix={<ExperimentOutlined />}
-                styles={{ content: { color: '#7b3ff2' } }}
+                title="进行中"
+                value={activeCount}
+                prefix={<PlayCircleOutlined />}
+                styles={{ content: { color: '#52c41a' } }}
               />
             </Card>
           </Link>
         </Col>
         <Col xs={12} sm={12} md={6}>
-          <Link href="/research/deliverable-templates" style={{ display: 'block' }}>
+          <Link href="/research/projects?status=completed" style={{ display: 'block' }}>
             <Card hoverable>
               <Statistic
-                title="交付物"
-                value={stats.deliverables.total}
+                title="已完成"
+                value={completedCount}
                 prefix={<CheckCircleOutlined />}
-                styles={{ content: { color: '#52c41a' } }}
+                styles={{ content: { color: 'var(--text-secondary)' } }}
               />
             </Card>
           </Link>

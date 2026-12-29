@@ -6,7 +6,7 @@ import uuid
 from typing import Any
 from uuid import UUID
 
-from fastapi import Body, Depends, File, Query, UploadFile
+from fastapi import Body, Depends, File, Form, Query, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,6 +19,7 @@ from app.core.job_store import JobStore, get_job_state_or_404, start_job
 from app.core.response import DataResponse
 from app.modules.research import service
 from app.modules.research.schemas import (
+    DELIVERABLE_TYPES,
     ConclusionPublishResult,
     ConclusionVersionItem,
     DeliverableUploadResult,
@@ -104,6 +105,13 @@ router = create_module_router(MODULES_BY_CODE["research"])
 # 历史版本写在 /tmp 下，读取时保留兜底（LEGACY_UPLOAD_DIR，可置空关闭），避免升级后旧附件直接 404。
 _DELIVERABLE_SUBDIR: tuple[str, ...] = ("research", "deliverables")
 
+# 阶段交付物附件允许的文件类型：PDF 与 Word 文档。
+# 前端 Upload 的 accept 只是软提示，真正的拦截在后端（客户端可绕过）。
+DELIVERABLE_ALLOWED_EXTENSIONS: tuple[str, ...] = (".pdf", ".doc", ".docx")
+
+# 单个附件大小上限（字节），默认 50MB。
+DELIVERABLE_MAX_UPLOAD_BYTES: int = 50 * 1024 * 1024
+
 
 def _deliverable_upload_dir() -> str:
     """交付物附件的落盘目录（UPLOAD_DIR/research/deliverables）。"""
@@ -114,6 +122,41 @@ def _legacy_deliverable_dir() -> str | None:
     """历史版本附件目录（LEGACY_UPLOAD_DIR/research/deliverables），未配置则不兜底。"""
     legacy_root = get_settings().LEGACY_UPLOAD_DIR
     return os.path.join(legacy_root, *_DELIVERABLE_SUBDIR) if legacy_root else None
+
+
+def _validate_deliverable_upload(filename: str, size: int) -> str:
+    """校验交付物附件的扩展名与大小，返回规范化后的文件名。
+
+    只允许 PDF 与 Word 文档；文件名同时做路径穿越防护。
+    """
+    ext = os.path.splitext(filename)[1].lower()
+    if ext not in DELIVERABLE_ALLOWED_EXTENSIONS:
+        allowed = "、".join(DELIVERABLE_ALLOWED_EXTENSIONS)
+        raise BadRequestException(f"不支持的文件类型：{ext or filename}，仅允许 {allowed}")
+
+    if size > DELIVERABLE_MAX_UPLOAD_BYTES:
+        limit_mb = DELIVERABLE_MAX_UPLOAD_BYTES // (1024 * 1024)
+        raise BadRequestException(f"文件大小超过 {limit_mb}MB 上限")
+
+    # 只取基础文件名，防止 ../ 之类的路径穿越
+    safe_name = os.path.basename(filename)
+    if not safe_name:
+        raise BadRequestException("文件名无效")
+    return safe_name
+
+
+def _validate_deliverable_stage_type(stage: str, deliverable_type: str) -> None:
+    """校验交付物所属阶段与交付物类型是否在配置字典内。
+
+    历史缺陷：前端表单漏掉 stage/deliverable_type 时会提交字符串 "undefined"，
+    落库后交付物不会出现在任何阶段的表格里（前端按阶段分组渲染）。
+    这里在入口拦截，避免脏数据。
+    """
+    if stage not in DELIVERABLE_TYPES:
+        raise BadRequestException(f"无效的阶段：{stage}")
+    valid_types = {item["type"] for item in DELIVERABLE_TYPES[stage]}
+    if deliverable_type not in valid_types:
+        raise BadRequestException(f"阶段「{stage}」下无此交付物类型：{deliverable_type}")
 
 
 @router.post("/projects", summary="创建研发项目")
@@ -2310,6 +2353,7 @@ async def create_rd_stage_deliverable_api(
 ) -> RdStageDeliverableResponse:
     user_id = current_user.id
 
+    _validate_deliverable_stage_type(data.stage, data.deliverable_type)
     deliverable = await service.create_rd_stage_deliverable(db, data, user_id)
 
     return RdStageDeliverableResponse.model_validate(deliverable.__dict__)
@@ -2413,7 +2457,7 @@ async def upload_deliverable_file(
 
     file_size = len(content)
 
-    filename = file.filename or "unknown"
+    filename = _validate_deliverable_upload(file.filename or "unknown", file_size)
 
     # 保存文件到本地
 
@@ -2434,7 +2478,78 @@ async def upload_deliverable_file(
     )
 
     return DataResponse[DeliverableUploadResult](
-        data=DeliverableUploadResult(file_url=file_url, file_name=filename, file_size=file_size)
+        data=DeliverableUploadResult(
+            file_url=file_url,
+            file_name=filename,
+            file_size=file_size,
+            deliverable_id=deliverable_id,
+        )
+    )
+
+
+@router.post(
+    "/rd-stage-deliverables/upload",
+    summary="创建交付物并上传附件",
+)
+async def create_deliverable_with_upload(
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("research:stage-deliverable:create")),
+    project_id: UUID = Form(...),
+    stage: str = Form(...),
+    deliverable_type: str = Form(...),
+    title: str = Form(...),
+    status: str = Form("draft"),
+    version: str = Form("v1.0"),
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+) -> DataResponse[DeliverableUploadResult]:
+    """一步到位：创建阶段交付物并保存上传的 PDF / Word 附件。
+
+    用于交付物尚未创建的场景：用户直接上传文件即生成一条交付物记录。
+    """
+
+    _validate_deliverable_stage_type(stage, deliverable_type)
+
+    upload_dir = _deliverable_upload_dir()
+    os.makedirs(upload_dir, exist_ok=True)
+
+    content = await file.read()
+    file_size = len(content)
+    filename = _validate_deliverable_upload(file.filename or "unknown", file_size)
+
+    deliverable = await service.create_rd_stage_deliverable(
+        db,
+        RdStageDeliverableCreate(
+            project_id=project_id,
+            stage=stage,
+            deliverable_type=deliverable_type,
+            title=title,
+            status=status,
+            version=version,
+        ),
+        current_user.id,
+    )
+
+    file_path = os.path.join(upload_dir, f"{deliverable.id}_{filename}")
+    with open(file_path, "wb") as f:
+        f.write(content)
+
+    file_url = f"/api/v1/research/rd-stage-deliverables/{deliverable.id}/download"
+
+    await service.update_rd_stage_deliverable(
+        db,
+        deliverable.id,
+        RdStageDeliverableUpdate(file_url=file_url, file_name=filename, file_size=file_size),
+        current_user.id,
+    )
+
+    return DataResponse[DeliverableUploadResult](
+        data=DeliverableUploadResult(
+            file_url=file_url,
+            file_name=filename,
+            file_size=file_size,
+            deliverable_id=deliverable.id,
+        )
     )
 
 

@@ -21809,6 +21809,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/research/rd-stage-deliverables/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 创建交付物并上传附件
+         * @description 一步到位：创建阶段交付物并保存上传的 PDF / Word 附件。
+         *
+         *     用于交付物尚未创建的场景：用户直接上传文件即生成一条交付物记录。
+         */
+        post: operations["create_deliverable_with_upload_api_v1_research_rd_stage_deliverables_upload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -36177,6 +36199,11 @@ export interface components {
              * @default 0
              */
             file_size: number;
+            /**
+             * Deliverable Id
+             * @description 交付物ID（一步创建上传时返回）
+             */
+            deliverable_id?: string | null;
         };
         /**
          * DeliveryAchievementResponse
@@ -60654,6 +60681,13 @@ export interface components {
              * @description 起始阶段
              */
             current_stage?: string | null;
+            /**
+             * Status
+             * @description 项目状态：initiation/active/completed/on_hold/terminated
+             * @default initiation
+             * @enum {string}
+             */
+            status: "initiation" | "active" | "completed" | "on_hold" | "terminated";
         };
         /** RdProjectResponse */
         RdProjectResponse: {
@@ -60725,8 +60759,13 @@ export interface components {
              * Format: uuid
              */
             id: string;
-            /** Status */
-            status: string;
+            /**
+             * Status
+             * @description 项目状态：initiation/active/completed/on_hold/terminated
+             * @default initiation
+             * @enum {string}
+             */
+            status: "initiation" | "active" | "completed" | "on_hold" | "terminated";
             /** Overall Progress */
             overall_progress: number | null;
             /** Actual Filing Date */
@@ -60778,6 +60817,11 @@ export interface components {
             overall_progress?: number | null;
             /** Notes */
             notes?: string | null;
+            /**
+             * Status
+             * @description 项目状态：initiation/active/completed/on_hold/terminated
+             */
+            status?: ("initiation" | "active" | "completed" | "on_hold" | "terminated") | null;
         };
         /** RdRegistrationFilingCreate */
         RdRegistrationFilingCreate: {
@@ -76071,6 +76115,35 @@ export interface components {
             message: string;
             /** Data */
             data?: null;
+        };
+        /** Body_create_deliverable_with_upload_api_v1_research_rd_stage_deliverables_upload_post */
+        Body_create_deliverable_with_upload_api_v1_research_rd_stage_deliverables_upload_post: {
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Stage */
+            stage: string;
+            /** Deliverable Type */
+            deliverable_type: string;
+            /** Title */
+            title: string;
+            /**
+             * Status
+             * @default draft
+             */
+            status: string;
+            /**
+             * Version
+             * @default v1.0
+             */
+            version: string;
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
         };
     };
     responses: never;
@@ -129229,6 +129302,41 @@ export interface operations {
                     "application/json; charset=utf-8": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    create_deliverable_with_upload_api_v1_research_rd_stage_deliverables_upload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_create_deliverable_with_upload_api_v1_research_rd_stage_deliverables_upload_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["DataResponse_DeliverableUploadResult_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

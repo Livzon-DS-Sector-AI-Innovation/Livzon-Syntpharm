@@ -65,7 +65,10 @@ describe('research/projects/page.tsx（研发项目列表）数据接线测试',
     recorder.clear()
 
     // RSC Render Entry：服务端首屏直出数据（不再因未解包而渲染空表）
-    const ui = await RdProjectsPage()
+    const ui = await RdProjectsPage({
+      params: Promise.resolve({}),
+      searchParams: Promise.resolve({}),
+    })
     renderWithProviders(ui)
 
     expect(screen.getByText('沙库巴曲缬沙坦原料药')).toBeInTheDocument()
@@ -89,11 +92,150 @@ describe('research/projects/page.tsx（研发项目列表）数据接线测试',
     server.use(...createResearchHandlers(recorder))
     server.use(mockHttpError('/api/v1/research/rd-projects', 500, undefined, 'get', recorder))
 
-    const ui = await RdProjectsPage()
+    const ui = await RdProjectsPage({
+      params: Promise.resolve({}),
+      searchParams: Promise.resolve({}),
+    })
     renderWithProviders(ui)
 
     expect((await screen.findAllByText(/暂无数据/)).length).toBeGreaterThanOrEqual(1)
     expect(recorder.byPath('/api/v1/research/rd-projects')).toHaveLength(1)
+  })
+
+  it('RSC Render Entry：URL 携带 status 筛选时首屏取数即带上筛选条件（概览页「进行中/已完成」卡片直达）', async () => {
+    const recorder = createRequestRecorder()
+    server.use(
+      ...createResearchHandlers(recorder, {
+        rdProjects: [
+          buildRdProject({
+            id: 'proj-filter-1',
+            name: '司美格鲁肽原料药',
+            status: 'active',
+          }),
+        ],
+      }),
+    )
+
+    const ui = await RdProjectsPage({
+      params: Promise.resolve({}),
+      searchParams: Promise.resolve({ status: 'active' }),
+    })
+    renderWithProviders(ui)
+
+    const calls = recorder.byPath('/api/v1/research/rd-projects')
+    expect(calls).toHaveLength(1)
+    expect(calls[0].searchParams.get('status')).toBe('active')
+  })
+
+  it('新建项目弹窗：状态可选择并随表单提交（概览页「进行中/已完成」统计依赖该字段写入）', async () => {
+    const user = userEvent.setup()
+    const recorder = createRequestRecorder()
+    server.use(
+      ...createResearchHandlers(recorder, {
+        rdProjects: [buildRdProject({ id: 'proj-create-1', name: '新建测试项目' })],
+      }),
+    )
+
+    const ui = await RdProjectsPage({
+      params: Promise.resolve({}),
+      searchParams: Promise.resolve({}),
+    })
+    renderWithProviders(ui)
+
+    // 权限门在权限加载完成前不渲染，需等待
+    await user.click(await screen.findByRole('button', { name: /新建项目/ }))
+
+    // 必填项
+    await user.type(await screen.findByLabelText('品种名称'), '新建测试项目')
+    await user.type(screen.getByLabelText('API全称'), 'Test API')
+
+    // 状态选择：默认「立项」，改为「进行中」
+    const statusSelect = await screen.findByLabelText('项目状态')
+    await user.click(statusSelect)
+    await user.click(await screen.findByTitle('进行中'))
+
+    await user.click(screen.getByRole('button', { name: '确 定' }))
+
+    await waitFor(() => {
+      const posts = recorder.byPath('/api/v1/research/rd-projects').filter((c) => c.method === 'POST')
+      expect(posts).toHaveLength(1)
+      expect(posts[0].body?.status).toBe('active')
+    })
+  })
+
+  it('新建项目弹窗：当前阶段可选择并随表单提交', async () => {
+    const user = userEvent.setup()
+    const recorder = createRequestRecorder()
+    server.use(
+      ...createResearchHandlers(recorder, {
+        rdProjects: [buildRdProject({ id: 'proj-create-2', name: '阶段测试项目' })],
+      }),
+    )
+
+    const ui = await RdProjectsPage({
+      params: Promise.resolve({}),
+      searchParams: Promise.resolve({}),
+    })
+    renderWithProviders(ui)
+
+    await user.click(await screen.findByRole('button', { name: /新建项目/ }))
+    await user.type(await screen.findByLabelText('品种名称'), '阶段测试项目')
+    await user.type(screen.getByLabelText('API全称'), 'Stage API')
+
+    // 当前阶段：默认「立项管理」，改为「注册申报」
+    const stageSelect = await screen.findByLabelText('当前阶段')
+    await user.click(stageSelect)
+    await user.click(await screen.findByTitle('注册申报'))
+
+    await user.click(screen.getByRole('button', { name: '确 定' }))
+
+    await waitFor(() => {
+      const posts = recorder.byPath('/api/v1/research/rd-projects').filter((c) => c.method === 'POST')
+      expect(posts).toHaveLength(1)
+      expect(posts[0].body?.current_stage).toBe('filing')
+    })
+  })
+
+  it('编辑项目弹窗：状态回填既有值并随更新请求提交', async () => {
+    const user = userEvent.setup()
+    const recorder = createRequestRecorder()
+    server.use(
+      ...createResearchHandlers(recorder, {
+        rdProjects: [
+          buildRdProject({
+            id: 'proj-edit-1',
+            name: '待编辑项目',
+            status: 'completed',
+          }),
+        ],
+      }),
+    )
+
+    const ui = await RdProjectsPage({
+      params: Promise.resolve({}),
+      searchParams: Promise.resolve({}),
+    })
+    renderWithProviders(ui)
+
+    // 「编辑」是无 href 的 <a>，没有 link role，按文本定位
+    await user.click(await screen.findByText('编辑'))
+
+    // 状态回填为既有值「已完成」（AntD Select 的选中项渲染在 .ant-select-selection-item）
+    const statusSelect = await screen.findByLabelText('项目状态')
+    expect(statusSelect.closest('.ant-select')).toHaveTextContent('已完成')
+
+    await user.click(statusSelect)
+    await user.click(await screen.findByTitle('进行中'))
+
+    await user.click(screen.getByRole('button', { name: '确 定' }))
+
+    await waitFor(() => {
+      const puts = recorder
+        .byPath('/api/v1/research/rd-projects/proj-edit-1')
+        .filter((c) => c.method === 'PUT')
+      expect(puts).toHaveLength(1)
+      expect(puts[0].body?.status).toBe('active')
+    })
   })
 })
 

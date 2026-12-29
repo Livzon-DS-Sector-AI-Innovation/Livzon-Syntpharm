@@ -131,7 +131,10 @@ export async function fillChapterFields(chapterId: string): Promise<FieldFillRes
 }
 
 // ====== AI Fill ======
-export interface DossierJobState {
+// 注意：'use server' 模块只允许导出 async 函数，导出 interface 会让 dev 编译
+// （Turbopack）崩溃（报错 "Jest worker encountered 2 child process exceptions"）。
+// 因此该类型在文件内定义、不导出；需要引用请放到独立的类型模块。
+interface DossierJobState {
   status: 'running' | 'done' | 'failed'
   result: AIPreviewResult | null
   error: string | null

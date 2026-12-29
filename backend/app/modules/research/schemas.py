@@ -160,6 +160,18 @@ PilotWorkflowListItem = PilotWorkflowListResponse
 
 # ===== Rd Project Schemas (from rd_project) =====
 
+# 研发项目状态（与 research.rd_projects.status 列取值域一致）。
+# initiation=未启动 / active=进行中 / completed=已完成 / on_hold=已暂停 / terminated=已终止
+RdProjectStatus = Literal["initiation", "active", "completed", "on_hold", "terminated"]
+
+RD_PROJECT_STATUS_LABELS: dict[str, str] = {
+    "initiation": "未启动",
+    "active": "进行中",
+    "completed": "已完成",
+    "on_hold": "已暂停",
+    "terminated": "已终止",
+}
+
 
 class RdProjectBase(BaseModel):
     name: str = Field(..., max_length=200, description="品种名称")
@@ -169,6 +181,9 @@ class RdProjectBase(BaseModel):
     molecular_weight: float | None = Field(None, description="分子量")
     indication: str | None = Field(None, max_length=500, description="适应症")
     project_type: str | None = Field(None, max_length=50, description="generic/improved")
+    status: RdProjectStatus = Field(
+        "initiation", description="项目状态：initiation/active/completed/on_hold/terminated"
+    )
     priority: str = Field("normal", max_length=20, description="low/normal/high/urgent")
     project_manager_id: UUID | None = Field(None, description="项目经理ID")
     start_date: date | None = Field(None, description="开始日期")
@@ -189,6 +204,7 @@ class RdProjectUpdate(BaseModel):
     molecular_weight: float | None = None
     indication: str | None = Field(None, max_length=500)
     project_type: str | None = Field(None, max_length=50)
+    status: RdProjectStatus | None = Field(None, description="项目状态：initiation/active/completed/on_hold/terminated")
     priority: str | None = Field(None, max_length=20)
     project_manager_id: UUID | None = None
     start_date: date | None = None
@@ -201,7 +217,6 @@ class RdProjectUpdate(BaseModel):
 
 class RdProjectResponse(RdProjectBase):
     id: UUID
-    status: str
     current_stage: str | None
     overall_progress: float | None
     actual_filing_date: date | None
@@ -887,6 +902,7 @@ class DeliverableUploadResult(BaseModel):
     file_url: str = Field(..., description="附件访问地址")
     file_name: str = Field(..., description="文件名")
     file_size: int = Field(0, description="文件大小（字节）")
+    deliverable_id: UUID | None = Field(None, description="交付物ID（一步创建上传时返回）")
 
 
 # ===== API 响应数据 Schemas（供 DataResponse[T] 声明具体 data 类型） =====

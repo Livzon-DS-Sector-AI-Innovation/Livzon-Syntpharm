@@ -13,24 +13,14 @@ type RdProcessValidationUpdate = components['schemas']['RdProcessValidationUpdat
 type RdRegistrationFilingCreate = Omit<components['schemas']['RdRegistrationFilingCreate'], 'project_id'>
 type RdRegistrationFilingUpdate = components['schemas']['RdRegistrationFilingUpdate']
 
+/**
+ * 文件上传统一走 apiFetch：自动注入 auth_token 与客户端上下文头，
+ * 且 apiFetch 已识别 FormData 并跳过 Content-Type（由 fetch 自动设置 boundary）。
+ * 直接裸 fetch 会因缺少鉴权头被后端返回 401。
+ */
 async function uploadFetch<T>(url: string, formData: FormData): Promise<T> {
-  const fullUrl = url.startsWith('http') ? url : `${getApiBaseUrl()}${url}`
-  const response = await fetch(fullUrl, {
-    method: 'POST',
-    body: formData,
-    cache: 'no-store',
-  })
-  if (!response.ok) {
-    const errorBody = await response.text().catch(() => '')
-    let errorMessage = `上传失败: ${response.status} ${response.statusText}`
-    try {
-      const errorJson = JSON.parse(errorBody)
-      if (errorJson.message) errorMessage = errorJson.message
-    } catch {}
-    throw new Error(errorMessage)
-  }
-  const result = await response.json()
-  return result.data ?? result
+  const envelope = await apiFetch<{ data?: T }>(url, { method: 'POST', body: formData })
+  return (envelope?.data ?? envelope) as T
 }
 
 // ===== deliverables.ts =====
@@ -74,8 +64,21 @@ export async function deleteDeliverable(id: string) {
   }
 }
 
-export async function uploadDeliverableFile(deliverableId: string, formData: FormData) {
-  return uploadFetch(`${getApiBaseUrl()}/api/v1/research/rd-stage-deliverables/${deliverableId}/upload`, formData)
+type DeliverableUploadResult = components['schemas']['DeliverableUploadResult']
+
+export async function uploadDeliverableFile(deliverableId: string, formData: FormData): Promise<DeliverableUploadResult> {
+  return uploadFetch<DeliverableUploadResult>(
+    `/api/v1/research/rd-stage-deliverables/${deliverableId}/upload`,
+    formData,
+  )
+}
+
+/**
+ * 创建交付物并上传附件（一步到位）。
+ * 用于交付物尚未创建的场景：用户直接上传 PDF / Word 即生成一条交付物记录。
+ */
+export async function createDeliverableWithUpload(formData: FormData): Promise<DeliverableUploadResult> {
+  return uploadFetch<DeliverableUploadResult>('/api/v1/research/rd-stage-deliverables/upload', formData)
 }
 
 // ===== modules.ts - Pilot Studies =====
@@ -337,14 +340,9 @@ export async function updateRdProject(id: string, data: unknown) {
 }
 
 export async function deleteRdProject(id: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/rd-projects/${id}`, {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/research/rd-projects/${id}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    throw new Error(`请求失败: ${response.status}`)
-  }
 }
 
 // ===== rd-project.ts - Milestones =====

@@ -28,7 +28,7 @@ const PRIORITY_LABELS: Record<string, { label: string; color: string }> = {
 }
 
 const STATUS_LABELS: Record<string, { label: string; color: string; bg: string }> = {
-  initiation: { label: '立项', color: '#1677ff', bg: '#e6f4ff' },
+  initiation: { label: '未启动', color: '#1677ff', bg: '#e6f4ff' },
   active: { label: '进行中', color: '#52c41a', bg: '#e6f7e6' },
   completed: { label: '已完成', color: '#787671', bg: '#f0eeec' },
   on_hold: { label: '已暂停', color: '#fa8c16', bg: '#fff7e6' },
