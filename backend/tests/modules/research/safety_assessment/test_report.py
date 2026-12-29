@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+from typing import Any
 
 import pytest
 from docx import Document
@@ -34,8 +35,8 @@ EXPECTED_KEYS = {
 }
 
 
-def _context(**overrides):
-    base = {
+def _context(**overrides: Any) -> dict[str, Any]:
+    base: dict[str, Any] = {
         "project_name": "测试品种",
         "api_name": "测试 API",
         "cas_number": "50-00-0",
