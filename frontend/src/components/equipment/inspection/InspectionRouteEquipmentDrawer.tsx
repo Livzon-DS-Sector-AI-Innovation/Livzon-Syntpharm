@@ -143,7 +143,7 @@ export function InspectionRouteEquipmentDrawer({ equipments, locations, template
         equipment_id: e.equipment_id, sort_order: e.sort_order, template_ids: e.template_ids,
       })),
     }))
-    if (items.length === 0 || items.every(l => l.equipments.length === 0)) {
+    if (items.length === 0 || items.every(l => (l.equipments ?? []).length === 0)) {
       message.warning('请至少配置一个地点且每个地点至少一台设备'); return
     }
     setSaving(true)

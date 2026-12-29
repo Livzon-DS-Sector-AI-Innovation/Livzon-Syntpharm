@@ -2,13 +2,11 @@
  * 定时任务：响应/请求契约全部来自 @/types/generated/schema。
  */
 
+import type { components } from '@/types/generated/schema'
+
 export type HeaderColor = 'blue' | 'green' | 'red' | 'orange' | 'purple' | 'cyan' | 'yellow' | 'turquoise' | 'carmine' | 'indigo' | 'grey'
 
-export type DataSourceItem = {
-  key: string
-  label: string
-  enabled: boolean
-}
+export type DataSourceItem = components['schemas']['DataSourceItem']
 
 export type {
   ScheduledTask,

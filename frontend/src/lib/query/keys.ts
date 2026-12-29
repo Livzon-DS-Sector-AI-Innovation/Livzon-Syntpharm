@@ -64,6 +64,50 @@ export const queryKeys = {
     params.length > 0 ? ['equipment-maintenance-plans', ...params] : ['equipment-maintenance-plans'],
   equipmentPersonnel: (...params: unknown[]): QueryKey =>
     params.length > 0 ? ['equipment-personnel', ...params] : ['equipment-personnel'],
+  equipmentInspectionTasks: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['equipment-inspection-tasks', ...params] : ['equipment-inspection-tasks'],
+
+  // 研发 · 统计与研究项
+  researchStats: ['research-stats'] as QueryKey,
+  researchTracks: (projectId?: string, trackTypeFilter?: string): QueryKey =>
+    projectId === undefined
+      ? ['research-tracks']
+      : trackTypeFilter === undefined
+        ? ['research-tracks', projectId]
+        : ['research-tracks', projectId, trackTypeFilter],
+  researchTrackDetail: (trackId?: string | null): QueryKey =>
+    trackId ? ['track-detail', trackId] : ['track-detail'],
+
+  // 质量 · 静态数据（标准品 / 培养基 / 液相对照品 / 色谱柱 / 贮存条件 / 总览）
+  staticDataList: (tabKey?: string, ...params: unknown[]): QueryKey =>
+    tabKey === undefined ? ['static-data-list'] : ['static-data-list', tabKey, ...params],
+  staticDataDict: (moduleType: string): QueryKey => ['static-data-dict', moduleType],
+  staticDataRecord: (moduleType: string, id: string | null): QueryKey => [
+    'static-data-record',
+    moduleType,
+    id,
+  ],
+  standardList: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['standard-list', ...params] : ['standard-list'],
+  standardStats: ['standard-stats'] as QueryKey,
+  mediumList: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['medium-list', ...params] : ['medium-list'],
+  mediumStats: ['medium-stats'] as QueryKey,
+  hplcReferenceList: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['hplc-reference-list', ...params] : ['hplc-reference-list'],
+  hplcReferenceStats: ['hplc-reference-stats'] as QueryKey,
+  hplcReferenceRecalAlert: ['hplc-reference-recal-alert'] as QueryKey,
+  hplcReferenceUsageHistory: (recordId?: string, page?: number): QueryKey =>
+    recordId === undefined
+      ? ['hplc-reference-usage-history']
+      : ['hplc-reference-usage-history', recordId, page ?? 1],
+  chromColumnList: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['chrom-column-list', ...params] : ['chrom-column-list'],
+  chromColumnStats: (categoryFilter?: number | 'all'): QueryKey =>
+    categoryFilter === undefined ? ['chrom-column-stats'] : ['chrom-column-stats', categoryFilter],
+  storageConditionList: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['storage-condition-list', ...params] : ['storage-condition-list'],
+  storageConditionStats: ['storage-condition-stats'] as QueryKey,
 
   // 注册 · 法规跟踪仪表盘
   regulationDashboard: ['regulation-dashboard'] as QueryKey,
@@ -248,4 +292,34 @@ export const queryKeys = {
   qcStandardDeleteImpact: (standardId: string): QueryKey => ['qc-standard-delete-impact', standardId],
   qcProductDeleteImpact: (productId: string): QueryKey => ['qc-product-delete-impact', productId],
   qcItemAliases: (productId: string): QueryKey => ['qc-item-aliases', productId],
+
+  // 环保管理
+  envOverview: ['env-overview'] as QueryKey,
+  envBatches: (reportType: string): QueryKey => ['env-batches', reportType],
+  envBatch: (batchId: string | null): QueryKey => ['env-batch', batchId],
+  envGasRecords: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['env-gas-records', ...params] : ['env-gas-records'],
+  envGasFilterMeta: ['env-gas-filter-meta'] as QueryKey,
+  envNmhcSummary: (year?: number, outlet?: string): QueryKey => ['env-nmhc-summary', year ?? null, outlet ?? null],
+  envWaterRecords: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['env-water-records', ...params] : ['env-water-records'],
+  envWaterFilterMeta: ['env-water-filter-meta'] as QueryKey,
+  envLdarRecords: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['env-ldar-records', ...params] : ['env-ldar-records'],
+  envWasteRecords: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['env-waste-records', ...params] : ['env-waste-records'],
+  envWasteSyncStatus: ['env-waste-sync-status'] as QueryKey,
+  envDictionaries: (dictType?: string): QueryKey => ['env-dictionaries', dictType ?? 'all'],
+  envCarbonRecords: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['env-carbon-records', ...params] : ['env-carbon-records'],
+  envCarbonHistories: (recordId: string | null): QueryKey => ['env-carbon-histories', recordId],
+  envMonitoringPlan: (year?: number, type?: string, outlet?: string, month?: number, pendingOnly?: boolean): QueryKey => [
+    'env-monitoring-plan',
+    year ?? null,
+    type ?? null,
+    outlet ?? null,
+    month ?? null,
+    Boolean(pendingOnly),
+  ],
+
 } as const

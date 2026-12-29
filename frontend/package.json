@@ -9,6 +9,7 @@
     "lint": "eslint --cache",
     "lint:design": "node scripts/design-gate.mjs",
     "lint:design-tokens": "node scripts/check-design-token-sync.mjs",
+    "lint:api-types": "node scripts/check-api-type-collisions.mjs",
     "generate:api": "node scripts/generate-api.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -67,7 +68,6 @@
     "jsdom": "^26.1.0",
     "msw": "^2.15.0",
     "openapi-typescript": "^7.13.0",
-    "openapi-typescript-codegen": "^0.31.0",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^3.2.7"

@@ -2,16 +2,15 @@ import type { components, paths } from '@/types/generated/schema'
 import type { ApiResponse } from '@/types/common'
 
 /**
- * Domain model types (ViewModels) — not in OpenAPI spec.
- * API 输入/输出类型统一从 @/types/generated/schema 派生，不在本文件手写。
+ * product-output 模块类型定义（统一绑定 OpenAPI Generated Types）
  */
 
 // Annual Review types (from generated schema)
-export type MonthlyTrend = components["schemas"]["MonthlyTrend"]
-export type WorkshopRanking = components["schemas"]["WorkshopRanking"]
-export type TopProduct = components["schemas"]["TopProduct"]
-export type AnnualOverview = components["schemas"]["AnnualOverview"]
-export type AnnualReviewData = components["schemas"]["AnnualReviewResponse"]
+export type MonthlyTrend = components['schemas']['MonthlyTrend']
+export type WorkshopRanking = components['schemas']['WorkshopRanking']
+export type TopProduct = components['schemas']['TopProduct']
+export type AnnualOverview = components['schemas']['AnnualOverview']
+export type AnnualReviewData = components['schemas']['AnnualReviewResponse']
 
 export type { ApiResponse }
 
@@ -35,7 +34,7 @@ export type Workshop = (typeof WORKSHOPS)[number]
 /** 产量记录（响应）— 取自 OpenAPI `ProductOutputResponse` */
 export type ProductOutput = components['schemas']['ProductOutputResponse']
 
-/** 产量记录新建/更新请求体 — 取自 OpenAPI `ProductOutputCreate` */
+/** 产量记录新建请求体 — 取自 OpenAPI `ProductOutputCreate` */
 export type ProductOutputFormData = components['schemas']['ProductOutputCreate']
 
 /** 产量记录更新请求体 — 取自 OpenAPI `ProductOutputUpdate` */

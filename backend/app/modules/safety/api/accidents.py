@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """Safety API — accidents endpoints."""
 
 import uuid
@@ -10,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.deps import RequiredUser
-from app.core.exceptions import NotFoundException
+from app.core.exceptions import BadRequestException, NotFoundException
 from app.modules.safety.schemas import (
     AccidentApiResponse,
     AccidentCreate,
@@ -107,7 +106,7 @@ async def handler(  # noqa: F811
     user_name = current_user.name if current_user else None
     item = await service.investigate_accident(accident_id, user_id, user_name)
     if not item:
-        raise ValueError("无法开始调查，当前状态不允许")
+        raise BadRequestException("无法开始调查，当前状态不允许")
     await db.commit()
     return AccidentApiResponse(data=AccidentResponse.model_validate(item))
 
@@ -140,7 +139,7 @@ async def handler(  # noqa: F811
         investigation_method,
     )
     if not item:
-        raise ValueError("无法完成调查，当前状态不允许")
+        raise BadRequestException("无法完成调查，当前状态不允许")
     await db.commit()
     return AccidentApiResponse(data=AccidentResponse.model_validate(item))
 
@@ -165,7 +164,7 @@ async def handler(  # noqa: F811
         corrective_action_responsible,
     )
     if not item:
-        raise ValueError("无法启动CAPA，当前状态不允许")
+        raise BadRequestException("无法启动CAPA，当前状态不允许")
     await db.commit()
     return AccidentApiResponse(data=AccidentResponse.model_validate(item))
 
@@ -184,7 +183,7 @@ async def handler(  # noqa: F811
     user_name = current_user.name if current_user else None
     item = await service.verify_capa(accident_id, user_id, user_name)
     if not item:
-        raise ValueError("无法验证CAPA，当前状态不允许")
+        raise BadRequestException("无法验证CAPA，当前状态不允许")
     await db.commit()
     return AccidentApiResponse(data=AccidentResponse.model_validate(item))
 
@@ -201,7 +200,7 @@ async def handler(  # noqa: F811
     service = SafetyService(db)
     item = await service.close_accident(accident_id)
     if not item:
-        raise ValueError("无法关闭，当前状态不允许")
+        raise BadRequestException("无法关闭，当前状态不允许")
     await db.commit()
     return AccidentApiResponse(data=AccidentResponse.model_validate(item))
 
@@ -218,4 +217,4 @@ async def handler(  # noqa: F811
     if not result:
         raise NotFoundException(resource="事故")
     await db.commit()
-    return AccidentApiResponse(code=200, message="删除成功", data=None)  # type: ignore[arg-type]
+    return AccidentApiResponse(code=200, message="删除成功", data=None)

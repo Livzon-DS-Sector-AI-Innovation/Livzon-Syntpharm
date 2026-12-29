@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """AI隐患识别插件 — 独立测试套件。
 
 不依赖数据库、飞书或 FastAPI，仅测试插件核心逻辑。
@@ -7,7 +6,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -40,7 +39,7 @@ from app.modules.safety.ai_hazard_identification.schemas import (
 # 测试数据
 # ═══════════════════════════════════════════════════════════════════════════
 
-VALID_OUTPUT_DICT = {
+VALID_OUTPUT_DICT: dict[str, Any] = {
     "key_defect": "防爆电箱接线口未用堵头封堵，箱内积尘严重，存在爆炸风险",
     "hazard_type": "unsafe_condition",
     "hazard_category": "instrument_electrical",
@@ -165,7 +164,7 @@ class TestPrompts:
     def test_fewshot_examples_complete(self) -> Any:
         """Few-shot 示例应覆盖隐患分类。"""
         assert len(FEWSHOT_EXAMPLES) == 5
-        types = {ex["output"]["hazard_type"] for ex in FEWSHOT_EXAMPLES}
+        types = {cast(dict[str, Any], ex["output"])["hazard_type"] for ex in FEWSHOT_EXAMPLES}
         assert types == {
             "unsafe_condition",
             "unsafe_action",
@@ -179,14 +178,16 @@ class TestPrompts:
         valid_cats = {e.value for e in HazardCategoryEnum}
         valid_levels = {e.value for e in HazardLevelEnum}
         for ex in FEWSHOT_EXAMPLES:
-            assert ex["output"]["hazard_type"] in valid_types
-            assert ex["output"]["hazard_category"] in valid_cats
-            assert ex["output"]["hazard_level"] in valid_levels
+            output = cast(dict[str, Any], ex["output"])
+            assert output["hazard_type"] in valid_types
+            assert output["hazard_category"] in valid_cats
+            assert output["hazard_level"] in valid_levels
 
     def test_fewshot_examples_have_two_tier_rectification(self) -> Any:
         """Few-shot 示例的整改建议应使用两层结构。"""
         for ex in FEWSHOT_EXAMPLES:
-            rs = ex["output"]["rectification_suggestion"]
+            output = cast(dict[str, Any], ex["output"])
+            rs = output["rectification_suggestion"]
             assert "corrective" in rs, "缺少 corrective 字段"
             assert "preventive" in rs, "缺少 preventive 字段"
             assert len(rs["corrective"]) > 30
@@ -194,13 +195,11 @@ class TestPrompts:
 
     def test_fewshot_example1_demonstrates_shutdown_priority(self) -> Any:
         """示例1（防爆电箱堵头）应演示停产整改优先判定：加装堵头无需断电 → general。"""
-        ex1 = FEWSHOT_EXAMPLES[0]
-        assert ex1["output"]["hazard_level"] == "general", (
-            "示例1应判定为general（加装堵头无需设备断电，可直接在线操作）"
-        )
+        ex1_output = cast(dict[str, Any], FEWSHOT_EXAMPLES[0]["output"])
+        assert ex1_output["hazard_level"] == "general", "示例1应判定为general（加装堵头无需设备断电，可直接在线操作）"
         assert (
-            "无需设备断电" in ex1["output"]["rectification_suggestion"]["corrective"]
-            or "无需断电" in ex1["output"]["rectification_suggestion"]["corrective"]
+            "无需设备断电" in ex1_output["rectification_suggestion"]["corrective"]
+            or "无需断电" in ex1_output["rectification_suggestion"]["corrective"]
         ), "示例1的整改措施应明确标注加装堵头无需断电"
 
     def test_build_context_text(self) -> Any:
@@ -336,7 +335,7 @@ class MockAIService:
     def __init__(self, fail: bool = False):
         self.fail = fail
         self.call_count = 0
-        self.last_messages = None
+        self.last_messages: list[dict[str, Any]] | None = None
 
     async def chat_parsed(self, messages, expected_keys, temperature=0.1) -> Any:
         self.call_count += 1
@@ -384,7 +383,7 @@ class TestIntegration:
             pass  # chat_vision_parsed already defined
 
         mock_ai = VisionMockService()
-        mock_ai.chat_vision_parsed = mock_ai.chat_vision_parsed  # ensure available
+        assert hasattr(mock_ai, "chat_vision_parsed")  # ensure available
         plugin = AIHazardIdentifier(mock_ai)
 
         output = await plugin.identify(
@@ -459,6 +458,7 @@ class TestIntegration:
         )
 
         # 检查 AI 收到的 prompt 包含所有上下文
+        assert mock_ai.last_messages is not None
         user_prompt = mock_ai.last_messages[1]["content"]
         assert "HZ-2026-0001" in user_prompt
         assert "管道法兰泄漏" in user_prompt

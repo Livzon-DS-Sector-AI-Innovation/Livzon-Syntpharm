@@ -112,6 +112,7 @@ class PersonnelResponse(BaseModel):
     id: uuid.UUID
     user_id: uuid.UUID | None
     name: str
+    username: str | None = None
     employee_no: str | None
     department: str | None
     position: str | None = None

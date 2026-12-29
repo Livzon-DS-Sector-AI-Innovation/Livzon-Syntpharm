@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """AI 单耗的分子只算电（口径见 docs/energy-module-prd.md 6.4，`D-28`）。
 
 `value` 存的是四类能源的裸值（kWh / m³ / t / Nm³），不过滤能源类型直接 SUM 得到的数
@@ -16,6 +15,7 @@ from uuid import uuid4
 
 import pytest
 
+from app.core.llm import llm_client
 from app.modules.energy import models, service
 from app.modules.energy import repository as repo
 from app.modules.energy.models import EnergyMonthlyRecord, EnergyWorkshop
@@ -198,7 +198,7 @@ class TestZeroProductionIsBadRequest:
         from unittest.mock import AsyncMock
 
         chat_json = AsyncMock()
-        monkeypatch.setattr(service.llm_client, "chat_json", chat_json)
+        monkeypatch.setattr(llm_client, "chat_json", chat_json)
 
         ws = await _record_only_electric(db_session)
         monkeypatch.setattr(models, "PRODUCTION_WORKSHOPS", frozenset({ws.name}))

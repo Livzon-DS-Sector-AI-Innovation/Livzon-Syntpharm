@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """Tests for app.core.tasks spawn_task utility."""
 
 from __future__ import annotations
@@ -10,7 +9,7 @@ async def test_spawn_task_success():
     """Test that spawn_task executes the coroutine successfully."""
     result = []
 
-    async def test_coro():
+    async def test_coro() -> None:
         result.append("executed")
 
     task = spawn_task(test_coro(), name="test_task")
@@ -22,7 +21,7 @@ async def test_spawn_task_success():
 async def test_spawn_task_error_handling():
     """Test that spawn_task catches and logs exceptions."""
 
-    async def failing_coro():
+    async def failing_coro() -> None:
         raise ValueError("Test error")
 
     # Should not raise - errors are caught internally
@@ -36,7 +35,7 @@ async def test_spawn_task_error_handling():
 async def test_spawn_task_with_name():
     """Test that spawn_task accepts and uses custom names."""
 
-    async def test_coro():
+    async def test_coro() -> None:
         pass
 
     task = spawn_task(test_coro(), name="custom_name")
@@ -47,7 +46,7 @@ async def test_spawn_task_with_name():
 async def test_spawn_task_default_name():
     """Test that spawn_task generates default names."""
 
-    async def test_coro():
+    async def test_coro() -> None:
         pass
 
     task = spawn_task(test_coro())

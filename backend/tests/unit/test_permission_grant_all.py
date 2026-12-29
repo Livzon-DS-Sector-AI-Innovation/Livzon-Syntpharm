@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """全员授权（全部启用账号）：入口收敛、角色护栏、幂等与汇总审计。
 
 产品口径（2026-12-01）：
@@ -10,7 +9,7 @@
 """
 
 import uuid
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -19,6 +18,7 @@ from app.platform.permission import api as permission_api
 from app.platform.permission.api import batch_create_grants_all
 from app.platform.permission.models import Role
 from app.platform.permission.public_api import PermissionContext
+from app.platform.permission.schemas import GrantAllCreate
 from app.platform.permission.service.delegation import ModuleScope
 
 
@@ -168,9 +168,9 @@ async def test_grant_all_dry_run_counts_without_writing(monkeypatch: pytest.Monk
     session = StubSession()
 
     resp = await batch_create_grants_all(
-        permission_api.GrantAllCreate(role_ids=[role.id], dry_run=True),
+        GrantAllCreate(role_ids=[role.id], dry_run=True),
         ctx=_ctx(operator),
-        db=session,
+        db=cast(Any, session),
     )
 
     data = resp.data
@@ -197,9 +197,9 @@ async def test_grant_all_creates_rows_and_single_summary_audit(monkeypatch: pyte
     session = StubSession()
 
     resp = await batch_create_grants_all(
-        permission_api.GrantAllCreate(role_ids=[role.id]),
+        GrantAllCreate(role_ids=[role.id]),
         ctx=_ctx(operator),
-        db=session,
+        db=cast(Any, session),
     )
 
     data = resp.data
@@ -228,9 +228,9 @@ async def test_grant_all_skips_existing_combinations(monkeypatch: pytest.MonkeyP
     session = StubSession(existing_rows=[(uuid.uuid4(), u1.id, role.id)])
 
     resp = await batch_create_grants_all(
-        permission_api.GrantAllCreate(role_ids=[role.id]),
+        GrantAllCreate(role_ids=[role.id]),
         ctx=_ctx(operator),
-        db=session,
+        db=cast(Any, session),
     )
 
     assert resp.data["created"] == 1
@@ -251,9 +251,9 @@ async def test_grant_all_does_not_audit_when_nothing_created(monkeypatch: pytest
     session = StubSession(existing_rows=[(uuid.uuid4(), u1.id, role.id)])
 
     resp = await batch_create_grants_all(
-        permission_api.GrantAllCreate(role_ids=[role.id]),
+        GrantAllCreate(role_ids=[role.id]),
         ctx=_ctx(operator),
-        db=session,
+        db=cast(Any, session),
     )
 
     assert resp.data["created"] == 0
@@ -273,9 +273,9 @@ async def test_grant_all_rejects_superuser_role(monkeypatch: pytest.MonkeyPatch)
     session = StubSession()
 
     resp = await batch_create_grants_all(
-        permission_api.GrantAllCreate(role_ids=[role.id]),
+        GrantAllCreate(role_ids=[role.id]),
         ctx=_ctx(operator),
-        db=session,
+        db=cast(Any, session),
     )
 
     assert resp.data["created"] == 0
@@ -292,9 +292,9 @@ async def test_grant_all_rejects_owner_and_delegate_roles(monkeypatch: pytest.Mo
     session = StubSession()
 
     resp = await batch_create_grants_all(
-        permission_api.GrantAllCreate(role_ids=[role.id]),
+        GrantAllCreate(role_ids=[role.id]),
         ctx=_ctx(operator),
-        db=session,
+        db=cast(Any, session),
     )
 
     assert resp.data["created"] == 0
@@ -309,9 +309,9 @@ async def test_grant_all_rejects_module_mismatch(monkeypatch: pytest.MonkeyPatch
     session = StubSession()
 
     resp = await batch_create_grants_all(
-        permission_api.GrantAllCreate(role_ids=[role.id], module_code="quality"),
+        GrantAllCreate(role_ids=[role.id], module_code="quality"),
         ctx=_ctx(operator),
-        db=session,
+        db=cast(Any, session),
     )
 
     assert resp.data["created"] == 0
@@ -331,9 +331,9 @@ async def test_grant_all_rejects_role_outside_owner_module(monkeypatch: pytest.M
     session = StubSession()
 
     resp = await batch_create_grants_all(
-        permission_api.GrantAllCreate(role_ids=[role.id]),
+        GrantAllCreate(role_ids=[role.id]),
         ctx=_ctx(operator),
-        db=session,
+        db=cast(Any, session),
     )
 
     assert resp.data["created"] == 0
@@ -353,9 +353,9 @@ async def test_grant_all_rejects_forbidden_role(monkeypatch: pytest.MonkeyPatch)
     session = StubSession()
 
     resp = await batch_create_grants_all(
-        permission_api.GrantAllCreate(role_ids=[role.id]),
+        GrantAllCreate(role_ids=[role.id]),
         ctx=_ctx(operator),
-        db=session,
+        db=cast(Any, session),
     )
 
     assert resp.data["created"] == 0
@@ -377,9 +377,9 @@ async def test_grant_all_rejects_platform_admin_without_owner_module(monkeypatch
 
     with pytest.raises(ForbiddenException):
         await batch_create_grants_all(
-            permission_api.GrantAllCreate(role_ids=[role.id]),
+            GrantAllCreate(role_ids=[role.id]),
             ctx=_ctx(operator),
-            db=StubSession(),
+            db=cast(Any, StubSession()),
         )
 
 
@@ -395,9 +395,9 @@ async def test_grant_all_rejects_custom_scope_for_module_owner(monkeypatch: pyte
 
     with pytest.raises(ForbiddenException):
         await batch_create_grants_all(
-            permission_api.GrantAllCreate(role_ids=[role.id], scope_type="department", scope_dept_codes=["QC"]),
+            GrantAllCreate(role_ids=[role.id], scope_type="department", scope_dept_codes=["QC"]),
             ctx=_ctx(operator),
-            db=StubSession(),
+            db=cast(Any, StubSession()),
         )
 
 
@@ -413,9 +413,9 @@ async def test_grant_all_works_for_module_owner(monkeypatch: pytest.MonkeyPatch)
     session = StubSession()
 
     resp = await batch_create_grants_all(
-        permission_api.GrantAllCreate(role_ids=[role.id], module_code="quality"),
+        GrantAllCreate(role_ids=[role.id], module_code="quality"),
         ctx=_ctx(operator),
-        db=session,
+        db=cast(Any, session),
     )
 
     assert resp.data["created"] == 1
@@ -431,4 +431,4 @@ async def test_grant_all_rejects_too_many_roles() -> None:
     from pydantic import ValidationError
 
     with pytest.raises(ValidationError):
-        permission_api.GrantAllCreate(role_ids=[uuid.uuid4() for _ in range(21)])
+        GrantAllCreate(role_ids=[uuid.uuid4() for _ in range(21)])

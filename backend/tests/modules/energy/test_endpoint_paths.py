@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """D-17 / D-26 回归护栏：前端调用的路径必须解析到后端真实路由。
 
 两条缺陷都是路径写错导致的**必然** 404，静态类型检查发现不了（模板串里的路径是运行时
@@ -66,7 +65,19 @@ class _FakeResult:
         self.errors = self.errors or []
 
 
-async def test_feishu_import_uses_real_backend_path(auth_client):
+async def test_feishu_import_uses_real_backend_path(auth_client, monkeypatch):
+    from app.modules.energy import api as energy_api
+
+    fake_job_id = uuid4()
+    captured: dict[str, object] = {}
+
+    async def _fake_submit(name, runner):
+        captured["name"] = name
+        captured["runner"] = runner
+        return fake_job_id
+
+    monkeypatch.setattr(energy_api, "submit_job", _fake_submit)
+
     # 飞书是外部依赖，必须 mock；dry_run 也会真实读电子表格
     with patch("app.modules.energy.feishu_import.FeishuEnergyImporter") as importer_cls:
         importer_cls.return_value.import_from_spreadsheet = AsyncMock(return_value=_FakeResult())
@@ -81,9 +92,13 @@ async def test_feishu_import_uses_real_backend_path(auth_client):
                 "dry_run": True,
             },
         )
+        assert response.status_code == 202, response.text
+        assert response.json()["data"]["job_id"] == str(fake_job_id)
+        assert captured["name"] == "energy.monthly-import-feishu"
 
-    assert response.status_code == 200, response.text
-    data = response.json()["data"]
+        runner = captured["runner"]
+        data = await runner(fake_job_id)  # type: ignore[operator]
+
     assert data["workshops_created"] == 1
     assert data["records_created"] == 3
     # 变更数与跳过数是两个口径：前者是值真变化的已有行，后者是找不到车间没写入的行（D-51）

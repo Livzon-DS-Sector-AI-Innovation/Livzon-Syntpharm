@@ -24,7 +24,7 @@ def _response_ref(schema: dict[str, Any], path: str) -> str:
 def test_openapi_declares_concrete_import_v4_envelopes():
     from app.main import app
 
-    schema = app.openapi()  # type: ignore[attr-defined]
+    schema = app.openapi()
     for path, envelope, payload in [
         (_PREVIEW, "ImportV4PreviewApiResponse", "ImportV4PreviewResponse"),
         (_BATCH, "ImportV4BatchApiResponse", "ImportV4BatchResponse"),

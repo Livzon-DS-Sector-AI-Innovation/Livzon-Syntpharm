@@ -87,6 +87,8 @@ export const dynamic = 'force-dynamic'
 
 **例外：** 需要流式响应（SSE/ReadableStream）或上传进度追踪时，允许在 `lib/api/client/` 中使用直接 fetch。
 
+**CI 强制：** 该规则由前端 CI 检查（`frontend/scripts/check-client-api-readonly.mjs`）在 `frontend-lint` 门禁中强制执行——只读目录 `src/lib/api/client/` 内禁止出现 HTTP 写动词（`POST`/`PUT`/`PATCH`/`DELETE`）字面量；仅符合上述明文例外的辅助函数允许按文件与函数名显式登记在脚本白名单中，新增条目须经代码审查，且失效或已迁移的过期条目会触发 CI 报错要求清理。
+
 原因：Server Actions 自动处理 CSRF、revalidation 和错误边界，客户端 fetch 写操作会绕过这些安全机制。
 
 **边界**：`revalidatePath` 只让 Server Component 重新取数，不会让客户端 React Query 缓存失效。列表页的新增/编辑/删除成功后，必须在客户端调用 `invalidateQueries`（见「React Hooks 与 React Compiler」第 6 条）。
@@ -216,6 +218,8 @@ export const dynamic = 'force-dynamic'
 **禁止**：手写 API 响应类型、手写 API 请求类型、在 API 调用中使用手写类型。
 
 **判断标准**：如果类型用在 `fetch()`、`apiGet()`、`apiPost()`、`apiFetch()` 或任何 API 调用中，就是 API 契约类型，必须使用生成类型。UI 类型（表单状态、组件 props、本地状态）可以手写。
+
+> [已审批澄清 · 见 `docs/adr/0014-frontend-api-type-alias-layer.md`] 在 `frontend/src/types/` 中以一行类型别名（`export type X = components['schemas']['Y']` 或 `operations[...]`）绑定生成类型属于合规用法；同时用于 API 传输与 UI 状态的混合类型一律计为 API 契约类型，禁止手写。
 
 ### API 调用层级
 

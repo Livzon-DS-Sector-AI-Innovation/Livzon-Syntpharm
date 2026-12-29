@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """注册项目页改版：状态机 / 阶段推进 / 进展留痕 / KPI / 申报进度同步 集成测试。"""
 
 from __future__ import annotations

@@ -639,14 +639,14 @@
         },
         {
           "key": "deviation-mgmt",
-          "title": "质量事件平台",
+          "title": "智能QA",
           "disabled": false,
           "note": null,
           "resources": [],
           "children": [
             {
               "key": "deviation-ledger",
-              "title": "质量事件台账",
+              "title": "质量事项",
               "disabled": false,
               "note": null,
               "resources": [
@@ -1841,8 +1841,70 @@
           "key": "environment-overview",
           "title": "环保概览",
           "disabled": false,
-          "note": "环保概览无需独立权限码",
-          "resources": [],
+          "note": null,
+          "resources": [
+            "overview"
+          ],
+          "children": []
+        },
+        {
+          "key": "environment-gas",
+          "title": "废气检测台账",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "gas"
+          ],
+          "children": []
+        },
+        {
+          "key": "environment-water",
+          "title": "废水检测台账",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "water"
+          ],
+          "children": []
+        },
+        {
+          "key": "environment-ldar",
+          "title": "LDAR 检测台账",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "ldar"
+          ],
+          "children": []
+        },
+        {
+          "key": "environment-hazardous-waste",
+          "title": "危废入库台账",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "hazardous-waste"
+          ],
+          "children": []
+        },
+        {
+          "key": "environment-activated-carbon",
+          "title": "活性炭换炭管理",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "activated-carbon"
+          ],
+          "children": []
+        },
+        {
+          "key": "environment-monitoring-plan",
+          "title": "自行监测计划",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "monitoring-plan"
+          ],
           "children": []
         },
         {
@@ -1851,7 +1913,8 @@
           "disabled": false,
           "note": null,
           "resources": [
-            "admin"
+            "admin",
+            "dictionary"
           ],
           "children": []
         }

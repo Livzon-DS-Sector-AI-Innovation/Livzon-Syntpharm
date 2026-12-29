@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 from __future__ import annotations
 
 from datetime import date
@@ -7,6 +6,7 @@ from io import BytesIO
 
 import pytest
 from docx import Document
+from docx.document import Document as DocxDocument
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml.ns import qn
 
@@ -162,7 +162,7 @@ def _is_red_run(run) -> bool:
     return value in {"FF0000", "C00000"}
 
 
-def _red_groups(doc: Document) -> list[str]:
+def _red_groups(doc: DocxDocument) -> list[str]:
     groups = []
     paragraphs = list(doc.paragraphs)
     for table in doc.tables:
@@ -183,7 +183,7 @@ def _red_groups(doc: Document) -> list[str]:
     return [group for group in groups if group.strip()]
 
 
-def _all_text(doc: Document) -> str:
+def _all_text(doc: DocxDocument) -> str:
     chunks = [paragraph.text for paragraph in doc.paragraphs]
     for table in doc.tables:
         for row in table.rows:

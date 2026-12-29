@@ -49,8 +49,8 @@ export function SparePartTable({ onRefresh }: Props) {
     { title: '单价', dataIndex: 'unit_price', key: 'unit_price', width: 100, align: 'right', render: (p: number | null) => p != null ? `¥${p.toFixed(2)}` : '-' },
     {
       title: '库存数量', dataIndex: 'current_qty', key: 'current_qty', width: 100, align: 'right',
-      render: (qty: number, r) => (
-        <span style={{ color: qty <= (r.min_qty ?? 0) ? '#e03131' : '#1a1a1a', fontWeight: qty <= (r.min_qty ?? 0) ? 600 : 400 }}>{qty}</span>
+      render: (qty: number | undefined) => (
+        <span style={{ color: '#1a1a1a', fontWeight: 400 }}>{qty ?? '-'}</span>
       ),
     },
     {

@@ -1,9 +1,9 @@
-# mypy: ignore-errors
 """生产计划主数据（M0）接口测试：8 组 CRUD、唯一性、引用保护、审批留痕。"""
 
 from __future__ import annotations
 
 import uuid
+from typing import Any, cast
 
 from httpx import AsyncClient
 
@@ -14,8 +14,8 @@ def _uid() -> str:
     return uuid.uuid4().hex[:8]
 
 
-async def _create_product(client: AsyncClient, **overrides) -> dict:
-    payload = {
+async def _create_product(client: AsyncClient, **overrides: Any) -> dict[str, Any]:
+    payload: dict[str, Any] = {
         "code": f"P-{_uid()}",
         "name": f"头孢曲松钠-{_uid()}",
         "standard": "internal_normal",
@@ -26,11 +26,11 @@ async def _create_product(client: AsyncClient, **overrides) -> dict:
     payload.update(overrides)
     resp = await client.post(f"{PREFIX}/product-catalog", json=payload)
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
-async def _create_workshop(client: AsyncClient, **overrides) -> dict:
-    payload = {
+async def _create_workshop(client: AsyncClient, **overrides: Any) -> dict[str, Any]:
+    payload: dict[str, Any] = {
         "code": f"WS{_uid()[:5]}",
         "name": f"合成车间-{_uid()}",
         "block": "non_cephalosporin",
@@ -40,11 +40,11 @@ async def _create_workshop(client: AsyncClient, **overrides) -> dict:
     payload.update(overrides)
     resp = await client.post(f"{PREFIX}/plan-workshops", json=payload)
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
-async def _create_step(client: AsyncClient, product_id: str, **overrides) -> dict:
-    payload = {
+async def _create_step(client: AsyncClient, product_id: str, **overrides: Any) -> dict[str, Any]:
+    payload: dict[str, Any] = {
         "code": f"S-{_uid()}",
         "name": f"工序-{_uid()}",
         "product_id": product_id,
@@ -54,7 +54,7 @@ async def _create_step(client: AsyncClient, product_id: str, **overrides) -> dic
     payload.update(overrides)
     resp = await client.post(f"{PREFIX}/plan-steps", json=payload)
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
 # ── 产品档案 ────────────────────────────────────────────────────────────

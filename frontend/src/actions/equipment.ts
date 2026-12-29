@@ -57,6 +57,7 @@ import {
   previewEquipmentImportApiTyped, batchImportEquipmentApiTyped,
   createPersonnelRoleApiTyped, updatePersonnelRoleApiTyped, deletePersonnelRoleApi,
   addPersonnelApiTyped, deletePersonnelApi, assignRolesApiTyped, assignCategoriesApiTyped, refreshFeishuApi,
+  syncEquipmentExcelApi,
 } from '@/lib/api/server/equipment'
 
 async function authHeaders(): Promise<Record<string, string>> {
@@ -371,7 +372,10 @@ export async function createRole(data: components['schemas']['app__modules__equi
   return result
 }
 
-export async function updateRole(id: string, data: Record<string, unknown>) {
+export async function updateRole(
+  id: string,
+  data: components['schemas']['app__modules__equipment__schemas__personnel__RoleUpdate'],
+) {
   const result = await updatePersonnelRoleApiTyped(id, data, await authHeaders())
   revalidatePath('/equipment')
   return result
@@ -397,5 +401,16 @@ export async function batchImportEquipment(data: EquipmentImportRow[], forceOver
 export async function batchDeleteEquipments(ids: string[]) {
   const result = await batchDeleteEquipmentsApi(ids, await authHeaders())
   revalidatePath('/equipment')
+  return result
+}
+
+export async function syncEquipmentExcel(
+  formData: FormData,
+  dryRun: boolean,
+): Promise<components['schemas']['EquipmentSyncResult']> {
+  const result = await syncEquipmentExcelApi(formData, dryRun, await authHeaders())
+  if (!dryRun) {
+    revalidatePath('/equipment')
+  }
   return result
 }

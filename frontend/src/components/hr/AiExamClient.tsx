@@ -1,6 +1,7 @@
 'use client'
 
 import { useAppError } from '@/components/common/AppErrorProvider'
+import PersonSelect from '@/components/common/PersonSelect'
 import { formatError } from '@/lib/errors'
 import { useState } from 'react'
 import {
@@ -42,6 +43,7 @@ export default function AiExamClient() {
   const { message } = useAppError()
   // 手动输入字段
   const [title, setTitle] = useState('')
+  const [examinerId, setExaminerId] = useState<string | null>(null)
   const [examiner, setExaminer] = useState('')
   const [examDate, setExamDate] = useState(dayjs().format('YYYY-MM-DD'))
   const [assessmentDate, setAssessmentDate] = useState(dayjs().format('YYYY-MM-DD'))
@@ -146,7 +148,9 @@ export default function AiExamClient() {
         exam_date: examDate,
         assessment_date: assessmentDate,
         choice_questions: choiceQuestions,
-        true_false_questions: trueFalseQuestions
+        true_false_questions: trueFalseQuestions,
+        multi_choice_questions: [],
+        fill_blank_questions: [],
       }
       const blob = await exportExam(data)
       const url = window.URL.createObjectURL(blob)
@@ -214,10 +218,15 @@ export default function AiExamClient() {
           </div>
           <div>
             <Text className="block mb-1">出卷人</Text>
-            <Input
-              placeholder="请输入出卷人"
-              value={examiner}
-              onChange={(e) => setExaminer(e.target.value)}
+            <PersonSelect
+              value={examinerId}
+              label={examiner || undefined}
+              allowClear
+              placeholder="搜索姓名选择出卷人"
+              onChange={(person) => {
+                setExaminerId(person?.id ?? null)
+                setExaminer(person?.name ?? '')
+              }}
             />
           </div>
           <div>

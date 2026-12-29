@@ -149,6 +149,7 @@ class StaticDataRepository:
         usage_purpose: str | None,
         remark: str | None,
         user_id: UUID,
+        usage_person_id: UUID | None = None,
     ) -> tuple[HplcReference, HplcReferenceUsage]:
         """Use HPLC reference substance (扣减剩余量并记录领用)"""
         obj = await self.get_hplc_reference(id)
@@ -180,6 +181,7 @@ class StaticDataRepository:
             usage_amount=usage_amount,
             usage_unit=usage_unit,
             remaining_after=new_remaining,
+            usage_person_id=usage_person_id,
             usage_person=usage_person,
             usage_purpose=usage_purpose,
             usage_date=date.today(),

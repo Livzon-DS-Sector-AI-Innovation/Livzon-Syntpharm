@@ -1,21 +1,21 @@
 import { apiFetch, apiFetchData, apiFetchPaginated, apiFetchRaw, getApiBaseUrl } from '@/lib/api/server/base'
 import type { components } from '@/types/generated/schema'
-import type { DepartmentOption, InspectionTemplate } from '@/types/equipment/generated-bridge'
+import type {
+  CalibrationPlanFilters,
+  CalibrationRecordFilters,
+  DepartmentOption,
+  InspectionTemplate,
+  InspectionTemplateFilters,
+  Maintainer,
+  MaintenancePlanFilters,
+  SparePartFilters,
+  WorkOrderFilters,
+} from '@/types/equipment/generated-bridge'
 import { buildEquipmentQuery, type EquipmentListQuery, type EquipmentStatsQuery } from '@/lib/api/equipment-query'
 
 
-// Equipment import row type (matches backend EquipmentImportRow schema)
-// 列名由 Excel 表头动态决定（后端 import-v4 下发 headers），已知列保留强类型
-export interface EquipmentImportRow {
-  [column: string]: string | number | boolean | null | undefined;
-  资产编号?: string | null;
-  资产说明?: string | null;
-  实物所在部门?: string | null;
-  资产类别说明?: string | null;
-  当前成本?: string | number | null;
-  报废状态?: string | null;
-  数量?: number | null;
-}
+// Equipment import row type (bound to generated EquipmentImportRow schema)
+export type EquipmentImportRow = components['schemas']['EquipmentImportRow']
 
 // Typed versions of critical CRUD functions (expand phase)
 export async function createCategoryApiTyped(data: components['schemas']['EquipmentCategoryCreate'], headers?: Record<string, string>) {
@@ -156,7 +156,7 @@ export async function updateFailureCodeApiTyped(path: string, id: string, data: 
 // Work Order Operations
 export async function assignWorkOrderApiTyped(id: string, data: components['schemas']['WorkOrderAssign'], headers?: Record<string, string>) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/maintenance/work-orders/${id}/assign`, {
-    method: 'POST',
+    method: 'PUT',
     body: JSON.stringify(data),
     headers,
   })
@@ -164,7 +164,7 @@ export async function assignWorkOrderApiTyped(id: string, data: components['sche
 
 export async function completeWorkOrderApiTyped(id: string, data: components['schemas']['WorkOrderComplete'], headers?: Record<string, string>) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/maintenance/work-orders/${id}/complete`, {
-    method: 'POST',
+    method: 'PUT',
     body: JSON.stringify(data),
     headers,
   })
@@ -172,14 +172,14 @@ export async function completeWorkOrderApiTyped(id: string, data: components['sc
 
 export async function verifyWorkOrderApiTyped(id: string, data: components['schemas']['WorkOrderVerify'], headers?: Record<string, string>) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/maintenance/work-orders/${id}/verify`, {
-    method: 'POST',
+    method: 'PUT',
     body: JSON.stringify(data),
     headers,
   })
 }
 
 // Calibration Records
-export async function createCalibrationRecordApiTyped(data: components['schemas']['CalibrationRecordUpdate'], headers?: Record<string, string>) {
+export async function createCalibrationRecordApiTyped(data: components['schemas']['app__modules__equipment__schemas__calibration__CalibrationRecordCreate'], headers?: Record<string, string>) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/maintenance/calibration/records`, {
     method: 'POST',
     body: JSON.stringify(data),
@@ -189,7 +189,7 @@ export async function createCalibrationRecordApiTyped(data: components['schemas'
 
 // Spare Parts Operations
 export async function stockInboundApiTyped(sparePartId: string, data: components['schemas']['StockInboundRequest'], headers?: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/spare-parts/${sparePartId}/stock-inbound`, {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/spare-parts/${sparePartId}/stock/inbound`, {
     method: 'POST',
     body: JSON.stringify(data),
     headers,
@@ -197,7 +197,7 @@ export async function stockInboundApiTyped(sparePartId: string, data: components
 }
 
 export async function stockAdjustApiTyped(sparePartId: string, data: components['schemas']['StockAdjustRequest'], headers?: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/spare-parts/${sparePartId}/stock-adjust`, {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/spare-parts/${sparePartId}/stock/adjust`, {
     method: 'POST',
     body: JSON.stringify(data),
     headers,
@@ -206,7 +206,7 @@ export async function stockAdjustApiTyped(sparePartId: string, data: components[
 
 // Inspection Templates
 export async function createInspectionTemplateApiTyped(data: components['schemas']['InspectionTemplateCreate'], headers?: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/maintenance/inspection/templates`, {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/maintenance/inspection-templates/`, {
     method: 'POST',
     body: JSON.stringify(data),
     headers,
@@ -214,7 +214,7 @@ export async function createInspectionTemplateApiTyped(data: components['schemas
 }
 
 export async function updateInspectionTemplateApiTyped(id: string, data: components['schemas']['InspectionTemplateUpdate'], headers?: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/maintenance/inspection/templates/${id}`, {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/maintenance/inspection-templates/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
     headers,
@@ -222,7 +222,7 @@ export async function updateInspectionTemplateApiTyped(id: string, data: compone
 }
 
 export async function createInspectionTemplateItemApiTyped(templateId: string, data: components['schemas']['InspectionTemplateItemCreate'], headers?: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/maintenance/inspection/templates/${templateId}/items`, {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/maintenance/inspection-templates/${templateId}/items`, {
     method: 'POST',
     body: JSON.stringify(data),
     headers,
@@ -230,7 +230,7 @@ export async function createInspectionTemplateItemApiTyped(templateId: string, d
 }
 
 export async function updateInspectionTemplateItemApiTyped(itemId: string, data: components['schemas']['InspectionTemplateItemUpdate'], headers?: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/maintenance/inspection/templates/items/${itemId}`, {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/maintenance/inspection-templates/items/${itemId}`, {
     method: 'PUT',
     body: JSON.stringify(data),
     headers,
@@ -239,7 +239,7 @@ export async function updateInspectionTemplateItemApiTyped(itemId: string, data:
 
 // Inspection Operations
 export async function completeInspectionApiTyped(workOrderId: string, data: components['schemas']['InspectionCompleteRequest'], headers?: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/maintenance/work-orders/${workOrderId}/complete-inspection`, {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/maintenance/inspection-templates/complete/${workOrderId}`, {
     method: 'POST',
     body: JSON.stringify(data),
     headers,
@@ -247,7 +247,7 @@ export async function completeInspectionApiTyped(workOrderId: string, data: comp
 }
 
 export async function consumeMaterialsApiTyped(workOrderId: string, data: components['schemas']['MaterialConsumeRequest'], headers?: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/maintenance/work-orders/${workOrderId}/consume-materials`, {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/maintenance/work-orders/${workOrderId}/materials`, {
     method: 'POST',
     body: JSON.stringify(data),
     headers,
@@ -256,7 +256,7 @@ export async function consumeMaterialsApiTyped(workOrderId: string, data: compon
 
 // Claim Timeout Config
 export async function updateClaimTimeoutConfigApiTyped(data: components['schemas']['ClaimTimeoutUpdateRequest'], headers?: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/maintenance/claim-timeout-config`, {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/maintenance/config/claim-timeout`, {
     method: 'PUT',
     body: JSON.stringify(data),
     headers,
@@ -331,7 +331,7 @@ export async function createInspectionTaskApiTyped(data: components['schemas']['
 }
 
 export async function submitEquipmentCheckApiTyped(taskId: string, equipmentId: string, data: components['schemas']['EquipmentCheckResult'], headers?: Record<string, string>) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/inspection/tasks/${taskId}/equipment/${equipmentId}/check`, {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/inspection/tasks/${taskId}/equipments/${equipmentId}/check`, {
     method: 'POST',
     body: JSON.stringify(data),
     headers,
@@ -490,7 +490,7 @@ export async function claimWorkOrderApi(id: string, headers?: Record<string, str
 }
 
 export async function downloadImportTemplateApi(headers?: Record<string, string>) {
-  const res = await apiFetchRaw('/api/v1/equipment/equipments/import/template', {
+  const res = await apiFetchRaw(`${getApiBaseUrl()}/api/v1/equipment/equipments/import/template`, {
     headers: headers || {},
   })
   const blob = await res.blob()
@@ -536,8 +536,11 @@ export async function deleteInspectionRouteApi(id: string, headers?: Record<stri
 }
 
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 历史遗留未类型化函数：改具体类型需连带改调用方，单独一轮处理
-export async function setRouteLocationsApi(routeId: string, locations: any[], headers?: Record<string, string>) {
+export async function setRouteLocationsApi(
+  routeId: string,
+  locations: components['schemas']['RouteLocationsBatch']['locations'],
+  headers?: Record<string, string>,
+) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/inspection/routes/${routeId}/locations`, {
     method: 'POST',
     body: JSON.stringify({ locations }),
@@ -648,9 +651,15 @@ export async function fetchDepartments(): Promise<DepartmentOption[]> {
   return data || []
 }
 
+export async function fetchMaintainers(): Promise<Maintainer[]> {
+  const data = await apiFetchData<Maintainer[]>(
+    `${getApiBaseUrl()}/api/v1/equipment/maintenance/staff/maintainers`,
+  )
+  return data || []
+}
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 历史遗留未类型化函数：改具体类型需连带改调用方，单独一轮处理
-export async function fetchInspectionTemplates(filters: any = {}) {
+
+export async function fetchInspectionTemplates(filters: InspectionTemplateFilters = {}) {
   const params = new URLSearchParams()
   if (filters.equipment_category_id) params.append('equipment_category_id', filters.equipment_category_id)
   if (filters.is_active !== undefined) params.append('is_active', String(filters.is_active))
@@ -662,14 +671,12 @@ export async function fetchInspectionTemplates(filters: any = {}) {
 }
 
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 历史遗留未类型化函数：改具体类型需连带改调用方，单独一轮处理
-export async function fetchWorkOrders(filters: any = {}) {
+export async function fetchWorkOrders(filters: WorkOrderFilters = {}) {
   const params = new URLSearchParams()
   if (filters.status) params.append('status', filters.status)
   if (filters.equipment_id) params.append('equipment_id', filters.equipment_id)
   if (filters.priority) params.append('priority', filters.priority)
   if (filters.order_type) params.append('order_type', filters.order_type)
-  if (filters.keyword) params.append('keyword', filters.keyword)
   if (filters.page) params.append('page', filters.page.toString())
   if (filters.page_size) params.append('page_size', filters.page_size.toString())
   const qs = params.toString()
@@ -688,8 +695,7 @@ export async function fetchFailureCodes(type: string) {
 }
 
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 历史遗留未类型化函数：改具体类型需连带改调用方，单独一轮处理
-export async function fetchCalibrationPlans(filters: any = {}) {
+export async function fetchCalibrationPlans(filters: CalibrationPlanFilters = {}) {
   const params = new URLSearchParams()
   if (filters.equipment_id) params.append('equipment_id', filters.equipment_id)
   if (filters.status) params.append('status', filters.status)
@@ -700,8 +706,7 @@ export async function fetchCalibrationPlans(filters: any = {}) {
 }
 
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 历史遗留未类型化函数：改具体类型需连带改调用方，单独一轮处理
-export async function fetchCalibrationRecords(filters: any = {}) {
+export async function fetchCalibrationRecords(filters: CalibrationRecordFilters = {}) {
   const params = new URLSearchParams()
   if (filters.equipment_id) params.append('equipment_id', filters.equipment_id)
   if (filters.plan_id) params.append('plan_id', filters.plan_id)
@@ -712,8 +717,7 @@ export async function fetchCalibrationRecords(filters: any = {}) {
 }
 
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 历史遗留未类型化函数：改具体类型需连带改调用方，单独一轮处理
-export async function fetchMaintenancePlans(filters: any = {}) {
+export async function fetchMaintenancePlans(filters: MaintenancePlanFilters = {}) {
   const params = new URLSearchParams()
   if (filters.equipment_id) params.append('equipment_id', filters.equipment_id)
   if (filters.status) params.append('status', filters.status)
@@ -731,8 +735,7 @@ export async function fetchOverdueMaintenancePlans(days?: number) {
 }
 
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 历史遗留未类型化函数：改具体类型需连带改调用方，单独一轮处理
-export async function fetchSpareParts(filters: any = {}) {
+export async function fetchSpareParts(filters: SparePartFilters = {}) {
   const params = new URLSearchParams()
   if (filters.category) params.append('category', filters.category)
   if (filters.keyword) params.append('keyword', filters.keyword)
@@ -746,10 +749,29 @@ export async function fetchSpareParts(filters: any = {}) {
 export async function fetchStockWarnings() {
   return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/spare-parts/stock/warnings`)
 }
-export async function batchDeleteEquipmentsApi(ids: string[], headers: Record<string, string>) {
+export async function batchDeleteEquipmentsApi(
+  ids: components['schemas']['BatchDeleteRequest']['ids'],
+  headers: Record<string, string>,
+) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/equipment/equipments/batch-delete`, {
     method: 'POST',
     body: JSON.stringify({ ids }),
     headers,
   })
+}
+
+export async function syncEquipmentExcelApi(
+  formData: FormData,
+  dryRun: boolean,
+  headers?: Record<string, string>,
+): Promise<components['schemas']['EquipmentSyncResult']> {
+  const qs = dryRun ? '?dry_run=true' : ''
+  return apiFetchData<components['schemas']['EquipmentSyncResult']>(
+    `${getApiBaseUrl()}/api/v1/equipment/equipments/sync-excel${qs}`,
+    {
+      method: 'POST',
+      body: formData,
+      headers,
+    },
+  )
 }

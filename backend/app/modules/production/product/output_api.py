@@ -10,7 +10,6 @@ from typing import Any, Literal, cast
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Query, Response, UploadFile
-from fastapi.responses import StreamingResponse
 from sqlalchemy import and_, not_, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -60,6 +59,8 @@ _EXCEL_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml
 _EXPORT_OBJECT_PREFIX = "production-exports"
 _STORAGE_MODULE = "production"
 _EXPORT_JOB_NAME = "production.product-output-export"
+_ANNUAL_REVIEW_EXPORT_JOB_NAME = "production.annual-review-export"
+_EXPORT_JOB_NAMES = frozenset({_EXPORT_JOB_NAME, _ANNUAL_REVIEW_EXPORT_JOB_NAME})
 _IMPORT_BITABLE_JOB_NAME = "production.import-from-bitable"
 
 _JobStatus = Literal["running", "done", "failed"]
@@ -79,7 +80,7 @@ async def get_workshops(
     return DataResponse(data=WORKSHOP_CHOICES)
 
 
-@router.get("/product-output", summary="获取产量记录列表")
+@router.get("/product-output", response_model=ProductOutputListApiResponse, summary="获取产量记录列表")
 async def get_product_outputs(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("production:product-output:read")),
@@ -116,7 +117,7 @@ async def get_product_outputs(
     )
 
 
-@router.get("/product-output/summary", summary="获取汇总统计")
+@router.get("/product-output/summary", response_model=SummaryApiResponse, summary="获取汇总统计")
 async def get_product_outputs_summary(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("production:product-output:read")),
@@ -214,15 +215,20 @@ def _build_export_workbook(records: list[Any]) -> bytes:
     return output.getvalue()
 
 
-async def _store_export_artifact(content: bytes) -> dict[str, Any]:
+async def _store_export_artifact(
+    content: bytes,
+    *,
+    filename: str | None = None,
+    ascii_filename: str | None = None,
+) -> dict[str, Any]:
     """把导出的 XLSX 存入对象存储，返回可供下载端点使用的描述。"""
     timestamp = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
     object_key = f"{_EXPORT_OBJECT_PREFIX}/{uuid.uuid4()}.xlsx"
     await asyncio.to_thread(upload_object, _STORAGE_MODULE, object_key, content, len(content), _EXCEL_MEDIA_TYPE)
     return {
         "object_key": object_key,
-        "filename": f"产量记录_{timestamp}.xlsx",
-        "ascii_filename": f"product_outputs_{timestamp}.xlsx",
+        "filename": filename or f"产量记录_{timestamp}.xlsx",
+        "ascii_filename": ascii_filename or f"product_outputs_{timestamp}.xlsx",
         "media_type": _EXCEL_MEDIA_TYPE,
     }
 
@@ -268,7 +274,7 @@ async def get_export_job(
     db: AsyncSession = Depends(get_db),
 ) -> AsyncJobStateResponse:
     job = await JobRepository(db).get(job_id)
-    if job is None or job.name != _EXPORT_JOB_NAME:
+    if job is None or job.name not in _EXPORT_JOB_NAMES:
         raise NotFoundException("导出任务", str(job_id))
     state = AsyncJobState(
         job_id=str(job.id),
@@ -291,7 +297,7 @@ async def download_export_job(
     db: AsyncSession = Depends(get_db),
 ) -> Response:
     job = await JobRepository(db).get(job_id)
-    if job is None or job.name != _EXPORT_JOB_NAME or job.state != JOB_DONE or not isinstance(job.result, dict):
+    if job is None or job.name not in _EXPORT_JOB_NAMES or job.state != JOB_DONE or not isinstance(job.result, dict):
         raise NotFoundException("导出文件", str(job_id))
     object_key = job.result.get("object_key")
     filename = job.result.get("filename")
@@ -323,20 +329,11 @@ async def get_annual_review(
     return AnnualReviewApiResponse(data=data)
 
 
-@router.get("/product-output/annual-review/export", summary="导出年度回顾Excel")
-async def export_annual_review(
-    current_user: RequiredUser,
-    ctx: PermissionContext = Depends(require_permission("production:product-output:export")),
-    year: int = Query(..., description="年份"),
-    db: AsyncSession = Depends(get_db),
-) -> StreamingResponse:
-    """导出年度回顾Excel"""
+def _build_annual_review_workbook(data: Any) -> bytes:
+    """构建年度回顾 4-Sheet Excel 二进制内容。"""
     from io import BytesIO
 
     from openpyxl import Workbook
-
-    service = ProductOutputService(db)
-    data = await service.get_annual_review(year)
 
     wb = Workbook()
 
@@ -371,19 +368,44 @@ async def export_annual_review(
     for tp in data.top_products:
         ws4.append([tp.rank, tp.product_name, tp.workshop, tp.total_weight, tp.batch_count, tp.avg_weight])
 
-    # 输出Excel
     output = BytesIO()
     wb.save(output)
-    output.seek(0)
-
-    return StreamingResponse(
-        output,
-        media_type=_EXCEL_MEDIA_TYPE,
-        headers={"Content-Disposition": f"attachment; filename*=UTF-8''annual_review_{year}.xlsx"},
-    )
+    return output.getvalue()
 
 
-@router.get("/product-output/{record_id}", summary="获取产量记录详情")
+@router.post(
+    "/product-output/annual-review/export",
+    summary="提交年度回顾Excel导出任务（异步）",
+    response_model=AsyncJobAcceptedResponse,
+    status_code=202,
+)
+async def export_annual_review(
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("production:product-output:export")),
+    year: int = Query(..., description="年份"),
+) -> AsyncJobAcceptedResponse:
+    """导出年度回顾 Excel（异步任务：轮询 /export-jobs/{job_id}，完成后经 /download 下载）"""
+
+    async def _run(_job_id: uuid.UUID) -> dict[str, Any]:
+        try:
+            async with async_session_factory() as job_db:
+                service = ProductOutputService(job_db)
+                data = await service.get_annual_review(year)
+                content = _build_annual_review_workbook(data)
+            return await _store_export_artifact(
+                content,
+                filename=f"年度回顾_{year}年.xlsx",
+                ascii_filename=f"annual_review_{year}.xlsx",
+            )
+        except Exception as exc:
+            logger.exception("年度回顾导出失败", extra={"biz_module": "production", "year": year})
+            raise RuntimeError("导出失败，请稍后重试") from exc
+
+    job_id = await submit_job(_ANNUAL_REVIEW_EXPORT_JOB_NAME, _run)
+    return AsyncJobAcceptedResponse(data=AsyncJobAccepted(job_id=str(job_id)))
+
+
+@router.get("/product-output/{record_id}", response_model=ProductOutputApiResponse, summary="获取产量记录详情")
 async def get_product_output(
     record_id: uuid.UUID,
     current_user: RequiredUser,
@@ -398,7 +420,7 @@ async def get_product_output(
     return ProductOutputApiResponse(data=ProductOutputResponse.model_validate(record))
 
 
-@router.post("/product-output", summary="新建产量记录")
+@router.post("/product-output", response_model=ProductOutputApiResponse, summary="新建产量记录")
 async def create_product_output(
     data: ProductOutputCreate,
     current_user: RequiredUser,
@@ -414,7 +436,7 @@ async def create_product_output(
     )
 
 
-@router.put("/product-output/{record_id}", summary="更新产量记录")
+@router.put("/product-output/{record_id}", response_model=ProductOutputApiResponse, summary="更新产量记录")
 async def update_product_output(
     record_id: uuid.UUID,
     data: ProductOutputUpdate,

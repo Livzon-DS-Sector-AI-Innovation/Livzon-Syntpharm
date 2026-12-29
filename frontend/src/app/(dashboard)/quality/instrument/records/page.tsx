@@ -4,6 +4,7 @@ import { useAppError } from '@/components/common/AppErrorProvider'
 import { useState } from 'react'
 import { useIsMobile } from '@/hooks/useMediaQuery'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { PageHeader } from '@/components/ui'
 import {
   Card,
   Table,
@@ -195,10 +196,6 @@ export default function CalibrationRecordsPage() {
     }
   }
 
-  const generateCalibrationNo = () => {
-    return `CAL${dayjs().format('YYYYMMDDHHmmss')}`
-  }
-
   const handleCreateSubmit = async () => {
     try {
       const values = await createForm.validateFields()
@@ -207,7 +204,6 @@ export default function CalibrationRecordsPage() {
 
       const submitData: CalibrationRecordCreate = {
         instrument_id: values.instrument_id,
-        calibration_no: values.calibration_no || generateCalibrationNo(),
         calibration_date: values.calibration_date.format('YYYY-MM-DD'),
         calibration_end_date: values.calibration_end_date?.format('YYYY-MM-DD'),
         calibration_method: values.calibration_method,
@@ -255,7 +251,6 @@ export default function CalibrationRecordsPage() {
         is_scheduled: values.is_scheduled,
         scheduled_date: values.scheduled_date?.format('YYYY-MM-DD'),
         remark: values.remark,
-        is_active: values.is_active,
       }
       setSubmitLoading(true)
       await updateCalibrationRecord(editRecord.id, submitData)
@@ -334,32 +329,33 @@ export default function CalibrationRecordsPage() {
 
   return (
     <div className="instrument-page">
-      <div className="instrument-toolbar">
-        <div>
-          <h1 style={{ fontSize: isMobile ? '18px' : '24px', fontWeight: 700, margin: 0, color: '#1f2937' }}>校准记录</h1>
-          <p style={{ fontSize: isMobile ? '12px' : '14px', color: '#6b7280', margin: '4px 0 0 0' }}>管理仪器校准记录，追踪校准周期</p>
-        </div>
-        <Space wrap size={8}>
-          {!isMobile && (
-            <Space>
-              <Button
-                type={viewMode === 'table' ? 'primary' : 'default'}
-                icon={<TableOutlined />}
-                onClick={() => setViewModeOverride('table')}
-                size="small"
-              >表格</Button>
-              <Button
-                type={viewMode === 'card' ? 'primary' : 'default'}
-                icon={<AppstoreOutlined />}
-                onClick={() => setViewModeOverride('card')}
-                size="small"
-              >卡片</Button>
-            </Space>
-          )}
-          <Button icon={<ReloadOutlined />} onClick={() => refetch()} loading={loading} size={isMobile ? 'small' : 'middle'}>刷新</Button>
-          <Button type="primary" icon={<PlusOutlined />} onClick={handleCreate} size={isMobile ? 'small' : 'middle'}>新增记录</Button>
-        </Space>
-      </div>
+      <PageHeader
+        title="校准记录"
+        subtitle="管理仪器校准记录，追踪校准周期"
+        className="mb-4"
+        actions={
+          <Space wrap size={8}>
+            {!isMobile && (
+              <Space>
+                <Button
+                  type={viewMode === 'table' ? 'primary' : 'default'}
+                  icon={<TableOutlined />}
+                  onClick={() => setViewModeOverride('table')}
+                  size="small"
+                >表格</Button>
+                <Button
+                  type={viewMode === 'card' ? 'primary' : 'default'}
+                  icon={<AppstoreOutlined />}
+                  onClick={() => setViewModeOverride('card')}
+                  size="small"
+                >卡片</Button>
+              </Space>
+            )}
+            <Button icon={<ReloadOutlined />} onClick={() => refetch()} loading={loading} size={isMobile ? 'small' : 'middle'}>刷新</Button>
+            <Button type="primary" icon={<PlusOutlined />} onClick={handleCreate} size={isMobile ? 'small' : 'middle'}>新增记录</Button>
+          </Space>
+        }
+      />
 
       <Card style={{ borderRadius: 12, border: '1px solid #e5e7eb', marginBottom: 16 }}>
         <div className="records-search-area">
@@ -536,7 +532,7 @@ export default function CalibrationRecordsPage() {
         <Form form={editForm} layout="vertical">
           <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 12 }}>
             <Form.Item label="关联仪器">
-              <Input value={editRecord?.instrument_name} disabled />
+              <Input value={editRecord?.instrument_name ?? ''} disabled />
             </Form.Item>
             <Form.Item label="校准单据编号">
               <Input value={editRecord?.calibration_no} disabled />

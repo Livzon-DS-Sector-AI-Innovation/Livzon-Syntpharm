@@ -86,13 +86,13 @@ export default function CandidateCardView({
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-500">学校</span>
-                <span className="truncate max-w-[120px]" title={candidate.school}>
+                <span className="truncate max-w-[120px]" title={candidate.school ?? undefined}>
                   {candidate.school || '-'}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-500">专业</span>
-                <span className="truncate max-w-[120px]" title={candidate.major}>
+                <span className="truncate max-w-[120px]" title={candidate.major ?? undefined}>
                   {candidate.major || '-'}
                 </span>
               </div>

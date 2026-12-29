@@ -1,12 +1,8 @@
 /**
- * RD Project module TypeScript types
- * 
- * These are domain model types (response/view models) not covered by OpenAPI spec.
- * API input types (Create/Update) should use @/types/generated/schema.
- * Per AGENTS.md: "允许手写前端 UI 类型，例如表单状态、筛选条件、表格状态、下拉选项、ViewModel/display 类型"
+ * RD Project 模块类型定义（绑定 OpenAPI Generated Types）
  */
 
-// RdProject 类型定义（对齐后端 RdProject 模型）
+import type { components } from '@/types/generated/schema'
 
 export type RdProjectStage = 'initiation' | 'route_dev' | 'optimization' | 'pilot' | 'validation' | 'filing'
 export type RdProjectStatus = 'initiation' | 'active' | 'completed' | 'on_hold' | 'terminated'
@@ -18,141 +14,18 @@ export type RdTrackStatus = 'active' | 'paused' | 'completed' | 'closed'
 export type RdFindingType = 'identification' | 'classification' | 'control_strategy' | 'characterization'
 export type RdFindingConfidence = 'preliminary' | 'confirmed' | 'final'
 
-export interface RdProject {
-  id: string
-  name: string
-  api_name: string
-  cas_number: string | null
-  molecular_formula: string | null
-  molecular_weight: number | null
-  indication: string | null
-  project_type: string | null
-  status: RdProjectStatus
-  priority: RdProjectPriority
-  project_manager_id: string | null
-  start_date: string | null
-  target_filing_date: string | null
-  actual_filing_date: string | null
-  current_stage: RdProjectStage | null
-  overall_progress: number | null
-  notes: string | null
-  created_at: string
-  updated_at: string
-  created_by: string | null
-  updated_by: string | null
-}
-
-export interface RdMilestone {
-  id: string
-  project_id: string
-  title: string
-  milestone_type: RdMilestoneType | null
-  stage: string | null
-  status: string
-  planned_date: string | null
-  actual_date: string | null
-  decision: RdMilestoneDecision | null
-  decision_rationale: string | null
-  created_at: string
-  updated_at: string
-}
-
-export interface RdStageRecord {
-  id: string
-  project_id: string
-  stage: string
-  version: number
-  status: string
-  input_summary: Record<string, unknown> | null
-  input_references: Record<string, unknown> | null
-  output_summary: Record<string, unknown> | null
-  deliverables: Record<string, unknown> | null
-  gate_review_status: string | null
-  gate_reviewed_at: string | null
-  gate_reviewed_by: string | null
-  gate_hard_conditions: Record<string, unknown> | null
-  gate_soft_conditions: Record<string, unknown> | null
-  gate_review_notes: string | null
-  started_at: string | null
-  completed_at: string | null
-  created_at: string
-  updated_at: string
-}
-
-export interface RdResearchTrack {
-  id: string
-  project_id: string
-  type: RdTrackType
-  name: string
-  description: string | null
-  status: RdTrackStatus
-  priority: RdProjectPriority
-  owner_id: string | null
-  current_conclusion: string | null
-  conclusion_version: number
-  conclusion_confidence: RdFindingConfidence | null
-  active_stages: string[] | null
-  created_at: string
-  updated_at: string
-  // Extended fields (from detail API)
+export type RdProject = components['schemas']['RdProjectResponse']
+export type RdMilestone = components['schemas']['RdMilestoneResponse']
+export type RdStageRecord = components['schemas']['RdStageRecordResponse']
+export type RdResearchFinding = components['schemas']['RdResearchFindingResponse']
+export type RdTrackConclusionVersion = components['schemas']['ConclusionVersionItem']
+export type RdResearchTrack = components['schemas']['RdResearchTrackResponse'] & {
   findings?: RdResearchFinding[]
   conclusion_history?: RdTrackConclusionVersion[]
 }
 
-export interface RdResearchFinding {
-  id: string
-  track_id: string
-  stage_record_id: string | null
-  finding_type: RdFindingType | null
-  data: Record<string, unknown> | null
-  conclusion: string | null
-  confidence: RdFindingConfidence
-  experiment_date: string | null
-  operator: string | null
-  experiment_conditions: Record<string, unknown> | null
-  materials_used: Record<string, unknown> | null
-  equipment_used: Record<string, unknown> | null
-  spectra_refs: Record<string, unknown> | null
-  analytical_results: Record<string, unknown> | null
-  observations: string | null
-  attachments: Record<string, unknown> | null
-  notes: string | null
-  version: number
-  created_at: string
-  updated_at: string
-  created_by: string | null
-  updated_by: string | null
-}
-
-export interface RdTrackConclusionVersion {
-  id: string
-  track_id: string
-  version: number
-  conclusion: string | null
-  confidence: RdFindingConfidence
-  change_summary: string | null
-  evidence_refs: Record<string, unknown> | null
-  author_id: string | null
-  created_at: string
-}
-
-export interface StageTransitionCheck {
-  allowed: boolean
-  current_stage: string
-  target_stage: string
-  hard_conditions: Record<string, boolean>
-  soft_conditions: Record<string, boolean>
-  hard_all_passed: boolean
-  soft_all_passed: boolean
-}
-
-export interface StageTransitionResult {
-  success: boolean
-  project_id: string
-  previous_stage: string
-  new_stage: string
-  check_result: StageTransitionCheck
-}
+export type StageTransitionCheck = components['schemas']['StageTransitionCheckResult']
+export type StageTransitionResult = components['schemas']['StageTransitionResult']
 
 export const STAGE_LABELS: Record<RdProjectStage, string> = {
   initiation: '立项',
@@ -173,77 +46,16 @@ export const TRACK_TYPE_LABELS: Record<RdTrackType, string> = {
   custom: '其他',
 }
 
-// ===== 中试研究类型 =====
+// ===== 中试研究 / 工艺验证 / 申报资料 =====
 
-export interface RdPilotStudy {
-  id: string
-  project_id: string
-  stage_record_id: string | null
-  material_balance: Record<string, unknown> | null
-  equipment_selection: Record<string, unknown> | null
-  engineering_calc: Record<string, unknown> | null
-  ehs_assessment: Record<string, unknown> | null
-  scale_up_effect: Record<string, unknown> | null
-  batch_no: string | null
-  batch_size: number | null
-  status: string
-  notes: string | null
-  created_at: string
-  updated_at: string
-}
-
-// ===== 工艺验证类型 =====
-
-export interface RdProcessValidation {
-  id: string
-  project_id: string
-  stage_record_id: string | null
-  validation_protocol: Record<string, unknown> | null
-  validation_batches: Record<string, unknown> | null
-  statistical_analysis: Record<string, unknown> | null
-  validation_conclusion: string | null
-  status: string
-  notes: string | null
-  created_at: string
-  updated_at: string
-}
-
-// ===== 申报资料类型 =====
-
-export interface RdRegistrationFiling {
-  id: string
-  project_id: string
-  stage_record_id: string | null
-  ctd_structure: Record<string, unknown> | null
-  filing_progress: Record<string, unknown> | null
-  supplementary_docs: Record<string, unknown> | null
-  status: string
-  notes: string | null
-  created_at: string
-  updated_at: string
-}
+export type RdPilotStudy = components['schemas']['RdPilotStudyResponse']
+export type RdProcessValidation = components['schemas']['RdProcessValidationResponse']
+export type RdRegistrationFiling = components['schemas']['RdRegistrationFilingResponse']
 
 // ===== 阶段交付物类型 =====
 
 export type RdDeliverableStatus = 'draft' | 'in_progress' | 'completed' | 'approved'
-
-export interface RdStageDeliverable {
-  id: string
-  project_id: string
-  stage: RdProjectStage
-  deliverable_type: string
-  title: string
-  status: RdDeliverableStatus
-  version: string
-  file_url: string | null
-  file_name: string | null
-  file_size: number | null
-  content: string | null
-  owner_id: string | null
-  created_by: string | null
-  created_at: string
-  updated_at: string
-}
+export type RdStageDeliverable = components['schemas']['RdStageDeliverableResponse']
 
 // 18 种交付物类型配置（与后端 DELIVERABLE_TYPES 同步）
 export const DELIVERABLE_TYPES: Record<RdProjectStage, { type: string; label: string }[]> = {
@@ -290,30 +102,7 @@ export const DELIVERABLE_STATUS_LABELS: Record<RdDeliverableStatus, string> = {
 
 export type RdExperimentType = 'reaction' | 'crystallization' | 'purification' | 'analysis' | 'stability' | 'other'
 export type RdExperimentStatus = 'planned' | 'in_progress' | 'completed' | 'failed'
-
-export interface RdExperimentLog {
-  id: string
-  project_id: string
-  stage_record_id: string | null
-  title: string
-  experiment_type: RdExperimentType
-  experiment_date: string | null
-  operator: string | null
-  status: RdExperimentStatus
-  objective: string | null
-  materials: Record<string, unknown> | null
-  equipment: Record<string, unknown> | null
-  procedure: string | null
-  process_params: Record<string, unknown> | null
-  observations: string | null
-  results: Record<string, unknown> | null
-  conclusion: string | null
-  issues: string | null
-  next_steps: string | null
-  notes: string | null
-  created_at: string
-  updated_at: string
-}
+export type RdExperimentLog = components['schemas']['RdExperimentLogResponse']
 
 export const EXPERIMENT_TYPE_LABELS: Record<RdExperimentType, string> = {
   reaction: '反应实验',
@@ -335,26 +124,7 @@ export const EXPERIMENT_STATUS_LABELS: Record<RdExperimentStatus, string> = {
 
 export type RdReportType = 'summary' | 'stage' | 'annual' | 'final' | 'custom'
 export type RdReportStatus = 'draft' | 'in_progress' | 'reviewed' | 'approved'
-
-export interface RdReport {
-  id: string
-  project_id: string
-  title: string
-  report_type: RdReportType
-  stage: string | null
-  status: RdReportStatus
-  version: string
-  content: string | null
-  summary: string | null
-  key_findings: Record<string, unknown> | null
-  recommendations: string | null
-  author_id: string | null
-  reviewer_id: string | null
-  reviewed_at: string | null
-  notes: string | null
-  created_at: string
-  updated_at: string
-}
+export type RdReport = components['schemas']['RdReportResponse']
 
 export const REPORT_TYPE_LABELS: Record<RdReportType, string> = {
   summary: '研发总结报告',
@@ -375,33 +145,7 @@ export const REPORT_STATUS_LABELS: Record<RdReportStatus, string> = {
 
 export type RdReviewStatus = 'pending' | 'approved' | 'rejected'
 export type RdApprovalStatus = 'pending' | 'approved' | 'rejected'
-
-export interface RdInitiation {
-  id: string
-  project_id: string
-  project_background: string | null
-  market_analysis: string | null
-  technical_feasibility: string | null
-  resource_requirements: Record<string, unknown> | null
-  timeline_plan: Record<string, unknown> | null
-  risk_assessment: Record<string, unknown> | null
-  expected_outcomes: string | null
-  applicant_id: string | null
-  application_date: string | null
-  review_status: RdReviewStatus
-  reviewer_id: string | null
-  review_date: string | null
-  review_comments: string | null
-  review_score: number | null
-  approval_status: RdApprovalStatus
-  approver_id: string | null
-  approval_date: string | null
-  approval_comments: string | null
-  attachments: Record<string, unknown> | null
-  notes: string | null
-  created_at: string
-  updated_at: string
-}
+export type RdInitiation = components['schemas']['RdInitiationResponse']
 
 export const REVIEW_STATUS_LABELS: Record<RdReviewStatus, string> = {
   pending: '待评审',
@@ -417,31 +161,9 @@ export const APPROVAL_STATUS_LABELS: Record<RdApprovalStatus, string> = {
 
 // ===== 交付物模板类型 =====
 
-export interface RdDeliverableTemplate {
-  id: string
-  name: string
-  deliverable_type: string
-  stage: string
-  description: string | null
-  template_content: string | null
-  template_structure: Record<string, unknown> | null
-  is_active: boolean
-  creator_id: string | null
-  created_at: string
-  updated_at: string
-}
+export type RdDeliverableTemplate = components['schemas']['RdDeliverableTemplateResponse']
 
 // ===== AI 报告生成类型 =====
 
-export interface RdReportGenerateRequest {
-  project_id: string
-  deliverable_type: string
-  template_id?: string
-  additional_context?: string
-}
-
-export interface RdReportGenerateResponse {
-  content: string
-  structure: Record<string, unknown> | null
-  data_sources: string[]
-}
+export type RdReportGenerateRequest = components['schemas']['RdReportGenerateRequest']
+export type RdReportGenerateResponse = components['schemas']['ResearchReportJobResult']

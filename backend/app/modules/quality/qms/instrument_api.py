@@ -3,18 +3,23 @@
 仪器设备台账、校准规则配置、校准记录的API接口
 """
 
+import base64
 import logging
-from datetime import UTC
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Body, Depends, File, Query, UploadFile
 from sqlalchemy import and_, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.database import get_db
-from app.core.deps import PermissionContext, RequiredUser, get_current_user, require_permission
-from app.core.exceptions import AppException, BadRequestException
+from app.core.database import async_session_factory, get_db
+from app.core.deps import PermissionContext, RequiredUser, require_permission
+from app.core.exceptions import AppException, BadRequestException, NotFoundException
+from app.core.job_repository import JobRepository
+from app.core.jobs import submit_job
+from app.core.llm import llm_client
 from app.core.secrets import decrypt_secret, mask_secret
 from app.modules.quality.qms.instrument_models import InstrumentCalibrationRecord
 from app.modules.quality.qms.instrument_schemas import (
@@ -28,7 +33,8 @@ from app.modules.quality.qms.instrument_schemas import (
     CalibrationRuleUpdate,
     # API Response Wrappers
     InstrumentApiResponse,
-    InstrumentApprovalApiResponse,
+    InstrumentAsyncJobState,
+    InstrumentAsyncJobStateApiResponse,
     # Instrument
     InstrumentCreate,
     InstrumentFeishuUserApiResponse,
@@ -36,11 +42,15 @@ from app.modules.quality.qms.instrument_schemas import (
     InstrumentMessageApiResponse,
     InstrumentRecordApiResponse,
     InstrumentRecordListApiResponse,
+    InstrumentRecordsForReminderApiResponse,
     InstrumentReminderConfigApiResponse,
     InstrumentReminderConfigListApiResponse,
+    InstrumentReminderSendApiResponse,
     InstrumentResponse,
     InstrumentRuleApiResponse,
     InstrumentRuleListApiResponse,
+    InstrumentUpcomingPlanApiResponse,
+    InstrumentUpcomingRecordsApiResponse,
     InstrumentUpdate,
     # ReminderConfig
     ReminderConfigCreate,
@@ -51,6 +61,10 @@ from app.modules.quality.qms.instrument_service import (
     CalibrationRuleService,
     InstrumentService,
     ReminderConfigService,
+)
+from app.shared.schemas import (
+    AsyncJobAccepted,
+    AsyncJobAcceptedResponse,
 )
 
 logger = logging.getLogger(__name__)
@@ -87,10 +101,6 @@ async def post(
     service: ReminderConfigService = Depends(get_reminder_config_service),
 ) -> Any:
     """通过手机号或邮箱获取飞书用户的 open_id"""
-    import logging
-
-    logger = logging.getLogger(__name__)
-
     if not mobile and not email:
         return InstrumentFeishuUserApiResponse(message="请提供手机号或邮箱", data={"open_id": None})
 
@@ -113,12 +123,11 @@ async def post(
             return InstrumentFeishuUserApiResponse(message="获取成功", data={"open_id": open_id})
         else:
             return InstrumentFeishuUserApiResponse(message="未找到该用户", data={"open_id": None})
-    except Exception as e:
-        # `extra` carries the context (`AGENTS.md:332`). The lookup key is not logged:
-        # `mobile`/`email` are personal data, and the rule reserves `extra` for
-        # identifiers, not for whatever happens to be in scope.
-        logger.error("获取飞书用户失败", extra={"config_id": str(config.id), "error": str(e)})
-        return InstrumentFeishuUserApiResponse(message=f"获取用户失败: {str(e)}", data={"open_id": None})
+    except Exception:
+        # Context uses identifiers only, excluding personal mobile/email lookup keys
+        # (see backend/AGENTS.md 日志规范).
+        logger.exception("获取飞书用户失败", extra={"biz_module": "quality", "config_id": str(config.id)})
+        return InstrumentFeishuUserApiResponse(message="获取用户失败，请检查飞书配置", data={"open_id": None})
 
 
 # ========== 提醒配置管理 API ==========
@@ -189,6 +198,12 @@ async def post(  # noqa: F811
             "remind_7_days": config.remind_7_days,
             "remind_overdue": config.remind_overdue,
             "is_active": config.is_active,
+            "last_remind_30_days": config.last_remind_30_days.isoformat() if config.last_remind_30_days else None,
+            "last_remind_14_days": config.last_remind_14_days.isoformat() if config.last_remind_14_days else None,
+            "last_remind_7_days": config.last_remind_7_days.isoformat() if config.last_remind_7_days else None,
+            "last_remind_overdue": config.last_remind_overdue.isoformat() if config.last_remind_overdue else None,
+            "created_at": config.created_at.isoformat(),
+            "updated_at": config.updated_at.isoformat(),
         },
     )
 
@@ -221,6 +236,12 @@ async def put(
             "remind_7_days": config.remind_7_days,
             "remind_overdue": config.remind_overdue,
             "is_active": config.is_active,
+            "last_remind_30_days": config.last_remind_30_days.isoformat() if config.last_remind_30_days else None,
+            "last_remind_14_days": config.last_remind_14_days.isoformat() if config.last_remind_14_days else None,
+            "last_remind_7_days": config.last_remind_7_days.isoformat() if config.last_remind_7_days else None,
+            "last_remind_overdue": config.last_remind_overdue.isoformat() if config.last_remind_overdue else None,
+            "created_at": config.created_at.isoformat(),
+            "updated_at": config.updated_at.isoformat(),
         },
     )
 
@@ -280,15 +301,14 @@ async def get(  # noqa: F811
 
 @router.post("", response_model=InstrumentApiResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
+    current_user: RequiredUser,
     data: InstrumentCreate,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:create")),
     service: InstrumentService = Depends(get_instrument_service),
-    current_user=Depends(get_current_user),
 ) -> Any:
     """创建仪器设备"""
     try:
-        user_id = current_user.id if current_user else None
-        instrument = await service.create_instrument(data, user_id)
+        instrument = await service.create_instrument(data, current_user.id)
         return InstrumentApiResponse(
             message="创建成功",
             data=InstrumentResponse.model_validate(instrument).model_dump(),
@@ -299,15 +319,14 @@ async def post(  # noqa: F811
 
 @router.post("/{instrument_id}/submit", response_model=InstrumentApiResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
+    current_user: RequiredUser,
     instrument_id: UUID,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:submit")),
     service: InstrumentService = Depends(get_instrument_service),
-    current_user=Depends(get_current_user),
 ) -> Any:
     """提交仪器审核"""
     try:
-        user_id = current_user.id if current_user else None
-        instrument = await service.submit_instrument(instrument_id, user_id)
+        instrument = await service.submit_instrument(instrument_id, current_user.id)
         return InstrumentApiResponse(
             message="提交成功",
             data=InstrumentResponse.model_validate(instrument).model_dump(),
@@ -318,20 +337,18 @@ async def post(  # noqa: F811
 
 @router.post("/{instrument_id}/approve", response_model=InstrumentApiResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
+    current_user: RequiredUser,
     instrument_id: UUID,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:approve")),
     approved: bool = Query(..., description="是否批准"),
     comments: str | None = Query(None, description="审批意见"),
     approval_type: str = Query("admin", description="审批类型：admin/qa"),
     service: InstrumentService = Depends(get_instrument_service),
-    current_user=Depends(get_current_user),
 ) -> Any:
     """审批仪器"""
     try:
-        user_id = current_user.id if current_user else None
-        user_name = current_user.username if current_user else None
         instrument = await service.approve_instrument(
-            instrument_id, approved, comments, approval_type, user_id, user_name
+            instrument_id, approved, comments, approval_type, current_user.id, current_user.username
         )
         return InstrumentApiResponse(
             message="审批完成",
@@ -343,15 +360,14 @@ async def post(  # noqa: F811
 
 @router.post("/{instrument_id}/activate", response_model=InstrumentApiResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
+    current_user: RequiredUser,
     instrument_id: UUID,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:create")),
     service: InstrumentService = Depends(get_instrument_service),
-    current_user=Depends(get_current_user),
 ) -> Any:
     """启用仪器"""
     try:
-        user_id = current_user.id if current_user else None
-        instrument = await service.activate_instrument(instrument_id, user_id)
+        instrument = await service.activate_instrument(instrument_id, current_user.id)
         return InstrumentApiResponse(
             message="启用成功",
             data=InstrumentResponse.model_validate(instrument).model_dump(),
@@ -362,16 +378,15 @@ async def post(  # noqa: F811
 
 @router.post("/{instrument_id}/deactivate", response_model=InstrumentApiResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
+    current_user: RequiredUser,
     instrument_id: UUID,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:create")),
     reason: str = Query(..., description="停用原因"),
     service: InstrumentService = Depends(get_instrument_service),
-    current_user=Depends(get_current_user),
 ) -> Any:
     """停用仪器"""
     try:
-        user_id = current_user.id if current_user else None
-        instrument = await service.deactivate_instrument(instrument_id, reason, user_id)
+        instrument = await service.deactivate_instrument(instrument_id, reason, current_user.id)
         return InstrumentApiResponse(
             message="停用成功",
             data=InstrumentResponse.model_validate(instrument).model_dump(),
@@ -397,7 +412,7 @@ async def get(  # noqa: F811
     )
 
 
-@router.get("/rules/{instrument_id}", response_model=InstrumentRuleListApiResponse)  # type: ignore[no-redef]
+@router.get("/rules/{instrument_id}", response_model=InstrumentRuleApiResponse)  # type: ignore[no-redef]
 async def get(  # noqa: F811
     current_user: RequiredUser,
     instrument_id: UUID,
@@ -460,12 +475,12 @@ async def delete(  # noqa: F811
     """删除校准规则"""
     try:
         await service.delete_rule(rule_id)
-        return {"message": "删除成功"}
+        return InstrumentMessageApiResponse(message="删除成功")
     except ValueError as e:
         raise BadRequestException(str(e))
 
 
-@router.get("/upcoming", response_model=InstrumentRecordListApiResponse)  # type: ignore[no-redef]
+@router.get("/upcoming", response_model=InstrumentUpcomingPlanApiResponse)  # type: ignore[no-redef]
 async def get(  # noqa: F811
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:read")),
@@ -474,7 +489,7 @@ async def get(  # noqa: F811
 ) -> Any:
     """获取即将到期的校准计划"""
     rules = await service.get_upcoming_calibrations(days)
-    return InstrumentRuleListApiResponse(
+    return InstrumentUpcomingPlanApiResponse(
         data=[
             {
                 "id": str(rule.id),
@@ -619,22 +634,21 @@ async def delete(  # noqa: F811
     """删除校准记录"""
     try:
         await service.delete_record(record_id)
-        return {"message": "删除成功"}
+        return InstrumentMessageApiResponse(message="删除成功")
     except ValueError as e:
         raise BadRequestException(str(e))
 
 
 @router.post("/records/{record_id}/submit", response_model=InstrumentRecordApiResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
+    current_user: RequiredUser,
     record_id: UUID,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:submit")),
     service: CalibrationRecordService = Depends(get_record_service),
-    current_user=Depends(get_current_user),
 ) -> Any:
     """提交校准记录"""
     try:
-        user_id = current_user.id if current_user else None
-        record = await service.submit_record(record_id, user_id)
+        record = await service.submit_record(record_id, current_user.id)
         return InstrumentRecordApiResponse(
             message="提交成功",
             data=CalibrationRecordResponse.model_validate(record).model_dump(),
@@ -643,21 +657,21 @@ async def post(  # noqa: F811
         raise BadRequestException(str(e))
 
 
-@router.post("/records/{record_id}/approve", response_model=InstrumentApprovalApiResponse)  # type: ignore[no-redef]
+@router.post("/records/{record_id}/approve", response_model=InstrumentRecordApiResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
+    current_user: RequiredUser,
     record_id: UUID,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:approve")),
     approved: bool = Query(..., description="是否批准"),
     comments: str | None = Query(None, description="审批意见"),
     approval_type: str = Query("admin", description="审批类型：admin/qa"),
     service: CalibrationRecordService = Depends(get_record_service),
-    current_user=Depends(get_current_user),
 ) -> Any:
     """审批校准记录"""
     try:
-        user_id = current_user.id if current_user else None
-        user_name = current_user.username if current_user else None
-        record = await service.approve_record(record_id, approved, comments, approval_type, user_id, user_name)
+        record = await service.approve_record(
+            record_id, approved, comments, approval_type, current_user.id, current_user.username
+        )
         return InstrumentRecordApiResponse(
             message="审批完成",
             data=CalibrationRecordResponse.model_validate(record).model_dump(),
@@ -681,7 +695,7 @@ async def get(  # noqa: F811
         instrument = await service.get_instrument(instrument_id)
         return InstrumentApiResponse(data=InstrumentResponse.model_validate(instrument).model_dump())
     except ValueError as e:
-        raise AppException(status_code=404, message=str(e))
+        raise NotFoundException(resource="仪器设备", resource_id=str(instrument_id)) from e
 
 
 @router.put("/{instrument_id}", response_model=InstrumentApiResponse)  # type: ignore[no-redef]
@@ -714,7 +728,7 @@ async def delete(  # noqa: F811
     """删除仪器设备"""
     try:
         await service.delete_instrument(instrument_id)
-        return {"message": "删除成功"}
+        return InstrumentMessageApiResponse(message="删除成功")
     except ValueError as e:
         raise BadRequestException(str(e))
 
@@ -722,41 +736,28 @@ async def delete(  # noqa: F811
 # ========== AI 识别 API ==========
 
 
-@router.post("/recognize", response_model=InstrumentApiResponse)  # type: ignore[no-redef]
+@router.post("/recognize", status_code=202, response_model=AsyncJobAcceptedResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:create")),
     file: UploadFile = File(..., description="仪器标签图片"),
-) -> Any:
-    """AI识别仪器标签图片，提取设备信息"""
+) -> AsyncJobAcceptedResponse:
+    """提交 AI 识别仪器标签后台任务（内存 Base64 直传 llm_client，轮询 GET /instrument/jobs/{job_id}）"""
     import json
-    import os
-    from pathlib import Path
 
-    # 检查文件类型
+    # 同步前置校验文件类型与内容
     if not file.content_type or not file.content_type.startswith("image/"):
         raise BadRequestException("请上传图片文件")
 
-    # 保存上传的文件到临时目录
-    backend_dir = Path(__file__).resolve().parent.parent.parent.parent
-    uploads_dir = backend_dir / "uploads" / "instrument_labels"
-    uploads_dir.mkdir(parents=True, exist_ok=True)
+    content = await file.read()
+    if not content:
+        raise BadRequestException("上传图片内容为空")
 
-    # 生成唯一文件名
-    suffix = Path(file.filename).suffix if file.filename else ".jpg"
-    temp_path = uploads_dir / f"temp_{os.urandom(8).hex()}{suffix}"
+    b64_image = base64.b64encode(content).decode("ascii")
+    image_data_url = f"data:{file.content_type};base64,{b64_image}"
+    uid = str(current_user.id)
 
-    try:
-        content = await file.read()
-        with open(temp_path, "wb") as f:
-            f.write(content)
-
-        # 调用 AI 识别
-        from app.modules.quality.ai.minimax_util import get_vision_util
-
-        vision_util = get_vision_util()
-
-        # 设备标签识别提示词
+    async def _run(_job_id: UUID) -> dict[str, Any]:
         prompt = """你是专业的设备标签信息识别专家，服务于制药行业GMP合规的实验室设备管理系统。\
 请从提供的设备标签图片中准确提取指定字段的信息。
 
@@ -776,13 +777,13 @@ async def post(  # noqa: F811
 4. 确保提取的信息准确无误，符合制药行业GMP管理的严谨要求
 5. 只返回JSON格式，不要有其他文字"""
 
-        # 使用相对路径（相对于后端根目录的uploads目录）
-        relative_path = f"/uploads/instrument_labels/{temp_path.name}"
-        result = await vision_util.recognize_image([relative_path], prompt)
-
-        # 解析AI返回的JSON结果
         try:
-            # 尝试提取JSON部分
+            result = await llm_client.chat_vision(prompt, [image_data_url])
+        except Exception as exc:
+            logger.exception("仪器标签识别失败", extra={"biz_module": "quality", "user_id": uid})
+            raise RuntimeError("识别失败，请稍后重试") from exc
+
+        try:
             json_str = result.strip()
             if json_str.startswith("```json"):
                 json_str = json_str[7:]
@@ -790,56 +791,39 @@ async def post(  # noqa: F811
                 json_str = json_str[3:]
             if json_str.endswith("```"):
                 json_str = json_str[:-3]
-
             recognized_data = json.loads(json_str.strip())
-
-            # 映射字段名到我们的格式
-            return InstrumentApiResponse(
-                message="识别成功",
-                data={
-                    "instrument_name": recognized_data.get("instrument_name", ""),
-                    "model": recognized_data.get("model", ""),
-                    "serial_no": recognized_data.get("serial_no", ""),
-                    "manufacturer": recognized_data.get("manufacturer", ""),
-                    "last_calibration_date": recognized_data.get("last_calibration_date", ""),
-                    "next_calibration_date": recognized_data.get("next_calibration_date", ""),
-                    "calibration_agency": recognized_data.get("calibration_agency", ""),
-                },
-            )
+            return {
+                "instrument_name": recognized_data.get("instrument_name", ""),
+                "model": recognized_data.get("model", ""),
+                "serial_no": recognized_data.get("serial_no", ""),
+                "manufacturer": recognized_data.get("manufacturer", ""),
+                "last_calibration_date": recognized_data.get("last_calibration_date", ""),
+                "next_calibration_date": recognized_data.get("next_calibration_date", ""),
+                "calibration_agency": recognized_data.get("calibration_agency", ""),
+            }
         except json.JSONDecodeError:
-            # AI返回的不是有效JSON，直接返回原始结果
-            return InstrumentApiResponse(
-                message="识别完成，请核对结果",
-                data={
-                    "raw_result": result,
-                    "instrument_name": "",
-                    "model": "",
-                    "serial_no": "",
-                    "manufacturer": "",
-                    "last_calibration_date": "",
-                    "next_calibration_date": "",
-                    "calibration_agency": "",
-                },
-            )
+            return {
+                "raw_result": result,
+                "instrument_name": "",
+                "model": "",
+                "serial_no": "",
+                "manufacturer": "",
+                "last_calibration_date": "",
+                "next_calibration_date": "",
+                "calibration_agency": "",
+            }
 
-    except ValueError as e:
-        raise BadRequestException(str(e))
-    except Exception as e:
-        raise AppException(status_code=500, message=f"识别失败: {str(e)}")
-    finally:
-        # 清理临时文件
-        if temp_path.exists():
-            try:
-                os.remove(temp_path)
-            except Exception:
-                logger.exception("Failed to remove temporary instrument label file at %s", temp_path)
-                pass
+    job_id = await submit_job("quality.instrument-recognize", _run)
+    return AsyncJobAcceptedResponse(
+        message="标签识别任务已提交",
+        data=AsyncJobAccepted(job_id=str(job_id)),
+    )
 
 
 # ========== 校准记录到期提醒 API ==========
 
 
-@router.get("/record/upcoming", response_model=InstrumentRecordListApiResponse)  # type: ignore[no-redef]
+@router.get("/record/upcoming", response_model=InstrumentUpcomingRecordsApiResponse)  # type: ignore[no-redef]
 async def get(  # noqa: F811
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:read")),
@@ -873,7 +857,7 @@ async def get(  # noqa: F811
             }
         )
 
-    return InstrumentRecordListApiResponse(
+    return InstrumentUpcomingRecordsApiResponse(
         message="获取成功",
         data={
             "items": items,
@@ -883,7 +867,7 @@ async def get(  # noqa: F811
     )
 
 
-@router.get("/record/for-reminder", response_model=InstrumentRecordListApiResponse)  # type: ignore[no-redef]
+@router.get("/record/for-reminder", response_model=InstrumentRecordsForReminderApiResponse)  # type: ignore[no-redef]
 async def get(  # noqa: F811
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:read")),
@@ -892,10 +876,10 @@ async def get(  # noqa: F811
 ) -> Any:
     """获取需要提醒的记录（超期 + 即将到期）"""
     result = await service.get_records_for_reminder(days=days)
-    return InstrumentRecordListApiResponse(message="获取成功", data=result)
+    return InstrumentRecordsForReminderApiResponse(message="获取成功", data=result)
 
 
-@router.post("/record/remind", response_model=InstrumentMessageApiResponse)  # type: ignore[no-redef]
+@router.post("/record/remind", response_model=InstrumentReminderSendApiResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
     current_user: RequiredUser,
     config_id: UUID = Query(..., description="提醒配置ID"),
@@ -945,7 +929,7 @@ async def post(  # noqa: F811
         raise AppException(status_code=500, message=f"获取提醒记录失败: {str(e)}")
 
     if not records and not overdue_records:
-        return InstrumentMessageApiResponse(message="没有需要提醒的校准记录", data={"sent": False, "count": 0})
+        return InstrumentReminderSendApiResponse(message="没有需要提醒的校准记录", data={"sent": False, "count": 0})
 
     # 构建消息内容
     now_utc = datetime.now(UTC)
@@ -1019,11 +1003,18 @@ async def post(  # noqa: F811
                 content=content,
             )
             logger.info(
-                f"成功发送校准提醒到 {receive_id_type}: {chat_id}，"
-                f"共 {total_count} 条记录（超期{overdue_count}条，即将到期{upcoming_count}条）"
+                "成功发送校准提醒",
+                extra={
+                    "biz_module": "quality",
+                    "receive_id_type": receive_id_type,
+                    "chat_id": chat_id,
+                    "total_count": total_count,
+                    "overdue_count": overdue_count,
+                    "upcoming_count": upcoming_count,
+                },
             )
 
-            return InstrumentMessageApiResponse(
+            return InstrumentReminderSendApiResponse(
                 message="发送成功",
                 data={
                     "sent": True,
@@ -1035,127 +1026,190 @@ async def post(  # noqa: F811
                 },
             )
         except Exception as e:
-            logger.error(
+            logger.exception(
                 "发送飞书提醒失败",
-                extra={"chat_id": chat_id, "receive_id_type": receive_id_type, "error": str(e)},
+                extra={"biz_module": "quality", "chat_id": chat_id, "receive_id_type": receive_id_type},
             )
-            raise AppException(status_code=500, message=f"发送失败: {str(e)}")
+            raise AppException(status_code=500, message="发送飞书提醒失败") from e
 
 
 # ========== 自动提醒触发 API ==========
 
 
-@router.post("/reminder/auto-trigger", response_model=InstrumentMessageApiResponse)  # type: ignore[no-redef]
+async def _run_auto_trigger_reminders(job_id: UUID) -> dict[str, Any]:
+    """后台执行仪器校准自动提醒任务（使用独立数据库会话，避免阻塞 HTTP 请求）。"""
+    async with async_session_factory() as session:
+        service = ReminderConfigService(session)
+        record_service = CalibrationRecordService(session)
+        configs = await service.list_active_configs()
+
+        results = []
+        now = datetime.now()
+
+        for config in configs:
+            if not config.chat_id:
+                continue
+
+            config_results: dict[str, Any] = {"config_name": config.name, "sent": [], "errors": []}
+
+            # 30天提醒
+            if config.remind_30_days:
+                if not config.last_remind_30_days or (now - config.last_remind_30_days).days >= 1:
+                    try:
+                        records = await record_service.get_upcoming_records(days=30)
+                        records_30 = [
+                            r
+                            for r in records
+                            if r.valid_until and 28 <= (r.valid_until.replace(tzinfo=None) - now).days <= 32
+                        ]
+                        if records_30:
+                            await _send_reminder(records_30, config, "30天")
+                            await service.repository.update(config.id, {"last_remind_30_days": now})
+                            config_results["sent"].append(f"30天提醒: {len(records_30)}条")
+                    except Exception as e:
+                        logger.exception(
+                            "自动校准提醒发送失败",
+                            extra={
+                                "biz_module": "quality",
+                                "job_id": str(job_id),
+                                "config_id": str(config.id),
+                                "reminder_type": "30天",
+                            },
+                        )
+                        config_results["errors"].append(f"30天提醒失败: {str(e)}")
+
+            # 14天提醒
+            if config.remind_14_days:
+                if not config.last_remind_14_days or (now - config.last_remind_14_days).days >= 1:
+                    try:
+                        records = await record_service.get_upcoming_records(days=14)
+                        records_14 = [
+                            r
+                            for r in records
+                            if r.valid_until and 12 <= (r.valid_until.replace(tzinfo=None) - now).days <= 16
+                        ]
+                        if records_14:
+                            await _send_reminder(records_14, config, "14天")
+                            await service.repository.update(config.id, {"last_remind_14_days": now})
+                            config_results["sent"].append(f"14天提醒: {len(records_14)}条")
+                    except Exception as e:
+                        logger.exception(
+                            "自动校准提醒发送失败",
+                            extra={
+                                "biz_module": "quality",
+                                "job_id": str(job_id),
+                                "config_id": str(config.id),
+                                "reminder_type": "14天",
+                            },
+                        )
+                        config_results["errors"].append(f"14天提醒失败: {str(e)}")
+
+            # 7天提醒
+            if config.remind_7_days:
+                if not config.last_remind_7_days or (now - config.last_remind_7_days).days >= 1:
+                    try:
+                        records = await record_service.get_upcoming_records(days=7)
+                        records_7 = [
+                            r
+                            for r in records
+                            if r.valid_until and 5 <= (r.valid_until.replace(tzinfo=None) - now).days <= 9
+                        ]
+                        if records_7:
+                            await _send_reminder(records_7, config, "7天")
+                            await service.repository.update(config.id, {"last_remind_7_days": now})
+                            config_results["sent"].append(f"7天提醒: {len(records_7)}条")
+                    except Exception as e:
+                        logger.exception(
+                            "自动校准提醒发送失败",
+                            extra={
+                                "biz_module": "quality",
+                                "job_id": str(job_id),
+                                "config_id": str(config.id),
+                                "reminder_type": "7天",
+                            },
+                        )
+                        config_results["errors"].append(f"7天提醒失败: {str(e)}")
+
+            # 超期提醒
+            if config.remind_overdue:
+                if not config.last_remind_overdue or (now - config.last_remind_overdue).days >= 1:
+                    try:
+                        result = await record_service.session.execute(
+                            select(InstrumentCalibrationRecord)
+                            .options(selectinload(InstrumentCalibrationRecord.instrument))
+                            .where(
+                                and_(
+                                    ~InstrumentCalibrationRecord.is_deleted,
+                                    InstrumentCalibrationRecord.status == "active",
+                                    InstrumentCalibrationRecord.valid_until.isnot(None),
+                                    InstrumentCalibrationRecord.valid_until < now,
+                                )
+                            )
+                            .order_by(InstrumentCalibrationRecord.valid_until)
+                        )
+                        overdue_records = list(result.scalars().all())
+                        if overdue_records:
+                            await _send_reminder(overdue_records, config, "已超期", is_overdue=True)
+                            await service.repository.update(config.id, {"last_remind_overdue": now})
+                            config_results["sent"].append(f"超期提醒: {len(overdue_records)}条")
+                    except Exception as e:
+                        logger.exception(
+                            "自动校准提醒发送失败",
+                            extra={
+                                "biz_module": "quality",
+                                "job_id": str(job_id),
+                                "config_id": str(config.id),
+                                "reminder_type": "已超期",
+                            },
+                        )
+                        config_results["errors"].append(f"超期提醒失败: {str(e)}")
+
+            results.append(config_results)
+
+        await session.commit()
+        return {"results": results}
+
+
+@router.post("/reminder/auto-trigger", status_code=202, response_model=AsyncJobAcceptedResponse)  # type: ignore[no-redef]
 async def post(  # noqa: F811
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:instrument:create")),
-    service: ReminderConfigService = Depends(get_reminder_config_service),
-    record_service: CalibrationRecordService = Depends(get_record_service),
-) -> Any:
-    """触发自动提醒（可由定时任务调用）"""
-    from datetime import datetime
+) -> AsyncJobAcceptedResponse:
+    """触发自动提醒后台任务（返回 job_id，通过 GET /instrument/jobs/{job_id} 轮询结果）"""
+    job_id = await submit_job("quality.instrument-auto-reminder", _run_auto_trigger_reminders)
+    return AsyncJobAcceptedResponse(
+        message="自动提醒任务已提交",
+        data=AsyncJobAccepted(job_id=str(job_id)),
+    )
 
-    logging.getLogger(__name__)
 
-    # 获取所有启用的配置
-    configs = await service.list_active_configs()
+@router.get("/jobs/{job_id}", response_model=InstrumentAsyncJobStateApiResponse, summary="查询仪器模块后台任务状态")  # type: ignore[no-redef]
+async def get(  # noqa: F811
+    job_id: str,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("quality:instrument:read")),
+    db: AsyncSession = Depends(get_db),
+) -> InstrumentAsyncJobStateApiResponse:
+    """查询仪器模块异步任务状态（running / done / failed）"""
+    try:
+        parsed_id = UUID(job_id)
+    except ValueError as exc:
+        raise NotFoundException("任务") from exc
 
-    results = []
-    now = datetime.now()
+    job = await JobRepository(db).get(parsed_id)
+    if job is None:
+        raise NotFoundException("任务")
 
-    for config in configs:
-        if not config.chat_id:
-            continue
-
-        config_results = {"config_name": config.name, "sent": [], "errors": []}
-
-        # 30天提醒
-        if config.remind_30_days:
-            if not config.last_remind_30_days or (now - config.last_remind_30_days).days >= 1:
-                try:
-                    records = await record_service.get_upcoming_records(days=30)
-                    # 只取刚好30天左右的记录
-                    records_30 = [
-                        r
-                        for r in records
-                        if r.valid_until and 28 <= (r.valid_until.replace(tzinfo=None) - now).days <= 32
-                    ]
-                    if records_30:
-                        await _send_reminder(records_30, config, "30天")
-                        await service.repository.update(config.id, {"last_remind_30_days": now})
-                        config_results["sent"].append(f"30天提醒: {len(records_30)}条")
-                except Exception as e:
-                    config_results["errors"].append(f"30天提醒失败: {str(e)}")
-
-        # 14天提醒
-        if config.remind_14_days:
-            if not config.last_remind_14_days or (now - config.last_remind_14_days).days >= 1:
-                try:
-                    records = await record_service.get_upcoming_records(days=14)
-                    records_14 = [
-                        r
-                        for r in records
-                        if r.valid_until and 12 <= (r.valid_until.replace(tzinfo=None) - now).days <= 16
-                    ]
-                    if records_14:
-                        await _send_reminder(records_14, config, "14天")
-                        await service.repository.update(config.id, {"last_remind_14_days": now})
-                        config_results["sent"].append(f"14天提醒: {len(records_14)}条")
-                except Exception as e:
-                    config_results["errors"].append(f"14天提醒失败: {str(e)}")
-
-        # 7天提醒
-        if config.remind_7_days:
-            if not config.last_remind_7_days or (now - config.last_remind_7_days).days >= 1:
-                try:
-                    records = await record_service.get_upcoming_records(days=7)
-                    records_7 = [
-                        r
-                        for r in records
-                        if r.valid_until and 5 <= (r.valid_until.replace(tzinfo=None) - now).days <= 9
-                    ]
-                    if records_7:
-                        await _send_reminder(records_7, config, "7天")
-                        await service.repository.update(config.id, {"last_remind_7_days": now})
-                        config_results["sent"].append(f"7天提醒: {len(records_7)}条")
-                except Exception as e:
-                    config_results["errors"].append(f"7天提醒失败: {str(e)}")
-
-        # 超期提醒
-        if config.remind_overdue:
-            if not config.last_remind_overdue or (now - config.last_remind_overdue).days >= 1:
-                try:
-                    from app.modules.quality.qms.instrument_repository import (
-                        CalibrationRecordRepository,
-                    )
-
-                    CalibrationRecordRepository(record_service.session)
-                    # 查询已超期的记录
-                    overdue_records = []
-                    result = await record_service.session.execute(
-                        select(InstrumentCalibrationRecord)
-                        .options(selectinload(InstrumentCalibrationRecord.instrument))
-                        .where(
-                            and_(
-                                ~InstrumentCalibrationRecord.is_deleted,
-                                InstrumentCalibrationRecord.status == "active",
-                                InstrumentCalibrationRecord.valid_until.isnot(None),
-                                InstrumentCalibrationRecord.valid_until < now,
-                            )
-                        )
-                        .order_by(InstrumentCalibrationRecord.valid_until)
-                    )
-                    overdue_records = list(result.scalars().all())
-                    if overdue_records:
-                        await _send_reminder(overdue_records, config, "已超期", is_overdue=True)
-                        await service.repository.update(config.id, {"last_remind_overdue": now})
-                        config_results["sent"].append(f"超期提醒: {len(overdue_records)}条")
-                except Exception as e:
-                    config_results["errors"].append(f"超期提醒失败: {str(e)}")
-
-        results.append(config_results)
-
-    return InstrumentMessageApiResponse(message="自动提醒执行完成", data={"results": results})
+    return InstrumentAsyncJobStateApiResponse(
+        data=InstrumentAsyncJobState.model_validate(
+            {
+                "job_id": str(job.id),
+                "status": job.state,
+                "result": job.result,
+                "error": job.error,
+            }
+        )
+    )
 
 
 async def _send_reminder(records, config, reminder_type, is_overdue=False) -> Any:  # type: ignore[no-untyped-def]

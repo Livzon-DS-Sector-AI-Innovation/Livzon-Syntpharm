@@ -203,13 +203,13 @@ export const moduleMenus: ModuleMenu[] = [
           { key: "ai-log", label: "AI日志", path: "/quality/ai-log" },
         ],
       },
-      // ── 质量事件平台（父节点本身可点击进入看盘） ──
+      // ── 智能QA（父节点本身可点击进入看盘） ──
       {
         key: "deviation-mgmt",
-        label: "质量事件平台",
+        label: "智能QA",
         path: "/quality/deviation",
         children: [
-          { key: "deviation-ledger", label: "质量事件台账", path: "/quality/deviation/ledger" },
+          { key: "deviation-ledger", label: "质量事项", path: "/quality/deviation/ledger" },
           { key: "deviation-new", label: "新建偏差", path: "/quality/deviation/new" },
         ],
       },
@@ -484,6 +484,12 @@ export const moduleMenus: ModuleMenu[] = [
     path: "/environment",
     children: [
       { key: "environment-overview", label: "环保概览", path: "/environment" },
+      { key: "environment-gas", label: "废气检测台账", path: "/environment/gas" },
+      { key: "environment-water", label: "废水检测台账", path: "/environment/water" },
+      { key: "environment-ldar", label: "LDAR 检测台账", path: "/environment/ldar" },
+      { key: "environment-hazardous-waste", label: "危废入库台账", path: "/environment/hazardous-waste" },
+      { key: "environment-activated-carbon", label: "活性炭换炭管理", path: "/environment/activated-carbon" },
+      { key: "environment-monitoring-plan", label: "自行监测计划", path: "/environment/monitoring-plan" },
       { key: "environment-settings", label: "模块配置", path: "/environment/settings" },
     ],
   },

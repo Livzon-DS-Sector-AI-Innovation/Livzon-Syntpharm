@@ -8,7 +8,8 @@ import {Modal,
   Typography,
   Space,
 } from 'antd'
-import {createTarget, updateTarget, type UnitConsumptionTarget} from '@/lib/api/client/energy'
+import { createTarget, updateTarget } from '@/actions/energy'
+import type { UnitConsumptionTarget } from '@/lib/api/client/energy'
 
 const { Text } = Typography
 

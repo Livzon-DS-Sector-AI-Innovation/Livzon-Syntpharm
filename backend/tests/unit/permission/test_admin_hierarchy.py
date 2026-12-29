@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """管理员分级：超管账号保护 + 防越级提权（guard_manage_target / assert_actor_can_grant_role）。
 
 设计约定（2026-10-14）：
@@ -8,7 +7,7 @@
 """
 
 import uuid
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -55,21 +54,21 @@ async def test_non_superuser_cannot_touch_superadmin(perms):
     target = _user()
     perms["superusers"] = {target.id}
     with pytest.raises(ForbiddenException):
-        await guard_manage_target(None, actor=actor, target=target)
+        await guard_manage_target(cast(Any, None), actor=actor, target=target)
 
 
 async def test_superuser_can_manage_peer(perms):
     actor = _user()
     target = _user()
     perms["superusers"] = {actor.id, target.id}
-    await guard_manage_target(None, actor=actor, target=target)  # 不应抛
+    await guard_manage_target(cast(Any, None), actor=actor, target=target)  # 不应抛
 
 
 async def test_manager_can_manage_plain_user(perms):
     actor = _user()
     target = _user()
     perms["perms"] = {actor.id: {"platform:user:read", "platform:user:manage"}}
-    await guard_manage_target(None, actor=actor, target=target)  # target 无权限 → 空集，是真子集
+    await guard_manage_target(cast(Any, None), actor=actor, target=target)  # target 无权限 → 空集，是真子集
 
 
 async def test_manager_cannot_manage_peer(perms):
@@ -80,7 +79,7 @@ async def test_manager_cannot_manage_peer(perms):
         target.id: {"platform:user:manage"},
     }
     with pytest.raises(ForbiddenException):
-        await guard_manage_target(None, actor=actor, target=target)
+        await guard_manage_target(cast(Any, None), actor=actor, target=target)
 
 
 async def test_manager_cannot_manage_superior(perms):
@@ -91,7 +90,7 @@ async def test_manager_cannot_manage_superior(perms):
         target.id: {"platform:user:manage", "platform:grant:manage"},
     }
     with pytest.raises(ForbiddenException):
-        await guard_manage_target(None, actor=actor, target=target)
+        await guard_manage_target(cast(Any, None), actor=actor, target=target)
 
 
 # ── assert_actor_can_grant_role ────────────────────────────────────
@@ -101,14 +100,14 @@ async def test_non_superuser_cannot_grant_superadmin_role(perms):
     actor = _user()
     role = _role(is_superuser=True, code="super_admin")
     with pytest.raises(ForbiddenException):
-        await assert_actor_can_grant_role(None, actor=actor, role=role)
+        await assert_actor_can_grant_role(cast(Any, None), actor=actor, role=role)
 
 
 async def test_superuser_can_grant_superadmin_role(perms):
     actor = _user()
     role = _role(is_superuser=True, code="super_admin")
     perms["superusers"] = {actor.id}
-    await assert_actor_can_grant_role(None, actor=actor, role=role)  # 不应抛
+    await assert_actor_can_grant_role(cast(Any, None), actor=actor, role=role)  # 不应抛
 
 
 async def test_cannot_grant_role_beyond_own_permissions(perms, monkeypatch):
@@ -121,7 +120,7 @@ async def test_cannot_grant_role_beyond_own_permissions(perms, monkeypatch):
 
     monkeypatch.setattr(RoleRepository, "list_role_permission_codes", _role_perms)
     with pytest.raises(ForbiddenException):
-        await assert_actor_can_grant_role(None, actor=actor, role=role)
+        await assert_actor_can_grant_role(cast(Any, None), actor=actor, role=role)
 
 
 async def test_can_grant_role_within_own_permissions(perms, monkeypatch):
@@ -133,4 +132,4 @@ async def test_can_grant_role_within_own_permissions(perms, monkeypatch):
         return ["platform:user:read"]
 
     monkeypatch.setattr(RoleRepository, "list_role_permission_codes", _role_perms)
-    await assert_actor_can_grant_role(None, actor=actor, role=role)  # 不应抛
+    await assert_actor_can_grant_role(cast(Any, None), actor=actor, role=role)  # 不应抛

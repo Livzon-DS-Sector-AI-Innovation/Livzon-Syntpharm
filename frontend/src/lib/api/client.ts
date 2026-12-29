@@ -256,6 +256,47 @@ export async function apiUpload<T>(url: string, formData: FormData): Promise<T> 
   return (body.data ?? ({} as T)) as T
 }
 
+/**
+ * 统一的二进制下载入口（Excel / Word / PDF 模板与导出文件）。
+ *
+ * 与 `fetchApi` / `apiUpload` 共用同一套 Cookie 鉴权头、来源页面上下文头、
+ * 401 登录跳转与统一错误归一化，避免各模块重复手写裸 `fetch`。
+ */
+export async function fetchBlob(url: string, options?: RequestInit): Promise<Blob> {
+  const authToken = getAuthToken()
+  let response: Response
+  try {
+    response = await fetch(url, {
+      ...options,
+      credentials: 'include',
+      headers: {
+        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        ...getClientContextHeaders(),
+        ...(options?.headers ?? {}),
+      },
+    })
+  } catch (error) {
+    console.error('[API] Download network error:', url, error)
+    throw new ApiError(0, 'Network Error', { kind: 'network', ...ERROR_COPY.network, status: 0 })
+  }
+
+  if (!response.ok) {
+    if (response.status === 401) redirectToLogin()
+    let errorData: unknown = null
+    try {
+      errorData = await response.json()
+    } catch {
+      // 非 JSON 错误体：由状态码映射兜底
+    }
+    console.error('[API] Download HTTP error:', url, response.status, errorData)
+    const traceId = sanitizeTraceId(response.headers.get('x-request-id'))
+    const display = normalizeHttpError(response.status, errorData, traceId)
+    throw new ApiError(response.status, response.statusText, display, errorData)
+  }
+
+  return response.blob()
+}
+
 export async function apiFetchPaginated<T>(
   url: string,
   options?: RequestInit,
