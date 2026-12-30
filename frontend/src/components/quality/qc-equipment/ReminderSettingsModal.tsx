@@ -121,7 +121,6 @@ function ReminderSettingsFormBody({
           <Form.Item
             name="cycle_deviation_warn_days"
             label="周期推算偏差提示阈值（天）"
-            extra="下次校准日期与按周期推算日期相差超过该天数时仅提示，不拦截保存"
             rules={[{ required: true, message: '请输入阈值天数' }]}
           >
             <InputNumber min={1} max={90} className="w-full" />
