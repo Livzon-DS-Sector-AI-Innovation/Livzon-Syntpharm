@@ -254,7 +254,8 @@ def test_validate_deliverable_upload_rejects_other_types_and_oversize(filename, 
 def test_validate_deliverable_stage_type_accepts_configured_pairs(stage, deliverable_type):
     from app.modules.research.api import _validate_deliverable_stage_type
 
-    assert _validate_deliverable_stage_type(stage, deliverable_type) is None
+    # 合法配对：不抛异常即通过（函数返回 None，断言其返回值会触发 mypy func-returns-value）
+    _validate_deliverable_stage_type(stage, deliverable_type)
 
 
 @pytest.mark.parametrize(
