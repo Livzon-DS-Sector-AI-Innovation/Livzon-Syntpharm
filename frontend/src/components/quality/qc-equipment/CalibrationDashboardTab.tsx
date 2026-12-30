@@ -661,39 +661,45 @@ export function CalibrationDashboardTab() {
 
       <Card size="small">
         <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
-          <Input.Search
-            allowClear
-            className="w-full md:w-64"
-            placeholder="搜索编号 / 设备名称 / 依据"
-            value={displayedKeyword}
-            onChange={(e) => handleKeywordChange(e.target.value)}
-            onSearch={handleKeywordSearch}
-          />
-          <Select
-            className="w-full md:w-48"
-            value={filters.due_state}
-            options={[
-              { value: 'all', label: '全部到期状态' },
-              { value: 'alert', label: '待校准预警（超期+临期）' },
-              { value: 'overdue', label: '已超期' },
-              { value: 'due_soon', label: '即将到期' },
-              { value: 'normal', label: '正常' },
-              { value: 'unset', label: '未设日期' },
-            ]}
-            onChange={(val) => setFilters({ due_state: val, page: 1 })}
-          />
-          <Select
-            allowClear
-            className="w-full md:w-40"
-            placeholder="计划安排状态"
-            value={filters.planned_state || undefined}
-            options={[
-              { value: 'scheduled', label: '已标记安排' },
-              { value: 'plan_overdue', label: '计划已逾期' },
-            ]}
-            onChange={(val) => setFilters({ planned_state: val ?? '', page: 1 })}
-          />
-          <div className="w-full md:w-52">
+          <div className="w-full shrink-0 md:w-64">
+            <Input.Search
+              allowClear
+              className="w-full"
+              placeholder="搜索编号 / 设备名称 / 依据"
+              value={displayedKeyword}
+              onChange={(e) => handleKeywordChange(e.target.value)}
+              onSearch={handleKeywordSearch}
+            />
+          </div>
+          <div className="w-full shrink-0 md:w-48">
+            <Select
+              className="w-full"
+              value={filters.due_state}
+              options={[
+                { value: 'all', label: '全部到期状态' },
+                { value: 'alert', label: '待校准预警（超期+临期）' },
+                { value: 'overdue', label: '已超期' },
+                { value: 'due_soon', label: '即将到期' },
+                { value: 'normal', label: '正常' },
+                { value: 'unset', label: '未设日期' },
+              ]}
+              onChange={(val) => setFilters({ due_state: val, page: 1 })}
+            />
+          </div>
+          <div className="w-full shrink-0 md:w-40">
+            <Select
+              allowClear
+              className="w-full"
+              placeholder="计划安排状态"
+              value={filters.planned_state || undefined}
+              options={[
+                { value: 'scheduled', label: '已标记安排' },
+                { value: 'plan_overdue', label: '计划已逾期' },
+              ]}
+              onChange={(val) => setFilters({ planned_state: val ?? '', page: 1 })}
+            />
+          </div>
+          <div className="w-full shrink-0 md:w-52">
             <DepartmentTreeSelect
               allowClear
               value={filters.team_dept_id || undefined}
@@ -702,17 +708,19 @@ export function CalibrationDashboardTab() {
             />
           </div>
           {calType === 'external' ? (
-            <Select
-              allowClear
-              className="w-full md:w-48"
-              placeholder="实物送外方式"
-              value={filters.is_ext_physical_send || undefined}
-              options={[
-                { value: 'true', label: `实物送外（${extPhysicalDays}天）` },
-                { value: 'false', label: `常规现场（${extNormalDays}天）` },
-              ]}
-              onChange={(val) => setFilters({ is_ext_physical_send: val ?? '', page: 1 })}
-            />
+            <div className="w-full shrink-0 md:w-48">
+              <Select
+                allowClear
+                className="w-full"
+                placeholder="实物送外方式"
+                value={filters.is_ext_physical_send || undefined}
+                options={[
+                  { value: 'true', label: `实物送外（${extPhysicalDays}天）` },
+                  { value: 'false', label: `常规现场（${extNormalDays}天）` },
+                ]}
+                onChange={(val) => setFilters({ is_ext_physical_send: val ?? '', page: 1 })}
+              />
+            </div>
           ) : null}
         </div>
       </Card>

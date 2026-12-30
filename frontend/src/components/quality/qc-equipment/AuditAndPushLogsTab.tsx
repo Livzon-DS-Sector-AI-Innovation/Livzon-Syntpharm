@@ -76,45 +76,51 @@ export function AuditAndPushLogsTab() {
           children: (
             <div className="space-y-3">
               <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center md:justify-between">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Input.Search
-                    allowClear
-                    className="w-full md:w-64"
-                    placeholder="搜索设备编号 / 名称 / 接收人"
-                    value={pushKeyword}
-                    onChange={(e) => {
-                      setPushKeyword(e.target.value)
-                      setPushPage(1)
-                    }}
-                  />
-                  <Select
-                    allowClear
-                    className="min-w-0 flex-1 md:w-36 md:flex-none"
-                    placeholder="校准类型"
-                    value={pushCalType}
-                    options={[
-                      { value: 'external', label: '外部校准' },
-                      { value: 'internal', label: '内部校准' },
-                    ]}
-                    onChange={(v) => {
-                      setPushCalType(v)
-                      setPushPage(1)
-                    }}
-                  />
-                  <Select
-                    allowClear
-                    className="min-w-0 flex-1 md:w-32 md:flex-none"
-                    placeholder="发送结果"
-                    value={pushStatus}
-                    options={[
-                      { value: 'sent', label: '成功' },
-                      { value: 'failed', label: '失败' },
-                    ]}
-                    onChange={(v) => {
-                      setPushStatus(v)
-                      setPushPage(1)
-                    }}
-                  />
+                <div className="flex w-full flex-wrap items-center gap-2 md:w-auto">
+                  <div className="w-full shrink-0 md:w-64">
+                    <Input.Search
+                      allowClear
+                      className="w-full"
+                      placeholder="搜索设备编号 / 名称 / 接收人"
+                      value={pushKeyword}
+                      onChange={(e) => {
+                        setPushKeyword(e.target.value)
+                        setPushPage(1)
+                      }}
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1 md:w-36 md:flex-none">
+                    <Select
+                      allowClear
+                      className="w-full"
+                      placeholder="校准类型"
+                      value={pushCalType}
+                      options={[
+                        { value: 'external', label: '外部校准' },
+                        { value: 'internal', label: '内部校准' },
+                      ]}
+                      onChange={(v) => {
+                        setPushCalType(v)
+                        setPushPage(1)
+                      }}
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1 md:w-32 md:flex-none">
+                    <Select
+                      allowClear
+                      className="w-full"
+                      placeholder="发送结果"
+                      value={pushStatus}
+                      options={[
+                        { value: 'sent', label: '成功' },
+                        { value: 'failed', label: '失败' },
+                      ]}
+                      onChange={(v) => {
+                        setPushStatus(v)
+                        setPushPage(1)
+                      }}
+                    />
+                  </div>
                 </div>
                 <Button
                   className="self-end md:self-auto"
@@ -200,31 +206,35 @@ export function AuditAndPushLogsTab() {
           children: (
             <div className="space-y-3">
               <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center md:justify-between">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Input.Search
-                    allowClear
-                    className="w-full md:w-64"
-                    placeholder="搜索设备编号 / 操作人 / 摘要"
-                    value={auditKeyword}
-                    onChange={(e) => {
-                      setAuditKeyword(e.target.value)
-                      setAuditPage(1)
-                    }}
-                  />
-                  <Select
-                    allowClear
-                    className="w-full md:w-44"
-                    placeholder="按操作类型筛选"
-                    value={auditAction}
-                    options={Object.entries(AUDIT_ACTION_LABELS).map(([value, label]) => ({
-                      value,
-                      label,
-                    }))}
-                    onChange={(v) => {
-                      setAuditAction(v)
-                      setAuditPage(1)
-                    }}
-                  />
+                <div className="flex w-full flex-wrap items-center gap-2 md:w-auto">
+                  <div className="w-full shrink-0 md:w-64">
+                    <Input.Search
+                      allowClear
+                      className="w-full"
+                      placeholder="搜索设备编号 / 操作人 / 摘要"
+                      value={auditKeyword}
+                      onChange={(e) => {
+                        setAuditKeyword(e.target.value)
+                        setAuditPage(1)
+                      }}
+                    />
+                  </div>
+                  <div className="w-full shrink-0 md:w-44">
+                    <Select
+                      allowClear
+                      className="w-full"
+                      placeholder="按操作类型筛选"
+                      value={auditAction}
+                      options={Object.entries(AUDIT_ACTION_LABELS).map(([value, label]) => ({
+                        value,
+                        label,
+                      }))}
+                      onChange={(v) => {
+                        setAuditAction(v)
+                        setAuditPage(1)
+                      }}
+                    />
+                  </div>
                 </div>
                 <Button
                   className="self-end md:self-auto"

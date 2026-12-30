@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { type Ref, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import {
   Alert,
   Button,
@@ -27,8 +27,6 @@ import type { TableColumnsType, TableProps } from 'antd'
 import {
   DownloadOutlined,
   FilterOutlined,
-  PlusOutlined,
-  ReloadOutlined,
   SettingOutlined,
   UploadOutlined,
 } from '@ant-design/icons'
@@ -156,7 +154,16 @@ const DEFAULT_FILTERS = {
   page_size: 20,
 }
 
-export function EquipmentLedgerTab() {
+export interface EquipmentLedgerTabHandle {
+  openCreate: () => void
+  refresh: () => void
+}
+
+interface EquipmentLedgerTabProps {
+  ref?: Ref<EquipmentLedgerTabHandle>
+}
+
+export function EquipmentLedgerTab({ ref }: EquipmentLedgerTabProps = {}) {
   const { message, showError } = useAppError()
   const { can, loading: permLoading } = usePermission()
   const isMobile = useIsMobile()
@@ -295,6 +302,21 @@ export function EquipmentLedgerTab() {
     queryKey: queryKeys.qcEquipmentList(listParams),
     queryFn: () => fetchQcEquipmentsClient(listParams),
   })
+  const { refetch: refetchList } = listQuery
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      openCreate: () => {
+        setEditingItem(null)
+        setFormOpen(true)
+      },
+      refresh: () => {
+        void refetchList()
+      },
+    }),
+    [refetchList],
+  )
 
   const viewQuery = useQuery({
     queryKey: queryKeys.qcEquipmentView,
@@ -481,7 +503,6 @@ export function EquipmentLedgerTab() {
     }
   }
 
-  const canCreate = !permLoading && can(PERM.qcEquipmentCreate)
   const canUpdate = !permLoading && can(PERM.qcEquipmentUpdate)
   const canDelete = !permLoading && can(PERM.qcEquipmentDelete)
   const canImport = !permLoading && can(PERM.qcEquipmentImport)
@@ -732,35 +753,41 @@ export function EquipmentLedgerTab() {
       ) : null}
 
       <Card size="small">
-        <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-between">
-          <div className="flex flex-wrap items-center gap-2">
-            <Input.Search
-              allowClear
-              className="w-full md:w-72"
-              placeholder="搜索编号 / 名称 / 型号 / 厂家 / 序列号 / 资产号"
-              value={displayedKeyword}
-              onChange={(e) => handleKeywordChange(e.target.value)}
-              onSearch={handleKeywordSearch}
-            />
-            <Space size={6}>
-              <span className="text-sm text-[var(--ant-color-text-secondary)]">显示退役设备</span>
+        <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-x-3 md:gap-y-2.5">
+          <div className="flex w-full flex-wrap items-center gap-2 md:w-auto">
+            <div className="w-full shrink-0 md:w-56 2xl:w-72">
+              <Input.Search
+                allowClear
+                className="w-full"
+                placeholder="搜索编号 / 名称 / 型号 / 厂家 / 序列号 / 资产号"
+                value={displayedKeyword}
+                onChange={(e) => handleKeywordChange(e.target.value)}
+                onSearch={handleKeywordSearch}
+              />
+            </div>
+            <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm text-[var(--ant-color-text-secondary)]">
+              <span>显示退役设备</span>
               <Switch
                 size="small"
                 checked={filters.include_retired}
                 onChange={(checked) => setFilters({ include_retired: checked, page: 1 })}
               />
-            </Space>
+            </span>
             <Button
+              size={isMobile ? 'small' : 'middle'}
               icon={<FilterOutlined />}
               onClick={() => setAdvancedOpen((prev) => !prev)}
             >
               {advancedOpen ? '收起高级筛选' : '高级筛选'}
             </Button>
-            <Button onClick={handleResetFilters}>重置筛选</Button>
+            <Button size={isMobile ? 'small' : 'middle'} onClick={handleResetFilters}>
+              重置筛选
+            </Button>
           </div>
 
-          <Space wrap>
+          <div className="flex w-full flex-wrap items-center gap-2 border-t border-[var(--ant-color-border-secondary)] pt-2.5 md:w-auto md:border-t-0 md:pt-0">
             <Button
+              size={isMobile ? 'small' : 'middle'}
               icon={<SettingOutlined />}
               onClick={() => {
                 setDraftColumns(visibleColumnKeys)
@@ -772,6 +799,7 @@ export function EquipmentLedgerTab() {
             {canExport ? (
               <>
                 <Button
+                  size={isMobile ? 'small' : 'middle'}
                   icon={<DownloadOutlined />}
                   loading={creatingExport}
                   onClick={() => void handleCreateExport('filtered')}
@@ -780,6 +808,7 @@ export function EquipmentLedgerTab() {
                 </Button>
                 {selectedRowKeys.length > 0 ? (
                   <Button
+                    size={isMobile ? 'small' : 'middle'}
                     icon={<DownloadOutlined />}
                     loading={creatingExport}
                     onClick={() => void handleCreateExport('selected')}
@@ -790,24 +819,15 @@ export function EquipmentLedgerTab() {
               </>
             ) : null}
             {canImport ? (
-              <Button icon={<UploadOutlined />} onClick={() => setImportOpen(true)}>
+              <Button
+                size={isMobile ? 'small' : 'middle'}
+                icon={<UploadOutlined />}
+                onClick={() => setImportOpen(true)}
+              >
                 批量导入
               </Button>
             ) : null}
-            {canCreate ? (
-              <Button
-                type="primary"
-                icon={<PlusOutlined />}
-                onClick={() => {
-                  setEditingItem(null)
-                  setFormOpen(true)
-                }}
-              >
-                新增设备
-              </Button>
-            ) : null}
-            <Button icon={<ReloadOutlined />} onClick={() => void listQuery.refetch()} />
-          </Space>
+          </div>
         </div>
 
         {advancedOpen ? (

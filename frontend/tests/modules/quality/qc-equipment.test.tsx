@@ -47,7 +47,15 @@ describe('QC设备台账（/quality/qc-equipment）数据接线与核心交互�
     await user.click(screen.getByRole('switch'))
     expect(window.location.search).toContain('qc_include_retired=true')
 
-    // 点击「新增设备」以抽屉弹窗方式打开，展示标题与吸底操作按钮
+    // 点击页头右侧「刷新」触发重新拉取台账；点击「新增设备」以抽屉弹窗方式打开
+    const beforeRefreshCount = recorder.byPath('/api/v1/quality/qc-equipment/equipments').length
+    await user.click(screen.getByRole('button', { name: /刷\s*新/ }))
+    await waitFor(() => {
+      expect(recorder.byPath('/api/v1/quality/qc-equipment/equipments').length).toBeGreaterThan(
+        beforeRefreshCount,
+      )
+    })
+
     await user.click(screen.getByRole('button', { name: /新增设备/ }))
     expect(await screen.findByText('新增 QC 设备')).toBeInTheDocument()
     expect(document.querySelector('.ant-drawer')).not.toBeNull()
@@ -96,6 +104,7 @@ describe('QC设备台账（/quality/qc-equipment）数据接线与核心交互�
     // ISS-14(3) 含「未设日期」卡片；移除顶部提醒规则文案，「配置提醒规则」位于「刷新」按钮左侧
     expect(await screen.findByText('未设日期')).toBeInTheDocument()
     expect(screen.queryByText(/提醒规则：/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /新增设备/ })).not.toBeInTheDocument()
     const configBtn = screen.getByRole('button', { name: /配置提醒规则/ })
     const refreshBtn = screen.getByRole('button', { name: '刷新' })
     expect(configBtn.compareDocumentPosition(refreshBtn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -370,6 +379,7 @@ describe('QC设备台账（/quality/qc-equipment）数据接线与核心交互�
       })
 
       const user = userEvent.setup()
+      expect(screen.getByRole('button', { name: /刷\s*新/ })).toBeInTheDocument()
       await user.click(screen.getByRole('button', { name: /新增设备/ }))
       expect(await screen.findByText('新增 QC 设备')).toBeInTheDocument()
       expect(document.querySelector('.ant-drawer')).not.toBeNull()
