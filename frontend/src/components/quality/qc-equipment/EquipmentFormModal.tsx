@@ -1,16 +1,16 @@
 'use client'
 
-import { useMemo, useRef, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import {
   Alert,
   Button,
   Col,
   DatePicker,
   Divider,
+  Drawer,
   Form,
   Input,
   InputNumber,
-  Modal,
   Row,
   Select,
   Space,
@@ -108,17 +108,18 @@ function resolveInitialAutoSentinel(
 }
 
 function EquipmentFormBody({
+  formId,
   editingItem,
-  onClose,
   onSuccess,
+  onSubmittingChange,
 }: {
+  formId: string
   editingItem: QcEquipmentItem | null
-  onClose: () => void
   onSuccess: () => void
+  onSubmittingChange: (submitting: boolean) => void
 }) {
   const { message, modal } = useAppError()
   const [form] = Form.useForm()
-  const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<unknown>(null)
 
   const lastAutoExtNextRef = useRef<string | '__MANUAL__' | null>(
@@ -287,7 +288,7 @@ function EquipmentFormBody({
   }
 
   const submitFormValues = async (values: Record<string, unknown>) => {
-    setSubmitting(true)
+    onSubmittingChange(true)
     setSubmitError(null)
     try {
       const fmtDate = (v: unknown) => (dayjs.isDayjs(v) ? v.format('YYYY-MM-DD') : null)
@@ -344,7 +345,7 @@ function EquipmentFormBody({
     } catch (err) {
       setSubmitError(err)
     } finally {
-      setSubmitting(false)
+      onSubmittingChange(false)
     }
   }
 
@@ -367,6 +368,7 @@ function EquipmentFormBody({
 
   return (
     <Form
+      id={formId}
       form={form}
       layout="vertical"
       initialValues={initialValues}
@@ -621,37 +623,50 @@ function EquipmentFormBody({
           提示：切回免内校将保留历史内部校准记录不清空，且不再纳入到期提醒。
         </div>
       ) : null}
-
-      <div className="flex justify-end gap-2 pt-2">
-        <Space>
-          <Button onClick={onClose}>取消</Button>
-          <Button type="primary" htmlType="submit" loading={submitting}>
-            {editingItem ? '保存修改' : '确认新增'}
-          </Button>
-        </Space>
-      </div>
     </Form>
   )
 }
 
 export function EquipmentFormModal({ open, editingItem, onClose, onSuccess }: EquipmentFormModalProps) {
+  const formId = useId()
+  const [submitting, setSubmitting] = useState(false)
+
+  const handleClose = () => {
+    if (submitting) return
+    onClose()
+  }
+
   return (
-    <Modal
+    <Drawer
       open={open}
       title={editingItem ? `编辑设备：${editingItem.equipment_code}` : '新增 QC 设备'}
-      width={920}
-      footer={null}
-      onCancel={onClose}
+      size={920}
+      onClose={handleClose}
+      closable={!submitting}
+      maskClosable={!submitting}
       destroyOnHidden
+      footer={
+        <div className="flex justify-end">
+          <Space>
+            <Button disabled={submitting} onClick={handleClose}>
+              取消
+            </Button>
+            <Button type="primary" htmlType="submit" form={formId} loading={submitting}>
+              {editingItem ? '保存修改' : '确认新增'}
+            </Button>
+          </Space>
+        </div>
+      }
     >
       {open ? (
         <EquipmentFormBody
           key={editingItem?.id ?? 'new'}
+          formId={formId}
           editingItem={editingItem}
-          onClose={onClose}
           onSuccess={onSuccess}
+          onSubmittingChange={setSubmitting}
         />
       ) : null}
-    </Modal>
+    </Drawer>
   )
 }

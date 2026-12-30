@@ -47,6 +47,12 @@ describe('QC设备台账（/quality/qc-equipment）数据接线与核心交互�
     await user.click(screen.getByRole('switch'))
     expect(window.location.search).toContain('qc_include_retired=true')
 
+    // 点击「新增设备」以抽屉弹窗方式打开，展示标题与吸底操作按钮
+    await user.click(screen.getByRole('button', { name: /新增设备/ }))
+    expect(await screen.findByText('新增 QC 设备')).toBeInTheDocument()
+    expect(document.querySelector('.ant-drawer')).not.toBeNull()
+    expect(screen.getByRole('button', { name: /确\s*认\s*新\s*增/ })).toBeInTheDocument()
+
     unmount()
 
     // 模拟 URL 已切至 qc_include_retired=true 时重新挂载，验证列表接口带 include_retired=true 且展示退役设备
@@ -87,11 +93,12 @@ describe('QC设备台账（/quality/qc-equipment）数据接线与核心交互�
     expect(
       recorder.byPath('/api/v1/quality/qc-equipment/dashboard')[0].searchParams.get('cal_type'),
     ).toBe('external')
-    expect(await screen.findByText(/实物送外提前 60 天/)).toBeInTheDocument()
-    // ISS-04：weekly_mon 正确显示为「每周一」；ISS-14(3) 含「未设日期」卡片；ISS-10 含配置提醒规则按钮
-    expect(screen.getByText(/每周一/)).toBeInTheDocument()
-    expect(screen.getByText('未设日期')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /配置提醒规则/ })).toBeInTheDocument()
+    // ISS-14(3) 含「未设日期」卡片；移除顶部提醒规则文案，「配置提醒规则」位于「刷新」按钮左侧
+    expect(await screen.findByText('未设日期')).toBeInTheDocument()
+    expect(screen.queryByText(/提醒规则：/)).not.toBeInTheDocument()
+    const configBtn = screen.getByRole('button', { name: /配置提醒规则/ })
+    const refreshBtn = screen.getByRole('button', { name: '刷新' })
+    expect(configBtn.compareDocumentPosition(refreshBtn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
     unmount()
 

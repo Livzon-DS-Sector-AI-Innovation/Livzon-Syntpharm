@@ -48,7 +48,7 @@ import type {
   QcEquipmentItem,
   QcExportTaskStatus,
 } from '@/types/qc-equipment'
-import { DUE_STATE_META, OVERDUE_REPEAT_FREQ_LABELS, STATUS_META } from './columnDefs'
+import { DUE_STATE_META, STATUS_META } from './columnDefs'
 import { EquipmentDetailDrawer } from './EquipmentDetailDrawer'
 import { EquipmentFormModal } from './EquipmentFormModal'
 import { ReminderSettingsModal } from './ReminderSettingsModal'
@@ -486,25 +486,6 @@ export function CalibrationDashboardTab() {
 
   return (
     <div className="space-y-4">
-      {payload ? (
-        <Alert
-          type="info"
-          showIcon
-          title={`提醒规则：常规外校提前 ${payload.config.ext_remind_days} 天 · 实物送外提前 ${payload.config.ext_physical_remind_days} 天 · 内校提前 ${payload.config.int_remind_days} 天 · 每日 ${payload.config.daily_remind_time} ${payload.config.reminder_enabled ? '自动推送' : '（已暂停自动推送）'} · 超期复催频次：${OVERDUE_REPEAT_FREQ_LABELS[payload.config.overdue_repeat_freq] ?? payload.config.overdue_repeat_freq}`}
-          action={
-            canApprove ? (
-              <Button
-                size="small"
-                icon={<SettingOutlined />}
-                onClick={() => setSettingsModalOpen(true)}
-              >
-                配置提醒规则
-              </Button>
-            ) : undefined
-          }
-        />
-      ) : null}
-
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Segmented
           value={calType}
@@ -567,7 +548,16 @@ export function CalibrationDashboardTab() {
               ) : null}
             </>
           ) : null}
-          <Button icon={<ReloadOutlined />} onClick={() => void dashboardQuery.refetch()} />
+          {canApprove ? (
+            <Button icon={<SettingOutlined />} onClick={() => setSettingsModalOpen(true)}>
+              配置提醒规则
+            </Button>
+          ) : null}
+          <Button
+            icon={<ReloadOutlined />}
+            aria-label="刷新"
+            onClick={() => void dashboardQuery.refetch()}
+          />
         </Space>
       </div>
 
