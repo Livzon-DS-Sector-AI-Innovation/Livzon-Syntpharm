@@ -10,7 +10,6 @@ from uuid import UUID
 from fastapi import Depends, File, Form, Query, Response, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.exceptions import BadRequestException
 from app.core.response import ApiResponse, build_response, paginated_response
@@ -59,6 +58,7 @@ from app.platform.permission.service.authorization import PermissionContext
 from app.platform.permission.service.management import effective_permission_codes
 from app.shared.module_api import create_module_router
 from app.shared.module_registry import MODULES_BY_CODE
+from app.shared.module_settings import get_platform_int_setting
 
 router = create_module_router(MODULES_BY_CODE["environment"])
 
@@ -125,7 +125,7 @@ async def get_environment_overview(
 
 
 async def _read_upload_files(files: list[UploadFile]) -> list[tuple[str, str | None, bytes]]:
-    max_mb = get_settings().MAX_UPLOAD_SIZE_MB
+    max_mb = await get_platform_int_setting("system", "MAX_UPLOAD_SIZE_MB", default=50)
     max_bytes = max_mb * 1024 * 1024
     result: list[tuple[str, str | None, bytes]] = []
     for f in files:

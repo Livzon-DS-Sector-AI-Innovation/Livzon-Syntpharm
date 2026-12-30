@@ -1369,12 +1369,18 @@ class EnvironmentService:
 
         # 兜底走 LLM 解析
         try:
+            from app.modules.environment.report_extractor import resolve_env_llm
+
+            config_id, model_name = await resolve_env_llm("text", "ENV_WASTE_PARSE_AI_CONFIG", "危废群消息解析")
             parsed = await llm_client.chat_json(
                 [
                     {"role": "system", "content": WASTE_MESSAGE_PROMPT},
                     {"role": "user", "content": text},
                 ],
+                config_id=config_id,
+                model_name=model_name,
                 expected_keys=["is_inbound"],
+                feature_name="危废群消息解析",
             )
             if not bool(parsed.get("is_inbound", False)):
                 return None

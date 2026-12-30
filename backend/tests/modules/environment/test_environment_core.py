@@ -68,6 +68,10 @@ class TestPdfExtractionHelpers:
         with (
             patch("app.modules.environment.report_extractor.extract_pdf_text_pages", return_value=fake_pages),
             patch(
+                "app.modules.environment.report_extractor.resolve_env_llm",
+                new=AsyncMock(return_value=("cfg-1", "test-model")),
+            ),
+            patch(
                 "app.modules.environment.report_extractor.llm_client.chat_json", new=AsyncMock(return_value=expected)
             ),
         ):
@@ -82,6 +86,10 @@ class TestPdfExtractionHelpers:
             patch(
                 "app.modules.environment.report_extractor.render_pdf_pages_to_data_urls",
                 return_value=["data:image/png;base64,AAA"],
+            ),
+            patch(
+                "app.modules.environment.report_extractor.resolve_env_llm",
+                new=AsyncMock(return_value=("cfg-1", "test-vision-model")),
             ),
             patch(
                 "app.modules.environment.report_extractor.llm_client.chat_vision_json",
