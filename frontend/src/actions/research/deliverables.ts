@@ -6,6 +6,7 @@ import {
   updateDeliverable as updateDeliverableApi,
   deleteDeliverable as deleteDeliverableApi,
   uploadDeliverableFile as uploadDeliverableFileApi,
+  createDeliverableWithUpload as createDeliverableWithUploadApi,
 } from '@/lib/api/server/research'
 
 export async function createDeliverable(data: {
@@ -40,6 +41,16 @@ export async function deleteDeliverable(id: string) {
 
 export async function uploadDeliverableFile(deliverableId: string, formData: FormData) {
   const result = await uploadDeliverableFileApi(deliverableId, formData)
+  revalidatePath('/research/projects')
+  return result
+}
+
+/**
+ * 创建交付物并上传附件（一步到位）。
+ * 交付物尚未创建时，用户直接上传文件即生成记录。
+ */
+export async function createDeliverableWithUpload(formData: FormData) {
+  const result = await createDeliverableWithUploadApi(formData)
   revalidatePath('/research/projects')
   return result
 }

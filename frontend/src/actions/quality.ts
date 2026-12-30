@@ -693,7 +693,10 @@ export async function updateDocCheckProblem(problemId: string, payload: componen
 
 // ============ 偏差台账 Actions ============
 
-export interface DeviationLedgerActionResult {
+// 注意：'use server' 模块只允许导出 async 函数，导出 interface 会让 dev 编译
+// （Turbopack）崩溃（报错 "Jest worker encountered 2 child process exceptions"）。
+// 因此下列类型在文件内定义、不导出；需要引用请放到独立的类型模块。
+interface DeviationLedgerActionResult {
   code: number
   message: string
   data: DeviationLedgerDetail | null
@@ -748,7 +751,7 @@ export async function updateDeviationLedger(
   return runDeviationAction(id, () => QualityServer.fetchUpdateDeviationLedger(id, input), '偏差信息保存失败')
 }
 
-export interface DeviationJobActionResult {
+interface DeviationJobActionResult {
   code: number
   message: string
   data: DeviationJobState | null

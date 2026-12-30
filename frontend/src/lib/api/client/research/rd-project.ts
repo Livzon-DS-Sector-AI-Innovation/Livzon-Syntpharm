@@ -1,5 +1,3 @@
-
-
 import type { components, operations } from '@/types/generated/schema'
 import type { SaReportTemplate } from '@/types/research/safety-assessment'
 import {

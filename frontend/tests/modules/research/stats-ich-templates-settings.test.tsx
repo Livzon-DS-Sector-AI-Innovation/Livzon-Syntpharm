@@ -23,7 +23,7 @@ describe('research/page.tsx（研发统计总览）数据接线测试', () => {
     server.use(
       ...createResearchHandlers(recorder, {
         statsOverview: buildStatsOverview({
-          projects: { total: 11, by_stage: { route_dev: 6, filing: 5 }, by_status: { active: 11 } },
+          projects: { total: 11, by_stage: { route_dev: 6, filing: 5 }, by_status: { active: 3, completed: 2 } },
           tracks: { total: 17, by_type: { impurity: 10, stability: 7 } },
           deliverables: { total: 29, by_status: { completed: 20 } },
         }),
@@ -43,11 +43,21 @@ describe('research/page.tsx（研发统计总览）数据接线测试', () => {
     renderWithProviders(<ResearchPage />)
 
     expect(await screen.findByText('美罗培南原料药')).toBeInTheDocument()
+    // 概览卡片：研发项目=项目总数（全部在研与历史项目）、进行中=状态进行中、已完成=状态已完成
+    // 「进行中」同时出现在卡片标题与项目进度表的状态标签（mock 的 status=active），
+    // 因此按卡片容器定位标题，避免 getByText 命中多个元素。
+    const cardTitles = (label: string) =>
+      screen.getAllByText(label).filter((el) => el.closest('.ant-statistic') !== null)
+    expect(cardTitles('研发项目')).toHaveLength(1)
+    expect(cardTitles('进行中')).toHaveLength(1)
+    expect(cardTitles('已完成')).toHaveLength(1)
     expect(screen.getByText('11')).toBeInTheDocument()
-    expect(screen.getByText('17')).toBeInTheDocument()
-    expect(screen.getByText('29')).toBeInTheDocument()
+    expect(screen.getByText('3')).toBeInTheDocument()
+    expect(screen.getByText('2')).toBeInTheDocument()
     expect(screen.getByText('2027-09-30')).toBeInTheDocument()
-    expect(screen.getByText('中试研究中')).toBeInTheDocument()
+    // 进度表「当前阶段」列展示阶段标签（pilot → 中试研究）；
+    // 「状态」列展示真实 status（mock 为 active → 进行中）
+    expect(screen.getByText('中试研究')).toBeInTheDocument()
 
     expect(recorder.byPath('/api/v1/research/stats/overview')).toHaveLength(1)
     expect(recorder.byPath('/api/v1/research/stats/project-progress')).toHaveLength(1)

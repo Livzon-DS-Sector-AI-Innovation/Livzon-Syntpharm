@@ -64563,6 +64563,66 @@
         }
       }
     },
+    "/api/v1/research/rd-stage-deliverables/upload": {
+      "post": {
+        "tags": [
+          "\u7814\u53d1\u7ba1\u7406"
+        ],
+        "summary": "\u521b\u5efa\u4ea4\u4ed8\u7269\u5e76\u4e0a\u4f20\u9644\u4ef6",
+        "description": "\u4e00\u6b65\u5230\u4f4d\uff1a\u521b\u5efa\u9636\u6bb5\u4ea4\u4ed8\u7269\u5e76\u4fdd\u5b58\u4e0a\u4f20\u7684 PDF / Word \u9644\u4ef6\u3002\n\n\u7528\u4e8e\u300c\u521b\u5efa\u4ea4\u4ed8\u7269\u300d\u5f39\u7a97\u5185\u76f4\u63a5\u4e0a\u4f20\u9644\u4ef6\u7684\u573a\u666f\uff1a\u4e00\u6b21\u8bf7\u6c42\u5b8c\u6210\u5efa\u8bb0\u5f55 + \u5b58\u9644\u4ef6\u3002",
+        "operationId": "create_deliverable_with_upload_api_v1_research_rd_stage_deliverables_upload_post",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_create_deliverable_with_upload_api_v1_research_rd_stage_deliverables_upload_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataResponse_DeliverableUploadResult_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/research/rd-stage-deliverables/{deliverable_id}/download": {
       "get": {
         "tags": [
@@ -126769,6 +126829,51 @@
         ],
         "title": "Body_create_candidate_api_v1_hr_candidates_post"
       },
+      "Body_create_deliverable_with_upload_api_v1_research_rd_stage_deliverables_upload_post": {
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Project Id"
+          },
+          "stage": {
+            "type": "string",
+            "title": "Stage"
+          },
+          "deliverable_type": {
+            "type": "string",
+            "title": "Deliverable Type"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "draft"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "default": "v1.0"
+          },
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "project_id",
+          "stage",
+          "deliverable_type",
+          "title",
+          "file"
+        ],
+        "title": "Body_create_deliverable_with_upload_api_v1_research_rd_stage_deliverables_upload_post"
+      },
       "Body_create_project_api_v1_agent_ppt_videos_post": {
         "properties": {
           "file": {
@@ -153835,6 +153940,19 @@
             "title": "File Size",
             "description": "\u6587\u4ef6\u5927\u5c0f\uff08\u5b57\u8282\uff09",
             "default": 0
+          },
+          "deliverable_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deliverable Id",
+            "description": "\u4ea4\u4ed8\u7269ID\uff08\u4e00\u6b65\u521b\u5efa\u4e0a\u4f20\u65f6\u8fd4\u56de\uff09"
           }
         },
         "type": "object",
@@ -222140,6 +222258,19 @@
             "title": "Project Type",
             "description": "generic/improved"
           },
+          "status": {
+            "type": "string",
+            "enum": [
+              "initiation",
+              "active",
+              "completed",
+              "on_hold",
+              "terminated"
+            ],
+            "title": "Status",
+            "description": "\u9879\u76ee\u72b6\u6001\uff1ainitiation/active/completed/on_hold/terminated",
+            "default": "initiation"
+          },
           "priority": {
             "type": "string",
             "maxLength": 20,
@@ -222297,6 +222428,19 @@
             "title": "Project Type",
             "description": "generic/improved"
           },
+          "status": {
+            "type": "string",
+            "enum": [
+              "initiation",
+              "active",
+              "completed",
+              "on_hold",
+              "terminated"
+            ],
+            "title": "Status",
+            "description": "\u9879\u76ee\u72b6\u6001\uff1ainitiation/active/completed/on_hold/terminated",
+            "default": "initiation"
+          },
           "priority": {
             "type": "string",
             "maxLength": 20,
@@ -222371,10 +222515,6 @@
             "format": "uuid",
             "title": "Id"
           },
-          "status": {
-            "type": "string",
-            "title": "Status"
-          },
           "overall_progress": {
             "anyOf": [
               {
@@ -222439,7 +222579,6 @@
           "api_name",
           "current_stage",
           "id",
-          "status",
           "overall_progress",
           "actual_filing_date",
           "created_at",
@@ -222533,6 +222672,25 @@
               }
             ],
             "title": "Project Type"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "initiation",
+                  "active",
+                  "completed",
+                  "on_hold",
+                  "terminated"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status",
+            "description": "\u9879\u76ee\u72b6\u6001\uff1ainitiation/active/completed/on_hold/terminated"
           },
           "priority": {
             "anyOf": [

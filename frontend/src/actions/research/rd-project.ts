@@ -11,7 +11,6 @@ import {
 } from '@/lib/validation/schemas'
 
 import {
-  RdProject,
   RdMilestone,
   RdStageRecord,
   RdResearchTrack,
@@ -55,6 +54,8 @@ import {
   fetchResearchJob as fetchResearchJobApi,
 } from '@/lib/api/server/research'
 
+type RdProjectCreateInput = components['schemas']['RdProjectCreate']
+type RdProjectUpdateInput = components['schemas']['RdProjectUpdate']
 type RdExperimentLogCreate = Omit<components['schemas']['RdExperimentLogCreate'], 'project_id'>
 type RdExperimentLogUpdate = components['schemas']['RdExperimentLogUpdate']
 type RdReportCreate = Omit<components['schemas']['RdReportCreate'], 'project_id'>
@@ -67,13 +68,13 @@ type RdRegistrationFilingCreate = Omit<components['schemas']['RdRegistrationFili
 type RdRegistrationFilingUpdate = components['schemas']['RdRegistrationFilingUpdate']
 
 // Projects
-export async function createRdProject(data: Partial<RdProject>) {
+export async function createRdProject(data: RdProjectCreateInput) {
   const result = await createRdProjectApi(data)
   revalidatePath('/research')
   return result
 }
 
-export async function updateRdProject(id: string, data: Partial<RdProject>) {
+export async function updateRdProject(id: string, data: RdProjectUpdateInput) {
   const result = await updateRdProjectApi(id, data)
   revalidatePath('/research')
   return result
@@ -274,6 +275,9 @@ export async function publishConclusionVersion(
 }
 
 // AI Report Generation
+// 注意：'use server' 模块只允许导出 async 函数，导出 type/interface 会让 dev 编译
+// （Turbopack）崩溃（报错 "Jest worker encountered 2 child process exceptions"）。
+// 因此该类型在文件内定义、不导出；需要引用请放到独立的类型模块。
 type ResearchJobState = components['schemas']['ResearchReportJobState']
 
 /** 提交 AI 报告生成后台任务，返回 job_id（结果轮询 fetchResearchReportJob）。 */

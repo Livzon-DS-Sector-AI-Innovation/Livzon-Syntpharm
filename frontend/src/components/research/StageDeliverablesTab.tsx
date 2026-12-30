@@ -2,7 +2,7 @@
 
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useQuery,
   useQueryClient } from '@tanstack/react-query'
 import {
@@ -27,7 +27,7 @@ import {
   DELIVERABLE_TYPES, DELIVERABLE_STATUS_LABELS, STAGE_LABELS, STAGE_ORDER,
 } from '@/types/research/rd-project'
 import { fetchDeliverables } from '@/lib/api/client/research/rd-project'
-import { createDeliverable, updateDeliverable, deleteDeliverable, uploadDeliverableFile } from '@/actions/research/deliverables'
+import { createDeliverable, updateDeliverable, deleteDeliverable, uploadDeliverableFile, createDeliverableWithUpload } from '@/actions/research/deliverables'
 import { VersionHistoryDrawer } from './VersionHistoryDrawer'
 import { fetchDeliverableTemplates } from '@/lib/api/client/research/rd-project'
 import { fetchResearchReportJob, submitReportJob } from '@/actions/research/rd-project'
@@ -70,6 +70,26 @@ const formatFileSize = (bytes: number | null) => {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
+/** 阶段交付物附件允许的文件类型：PDF 与 Word 文档（与后端 DELIVERABLE_ALLOWED_EXTENSIONS 一致） */
+const DELIVERABLE_ACCEPT = '.pdf,.doc,.docx'
+const DELIVERABLE_ALLOWED_EXTENSIONS = ['.pdf', '.doc', '.docx']
+
+/** 单个附件大小上限，与后端 DELIVERABLE_MAX_UPLOAD_BYTES 一致（50MB） */
+const DELIVERABLE_MAX_SIZE = 50 * 1024 * 1024
+
+/** 前端预校验文件类型与大小；后端仍会再校验一次（前端可绕过） */
+function validateDeliverableFile(file: File): string | null {
+  const dot = file.name.lastIndexOf('.')
+  const ext = dot >= 0 ? file.name.slice(dot).toLowerCase() : ''
+  if (!DELIVERABLE_ALLOWED_EXTENSIONS.includes(ext)) {
+    return `不支持的文件类型：${ext || file.name}，仅支持 PDF 或 Word 文档（.pdf/.doc/.docx）`
+  }
+  if (file.size > DELIVERABLE_MAX_SIZE) {
+    return '文件大小超过 50MB 上限'
+  }
+  return null
+}
+
 export function StageDeliverablesTab({ projectId, currentStage }: Props) {
   const { message: msgApi } = useAppError()
   const queryClient = useQueryClient()
@@ -84,7 +104,8 @@ export function StageDeliverablesTab({ projectId, currentStage }: Props) {
   })
   const [editModalOpen, setEditModalOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<RdStageDeliverable | null>(null)
-  const [uploadingId, setUploadingId] = useState<string | null>(null)
+  /** 弹窗内待上传的附件（PDF / Word），保存时一并写入 */
+  const [pendingFile, setPendingFile] = useState<File | null>(null)
   const [versionDrawerOpen, setVersionDrawerOpen] = useState(false)
   const [versionDrawerData, setVersionDrawerData] = useState<{stage: string; type: string; title: string; versions: RdStageDeliverable[]} | null>(null)
   const [aiGenerateModalOpen, setAiGenerateModalOpen] = useState(false)
@@ -110,6 +131,18 @@ export function StageDeliverablesTab({ projectId, currentStage }: Props) {
   const [additionalContext, setAdditionalContext] = useState('')
   const [form] = Form.useForm()
 
+  /** 弹窗当前所处阶段：决定「交付物类型」下拉的候选项 */
+  const formStage = Form.useWatch('stage', form) as RdProjectStage | undefined
+
+  /** 「交付物类型」候选项随阶段联动（与后端 DELIVERABLE_TYPES 配置一致）。
+      注意 DELIVERABLE_TYPES 用的是 `type` 字段，需转成 AntD Select 的 `value`。 */
+  const deliverableTypeOptions = useMemo(
+    () => (formStage
+      ? (DELIVERABLE_TYPES[formStage] ?? []).map((t) => ({ value: t.type, label: t.label }))
+      : []),
+    [formStage],
+  )
+
 
   const handleExport = (record: RdStageDeliverable) => {
     const md = record.content || `# ${record.title}\n\n暂无内容`
@@ -129,6 +162,7 @@ export function StageDeliverablesTab({ projectId, currentStage }: Props) {
 
   const handleCreate = (stage: RdProjectStage, deliverableType: string, title: string) => {
     setEditingItem(null)
+    setPendingFile(null)
     form.setFieldsValue({
       stage,
       deliverable_type: deliverableType,
@@ -142,6 +176,7 @@ export function StageDeliverablesTab({ projectId, currentStage }: Props) {
 
   const handleEdit = (record: RdStageDeliverable) => {
     setEditingItem(record)
+    setPendingFile(null)
     form.setFieldsValue({
       stage: record.stage,
       deliverable_type: record.deliverable_type,
@@ -154,13 +189,15 @@ export function StageDeliverablesTab({ projectId, currentStage }: Props) {
   }
 
   const handleContentFileUpload = (file: File) => {
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      const content = e.target?.result as string
-      form.setFieldsValue({ content })
-      msgApi.success(`已导入文件: ${file.name}`)
+    // PDF / Word 是二进制，不能像纯文本那样 readAsText 塞进 content；
+    // 这里只把文件名记下来，实际附件在保存时通过上传接口写入。
+    const invalid = validateDeliverableFile(file)
+    if (invalid) {
+      msgApi.error(invalid)
+      return false
     }
-    reader.readAsText(file)
+    setPendingFile(file)
+    msgApi.success(`已选择文件: ${file.name}，保存后上传`)
     return false
   }
 
@@ -174,7 +211,24 @@ export function StageDeliverablesTab({ projectId, currentStage }: Props) {
           version: values.version,
           content: values.content,
         })
+        if (pendingFile) {
+          const fd = new FormData()
+          fd.append('file', pendingFile)
+          await uploadDeliverableFile(editingItem.id, fd)
+        }
         msgApi.success('更新成功')
+      } else if (pendingFile) {
+        // 新建 + 附件：一步创建并上传
+        const fd = new FormData()
+        fd.append('project_id', projectId)
+        fd.append('stage', values.stage)
+        fd.append('deliverable_type', values.deliverable_type)
+        fd.append('title', values.title)
+        fd.append('status', values.status)
+        fd.append('version', values.version)
+        fd.append('file', pendingFile)
+        await createDeliverableWithUpload(fd)
+        msgApi.success('创建成功')
       } else {
         await createDeliverable({
           project_id: projectId,
@@ -189,6 +243,7 @@ export function StageDeliverablesTab({ projectId, currentStage }: Props) {
       }
       setEditModalOpen(false)
       form.resetFields()
+      setPendingFile(null)
       invalidateDeliverables()
     } catch (e: unknown) {
       msgApi.error(formatError(e, '保存失败'))
@@ -203,22 +258,6 @@ export function StageDeliverablesTab({ projectId, currentStage }: Props) {
     } catch (e: unknown) {
       msgApi.error(formatError(e, '删除失败'))
     }
-  }
-
-  const handleUpload = async (file: File, deliverableId: string) => {
-    setUploadingId(deliverableId)
-    try {
-      const formData = new FormData()
-      formData.append('file', file)
-      await uploadDeliverableFile(deliverableId, formData)
-      msgApi.success('上传成功')
-      invalidateDeliverables()
-    } catch (e: unknown) {
-      msgApi.error(formatError(e, '上传失败'))
-    } finally {
-      setUploadingId(null)
-    }
-    return false
   }
 
   const handleAiGenerate = async (stage: string, type: string, title: string) => {
@@ -453,38 +492,22 @@ export function StageDeliverablesTab({ projectId, currentStage }: Props) {
                     )
                   })()}
                   {row.record && (
-                    <>
-                      <Button
-                          type="link"
-                          size="small"
-                          icon={<DownloadOutlined />}
-                          onClick={() => row.record && handleExport(row.record)}
-                          disabled={!row.record.content}
-                        >
-                          导出
-                        </Button>
-                      <PermissionGate code={PERM.researchStageDeliverableCreate}>
-                        <Upload
-                          showUploadList={false}
-                          beforeUpload={(file) => { if (row.record) handleUpload(file, row.record.id); return false }}
-                          disabled={!row.record || uploadingId === row.record.id}
-                        >
-                          <Button
-                            type="link"
-                            size="small"
-                            icon={<UploadOutlined />}
-                            loading={!!row.record && uploadingId === row.record.id}
-                          >
-                            上传
-                          </Button>
-                        </Upload>
-                      </PermissionGate>
-                      <PermissionGate code={PERM.researchStageDeliverableDelete}>
-                        <Popconfirm title="确认删除？" onConfirm={() => row.record && handleDelete(row.record.id)} okText="删除" cancelText="取消">
-                          <Button type="link" size="small" danger icon={<DeleteOutlined />} />
-                        </Popconfirm>
-                      </PermissionGate>
-                    </>
+                    <Button
+                        type="link"
+                        size="small"
+                        icon={<DownloadOutlined />}
+                        onClick={() => row.record && handleExport(row.record)}
+                        disabled={!row.record.content}
+                    >
+                      导出
+                    </Button>
+                  )}
+                  {row.record && (
+                    <PermissionGate code={PERM.researchStageDeliverableDelete}>
+                      <Popconfirm title="确认删除？" onConfirm={() => row.record && handleDelete(row.record.id)} okText="删除" cancelText="取消">
+                        <Button type="link" size="small" danger icon={<DeleteOutlined />} />
+                      </Popconfirm>
+                    </PermissionGate>
                   )}
                 </Space>
               ),
@@ -516,10 +539,22 @@ export function StageDeliverablesTab({ projectId, currentStage }: Props) {
         title={editingItem ? '编辑交付物' : '创建交付物'}
         open={editModalOpen}
         onOk={handleSave}
-        onCancel={() => { setEditModalOpen(false); form.resetFields() }}
+        onCancel={() => { setEditModalOpen(false); form.resetFields(); setPendingFile(null) }}
         width={640}
       >
         <Form form={form} layout="vertical" style={{ marginTop: 16 }}>
+          {/* 阶段与交付物类型由表格行决定（点击「创建」时已写入表单）。
+              必须显式渲染这两个表单项：否则提交时拿到 undefined，落库后交付物
+              不会出现在任何阶段的表格里（前端按阶段分组渲染）。 */}
+          <Form.Item name="stage" label="阶段" rules={[{ required: true, message: '请选择阶段' }]}>
+            <Select
+              disabled
+              options={STAGE_ORDER.map((s) => ({ value: s, label: STAGE_LABELS[s] }))}
+            />
+          </Form.Item>
+          <Form.Item name="deliverable_type" label="交付物类型" rules={[{ required: true, message: '请选择交付物类型' }]}>
+            <Select options={deliverableTypeOptions} />
+          </Form.Item>
           <Form.Item name="title" label="标题" rules={[{ required: true, message: '请输入标题' }]}>
             <Input />
           </Form.Item>
@@ -534,14 +569,27 @@ export function StageDeliverablesTab({ projectId, currentStage }: Props) {
           <Form.Item name="version" label="版本号">
             <Input placeholder="如 v1.0" />
           </Form.Item>
-          <Form.Item label="导入内容文件">
-            <Upload
-              beforeUpload={handleContentFileUpload}
-              showUploadList={false}
-              accept=".md,.txt,.markdown"
-            >
-              <Button icon={<UploadOutlined />} size="small">选择文件 (.md/.txt)</Button>
-            </Upload>
+          <Form.Item label="附件（PDF / Word）">
+            <Space direction="vertical" size={4} style={{ width: '100%' }}>
+              <Upload
+                beforeUpload={handleContentFileUpload}
+                showUploadList={false}
+                accept={DELIVERABLE_ACCEPT}
+                maxCount={1}
+              >
+                <Button icon={<UploadOutlined />} size="small">选择文件 (.pdf/.doc/.docx)</Button>
+              </Upload>
+              {pendingFile && (
+                <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                  已选择：{pendingFile.name}（{formatFileSize(pendingFile.size)}），保存后上传
+                </span>
+              )}
+              {editingItem?.file_name && !pendingFile && (
+                <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                  已有附件：{editingItem.file_name}（{formatFileSize(editingItem.file_size ?? null)}）
+                </span>
+              )}
+            </Space>
           </Form.Item>
 
           <Form.Item name="content" label="内容摘要">

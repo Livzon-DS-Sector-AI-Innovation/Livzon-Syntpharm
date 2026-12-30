@@ -1710,6 +1710,7 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef(
         "research:stage-deliverable:create", "POST", "/api/v1/research/rd-stage-deliverables/{deliverable_id}/upload"
     ),
+    ApiBindingDef("research:stage-deliverable:create", "POST", "/api/v1/research/rd-stage-deliverables/upload"),
     ApiBindingDef("research:registration-filing:create", "POST", "/api/v1/research/registration-filings"),
     ApiBindingDef("research:report:create", "POST", "/api/v1/research/reports"),
     ApiBindingDef("research:route:create", "POST", "/api/v1/research/routes"),

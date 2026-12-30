@@ -39,6 +39,8 @@ fix-any-types.sh
 fix-any.log
 lint-output.txt
 .env.local
+.local-dev-logs/
+.gh-config/
 
 # ai files
 # .codebuddy 下的计划与截图属本地数据，不进仓库；skills 需随仓库共享（团队项目级技能）
@@ -47,3 +49,4 @@ lint-output.txt
 
 # 本地环境文件备份（含飞书密钥/管理员密码，禁止入库）
 .env.bak*
+scripts/local-dev-native.sh

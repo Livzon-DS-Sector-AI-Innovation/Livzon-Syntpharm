@@ -3,6 +3,7 @@
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
 import { useState } from 'react'
+import dayjs, { type Dayjs } from 'dayjs'
 import {
   Card,
   Table,
@@ -16,19 +17,90 @@ import {
   DatePicker,
 } from 'antd'
 import { PlusOutlined, SearchOutlined, DownloadOutlined } from '@ant-design/icons'
-import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import {
   RdProject,
-  STAGE_LABELS, STAGE_ORDER,
+  RdProjectStage,
+  RdProjectStatus,
+  STAGE_LABELS, STAGE_ORDER, STAGE_OPTIONS, STATUS_LABELS, STATUS_OPTIONS,
 } from '@/types/research/rd-project'
 import { fetchRdProjects } from '@/lib/api/client/research/rd-project'
-import { createRdProject, deleteRdProject } from '@/actions/research/rd-project'
+import { createRdProject, updateRdProject, deleteRdProject } from '@/actions/research/rd-project'
 import { PermissionGate } from '@/components/auth/PermissionGate'
 import { PERM } from '@/lib/permissions/codes'
+import { useUrlFilterState } from '@/hooks/useUrlFilterState'
 
 interface Props {
   initialProjects: RdProject[]
   initialTotal: number
+}
+
+/** 表单状态（UI 类型，非 API 契约）：分子量由数字输入框给出字符串，日期为 Dayjs 对象 */
+interface ProjectFormValues {
+  name: string
+  api_name: string
+  cas_number?: string | null
+  molecular_formula?: string | null
+  molecular_weight?: string | number | null
+  indication?: string | null
+  project_type?: string | null
+  status?: RdProjectStatus
+  priority?: string
+  start_date?: Dayjs | null
+  target_filing_date?: Dayjs | null
+  current_stage?: RdProjectStage | null
+  notes?: string | null
+}
+
+/**
+ * 生成表单初始值。
+ * 弹窗使用 destroyOnHidden（关闭时卸载内容）以避免 SSR 时 Modal 预渲染导致
+ * hydration mismatch；因此回填必须通过 initialValues 在表单挂载时一次性完成，
+ * 不能依赖 setFieldsValue（弹窗关闭时表单实例已卸载，调用不生效）。
+ *
+ * 注意：默认值也统一放在这里。Form.Item 上的 initialValue 会覆盖 Form 级
+ * initialValues（AntD 会告警 "Form already set 'initialValues' with path ..."），
+ * 两者不可混用。
+ */
+/**
+ * 把后端返回的阶段字符串收窄为 RdProjectStage。
+ * 后端 current_stage 契约是 str | None（可写入任意字符串），
+ * 而前端下拉只接受已知的 6 个阶段，未知值一律回退到 undefined（表单不预选）。
+ */
+function toRdProjectStage(value: string | null | undefined): RdProjectStage | undefined {
+  return value && (STAGE_ORDER as string[]).includes(value) ? (value as RdProjectStage) : undefined
+}
+
+/**
+ * 生成表单初始值。
+ * 弹窗使用 destroyOnHidden（关闭时卸载内容）以避免 SSR 时 Modal 预渲染导致
+ * hydration mismatch；因此回填必须通过 initialValues 在表单挂载时一次性完成，
+ * 不能依赖 setFieldsValue（弹窗关闭时表单实例已卸载，调用不生效）。
+ *
+ */
+function buildFormInitialValues(project: RdProject | null): Partial<ProjectFormValues> {
+  if (!project) {
+    return {
+      status: 'initiation',
+      priority: 'normal',
+      current_stage: 'initiation',
+    }
+  }
+  return {
+    name: project.name,
+    api_name: project.api_name,
+    cas_number: project.cas_number ?? undefined,
+    molecular_formula: project.molecular_formula ?? undefined,
+    molecular_weight: project.molecular_weight ?? undefined,
+    indication: project.indication ?? undefined,
+    project_type: project.project_type ?? undefined,
+    status: project.status,
+    priority: project.priority,
+    current_stage: toRdProjectStage(project.current_stage),
+    start_date: project.start_date ? dayjs(project.start_date) : undefined,
+    target_filing_date: project.target_filing_date ? dayjs(project.target_filing_date) : undefined,
+    notes: project.notes ?? undefined,
+  }
 }
 
 const stageColorMap: Record<string, { color: string; bg: string }> = {
@@ -50,15 +122,19 @@ const statusColorMap: Record<string, { color: string; bg: string }> = {
 
 export function ProjectListPage({ initialProjects, initialTotal }: Props) {
   const { modal, message } = useAppError()
-  const router = useRouter()
   const [projects, setProjects] = useState<RdProject[]>(initialProjects)
   const [total, setTotal] = useState(initialTotal)
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
   const [loading, setLoading] = useState(false)
-  const [filters, setFilters] = useState({ stage: '', status: '', keyword: '' })
-  const [createModalOpen, setCreateModalOpen] = useState(false)
-  const [createForm] = Form.useForm()
+  // 筛选条件回链 URL（规范：frontend/DESIGN.md §8.1）：概览页「进行中」「已完成」卡片
+  // 以 ?status= 直达本列表，URL 是筛选状态的唯一来源，地址栏与筛选条不会漂移。
+  const [filters, setFilters] = useUrlFilterState({
+    defaults: { stage: '', status: '', keyword: '' },
+  })
+  const [formModalOpen, setFormModalOpen] = useState(false)
+  const [editingProject, setEditingProject] = useState<RdProject | null>(null)
+  const [projectForm] = Form.useForm<ProjectFormValues>()
 
   const loadData = async (p = page, ps = pageSize, f = filters) => {
     setLoading(true)
@@ -73,20 +149,51 @@ export function ProjectListPage({ initialProjects, initialTotal }: Props) {
     }
   }
 
-  const handleCreate = async () => {
-    const values = await createForm.validateFields()
+  const openCreateModal = () => {
+    setEditingProject(null)
+    setFormModalOpen(true)
+  }
+
+  const openEditModal = (project: RdProject) => {
+    setEditingProject(project)
+    setFormModalOpen(true)
+  }
+
+  const closeFormModal = () => {
+    setFormModalOpen(false)
+    setEditingProject(null)
+  }
+
+  const handleSubmit = async () => {
+    const values = await projectForm.validateFields()
+    const weight = values.molecular_weight
+    const payload = {
+      name: values.name,
+      api_name: values.api_name,
+      cas_number: values.cas_number ?? null,
+      molecular_formula: values.molecular_formula ?? null,
+      molecular_weight: weight === undefined || weight === null || weight === '' ? null : Number(weight),
+      indication: values.indication ?? null,
+      project_type: values.project_type ?? null,
+      status: values.status ?? 'initiation',
+      priority: values.priority ?? 'normal',
+      current_stage: values.current_stage ?? null,
+      start_date: values.start_date ? values.start_date.format('YYYY-MM-DD') : null,
+      target_filing_date: values.target_filing_date ? values.target_filing_date.format('YYYY-MM-DD') : null,
+      notes: values.notes ?? null,
+    }
     try {
-      const _project = await createRdProject({
-        ...values,
-        start_date: values.start_date?.format('YYYY-MM-DD'),
-        target_filing_date: values.target_filing_date?.format('YYYY-MM-DD'),
-      })
-      message.success('创建成功')
-      setCreateModalOpen(false)
-      createForm.resetFields()
+      if (editingProject) {
+        await updateRdProject(editingProject.id, payload)
+        message.success('更新成功')
+      } else {
+        await createRdProject(payload)
+        message.success('创建成功')
+      }
+      closeFormModal()
       loadData()
     } catch (e: unknown) {
-      message.error(formatError(e, '创建失败'))
+      message.error(formatError(e, editingProject ? '更新失败' : '创建失败'))
     }
   }
 
@@ -165,7 +272,7 @@ export function ProjectListPage({ initialProjects, initialTotal }: Props) {
       dataIndex: 'name',
       key: 'name',
       render: (v: string, record: RdProject) => (
-        <a onClick={() => router.push(`/research/projects/${record.id}`)} style={{ fontWeight: 500 }}>{v}</a>
+        <Link href={`/research/projects/${record.id}`} style={{ fontWeight: 500 }}>{v}</Link>
       ),
     },
     { title: 'API全称', dataIndex: 'api_name', key: 'api_name', render: (v: string) => v || '-' },
@@ -185,7 +292,7 @@ export function ProjectListPage({ initialProjects, initialTotal }: Props) {
       key: 'status',
       render: (v: string) => {
         const cfg = statusColorMap[v] || { color: '#787671', bg: '#f0eeec' }
-        return <Tag style={{ color: cfg.color, background: cfg.bg, border: 'none' }}>{v}</Tag>
+        return <Tag style={{ color: cfg.color, background: cfg.bg, border: 'none' }}>{STATUS_LABELS[v as keyof typeof STATUS_LABELS] || v}</Tag>
       },
     },
     {
@@ -202,7 +309,10 @@ export function ProjectListPage({ initialProjects, initialTotal }: Props) {
       key: 'action',
       render: (_: unknown, record: RdProject) => (
         <Space>
-          <a onClick={() => router.push(`/research/projects/${record.id}`)}>详情</a>
+          <Link href={`/research/projects/${record.id}`}>详情</Link>
+          <PermissionGate code={PERM.researchProjectUpdate}>
+            <a onClick={() => openEditModal(record)}>编辑</a>
+          </PermissionGate>
           <PermissionGate code={PERM.researchProjectDelete}>
             <a onClick={() => handleDelete(record)} style={{ color: '#e03131' }}>删除</a>
           </PermissionGate>
@@ -220,7 +330,7 @@ export function ProjectListPage({ initialProjects, initialTotal }: Props) {
             <Button icon={<DownloadOutlined />} onClick={handleExport}>导出</Button>
           </PermissionGate>
           <PermissionGate code={PERM.researchProjectCreate}>
-            <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateModalOpen(true)}>新建项目</Button>
+            <Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal}>新建项目</Button>
           </PermissionGate>
         </Space>
       </div>
@@ -229,11 +339,11 @@ export function ProjectListPage({ initialProjects, initialTotal }: Props) {
         <div style={{ marginBottom: 16, display: 'flex', gap: 12 }}>
           <Select placeholder="阶段" allowClear style={{ width: 140 }} value={filters.stage || undefined}
             onChange={(v) => { setFilters({ ...filters, stage: v || '' }); setPage(1); loadData(1, pageSize, { ...filters, stage: v || '' }) }}
-            options={STAGE_ORDER.map(s => ({ value: s, label: STAGE_LABELS[s as keyof typeof STAGE_LABELS] }))}
+            options={STAGE_OPTIONS}
           />
           <Select placeholder="状态" allowClear style={{ width: 120 }} value={filters.status || undefined}
             onChange={(v) => { setFilters({ ...filters, status: v || '' }); setPage(1); loadData(1, pageSize, { ...filters, status: v || '' }) }}
-            options={[{ value: 'initiation', label: '立项' }, { value: 'active', label: '进行中' }, { value: 'completed', label: '已完成' }, { value: 'on_hold', label: '已暂停' }, { value: 'terminated', label: '已终止' }]}
+            options={STATUS_OPTIONS}
           />
           <Input placeholder="搜索名称/CAS号" allowClear style={{ width: 200 }} value={filters.keyword}
             onChange={(e) => setFilters({ ...filters, keyword: e.target.value })}
@@ -260,8 +370,20 @@ export function ProjectListPage({ initialProjects, initialTotal }: Props) {
         />
       </Card>
 
-      <Modal title="新建研发项目" open={createModalOpen} onOk={handleCreate} onCancel={() => setCreateModalOpen(false)} width={600}>
-        <Form form={createForm} layout="vertical">
+      <Modal
+        title={editingProject ? '编辑研发项目' : '新建研发项目'}
+        open={formModalOpen}
+        onOk={handleSubmit}
+        onCancel={closeFormModal}
+        destroyOnHidden
+        width={600}
+      >
+        <Form
+          key={editingProject?.id ?? 'create'}
+          form={projectForm}
+          layout="vertical"
+          initialValues={buildFormInitialValues(editingProject)}
+        >
           <Form.Item name="name" label="品种名称" rules={[{ required: true }]}>
             <Input />
           </Form.Item>
@@ -283,7 +405,10 @@ export function ProjectListPage({ initialProjects, initialTotal }: Props) {
           <Form.Item name="project_type" label="项目类型">
             <Select options={[{ value: 'generic', label: '仿制药' }, { value: 'improved', label: '改良型' }]} />
           </Form.Item>
-          <Form.Item name="priority" label="优先级" initialValue="normal">
+          <Form.Item name="status" label="项目状态">
+            <Select options={STATUS_OPTIONS} />
+          </Form.Item>
+          <Form.Item name="priority" label="优先级">
             <Select options={[{ value: 'low', label: '低' }, { value: 'normal', label: '普通' }, { value: 'high', label: '高' }, { value: 'urgent', label: '紧急' }]} />
           </Form.Item>
           <Form.Item name="start_date" label="开始日期">
@@ -292,8 +417,8 @@ export function ProjectListPage({ initialProjects, initialTotal }: Props) {
           <Form.Item name="target_filing_date" label="目标申报日期">
             <DatePicker style={{ width: '100%' }} />
           </Form.Item>
-          <Form.Item name="current_stage" label="起始阶段" initialValue="initiation">
-            <Select options={STAGE_ORDER.map(s => ({ value: s, label: STAGE_LABELS[s as keyof typeof STAGE_LABELS] }))} />
+          <Form.Item name="current_stage" label="当前阶段">
+            <Select options={STAGE_OPTIONS} />
           </Form.Item>
           <Form.Item name="notes" label="备注">
             <Input.TextArea rows={2} />
