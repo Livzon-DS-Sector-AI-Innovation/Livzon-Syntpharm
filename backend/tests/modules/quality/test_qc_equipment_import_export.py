@@ -4,13 +4,21 @@ from __future__ import annotations
 
 import io
 import uuid
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 
 from openpyxl import Workbook, load_workbook
+from openpyxl.utils import get_column_letter
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.quality.qc_equipment.models import QcEquipmentImportBatch, QcEquipmentImportRow
+from app.modules.quality.qc_equipment.models import (
+    QcEquipment,
+    QcEquipmentAuditLog,
+    QcEquipmentExportTask,
+    QcEquipmentImportBatch,
+    QcEquipmentImportRow,
+    QcEquipmentStatus,
+)
 from app.modules.quality.qc_equipment.service import import_export as io_service
 from app.modules.quality.qc_equipment.service.team_scope import TeamEditScope
 from app.platform.identity.models import User
@@ -28,6 +36,36 @@ def test_generate_import_template_valid_xlsx() -> None:
     assert "是否实物送外校准" in headers
     assert "外部校准依据" in headers
     assert "内部校准依据" in headers
+
+    # 统一样式与列宽断言（对齐《化测仪器校准清单》）
+    assert ws.freeze_panes is None
+    assert ws.auto_filter.ref is None
+    assert ws.row_dimensions[1].height == 13.0
+    for row_idx in range(2, 102):
+        assert ws.row_dimensions[row_idx].height == 25.5
+    for col_idx in range(1, len(headers) + 1):
+        col_letter = get_column_letter(col_idx)
+        assert ws.column_dimensions[col_letter].width == 19.0
+        header_cell = ws.cell(1, col_idx)
+        assert header_cell.font.name == "Calibri"
+        assert header_cell.font.size == 10
+        assert not header_cell.font.bold
+        assert header_cell.fill.fill_type is None
+        assert header_cell.alignment.vertical == "center"
+        data_cell = ws.cell(2, col_idx)
+        assert data_cell.font.name == "DengXian"
+        assert data_cell.font.size == 11
+        assert not data_cell.font.bold
+        assert data_cell.fill.fill_type is None
+
+    # 示例行日期单元格采用 Excel 日期类型 + yyyy/MM/dd 格式
+    comm_col = headers.index("启用日期") + 1
+    last_ext_col = headers.index("上次外部校准时间") + 1
+    next_ext_col = headers.index("下次外部校准时间") + 1
+    for col_idx in (comm_col, last_ext_col, next_ext_col):
+        cell = ws.cell(2, col_idx)
+        assert isinstance(cell.value, (date, datetime))
+        assert cell.number_format == "yyyy/MM/dd"
 
 
 def test_parse_date_blocks_1900_excel_formula_artifact() -> None:
@@ -205,3 +243,210 @@ async def test_import_parse_ignores_disabled_owner_account_iss28(
     assert rows[1].normalized_data is not None
     assert rows[1].normalized_data["owner_user_id"] is None
     assert any("未命中系统用户" in w for w in (rows[1].warnings or []))
+
+
+async def test_export_job_unified_style_without_metadata_banner(
+    db_session: AsyncSession,
+    monkeypatch: object,
+) -> None:
+    """导出文件移除首行导出类型/导出人/导出时间，且列宽与样式完全对齐参考文件."""
+    suffix = uuid.uuid4().hex[:6]
+    u_adm = User(name="导出管理员", username=f"exp_adm_{suffix}", status="active")
+    db_session.add(u_adm)
+    await db_session.flush()
+
+    eq = QcEquipment(
+        equipment_code=f"QC-EXP-{suffix.upper()}",
+        name="高效液相色谱仪",
+        status=QcEquipmentStatus.NORMAL.value,
+        commissioning_date=date(2025, 3, 15),
+        need_ext_calibration=True,
+        last_ext_cal_date=date(2026, 1, 10),
+        next_ext_cal_date=date(2027, 1, 9),
+    )
+    db_session.add(eq)
+    await db_session.flush()
+
+    columns = [
+        "equipment_code",
+        "name",
+        "status",
+        "commissioning_date",
+        "last_ext_cal_date",
+        "next_ext_cal_date",
+    ]
+    task = QcEquipmentExportTask(
+        id=uuid.uuid4(),
+        mode="ledger",
+        filters_snapshot={"mode": "ledger", "selected_ids": [str(eq.id)]},
+        columns=columns,
+        status="pending",
+        created_by=u_adm.id,
+        created_by_name=u_adm.name,
+        expires_at=datetime.now(UTC) + timedelta(hours=24),
+    )
+    db_session.add(task)
+    await db_session.flush()
+
+    class _Ctx:
+        async def __aenter__(self) -> AsyncSession:
+            return db_session
+
+        async def __aexit__(self, *args: object) -> None:
+            return None
+
+    async def _noop_commit() -> None:
+        await db_session.flush()
+
+    monkeypatch.setattr(io_service, "async_session_factory", lambda: _Ctx())  # type: ignore[attr-defined]
+    monkeypatch.setattr(db_session, "commit", _noop_commit)  # type: ignore[attr-defined]
+
+    res = await io_service._execute_export_job(export_id=task.id)
+    assert res["row_count"] == 1
+    assert task.file_object_key is not None
+
+    raw = io_service._read_blob(task.file_object_key)
+    wb = load_workbook(io.BytesIO(raw))
+    ws = wb.active
+    assert ws is not None
+    assert ws.title == "QC设备台账"
+    assert ws.freeze_panes is None
+    assert ws.auto_filter.ref is None
+
+    # 第 1 行直接为表头，不包含导出类型/导出人/导出时间
+    row1 = [ws.cell(1, c).value for c in range(1, len(columns) + 1)]
+    assert row1 == ["设备编号", "设备名称", "设备状态", "启用日期", "上次外部校准", "下次外部校准"]
+    assert all("导出类型" not in str(v) and "导出人" not in str(v) and "导出时间" not in str(v) for v in row1)
+
+    # 行高、列宽、表头与数据样式与参考文件一致
+    assert ws.row_dimensions[1].height == 13.0
+    assert ws.row_dimensions[2].height == 25.5
+    for col_idx in range(1, len(columns) + 1):
+        assert ws.column_dimensions[get_column_letter(col_idx)].width == 19.0
+        h_cell = ws.cell(1, col_idx)
+        assert h_cell.font.name == "Calibri"
+        assert h_cell.font.size == 10
+        assert not h_cell.font.bold
+        assert h_cell.fill.fill_type is None
+        assert h_cell.alignment.vertical == "center"
+        d_cell = ws.cell(2, col_idx)
+        assert d_cell.font.name == "DengXian"
+        assert d_cell.font.size == 11
+        assert not d_cell.font.bold
+        assert d_cell.fill.fill_type is None
+
+    assert ws.cell(2, 1).value == eq.equipment_code
+    for col_idx in (4, 5, 6):
+        date_cell = ws.cell(2, col_idx)
+        assert isinstance(date_cell.value, (date, datetime))
+        assert date_cell.number_format == "yyyy/MM/dd"
+
+    # 后台 ALCOA+ 导出审计日志仍完整保留
+    audits = list(
+        (
+            await db_session.execute(
+                select(QcEquipmentAuditLog).where(
+                    QcEquipmentAuditLog.action == "export",
+                    QcEquipmentAuditLog.batch_id == task.id,
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    assert len(audits) == 1
+
+
+async def test_failed_rows_export_and_template_roundtrip_parse(
+    db_session: AsyncSession,
+    monkeypatch: object,
+) -> None:
+    """失败行修正导出同步应用统一样式与列宽；新版模板可直接无错回导解析."""
+    suffix = uuid.uuid4().hex[:6]
+    u_adm = User(name="模板校验员", username=f"tpl_adm_{suffix}", status="active")
+    db_session.add(u_adm)
+    await db_session.flush()
+
+    admin_scope = TeamEditScope(
+        is_admin=True,
+        has_active_profile=True,
+        hr_department_ids=frozenset(),
+        department_names=frozenset(),
+        has_update_permission=True,
+    )
+
+    # 1. 新版导入模板直接回导解析（验证 date + yyyy/MM/dd 示例行零报错）
+    tpl_bytes = io_service.generate_import_template()
+    tpl_key = f"qc_equipment/test/{uuid.uuid4()}/template.xlsx"
+    io_service._save_blob(tpl_key, tpl_bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    tpl_batch = QcEquipmentImportBatch(
+        file_name="template.xlsx",
+        file_object_key=tpl_key,
+        status="parsing",
+        created_by=u_adm.id,
+        created_by_name=u_adm.name,
+    )
+    db_session.add(tpl_batch)
+    await db_session.flush()
+
+    class _Ctx:
+        async def __aenter__(self) -> AsyncSession:
+            return db_session
+
+        async def __aexit__(self, *args: object) -> None:
+            return None
+
+    async def _noop_commit() -> None:
+        await db_session.flush()
+
+    monkeypatch.setattr(io_service, "async_session_factory", lambda: _Ctx())  # type: ignore[attr-defined]
+    monkeypatch.setattr(db_session, "commit", _noop_commit)  # type: ignore[attr-defined]
+
+    parse_res = await io_service._execute_import_parse(batch_id=tpl_batch.id, scope=admin_scope)
+    assert parse_res["error_rows"] == 0
+    assert parse_res["total_rows"] == 1
+
+    # 2. 失败行修正导出同步统一样式与列宽
+    fail_batch = QcEquipmentImportBatch(
+        file_name="broken.xlsx",
+        file_object_key=tpl_key,
+        status="validated",
+        total_rows=1,
+        error_rows=1,
+        created_by=u_adm.id,
+        created_by_name=u_adm.name,
+    )
+    db_session.add(fail_batch)
+    await db_session.flush()
+    db_session.add(
+        QcEquipmentImportRow(
+            batch_id=fail_batch.id,
+            row_no=2,
+            status="error",
+            equipment_code="",
+            equipment_name="缺编号设备",
+            raw_data={"设备编号": "", "设备名称": "缺编号设备"},
+            errors=["设备编号不能为空"],
+            warnings=[],
+        )
+    )
+    await db_session.flush()
+
+    failed_bytes, failed_name = await io_service.generate_failed_rows_xlsx(
+        db_session,
+        batch_id=fail_batch.id,
+        operator_id=u_adm.id,
+        scope=admin_scope,
+    )
+    assert failed_name == "broken_失败行修正.xlsx"
+    wb_fail = load_workbook(io.BytesIO(failed_bytes))
+    ws_fail = wb_fail.active
+    assert ws_fail is not None
+    assert ws_fail.row_dimensions[1].height == 13.0
+    assert ws_fail.row_dimensions[2].height == 25.5
+    for col_idx in range(1, ws_fail.max_column + 1):
+        assert ws_fail.column_dimensions[get_column_letter(col_idx)].width == 19.0
+        assert ws_fail.cell(1, col_idx).font.name == "Calibri"
+        assert ws_fail.cell(1, col_idx).font.size == 10
+        assert ws_fail.cell(2, col_idx).font.name == "DengXian"
+        assert ws_fail.cell(2, col_idx).font.size == 11

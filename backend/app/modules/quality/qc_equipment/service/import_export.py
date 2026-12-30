@@ -12,7 +12,9 @@ from pathlib import Path
 from typing import Any
 
 from openpyxl import Workbook, load_workbook
-from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.cell import WriteOnlyCell
+from openpyxl.styles import Alignment, Font
+from openpyxl.utils import get_column_letter
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -185,19 +187,19 @@ TEMPLATE_HEADERS: list[tuple[str, str]] = [
     ("规格型号", "选填"),
     ("出厂编号/序列号", "选填"),
     ("固定资产编号", "选填"),
-    ("启用日期", "选填，YYYY-MM-DD 或 YYYY/MM/DD"),
+    ("启用日期", "选填，YYYY/MM/DD 或 YYYY-MM-DD"),
     ("是否需要外部校准", "是 / 否，默认「是」"),
     ("是否实物送外校准", "是 / 否，选「是」默认提前60天提醒，否则提前30天"),
     ("外部校准周期(月)", "正整数，如 6（半年）/ 12（1年）/ 24（2年）"),
-    ("上次外部校准时间", "选填，YYYY-MM-DD"),
-    ("下次外部校准时间", "选填，YYYY-MM-DD；留空且填了上次+周期将自动推算"),
+    ("上次外部校准时间", "选填，YYYY/MM/DD 或 YYYY-MM-DD"),
+    ("下次外部校准时间", "选填，YYYY/MM/DD 或 YYYY-MM-DD；留空且填了上次+周期将自动推算"),
     ("外部校准机构", "选填"),
     ("外部校准依据", "选填"),
     ("外部校准参数", "选填"),
     ("是否需要内部校准", "是 / 否，默认「否」"),
     ("内部校准周期(月)", "正整数，如 6 / 12"),
-    ("上次内部校准时间", "选填，YYYY-MM-DD"),
-    ("下次内部校准时间", "选填，YYYY-MM-DD"),
+    ("上次内部校准时间", "选填，YYYY/MM/DD 或 YYYY-MM-DD"),
+    ("下次内部校准时间", "选填，YYYY/MM/DD 或 YYYY-MM-DD"),
     ("内部校准依据", "选填"),
     ("内部校准参数", "选填"),
     ("备注", "选填"),
@@ -226,24 +228,78 @@ def _read_blob(object_key: str) -> bytes:
     return target.read_bytes()
 
 
+# 统一 Excel 样式基线（对齐《化测仪器校准清单》：全列宽 19、首行即表头、无填充无边框无冻结）
+_EXCEL_COL_WIDTH: float = 19.0
+_EXCEL_HEADER_ROW_HEIGHT: float = 13.0
+_EXCEL_DATA_ROW_HEIGHT: float = 25.5
+_TEMPLATE_PRESET_MAX_ROW: int = 101
+_EXCEL_DATE_NUMBER_FORMAT: str = "yyyy/MM/dd"
+_EXCEL_HEADER_FONT = Font(name="Calibri", size=10, bold=False)
+_EXCEL_HEADER_ALIGNMENT = Alignment(vertical="center")
+_EXCEL_DATA_FONT = Font(name="DengXian", size=11, bold=False)
+
+
+def _configure_sheet_column_widths(ws: Any, col_count: int, width: float = _EXCEL_COL_WIDTH) -> None:
+    """统一设置所有主表列宽（write_only 模式下必须在首次 append 之前调用）."""
+    for col_idx in range(1, col_count + 1):
+        ws.column_dimensions[get_column_letter(col_idx)].width = width
+
+
+def _normalize_excel_cell_value(val: Any) -> Any:
+    """防御性规整日期类型：先判 datetime 转 date，避免时区 datetime 触发 openpyxl 异常."""
+    if isinstance(val, datetime):
+        return val.date()
+    return val
+
+
+def _make_write_only_header_row(ws: Any, headers: list[str]) -> list[WriteOnlyCell]:
+    cells: list[WriteOnlyCell] = []
+    for title in headers:
+        cell = WriteOnlyCell(ws, value=title)
+        cell.font = _EXCEL_HEADER_FONT
+        cell.alignment = _EXCEL_HEADER_ALIGNMENT
+        cells.append(cell)
+    return cells
+
+
+def _make_write_only_data_row(ws: Any, values: list[Any]) -> list[WriteOnlyCell]:
+    cells: list[WriteOnlyCell] = []
+    for raw_val in values:
+        val = _normalize_excel_cell_value(raw_val)
+        cell = WriteOnlyCell(ws, value=val)
+        cell.font = _EXCEL_DATA_FONT
+        if isinstance(val, date):
+            cell.number_format = _EXCEL_DATE_NUMBER_FORMAT
+        cells.append(cell)
+    return cells
+
+
+def _append_styled_header_row(ws: Any, headers: list[str]) -> None:
+    ws.row_dimensions[1].height = _EXCEL_HEADER_ROW_HEIGHT
+    ws.append(_make_write_only_header_row(ws, headers))
+
+
+def _append_styled_data_row(ws: Any, row_idx: int, values: list[Any]) -> None:
+    ws.row_dimensions[row_idx].height = _EXCEL_DATA_ROW_HEIGHT
+    ws.append(_make_write_only_data_row(ws, values))
+
+
 def generate_import_template() -> bytes:
-    """生成标准 QC 设备导入模板（含主数据表 + 填写说明表）."""
+    """生成标准 QC 设备导入模板（样式与列宽对齐《化测仪器校准清单》，含填写说明表）."""
     wb = Workbook()
     ws = wb.active
     assert ws is not None
     ws.title = "QC设备导入模板"
 
-    header_fill = PatternFill(start_color="2C3E50", end_color="2C3E50", fill_type="solid")
-    header_font = Font(color="FFFFFF", bold=True)
+    _configure_sheet_column_widths(ws, len(TEMPLATE_HEADERS))
+    ws.row_dimensions[1].height = _EXCEL_HEADER_ROW_HEIGHT
     for col_idx, (title, _desc) in enumerate(TEMPLATE_HEADERS, start=1):
         cell = ws.cell(row=1, column=col_idx, value=title)
-        cell.fill = header_fill
-        cell.font = header_font
-        cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
-        ws.column_dimensions[cell.column_letter].width = max(len(title) * 2.2 + 4, 16)
+        cell.font = _EXCEL_HEADER_FONT
+        cell.alignment = _EXCEL_HEADER_ALIGNMENT
 
     # 仅给 1 行中性结构示例（不虚构厂区楼栋/假规程）
-    sample_row = [
+    sample_row: list[Any] = [
         "EXAMPLE-001",
         "示例设备（导入前请删除本行）",
         "",
@@ -254,12 +310,12 @@ def generate_import_template() -> bytes:
         "",
         "",
         "",
-        "2026-01-01",
+        date(2026, 1, 1),
         "是",
         "否",
         12,
-        "2026-01-01",
-        "2026-12-31",
+        date(2026, 1, 1),
+        date(2026, 12, 31),
         "",
         "",
         "",
@@ -271,17 +327,31 @@ def generate_import_template() -> bytes:
         "",
         "",
     ]
-    for col_idx, val in enumerate(sample_row, start=1):
-        ws.cell(row=2, column=col_idx, value=val)
-    ws.freeze_panes = "A2"
+    for row_idx in range(2, _TEMPLATE_PRESET_MAX_ROW + 1):
+        ws.row_dimensions[row_idx].height = _EXCEL_DATA_ROW_HEIGHT
+    for col_idx, raw_val in enumerate(sample_row, start=1):
+        val = _normalize_excel_cell_value(raw_val)
+        cell = ws.cell(row=2, column=col_idx, value=val)
+        cell.font = _EXCEL_DATA_FONT
+        if isinstance(val, date):
+            cell.number_format = _EXCEL_DATE_NUMBER_FORMAT
 
     ws_help = wb.create_sheet(title="填写说明")
     ws_help.append(["列名", "填写要求与说明"])
+    ws_help.row_dimensions[1].height = _EXCEL_HEADER_ROW_HEIGHT
+    for col_idx in (1, 2):
+        h_cell = ws_help.cell(row=1, column=col_idx)
+        h_cell.font = _EXCEL_HEADER_FONT
+        h_cell.alignment = _EXCEL_HEADER_ALIGNMENT
     ws_help.column_dimensions["A"].width = 24
     ws_help.column_dimensions["B"].width = 64
     for title, desc in TEMPLATE_HEADERS:
         ws_help.append([title, desc])
     ws_help.append(["兼容提示", "也直接支持导入现行 15 列《化测仪器校准清单》表头格式，系统将自动映射字段并校验。"])
+    for r_idx in range(2, ws_help.max_row + 1):
+        ws_help.row_dimensions[r_idx].height = _EXCEL_DATA_ROW_HEIGHT
+        for col_idx in (1, 2):
+            ws_help.cell(row=r_idx, column=col_idx).font = _EXCEL_DATA_FONT
 
     buf = io.BytesIO()
     wb.save(buf)
@@ -1082,16 +1152,20 @@ async def generate_failed_rows_xlsx(
         for k in (r.raw_data or {}).keys():
             if k not in raw_keys:
                 raw_keys.append(k)
-    ws.append(["原行号", "错误原因", "提示", *raw_keys])
-    for r in failed_rows:
+    headers = ["原行号", "错误原因", "提示", *raw_keys]
+    _configure_sheet_column_widths(ws, len(headers))
+    _append_styled_header_row(ws, headers)
+    for row_idx, r in enumerate(failed_rows, start=2):
         raw = r.raw_data or {}
-        ws.append(
+        _append_styled_data_row(
+            ws,
+            row_idx,
             [
                 r.row_no,
                 "；".join(r.errors or []),
                 "；".join(r.warnings or []),
                 *[raw.get(k, "") for k in raw_keys],
-            ]
+            ],
         )
 
     buf = io.BytesIO()
@@ -1172,8 +1246,10 @@ def _extract_export_cell(
         label = DUE_STATE_LABELS.get(int_due_state, int_due_state)
         return f"{label}（{int_days}天）" if int_days is not None else label
     val = getattr(eq, col, None)
+    if isinstance(val, datetime):
+        return val.date()
     if isinstance(val, date):
-        return val.isoformat()
+        return val
     return "" if val is None else val
 
 
@@ -1247,13 +1323,12 @@ async def _execute_export_job(*, export_id: uuid.UUID) -> dict[str, Any]:
             }.get(task.mode, "QC设备台账")
             ws = wb.create_sheet(title=mode_title)
 
-            now_str = datetime.now(SHANGHAI_TZ).strftime("%Y-%m-%d %H:%M:%S")
-            # Q17 / ALCOA+：导出文件自动带操作人与时间戳
-            ws.append([f"导出类型：{mode_title}", f"导出人：{task.created_by_name}", f"导出时间：{now_str}"])
-            ws.append([EXPORT_COLUMN_LABELS.get(col, col) for col in task.columns])
+            _configure_sheet_column_widths(ws, len(task.columns))
+            _append_styled_header_row(ws, [EXPORT_COLUMN_LABELS.get(col, col) for col in task.columns])
 
             page = 1
             exported = 0
+            row_idx = 2
             sort_by = req.sort_by or (
                 "next_ext_cal_date"
                 if req.mode == "due_external"
@@ -1295,7 +1370,9 @@ async def _execute_export_job(*, export_id: uuid.UUID) -> dict[str, Any]:
                         planned_cal_date=eq.int_planned_cal_date,
                         today=today,
                     )
-                    ws.append(
+                    _append_styled_data_row(
+                        ws,
+                        row_idx,
                         [
                             _extract_export_cell(
                                 eq,
@@ -1306,8 +1383,9 @@ async def _execute_export_job(*, export_id: uuid.UUID) -> dict[str, Any]:
                                 int_days=int_days,
                             )
                             for col in task.columns
-                        ]
+                        ],
                     )
+                    row_idx += 1
                     exported += 1
                 if page * _BATCH_CHUNK_SIZE >= total:
                     break
