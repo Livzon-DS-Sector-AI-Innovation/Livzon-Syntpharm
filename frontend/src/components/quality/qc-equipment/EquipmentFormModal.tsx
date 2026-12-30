@@ -316,7 +316,8 @@ function EquipmentFormBody({
       }
 
       // ISS-05：编辑态免校时省略明细字段（配合后端 exclude_unset=True 保留历史校准轨迹不误清空）
-      if (!editingItem || isNeedExt) {
+      // ISS-33：新建态免校时显式清零，避免默认外校周期 12 或切换前填写的脏值落库
+      if (isNeedExt) {
         basePayload.is_ext_physical_send = Boolean(values.is_ext_physical_send)
         basePayload.ext_cal_cycle_months = (values.ext_cal_cycle_months as number | null | undefined) ?? null
         basePayload.last_ext_cal_date = fmtDate(values.last_ext_cal_date)
@@ -324,13 +325,28 @@ function EquipmentFormBody({
         basePayload.ext_cal_agency = (values.ext_cal_agency as string | undefined) || null
         basePayload.ext_cal_basis = (values.ext_cal_basis as string | undefined) || null
         basePayload.ext_cal_params = (values.ext_cal_params as string | undefined) || null
+      } else if (!editingItem) {
+        basePayload.is_ext_physical_send = false
+        basePayload.ext_cal_cycle_months = null
+        basePayload.last_ext_cal_date = null
+        basePayload.next_ext_cal_date = null
+        basePayload.ext_cal_agency = null
+        basePayload.ext_cal_basis = null
+        basePayload.ext_cal_params = null
       }
-      if (!editingItem || isNeedInt) {
+
+      if (isNeedInt) {
         basePayload.int_cal_cycle_months = (values.int_cal_cycle_months as number | null | undefined) ?? null
         basePayload.last_int_cal_date = fmtDate(values.last_int_cal_date)
         basePayload.next_int_cal_date = fmtDate(values.next_int_cal_date)
         basePayload.int_cal_basis = (values.int_cal_basis as string | undefined) || null
         basePayload.int_cal_params = (values.int_cal_params as string | undefined) || null
+      } else if (!editingItem) {
+        basePayload.int_cal_cycle_months = null
+        basePayload.last_int_cal_date = null
+        basePayload.next_int_cal_date = null
+        basePayload.int_cal_basis = null
+        basePayload.int_cal_params = null
       }
 
       const saved = editingItem

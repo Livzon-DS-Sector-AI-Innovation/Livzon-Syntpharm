@@ -1,15 +1,28 @@
+import { useState } from 'react'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import QcEquipmentPage from '@/app/(dashboard)/quality/qc-equipment/page'
 import { DATA_UNAVAILABLE_TITLE } from '@/components/common/DataUnavailable'
+import { AuditAndPushLogsTab } from '@/components/quality/qc-equipment/AuditAndPushLogsTab'
 import { BatchImportModal } from '@/components/quality/qc-equipment/BatchImportModal'
 import { EquipmentDetailDrawer } from '@/components/quality/qc-equipment/EquipmentDetailDrawer'
+import { EquipmentFormModal } from '@/components/quality/qc-equipment/EquipmentFormModal'
+import { EquipmentLedgerTab } from '@/components/quality/qc-equipment/EquipmentLedgerTab'
 import { server } from '../../mocks/server'
 import { createQualityHandlers } from '../../mocks/handlers/quality'
-import { DEFAULT_QC_DASHBOARD_ITEMS } from '../../mocks/handlers/quality-qc-equipment'
+import {
+  DEFAULT_QC_DASHBOARD_ITEMS,
+  DEFAULT_QC_EQUIPMENTS,
+} from '../../mocks/handlers/quality-qc-equipment'
 import { createSharedAuthHandlers } from '../../mocks/handlers/shared'
-import { createRequestRecorder, mockHttpError, mockTypedGet } from '../../utils/typed-msw'
+import {
+  createRequestRecorder,
+  mockHttpError,
+  mockTypedGet,
+  mockTypedPost,
+  mockTypedPut,
+} from '../../utils/typed-msw'
 import { renderWithProviders } from '../../utils/render'
 import { setTestNavigation } from '../../setup'
 
@@ -33,7 +46,7 @@ describe('QC设备台账（/quality/qc-equipment）数据接线与核心交互�
     expect(screen.getByRole('heading', { level: 1, name: 'QC设备台账' })).toBeInTheDocument()
 
     // 默认在用设备展示，退役设备隐藏，且顶部 6 张状态卡包含「其他」
-    expect(await screen.findByText('QC-011')).toBeInTheDocument()
+    expect((await screen.findAllByText('QC-011')).length).toBeGreaterThanOrEqual(1)
     expect(screen.getByText('赛多利斯分析天平')).toBeInTheDocument()
     expect(screen.getByText('其他')).toBeInTheDocument()
     expect(screen.queryByText('QC-099')).not.toBeInTheDocument()
@@ -370,7 +383,7 @@ describe('QC设备台账（/quality/qc-equipment）数据接线与核心交互�
 
       renderWithProviders(<QcEquipmentPage />)
 
-      expect(await screen.findByText('QC-011')).toBeInTheDocument()
+      expect((await screen.findAllByText('QC-011')).length).toBeGreaterThanOrEqual(1)
       // 移动端取消表格固定列且分页切为简洁模式
       await waitFor(() => {
         expect(document.querySelector('.ant-pagination-simple')).not.toBeNull()
@@ -406,7 +419,7 @@ describe('QC设备台账（/quality/qc-equipment）数据接线与核心交互�
 
     const { unmount } = renderWithProviders(<QcEquipmentPage />)
 
-    expect(await screen.findByText('QC-011')).toBeInTheDocument()
+    expect((await screen.findAllByText('QC-011')).length).toBeGreaterThanOrEqual(1)
     expect(screen.getByText('QC-099')).toBeInTheDocument()
 
     // 未勾选时不展示批量删除按钮（参考导出勾选按钮）
@@ -467,11 +480,231 @@ describe('QC设备台账（/quality/qc-equipment）数据接线与核心交互�
     )
 
     renderWithProviders(<QcEquipmentPage />)
-    expect(await screen.findByText('QC-011')).toBeInTheDocument()
+    expect((await screen.findAllByText('QC-011')).length).toBeGreaterThanOrEqual(1)
     expect(await screen.findByRole('button', { name: /批量导入/ })).toBeInTheDocument()
     const noPermRow = screen.getByText('QC-011').closest('tr')
     expect(noPermRow).not.toBeNull()
     await user.click(noPermRow!.querySelector('input[type="checkbox"]') as HTMLInputElement)
     expect(screen.queryByRole('button', { name: /批量删除/ })).not.toBeInTheDocument()
+  })
+
+  it('ISS-31 / ISS-32：详情抽屉重开拉取最新数据，导出完成后主动失效并刷新审计日志且按任务去重', async () => {
+    setTestNavigation({ pathname: '/quality/qc-equipment', search: '' })
+    const recorder = createRequestRecorder()
+    let detailVersion = 1
+
+    server.use(
+      ...createSharedAuthHandlers(recorder),
+      ...createQualityHandlers(recorder),
+      mockTypedGet(
+        '/api/v1/hr/directory/departments',
+        () => ({ code: 200, message: 'success', data: { items: [] } }),
+        recorder,
+      ),
+    )
+    server.use(
+      mockTypedGet(
+        '/api/v1/quality/qc-equipment/equipments/{equipment_id}',
+        () => ({
+          code: 200,
+          message: 'success',
+          data: {
+            ...DEFAULT_QC_EQUIPMENTS[0],
+            name: detailVersion === 1 ? '赛多利斯分析天平' : '赛多利斯分析天平（已校准更新）',
+          },
+        }),
+        recorder,
+      ),
+    )
+
+    // ISS-31：同一 QueryClient 内先打开详情 -> 关闭并更新后端数据 -> 再次打开抽屉必须重拉并展示最新值
+    function DrawerToggleHarness() {
+      const [eqId, setEqId] = useState<string | null>('qc-eq-1')
+      return (
+        <div>
+          <button type="button" onClick={() => setEqId(eqId ? null : 'qc-eq-1')}>
+            切换抽屉
+          </button>
+          <EquipmentDetailDrawer equipmentId={eqId} onClose={() => setEqId(null)} />
+        </div>
+      )
+    }
+
+    const { unmount } = renderWithProviders(<DrawerToggleHarness />)
+    expect(await screen.findByText('QC-011 · 赛多利斯分析天平')).toBeInTheDocument()
+    const firstDetailCount = recorder.byPath('/api/v1/quality/qc-equipment/equipments/qc-eq-1').length
+    expect(firstDetailCount).toBeGreaterThanOrEqual(1)
+
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: '切换抽屉' }))
+    detailVersion = 2
+    await user.click(screen.getByRole('button', { name: '切换抽屉' }))
+
+    expect(await screen.findByText('QC-011 · 赛多利斯分析天平（已校准更新）')).toBeInTheDocument()
+    expect(
+      recorder.byPath('/api/v1/quality/qc-equipment/equipments/qc-eq-1').length,
+    ).toBeGreaterThan(firstDetailCount)
+    unmount()
+
+    // ISS-32：台账导出轮询进入完成态（completed -> done）后主动失效并重拉已挂载的审计日志且不重复刷新
+    recorder.clear()
+    renderWithProviders(
+      <>
+        <EquipmentLedgerTab />
+        <AuditAndPushLogsTab />
+      </>,
+    )
+
+    expect((await screen.findAllByText('QC-011')).length).toBeGreaterThanOrEqual(1)
+    await waitFor(() => {
+      expect(recorder.byPath('/api/v1/quality/qc-equipment/audit-logs').length).toBeGreaterThanOrEqual(1)
+    })
+    const auditCountBeforeExport = recorder.byPath('/api/v1/quality/qc-equipment/audit-logs').length
+
+    await user.click(await screen.findByRole('button', { name: /导出当前筛选/ }))
+    await waitFor(() => {
+      expect(recorder.byPath('/api/v1/quality/qc-equipment/exports/exp-1').length).toBeGreaterThanOrEqual(1)
+      expect(recorder.byPath('/api/v1/quality/qc-equipment/audit-logs').length).toBe(
+        auditCountBeforeExport + 1,
+      )
+    })
+  })
+
+  it('ISS-33：新建免外校设备提交时清零默认周期与外校字段，编辑态切免校继续省略外校字段保护历史轨迹', async () => {
+    setTestNavigation({ pathname: '/quality/qc-equipment', search: '' })
+    const recorder = createRequestRecorder()
+    let capturedCreateBody: Record<string, unknown> | null = null
+    let capturedUpdateBody: Record<string, unknown> | null = null
+
+    server.use(
+      ...createSharedAuthHandlers(recorder),
+      ...createQualityHandlers(recorder),
+      mockTypedGet(
+        '/api/v1/hr/directory/departments',
+        () => ({ code: 200, message: 'success', data: { items: [] } }),
+        recorder,
+      ),
+      mockTypedPost(
+        '/api/v1/quality/qc-equipment/equipments',
+        async ({ request }) => {
+          capturedCreateBody = (await request.json()) as Record<string, unknown>
+          return {
+            code: 200,
+            message: 'success',
+            data: {
+              ...DEFAULT_QC_EQUIPMENTS[0],
+              id: 'qc-eq-new',
+              equipment_code: 'QC-NOEXT-01',
+              name: '免外校测试仪',
+              need_ext_calibration: false,
+              is_ext_physical_send: false,
+              ext_cal_cycle_months: null,
+            },
+          }
+        },
+        recorder,
+      ),
+      mockTypedPut(
+        '/api/v1/quality/qc-equipment/equipments/{equipment_id}',
+        async ({ request }) => {
+          capturedUpdateBody = (await request.json()) as Record<string, unknown>
+          return {
+            code: 200,
+            message: 'success',
+            data: {
+              ...DEFAULT_QC_EQUIPMENTS[0],
+              need_ext_calibration: false,
+            },
+          }
+        },
+        recorder,
+      ),
+    )
+
+    const user = userEvent.setup()
+    const onCreateSuccess = vi.fn()
+    const { unmount } = renderWithProviders(
+      <EquipmentFormModal open editingItem={null} onClose={() => {}} onSuccess={onCreateSuccess} />,
+    )
+
+    await user.type(await screen.findByLabelText('设备编号'), 'QC-NOEXT-01')
+    await user.type(screen.getByLabelText('设备名称'), '免外校测试仪')
+    await user.click(screen.getByLabelText('是否需要外部校准'))
+    await user.click(screen.getByRole('button', { name: /确\s*认\s*新\s*增/ }))
+
+    await waitFor(() => {
+      expect(onCreateSuccess).toHaveBeenCalledTimes(1)
+    })
+    expect(capturedCreateBody).not.toBeNull()
+    expect(capturedCreateBody!.need_ext_calibration).toBe(false)
+    expect(capturedCreateBody!.is_ext_physical_send).toBe(false)
+    expect(capturedCreateBody!.ext_cal_cycle_months).toBeNull()
+    expect(capturedCreateBody!.last_ext_cal_date).toBeNull()
+    expect(capturedCreateBody!.next_ext_cal_date).toBeNull()
+    expect(capturedCreateBody!.ext_cal_agency).toBeNull()
+    expect(capturedCreateBody!.ext_cal_basis).toBeNull()
+    expect(capturedCreateBody!.ext_cal_params).toBeNull()
+    unmount()
+
+    // 编辑态切为免外校时继续省略外校明细字段，保留 ISS-05 历史校准轨迹
+    const onEditSuccess = vi.fn()
+    renderWithProviders(
+      <EquipmentFormModal
+        open
+        editingItem={DEFAULT_QC_EQUIPMENTS[0]}
+        onClose={() => {}}
+        onSuccess={onEditSuccess}
+      />,
+    )
+
+    await user.click(await screen.findByLabelText('是否需要外部校准'))
+    await user.click(screen.getByRole('button', { name: /保\s*存\s*修\s*改/ }))
+
+    await waitFor(() => {
+      expect(onEditSuccess).toHaveBeenCalledTimes(1)
+    })
+    expect(capturedUpdateBody).not.toBeNull()
+    expect(capturedUpdateBody!.need_ext_calibration).toBe(false)
+    expect('ext_cal_cycle_months' in capturedUpdateBody!).toBe(false)
+    expect('last_ext_cal_date' in capturedUpdateBody!).toBe(false)
+    expect('next_ext_cal_date' in capturedUpdateBody!).toBe(false)
+  })
+
+  it('ISS-34：推送与审计页签搜索框具备 300ms 防抖，回车立即查询', async () => {
+    setTestNavigation({ pathname: '/quality/qc-equipment', search: '' })
+    const recorder = createRequestRecorder()
+    server.use(
+      ...createSharedAuthHandlers(recorder),
+      ...createQualityHandlers(recorder),
+    )
+
+    renderWithProviders(<AuditAndPushLogsTab />)
+
+    await waitFor(() => {
+      expect(recorder.byPath('/api/v1/quality/qc-equipment/reminders/logs').length).toBe(1)
+    })
+
+    const searchInput = screen.getByPlaceholderText('搜索设备编号 / 名称 / 接收人')
+    fireEvent.change(searchInput, { target: { value: 'Q' } })
+    fireEvent.change(searchInput, { target: { value: 'QC' } })
+    fireEvent.change(searchInput, { target: { value: 'QC-011' } })
+
+    // 连续键入尚未到 300ms 时不发中间请求
+    expect(recorder.byPath('/api/v1/quality/qc-equipment/reminders/logs').length).toBe(1)
+
+    // 300ms 后仅发一次最终关键字查询
+    await waitFor(() => {
+      const reqs = recorder.byPath('/api/v1/quality/qc-equipment/reminders/logs')
+      expect(reqs.length).toBe(2)
+      expect(reqs[1].searchParams.get('keyword')).toBe('QC-011')
+    })
+
+    // 再次修改并按回车立即触发搜索（无需等 300ms）
+    fireEvent.change(searchInput, { target: { value: 'QC-099' } })
+    fireEvent.keyDown(searchInput, { key: 'Enter', code: 'Enter', keyCode: 13 })
+    await waitFor(() => {
+      const reqs = recorder.byPath('/api/v1/quality/qc-equipment/reminders/logs')
+      expect(reqs.some((r) => r.searchParams.get('keyword') === 'QC-099')).toBe(true)
+    })
   })
 })

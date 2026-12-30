@@ -185,10 +185,19 @@ export function CalibrationDashboardTab() {
     staleTime: 60_000,
   })
 
-  const fetchExportJob = useCallback(async (id: string) => {
-    const task = await fetchQcExportTaskClient(id)
-    return mapExportToPollingState(task)
-  }, [])
+  const lastInvalidatedExportIdRef = useRef<string | null>(null)
+  const fetchExportJob = useCallback(
+    async (id: string) => {
+      const task = await fetchQcExportTaskClient(id)
+      const state = mapExportToPollingState(task)
+      if (state.status === 'done' && lastInvalidatedExportIdRef.current !== id) {
+        lastInvalidatedExportIdRef.current = id
+        void refresh([queryKeys.qcEquipmentAuditLogs()])
+      }
+      return state
+    },
+    [refresh],
+  )
 
   const exportPolling = usePollingJob<QcExportTaskStatus>({
     jobId: exportTaskId,
@@ -201,6 +210,7 @@ export function CalibrationDashboardTab() {
     await refresh([
       queryKeys.qcEquipmentDashboard(),
       queryKeys.qcEquipmentList(),
+      queryKeys.qcEquipmentDetail(),
       queryKeys.qcEquipmentReminderLogs(),
       queryKeys.qcEquipmentAuditLogs(),
       queryKeys.qcEquipmentSettings,

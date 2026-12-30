@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import io
+import re
 import uuid
+import zipfile
 from datetime import UTC, date, datetime, timedelta
 
 from openpyxl import Workbook, load_workbook
@@ -245,11 +247,11 @@ async def test_import_parse_ignores_disabled_owner_account_iss28(
     assert any("未命中系统用户" in w for w in (rows[1].warnings or []))
 
 
-async def test_export_job_unified_style_without_metadata_banner(
+async def test_export_job_unified_style_with_alcoa_banner(
     db_session: AsyncSession,
     monkeypatch: object,
 ) -> None:
-    """导出文件移除首行导出类型/导出人/导出时间，且列宽与样式完全对齐参考文件."""
+    """导出文件保留首行 ALCOA+ 导出类型/导出人/导出时间，且列宽与样式对齐参考文件."""
     suffix = uuid.uuid4().hex[:6]
     u_adm = User(name="导出管理员", username=f"exp_adm_{suffix}", status="active")
     db_session.add(u_adm)
@@ -307,37 +309,43 @@ async def test_export_job_unified_style_without_metadata_banner(
 
     raw = io_service._read_blob(task.file_object_key)
     wb = load_workbook(io.BytesIO(raw))
+    assert wb.properties.creator == "导出管理员"
     ws = wb.active
     assert ws is not None
     assert ws.title == "QC设备台账"
     assert ws.freeze_panes is None
     assert ws.auto_filter.ref is None
 
-    # 第 1 行直接为表头，不包含导出类型/导出人/导出时间
-    row1 = [ws.cell(1, c).value for c in range(1, len(columns) + 1)]
-    assert row1 == ["设备编号", "设备名称", "设备状态", "启用日期", "上次外部校准", "下次外部校准"]
-    assert all("导出类型" not in str(v) and "导出人" not in str(v) and "导出时间" not in str(v) for v in row1)
+    # 第 1 行包含 ALCOA+ / Q17 导出元信息，第 2 行为表头
+    row1 = [ws.cell(1, c).value for c in range(1, 4)]
+    assert row1[0] == "导出类型：QC设备台账"
+    assert row1[1] == "导出人：导出管理员"
+    assert str(row1[2]).startswith("导出时间：")
+
+    row2 = [ws.cell(2, c).value for c in range(1, len(columns) + 1)]
+    assert row2 == ["设备编号", "设备名称", "设备状态", "启用日期", "上次外部校准", "下次外部校准"]
 
     # 行高、列宽、表头与数据样式与参考文件一致
     assert ws.row_dimensions[1].height == 13.0
-    assert ws.row_dimensions[2].height == 25.5
+    assert ws.row_dimensions[2].height == 13.0
+    assert ws.row_dimensions[3].height == 25.5
     for col_idx in range(1, len(columns) + 1):
         assert ws.column_dimensions[get_column_letter(col_idx)].width == 19.0
-        h_cell = ws.cell(1, col_idx)
+        h_cell = ws.cell(2, col_idx)
         assert h_cell.font.name == "Calibri"
         assert h_cell.font.size == 10
         assert not h_cell.font.bold
         assert h_cell.fill.fill_type is None
         assert h_cell.alignment.vertical == "center"
-        d_cell = ws.cell(2, col_idx)
+        d_cell = ws.cell(3, col_idx)
         assert d_cell.font.name == "DengXian"
         assert d_cell.font.size == 11
         assert not d_cell.font.bold
         assert d_cell.fill.fill_type is None
 
-    assert ws.cell(2, 1).value == eq.equipment_code
+    assert ws.cell(3, 1).value == eq.equipment_code
     for col_idx in (4, 5, 6):
-        date_cell = ws.cell(2, col_idx)
+        date_cell = ws.cell(3, col_idx)
         assert isinstance(date_cell.value, (date, datetime))
         assert date_cell.number_format == "yyyy/MM/dd"
 
@@ -450,3 +458,98 @@ async def test_failed_rows_export_and_template_roundtrip_parse(
         assert ws_fail.cell(1, col_idx).font.size == 10
         assert ws_fail.cell(2, col_idx).font.name == "DengXian"
         assert ws_fail.cell(2, col_idx).font.size == 11
+
+
+async def test_import_parse_resets_stale_a1_dimension_iss30(
+    db_session: AsyncSession,
+    monkeypatch: object,
+) -> None:
+    """ISS-30：read_only=True 解析前重置工作表维度，兼容 <dimension ref='A1'/> 的 WPS/Excel 台账."""
+    suffix = uuid.uuid4().hex[:6]
+    u_adm = User(name="维度测试员", username=f"dim_adm_{suffix}", status="active")
+    db_session.add(u_adm)
+    await db_session.flush()
+
+    wb = Workbook()
+    ws = wb.active
+    assert ws is not None
+    ws.title = "化测组"
+    ws.append(["设备编号", "设备名称", "外部校准", "下次外部校准", "备注1", "是否在使用"])
+    ws.append([f"B-{suffix.upper()}", "玻璃温度计", "2025/05/14", "2026/05/13", "实物需送外校准", "是"])
+    ws.append([f"C-{suffix.upper()}", "公式异常设备", "2025/05/14", "1900/12/29", "", "是"])
+    ws.append([f"D1-{suffix.upper()}+\nD2-{suffix.upper()}", "换行编号设备", "2025/05/14", "2026/05/13", "", "否"])
+    raw_buf = io.BytesIO()
+    wb.save(raw_buf)
+
+    # 改写 sheet1.xml 的 <dimension ref="..."/> 为 WPS 常见错误维度 <dimension ref="A1"/>
+    corrupted_buf = io.BytesIO()
+    with (
+        zipfile.ZipFile(io.BytesIO(raw_buf.getvalue()), "r") as zin,
+        zipfile.ZipFile(corrupted_buf, "w", zipfile.ZIP_DEFLATED) as zout,
+    ):
+        for item in zin.infolist():
+            data = zin.read(item.filename)
+            if item.filename == "xl/worksheets/sheet1.xml":
+                xml_text = data.decode("utf-8")
+                xml_text = re.sub(r'<dimension\s+ref="[^"]+"\s*/>', '<dimension ref="A1"/>', xml_text)
+                assert '<dimension ref="A1"/>' in xml_text
+                data = xml_text.encode("utf-8")
+            zout.writestr(item, data)
+
+    obj_key = f"qc_equipment/test/{uuid.uuid4()}/stale_dim.xlsx"
+    io_service._save_blob(
+        obj_key,
+        corrupted_buf.getvalue(),
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    batch = QcEquipmentImportBatch(
+        file_name="stale_dim.xlsx",
+        file_object_key=obj_key,
+        status="parsing",
+        created_by=u_adm.id,
+        created_by_name=u_adm.name,
+    )
+    db_session.add(batch)
+    await db_session.flush()
+
+    class _Ctx:
+        async def __aenter__(self) -> AsyncSession:
+            return db_session
+
+        async def __aexit__(self, *args: object) -> None:
+            return None
+
+    async def _noop_commit() -> None:
+        await db_session.flush()
+
+    monkeypatch.setattr(io_service, "async_session_factory", lambda: _Ctx())  # type: ignore[attr-defined]
+    monkeypatch.setattr(db_session, "commit", _noop_commit)  # type: ignore[attr-defined]
+
+    admin_scope = TeamEditScope(
+        is_admin=True,
+        has_active_profile=True,
+        hr_department_ids=frozenset(),
+        department_names=frozenset(),
+        has_update_permission=True,
+    )
+    res = await io_service._execute_import_parse(batch_id=batch.id, scope=admin_scope)
+    assert res["total_rows"] == 3
+    assert res["error_rows"] == 1
+    assert batch.status == "validated"
+
+    rows = list(
+        (
+            await db_session.execute(
+                select(QcEquipmentImportRow)
+                .where(QcEquipmentImportRow.batch_id == batch.id)
+                .order_by(QcEquipmentImportRow.row_no.asc())
+            )
+        )
+        .scalars()
+        .all()
+    )
+    assert len(rows) == 3
+    assert rows[0].equipment_code == f"B-{suffix.upper()}"
+    assert rows[1].status == "error"
+    assert any("1900-12-29" in e for e in (rows[1].errors or []))
+    assert rows[2].equipment_code == f"D1-{suffix.upper()}+D2-{suffix.upper()}"

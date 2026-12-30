@@ -57,6 +57,7 @@ function EquipmentDetailContent({
         page: auditPage,
         page_size: auditPageSize,
       }),
+    staleTime: 0,
   })
 
   const pushQuery = useQuery({
@@ -71,6 +72,7 @@ function EquipmentDetailContent({
         page: pushPage,
         page_size: pushPageSize,
       }),
+    staleTime: 0,
   })
 
   const auditItems = auditQuery.data?.data ?? []
@@ -327,6 +329,7 @@ export function EquipmentDetailDrawer({ equipmentId, onClose }: EquipmentDetailD
     queryKey: queryKeys.qcEquipmentDetail(equipmentId),
     queryFn: () => fetchQcEquipmentDetailClient(equipmentId as string),
     enabled: Boolean(equipmentId),
+    staleTime: 0,
   })
 
   const eq = detailQuery.data

@@ -274,8 +274,8 @@ def _make_write_only_data_row(ws: Any, values: list[Any]) -> list[WriteOnlyCell]
     return cells
 
 
-def _append_styled_header_row(ws: Any, headers: list[str]) -> None:
-    ws.row_dimensions[1].height = _EXCEL_HEADER_ROW_HEIGHT
+def _append_styled_header_row(ws: Any, headers: list[str], *, row_idx: int = 1) -> None:
+    ws.row_dimensions[row_idx].height = _EXCEL_HEADER_ROW_HEIGHT
     ws.append(_make_write_only_header_row(ws, headers))
 
 
@@ -615,49 +615,54 @@ async def _execute_import_parse(
                     user_by_name.setdefault(username.strip(), (uid, (user_name or username).strip()))
 
             wb = load_workbook(io.BytesIO(file_bytes), read_only=True, data_only=True)
-            ws = wb.active
-            if ws is None:
-                raise BadRequestException("Excel 文件中未找到有效工作表")
-            sheet_title = (ws.title or "").strip()
-            sheet_team_hit = dept_by_name.get(sheet_title) if sheet_title else None
+            try:
+                ws = wb.active
+                if ws is None:
+                    raise BadRequestException("Excel 文件中未找到有效工作表")
+                # ISS-30：重置工作表维度，兼容 WPS/Excel 声明 <dimension ref="A1"/> 的真实台账文件
+                ws.reset_dimensions()
+                sheet_title = (ws.title or "").strip()
+                sheet_team_hit = dept_by_name.get(sheet_title) if sheet_title else None
 
-            rows_iter = ws.iter_rows(values_only=True)
-            header_row = next(rows_iter, None)
-            if not header_row:
-                raise BadRequestException("Excel 第一行表头为空")
+                rows_iter = ws.iter_rows(values_only=True)
+                header_row = next(rows_iter, None)
+                if not header_row:
+                    raise BadRequestException("Excel 第一行表头为空")
 
-            col_map: dict[int, str] = {}
-            raw_headers: list[str] = []
-            for idx, cell_val in enumerate(header_row):
-                h = str(cell_val).strip().replace("\n", "") if cell_val is not None else ""
-                raw_headers.append(h)
-                if not h or h in _IGNORED_HEADERS:
-                    continue
-                if h in IMPORT_HEADER_ALIASES:
-                    col_map[idx] = IMPORT_HEADER_ALIASES[h]
+                col_map: dict[int, str] = {}
+                raw_headers: list[str] = []
+                for idx, cell_val in enumerate(header_row):
+                    h = str(cell_val).strip().replace("\n", "") if cell_val is not None else ""
+                    raw_headers.append(h)
+                    if not h or h in _IGNORED_HEADERS:
+                        continue
+                    if h in IMPORT_HEADER_ALIASES:
+                        col_map[idx] = IMPORT_HEADER_ALIASES[h]
 
-            if "equipment_code" not in col_map.values() or "name" not in col_map.values():
-                raise BadRequestException("表头必须包含「设备编号」和「设备名称」列")
+                if "equipment_code" not in col_map.values() or "name" not in col_map.values():
+                    raise BadRequestException("表头必须包含「设备编号」和「设备名称」列")
 
-            # 第一遍读取所有非空行，记录文件内重复编号（统一经 _normalize_equipment_code 清洗）
-            raw_entries: list[tuple[int, dict[str, Any], dict[str, Any]]] = []
-            code_counts: dict[str, int] = {}
-            for row_no, row_vals in enumerate(rows_iter, start=2):
-                if row_vals is None or all(v is None or str(v).strip() == "" for v in row_vals):
-                    continue
-                raw_dict: dict[str, Any] = {}
-                mapped: dict[str, Any] = {}
-                for idx, val in enumerate(row_vals):
-                    h = raw_headers[idx] if idx < len(raw_headers) else f"col_{idx}"
-                    if h:
-                        raw_dict[h] = val.isoformat() if isinstance(val, (date, datetime)) else val
-                    field_key = col_map.get(idx)
-                    if field_key:
-                        mapped[field_key] = val
-                code_str, _ = _normalize_equipment_code(mapped.get("equipment_code"))
-                if code_str:
-                    code_counts[code_str] = code_counts.get(code_str, 0) + 1
-                raw_entries.append((row_no, raw_dict, mapped))
+                # 第一遍读取所有非空行，记录文件内重复编号（统一经 _normalize_equipment_code 清洗）
+                raw_entries: list[tuple[int, dict[str, Any], dict[str, Any]]] = []
+                code_counts: dict[str, int] = {}
+                for row_no, row_vals in enumerate(rows_iter, start=2):
+                    if row_vals is None or all(v is None or str(v).strip() == "" for v in row_vals):
+                        continue
+                    raw_dict: dict[str, Any] = {}
+                    mapped: dict[str, Any] = {}
+                    for idx, val in enumerate(row_vals):
+                        h = raw_headers[idx] if idx < len(raw_headers) else f"col_{idx}"
+                        if h:
+                            raw_dict[h] = val.isoformat() if isinstance(val, (date, datetime)) else val
+                        field_key = col_map.get(idx)
+                        if field_key:
+                            mapped[field_key] = val
+                    code_str, _ = _normalize_equipment_code(mapped.get("equipment_code"))
+                    if code_str:
+                        code_counts[code_str] = code_counts.get(code_str, 0) + 1
+                    raw_entries.append((row_no, raw_dict, mapped))
+            finally:
+                wb.close()
 
             # 分批 500 条查库内已有编号（零 N+1）
             all_codes = list(code_counts.keys())
@@ -900,7 +905,6 @@ async def _execute_import_parse(
                 db.add_all(staged_rows)
                 await db.flush()
 
-            wb.close()
             batch.total_rows = len(raw_entries)
             batch.valid_rows = valid_count
             batch.warning_rows = warning_count
@@ -1321,14 +1325,28 @@ async def _execute_export_job(*, export_id: uuid.UUID) -> dict[str, Any]:
                 "due_external": "外部校准到期清单",
                 "due_internal": "内部校准到期清单",
             }.get(task.mode, "QC设备台账")
+            wb.properties.creator = task.created_by_name
+            wb.properties.lastModifiedBy = task.created_by_name
+            wb.properties.title = mode_title
             ws = wb.create_sheet(title=mode_title)
 
-            _configure_sheet_column_widths(ws, len(task.columns))
-            _append_styled_header_row(ws, [EXPORT_COLUMN_LABELS.get(col, col) for col in task.columns])
+            _configure_sheet_column_widths(ws, max(len(task.columns), 3))
+            now_str = datetime.now(SHANGHAI_TZ).strftime("%Y-%m-%d %H:%M:%S")
+            # Q17 / ALCOA+：导出文件首行带导出类型、操作人与时间戳
+            _append_styled_header_row(
+                ws,
+                [f"导出类型：{mode_title}", f"导出人：{task.created_by_name}", f"导出时间：{now_str}"],
+                row_idx=1,
+            )
+            _append_styled_header_row(
+                ws,
+                [EXPORT_COLUMN_LABELS.get(col, col) for col in task.columns],
+                row_idx=2,
+            )
 
             page = 1
             exported = 0
-            row_idx = 2
+            row_idx = 3
             sort_by = req.sort_by or (
                 "next_ext_cal_date"
                 if req.mode == "due_external"

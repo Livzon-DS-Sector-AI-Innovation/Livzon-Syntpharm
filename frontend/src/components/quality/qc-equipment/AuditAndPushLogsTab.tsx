@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button, Input, Select, Table, Tabs, Tag } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
@@ -22,14 +22,67 @@ export function AuditAndPushLogsTab() {
   const { can, loading: permLoading } = usePermission()
   const isMobile = useIsMobile()
 
+  const [pushKeywordInput, setPushKeywordInput] = useState('')
   const [pushKeyword, setPushKeyword] = useState('')
+  const pushDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [pushCalType, setPushCalType] = useState<string | undefined>()
   const [pushStatus, setPushStatus] = useState<string | undefined>()
   const [pushPage, setPushPage] = useState(1)
 
+  const [auditKeywordInput, setAuditKeywordInput] = useState('')
   const [auditKeyword, setAuditKeyword] = useState('')
+  const auditDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [auditAction, setAuditAction] = useState<string | undefined>()
   const [auditPage, setAuditPage] = useState(1)
+
+  useEffect(() => {
+    return () => {
+      if (pushDebounceRef.current) clearTimeout(pushDebounceRef.current)
+      if (auditDebounceRef.current) clearTimeout(auditDebounceRef.current)
+    }
+  }, [])
+
+  const handlePushKeywordChange = (nextValue: string) => {
+    setPushKeywordInput(nextValue)
+    if (pushDebounceRef.current) clearTimeout(pushDebounceRef.current)
+    if (nextValue === '') {
+      setPushKeyword('')
+      setPushPage(1)
+      return
+    }
+    pushDebounceRef.current = setTimeout(() => {
+      setPushKeyword(nextValue)
+      setPushPage(1)
+    }, 300)
+  }
+
+  const handlePushKeywordSearch = (nextValue: string) => {
+    if (pushDebounceRef.current) clearTimeout(pushDebounceRef.current)
+    setPushKeywordInput(nextValue)
+    setPushKeyword(nextValue)
+    setPushPage(1)
+  }
+
+  const handleAuditKeywordChange = (nextValue: string) => {
+    setAuditKeywordInput(nextValue)
+    if (auditDebounceRef.current) clearTimeout(auditDebounceRef.current)
+    if (nextValue === '') {
+      setAuditKeyword('')
+      setAuditPage(1)
+      return
+    }
+    auditDebounceRef.current = setTimeout(() => {
+      setAuditKeyword(nextValue)
+      setAuditPage(1)
+    }, 300)
+  }
+
+  const handleAuditKeywordSearch = (nextValue: string) => {
+    if (auditDebounceRef.current) clearTimeout(auditDebounceRef.current)
+    setAuditKeywordInput(nextValue)
+    setAuditKeyword(nextValue)
+    setAuditPage(1)
+  }
 
   const pushQuery = useQuery({
     queryKey: queryKeys.qcEquipmentReminderLogs({
@@ -47,6 +100,7 @@ export function AuditAndPushLogsTab() {
         page: pushPage,
         page_size: 20,
       }),
+    staleTime: 0,
   })
 
   const auditQuery = useQuery({
@@ -63,6 +117,7 @@ export function AuditAndPushLogsTab() {
         page: auditPage,
         page_size: 20,
       }),
+    staleTime: 0,
   })
 
   return (
@@ -82,11 +137,9 @@ export function AuditAndPushLogsTab() {
                       allowClear
                       className="w-full"
                       placeholder="搜索设备编号 / 名称 / 接收人"
-                      value={pushKeyword}
-                      onChange={(e) => {
-                        setPushKeyword(e.target.value)
-                        setPushPage(1)
-                      }}
+                      value={pushKeywordInput}
+                      onChange={(e) => handlePushKeywordChange(e.target.value)}
+                      onSearch={handlePushKeywordSearch}
                     />
                   </div>
                   <div className="min-w-0 flex-1 md:w-36 md:flex-none">
@@ -212,11 +265,9 @@ export function AuditAndPushLogsTab() {
                       allowClear
                       className="w-full"
                       placeholder="搜索设备编号 / 操作人 / 摘要"
-                      value={auditKeyword}
-                      onChange={(e) => {
-                        setAuditKeyword(e.target.value)
-                        setAuditPage(1)
-                      }}
+                      value={auditKeywordInput}
+                      onChange={(e) => handleAuditKeywordChange(e.target.value)}
+                      onSearch={handleAuditKeywordSearch}
                     />
                   </div>
                   <div className="w-full shrink-0 md:w-44">

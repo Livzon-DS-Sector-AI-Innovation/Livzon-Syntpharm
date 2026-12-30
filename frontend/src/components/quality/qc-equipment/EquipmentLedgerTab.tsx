@@ -386,10 +386,19 @@ export function EquipmentLedgerTab({ ref }: EquipmentLedgerTabProps = {}) {
     [locationQuery.data],
   )
 
-  const fetchExportJob = useCallback(async (id: string) => {
-    const task = await fetchQcExportTaskClient(id)
-    return mapExportToPollingState(task)
-  }, [])
+  const lastInvalidatedExportIdRef = useRef<string | null>(null)
+  const fetchExportJob = useCallback(
+    async (id: string) => {
+      const task = await fetchQcExportTaskClient(id)
+      const state = mapExportToPollingState(task)
+      if (state.status === 'done' && lastInvalidatedExportIdRef.current !== id) {
+        lastInvalidatedExportIdRef.current = id
+        void refresh([queryKeys.qcEquipmentAuditLogs()])
+      }
+      return state
+    },
+    [refresh],
+  )
 
   const exportPolling = usePollingJob<QcExportTaskStatus>({
     jobId: exportTaskId,
@@ -408,6 +417,7 @@ export function EquipmentLedgerTab({ ref }: EquipmentLedgerTabProps = {}) {
   const invalidateLedger = useCallback(async () => {
     await refresh([
       queryKeys.qcEquipmentList(),
+      queryKeys.qcEquipmentDetail(),
       queryKeys.qcEquipmentDashboard(),
       queryKeys.qcEquipmentAuditLogs(),
     ])
