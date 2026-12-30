@@ -30,6 +30,7 @@ import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
 import { UserLabel } from '@/components/common/UserAvatar'
 import { StatCard } from '@/components/ui'
 import { useListRefresh } from '@/hooks/useListRefresh'
+import { useIsMobile } from '@/hooks/useMediaQuery'
 import { usePermission } from '@/hooks/usePermission'
 import { usePollingJob, type PollingJobState } from '@/hooks/usePollingJob'
 import { useUrlFilterState } from '@/hooks/useUrlFilterState'
@@ -80,6 +81,7 @@ const DEFAULT_DASHBOARD_FILTERS = {
 export function CalibrationDashboardTab() {
   const { message, showError } = useAppError()
   const { can, loading: permLoading } = usePermission()
+  const isMobile = useIsMobile()
   const refresh = useListRefresh()
 
   const [filters, setFilters] = useUrlFilterState({
@@ -316,7 +318,7 @@ export function CalibrationDashboardTab() {
         title: '设备编号',
         dataIndex: 'equipment_code',
         width: 130,
-        fixed: 'left',
+        fixed: isMobile ? undefined : 'left',
         render: (val: string, record) => (
           <Button type="link" size="small" className="p-0" onClick={() => setDetailId(record.equipment_id)}>
             {val}
@@ -401,7 +403,7 @@ export function CalibrationDashboardTab() {
       {
         title: '操作',
         key: 'actions',
-        fixed: 'right',
+        fixed: isMobile ? undefined : 'right',
         width: 245,
         render: (_, record) => {
           const scheduleBlockedByState =
@@ -465,7 +467,7 @@ export function CalibrationDashboardTab() {
         },
       },
     ],
-    [calType, canPush, canUpdate, handleOpenEdit, handlePushReminders],
+    [calType, canPush, canUpdate, handleOpenEdit, handlePushReminders, isMobile],
   )
 
   const toggleDueStateFilter = (state: string) => {
@@ -487,27 +489,30 @@ export function CalibrationDashboardTab() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Segmented
-          value={calType}
-          onChange={(val) => {
-            setSelectedRowKeys([])
-            setFilters({
-              cal_type: String(val),
-              is_ext_physical_send: '',
-              page: 1,
-            })
-          }}
-          options={[
-            {
-              label: `外部校准看板（超期 ${payload?.external_stats.overdue ?? 0} / 临期 ${payload?.external_stats.due_soon ?? 0}）`,
-              value: 'external',
-            },
-            {
-              label: `内部校准看板（超期 ${payload?.internal_stats.overdue ?? 0} / 临期 ${payload?.internal_stats.due_soon ?? 0}）`,
-              value: 'internal',
-            },
-          ]}
-        />
+        <div className="max-w-full overflow-x-auto md:overflow-visible">
+          <Segmented
+            size={isMobile ? 'small' : 'middle'}
+            value={calType}
+            onChange={(val) => {
+              setSelectedRowKeys([])
+              setFilters({
+                cal_type: String(val),
+                is_ext_physical_send: '',
+                page: 1,
+              })
+            }}
+            options={[
+              {
+                label: `外部校准看板（超期 ${payload?.external_stats.overdue ?? 0} / 临期 ${payload?.external_stats.due_soon ?? 0}）`,
+                value: 'external',
+              },
+              {
+                label: `内部校准看板（超期 ${payload?.internal_stats.overdue ?? 0} / 临期 ${payload?.internal_stats.due_soon ?? 0}）`,
+                value: 'internal',
+              },
+            ]}
+          />
+        </div>
         <Space wrap>
           {canPush && selectedRowKeys.length > 0 ? (
             <Popconfirm
@@ -562,7 +567,7 @@ export function CalibrationDashboardTab() {
       </div>
 
       {activeStats ? (
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-6">
           <StatCard
             label="已超期"
             value={activeStats.overdue}
@@ -628,7 +633,7 @@ export function CalibrationDashboardTab() {
                 : '正在生成校准到期清单 Excel...'
           }
           action={
-            <Space>
+            <Space orientation={isMobile ? 'vertical' : 'horizontal'}>
               {exportPolling.phase === 'done' ? (
                 <Button
                   type="primary"
@@ -655,17 +660,17 @@ export function CalibrationDashboardTab() {
       ) : null}
 
       <Card size="small">
-        <Space wrap>
+        <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
           <Input.Search
             allowClear
-            className="w-64"
+            className="w-full md:w-64"
             placeholder="搜索编号 / 设备名称 / 依据"
             value={displayedKeyword}
             onChange={(e) => handleKeywordChange(e.target.value)}
             onSearch={handleKeywordSearch}
           />
           <Select
-            className="w-48"
+            className="w-full md:w-48"
             value={filters.due_state}
             options={[
               { value: 'all', label: '全部到期状态' },
@@ -679,7 +684,7 @@ export function CalibrationDashboardTab() {
           />
           <Select
             allowClear
-            className="w-40"
+            className="w-full md:w-40"
             placeholder="计划安排状态"
             value={filters.planned_state || undefined}
             options={[
@@ -688,7 +693,7 @@ export function CalibrationDashboardTab() {
             ]}
             onChange={(val) => setFilters({ planned_state: val ?? '', page: 1 })}
           />
-          <div className="w-52">
+          <div className="w-full md:w-52">
             <DepartmentTreeSelect
               allowClear
               value={filters.team_dept_id || undefined}
@@ -699,7 +704,7 @@ export function CalibrationDashboardTab() {
           {calType === 'external' ? (
             <Select
               allowClear
-              className="w-48"
+              className="w-full md:w-48"
               placeholder="实物送外方式"
               value={filters.is_ext_physical_send || undefined}
               options={[
@@ -709,7 +714,7 @@ export function CalibrationDashboardTab() {
               onChange={(val) => setFilters({ is_ext_physical_send: val ?? '', page: 1 })}
             />
           ) : null}
-        </Space>
+        </div>
       </Card>
 
       {dashboardQuery.isError ? (
@@ -740,8 +745,9 @@ export function CalibrationDashboardTab() {
             current: filters.page,
             pageSize: filters.page_size,
             total,
-            showSizeChanger: true,
-            showTotal: (t) => `共 ${t} 台需校准设备`,
+            simple: isMobile,
+            showSizeChanger: !isMobile,
+            showTotal: isMobile ? undefined : (t) => `共 ${t} 台需校准设备`,
             onChange: (page, pageSize) => setFilters({ page, page_size: pageSize }),
           }}
         />

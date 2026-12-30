@@ -21,6 +21,7 @@ import { confirmQcEquipmentImportAction, uploadQcEquipmentImportAction } from '@
 import { useAppError } from '@/components/common/AppErrorProvider'
 import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
 import { ErrorAlert } from '@/components/common/ErrorAlert'
+import { useIsMobile } from '@/hooks/useMediaQuery'
 import { usePollingJob, type PollingJobState } from '@/hooks/usePollingJob'
 import {
   downloadQcImportFailedBlobClient,
@@ -52,6 +53,7 @@ function mapBatchToPollingState(batch: QcImportBatchStatus): PollingJobState<QcI
 
 export function BatchImportModal({ open, onClose, onImported }: BatchImportModalProps) {
   const { message, showError } = useAppError()
+  const isMobile = useIsMobile()
   const queryClient = useQueryClient()
   const [batchId, setBatchId] = useState<string | null>(null)
   const [startedAt, setStartedAt] = useState<number | null>(null)
@@ -192,7 +194,7 @@ export function BatchImportModal({ open, onClose, onImported }: BatchImportModal
     <Modal
       open={open}
       title="批量导入 QC 设备（两阶段校验）"
-      width={980}
+      width={isMobile ? 'calc(100vw - 32px)' : 980}
       onCancel={handleClose}
       footer={null}
       destroyOnHidden
@@ -226,7 +228,7 @@ export function BatchImportModal({ open, onClose, onImported }: BatchImportModal
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <span className="text-sm">默认归属班组（选填）：</span>
-            <div className="w-64">
+            <div className="w-full md:w-64">
               <DepartmentTreeSelect
                 allowClear
                 value={defaultTeamDeptId}
@@ -274,7 +276,7 @@ export function BatchImportModal({ open, onClose, onImported }: BatchImportModal
         </Space>
       ) : batch ? (
         <Space orientation="vertical" size="middle" className="w-full">
-          <div className="grid grid-cols-5 gap-3">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
             <Statistic title="总行数" value={batch.total_rows} />
             <Statistic title="完全通过" value={batch.valid_rows} />
             <Statistic title="通过（带提示）" value={batch.warning_rows} />
@@ -288,7 +290,7 @@ export function BatchImportModal({ open, onClose, onImported }: BatchImportModal
               showIcon
               title={`批量导入已完成：成功入库 ${batch.imported_rows} 条，跳过失败 ${batch.error_rows} 条`}
               action={
-                <Space>
+                <Space orientation={isMobile ? 'vertical' : 'horizontal'}>
                   {batch.error_rows > 0 ? (
                     <Button
                       size="small"
@@ -307,20 +309,22 @@ export function BatchImportModal({ open, onClose, onImported }: BatchImportModal
             />
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <Segmented
-                value={rowStatusFilter}
-                onChange={(v) => {
-                  setRowStatusFilter(String(v))
-                  setRowPage(1)
-                }}
-                options={[
-                  { label: `全部 (${batch.total_rows})`, value: 'all' },
-                  { label: `通过 (${batch.valid_rows})`, value: 'valid' },
-                  { label: `带提示 (${batch.warning_rows})`, value: 'warning' },
-                  { label: `失败 (${batch.error_rows})`, value: 'error' },
-                ]}
-              />
-              <Space>
+              <div className="max-w-full overflow-x-auto md:overflow-visible">
+                <Segmented
+                  value={rowStatusFilter}
+                  onChange={(v) => {
+                    setRowStatusFilter(String(v))
+                    setRowPage(1)
+                  }}
+                  options={[
+                    { label: `全部 (${batch.total_rows})`, value: 'all' },
+                    { label: `通过 (${batch.valid_rows})`, value: 'valid' },
+                    { label: `带提示 (${batch.warning_rows})`, value: 'warning' },
+                    { label: `失败 (${batch.error_rows})`, value: 'error' },
+                  ]}
+                />
+              </div>
+              <Space wrap>
                 {batch.error_rows > 0 ? (
                   <Button
                     icon={<DownloadOutlined />}
@@ -355,10 +359,12 @@ export function BatchImportModal({ open, onClose, onImported }: BatchImportModal
             size="small"
             loading={rowsQuery.isLoading}
             dataSource={rowsQuery.data?.data ?? []}
+            scroll={isMobile ? { x: 'max-content' } : undefined}
             pagination={{
               current: rowPage,
               pageSize: 10,
               total: rowsQuery.data?.meta?.total ?? 0,
+              simple: isMobile,
               onChange: (p) => setRowPage(p),
             }}
             columns={[

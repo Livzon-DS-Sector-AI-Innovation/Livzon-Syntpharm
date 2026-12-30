@@ -1,11 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { Button, Input, Select, Space, Table, Tabs, Tag } from 'antd'
+import { Button, Input, Select, Table, Tabs, Tag } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { DataUnavailable } from '@/components/common/DataUnavailable'
 import { UserLabel } from '@/components/common/UserAvatar'
+import { useIsMobile } from '@/hooks/useMediaQuery'
 import { usePermission } from '@/hooks/usePermission'
 import {
   fetchQcEquipmentAuditLogsClient,
@@ -19,6 +20,7 @@ import { ReminderRecipientsPanel } from './ReminderRecipientsPanel'
 
 export function AuditAndPushLogsTab() {
   const { can, loading: permLoading } = usePermission()
+  const isMobile = useIsMobile()
 
   const [pushKeyword, setPushKeyword] = useState('')
   const [pushCalType, setPushCalType] = useState<string | undefined>()
@@ -66,17 +68,18 @@ export function AuditAndPushLogsTab() {
   return (
     <Tabs
       type="card"
+      size={isMobile ? 'small' : 'middle'}
       items={[
         {
           key: 'reminders',
           label: '飞书推送记录',
           children: (
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <Space wrap>
+              <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center md:justify-between">
+                <div className="flex flex-wrap items-center gap-2">
                   <Input.Search
                     allowClear
-                    className="w-64"
+                    className="w-full md:w-64"
                     placeholder="搜索设备编号 / 名称 / 接收人"
                     value={pushKeyword}
                     onChange={(e) => {
@@ -86,7 +89,7 @@ export function AuditAndPushLogsTab() {
                   />
                   <Select
                     allowClear
-                    className="w-36"
+                    className="min-w-0 flex-1 md:w-36 md:flex-none"
                     placeholder="校准类型"
                     value={pushCalType}
                     options={[
@@ -100,7 +103,7 @@ export function AuditAndPushLogsTab() {
                   />
                   <Select
                     allowClear
-                    className="w-32"
+                    className="min-w-0 flex-1 md:w-32 md:flex-none"
                     placeholder="发送结果"
                     value={pushStatus}
                     options={[
@@ -112,8 +115,12 @@ export function AuditAndPushLogsTab() {
                       setPushPage(1)
                     }}
                   />
-                </Space>
-                <Button icon={<ReloadOutlined />} onClick={() => void pushQuery.refetch()} />
+                </div>
+                <Button
+                  className="self-end md:self-auto"
+                  icon={<ReloadOutlined />}
+                  onClick={() => void pushQuery.refetch()}
+                />
               </div>
 
               {pushQuery.isError ? (
@@ -129,6 +136,7 @@ export function AuditAndPushLogsTab() {
                     current: pushPage,
                     pageSize: 20,
                     total: pushQuery.data?.meta?.total ?? 0,
+                    simple: isMobile,
                     onChange: (p) => setPushPage(p),
                   }}
                   columns={[
@@ -191,11 +199,11 @@ export function AuditAndPushLogsTab() {
           label: 'ALCOA+ 永久审计日志',
           children: (
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <Space wrap>
+              <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center md:justify-between">
+                <div className="flex flex-wrap items-center gap-2">
                   <Input.Search
                     allowClear
-                    className="w-64"
+                    className="w-full md:w-64"
                     placeholder="搜索设备编号 / 操作人 / 摘要"
                     value={auditKeyword}
                     onChange={(e) => {
@@ -205,7 +213,7 @@ export function AuditAndPushLogsTab() {
                   />
                   <Select
                     allowClear
-                    className="w-44"
+                    className="w-full md:w-44"
                     placeholder="按操作类型筛选"
                     value={auditAction}
                     options={Object.entries(AUDIT_ACTION_LABELS).map(([value, label]) => ({
@@ -217,8 +225,12 @@ export function AuditAndPushLogsTab() {
                       setAuditPage(1)
                     }}
                   />
-                </Space>
-                <Button icon={<ReloadOutlined />} onClick={() => void auditQuery.refetch()} />
+                </div>
+                <Button
+                  className="self-end md:self-auto"
+                  icon={<ReloadOutlined />}
+                  onClick={() => void auditQuery.refetch()}
+                />
               </div>
 
               {auditQuery.isError ? (
@@ -234,6 +246,7 @@ export function AuditAndPushLogsTab() {
                     current: auditPage,
                     pageSize: 20,
                     total: auditQuery.data?.meta?.total ?? 0,
+                    simple: isMobile,
                     onChange: (p) => setAuditPage(p),
                   }}
                   columns={[

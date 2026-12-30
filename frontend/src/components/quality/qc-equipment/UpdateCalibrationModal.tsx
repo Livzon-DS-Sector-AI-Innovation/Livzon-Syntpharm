@@ -7,6 +7,7 @@ import { useQuery } from '@tanstack/react-query'
 import { recordQcEquipmentCalibrationAction } from '@/actions/qc-equipment'
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { ErrorAlert } from '@/components/common/ErrorAlert'
+import { useIsMobile } from '@/hooks/useMediaQuery'
 import { fetchQcEquipmentSettingsClient } from '@/lib/api/client/qc-equipment'
 import { queryKeys } from '@/lib/query/keys'
 import type { QcCalibrationDashboardItem } from '@/types/qc-equipment'
@@ -171,19 +172,23 @@ function UpdateCalibrationFormBody({
       {submitError ? <ErrorAlert error={submitError} className="mb-3" /> : null}
 
       <Row gutter={16}>
-        <Col span={10}>
+        <Col xs={24} md={10}>
           <Form.Item name="last_cal_date" label={`上次${calLabel}时间`}>
             <DatePicker className="w-full" />
           </Form.Item>
         </Col>
-        <Col span={10}>
+        <Col xs={24} md={10}>
           <Form.Item name="next_cal_date" label={`下次${calLabel}时间`}>
             <DatePicker className="w-full" />
           </Form.Item>
         </Col>
-        <Col span={4}>
+        <Col xs={24} md={4}>
           <Form.Item label="推算">
-            <Button disabled={!record.cal_cycle_months} onClick={handleAutoCalc}>
+            <Button
+              className="w-full md:w-auto"
+              disabled={!record.cal_cycle_months}
+              onClick={handleAutoCalc}
+            >
               按周期
             </Button>
           </Form.Item>
@@ -227,11 +232,13 @@ export function UpdateCalibrationModal({
   onClose,
   onSuccess,
 }: UpdateCalibrationModalProps) {
+  const isMobile = useIsMobile()
+
   return (
     <Modal
       open={open}
       title={`回填${calType === 'external' ? '外部' : '内部'}校准结果`}
-      width={680}
+      width={isMobile ? 'calc(100vw - 32px)' : 680}
       footer={null}
       onCancel={onClose}
       destroyOnHidden

@@ -16,6 +16,7 @@ import { UserLabel } from '@/components/common/UserAvatar'
 import { DataUnavailable } from '@/components/common/DataUnavailable'
 import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { useListRefresh } from '@/hooks/useListRefresh'
+import { useIsMobile } from '@/hooks/useMediaQuery'
 import { fetchQcEquipmentRecipientsClient } from '@/lib/api/client/qc-equipment'
 import { queryKeys } from '@/lib/query/keys'
 import type { QcReminderRecipientItem } from '@/types/qc-equipment'
@@ -26,6 +27,7 @@ interface ReminderRecipientsPanelProps {
 
 export function ReminderRecipientsPanel({ canManage }: ReminderRecipientsPanelProps) {
   const { message, showError } = useAppError()
+  const isMobile = useIsMobile()
   const [modalOpen, setModalOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<QcReminderRecipientItem | null>(null)
   const [selectedPersons, setSelectedPersons] = useState<PickedPerson[]>([])
@@ -170,6 +172,7 @@ export function ReminderRecipientsPanel({ canManage }: ReminderRecipientsPanelPr
         size="small"
         loading={query.isLoading}
         dataSource={query.data ?? []}
+        scroll={isMobile ? { x: 'max-content' } : undefined}
         pagination={false}
         columns={[
           {
@@ -241,6 +244,7 @@ export function ReminderRecipientsPanel({ canManage }: ReminderRecipientsPanelPr
       <Modal
         open={modalOpen}
         title={editingItem ? '编辑校准提醒接收人规则' : '新增校准提醒接收人规则（支持多选）'}
+        width={isMobile ? 'calc(100vw - 32px)' : undefined}
         onCancel={() => setModalOpen(false)}
         footer={null}
         destroyOnHidden

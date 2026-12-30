@@ -5,6 +5,7 @@ import { Button, Col, Form, Input, InputNumber, Modal, Row, Select, Space, Switc
 import { updateQcEquipmentSettingsAction } from '@/actions/qc-equipment'
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { ErrorAlert } from '@/components/common/ErrorAlert'
+import { useIsMobile } from '@/hooks/useMediaQuery'
 import type { QcEquipmentSettingsPayload, QcEquipmentSettingsUpdateInput } from '@/types/qc-equipment'
 import { OVERDUE_REPEAT_FREQ_OPTIONS, REMIND_DAYS_OPTIONS } from './columnDefs'
 
@@ -58,7 +59,7 @@ function ReminderSettingsFormBody({
       {error ? <ErrorAlert error={error} className="mb-3" /> : null}
 
       <Row gutter={16}>
-        <Col span={8}>
+        <Col xs={24} md={8}>
           <Form.Item
             name="ext_remind_days"
             label="常规外校提前提醒"
@@ -67,7 +68,7 @@ function ReminderSettingsFormBody({
             <Select options={[...REMIND_DAYS_OPTIONS]} />
           </Form.Item>
         </Col>
-        <Col span={8}>
+        <Col xs={24} md={8}>
           <Form.Item
             name="ext_physical_remind_days"
             label="实物送外提前提醒"
@@ -76,7 +77,7 @@ function ReminderSettingsFormBody({
             <Select options={[...REMIND_DAYS_OPTIONS]} />
           </Form.Item>
         </Col>
-        <Col span={8}>
+        <Col xs={24} md={8}>
           <Form.Item
             name="int_remind_days"
             label="内部校准提前提醒"
@@ -88,12 +89,12 @@ function ReminderSettingsFormBody({
       </Row>
 
       <Row gutter={16}>
-        <Col span={8}>
+        <Col xs={24} md={8}>
           <Form.Item name="reminder_enabled" label="启用每日自动提醒" valuePropName="checked">
             <Switch checkedChildren="开启" unCheckedChildren="关闭" />
           </Form.Item>
         </Col>
-        <Col span={8}>
+        <Col xs={24} md={8}>
           <Form.Item
             name="daily_remind_time"
             label="每日定时推送时间 (HH:MM)"
@@ -105,7 +106,7 @@ function ReminderSettingsFormBody({
             <Input placeholder="09:00" maxLength={5} />
           </Form.Item>
         </Col>
-        <Col span={8}>
+        <Col xs={24} md={8}>
           <Form.Item
             name="overdue_repeat_freq"
             label="超期未闭环复催频次"
@@ -117,7 +118,7 @@ function ReminderSettingsFormBody({
       </Row>
 
       <Row gutter={16}>
-        <Col span={12}>
+        <Col xs={24} md={12}>
           <Form.Item
             name="cycle_deviation_warn_days"
             label="周期推算偏差提示阈值（天）"
@@ -146,11 +147,13 @@ export function ReminderSettingsModal({
   onClose,
   onSaved,
 }: ReminderSettingsModalProps) {
+  const isMobile = useIsMobile()
+
   return (
     <Modal
       open={open}
       title="QC 设备校准提醒规则配置"
-      width={680}
+      width={isMobile ? 'calc(100vw - 32px)' : 680}
       footer={null}
       onCancel={onClose}
       destroyOnHidden

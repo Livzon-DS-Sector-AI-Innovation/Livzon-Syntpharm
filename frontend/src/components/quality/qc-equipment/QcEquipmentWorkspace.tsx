@@ -20,7 +20,7 @@ export function QcEquipmentWorkspace() {
     tabState.tab === 'dashboard' || tabState.tab === 'logs' ? tabState.tab : 'ledger'
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex min-w-0 flex-col gap-3 md:gap-5">
       <PageHeader
         title="QC设备台账"
         subtitle="QC 分析设备全生命周期台账管理 · 外部/内部双轨校准到期预警 · 飞书卡片交互闭环 · ALCOA+ 永久审计追溯"

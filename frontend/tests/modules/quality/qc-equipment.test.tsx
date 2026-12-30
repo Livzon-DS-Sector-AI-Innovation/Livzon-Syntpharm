@@ -329,4 +329,55 @@ describe('QC设备台账（/quality/qc-equipment）数据接线与核心交互�
       expect(recorder.byPath('/api/v1/quality/qc-equipment/template').length).toBe(1)
     })
   })
+
+  it('移动端视口（< 768px）下取消固定列、切换简洁分页并以全宽抽屉打开新增表单', async () => {
+    const originalMatchMedia = window.matchMedia
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      value: (query: string) => ({
+        matches: query.includes('max-width: 767px'),
+        media: query,
+        onchange: null,
+        addListener: () => {},
+        removeListener: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => false,
+      }),
+    })
+
+    try {
+      setTestNavigation({ pathname: '/quality/qc-equipment', search: '' })
+      const recorder = createRequestRecorder()
+      server.use(
+        ...createSharedAuthHandlers(recorder),
+        ...createQualityHandlers(recorder),
+        mockTypedGet(
+          '/api/v1/hr/directory/departments',
+          () => ({ code: 200, message: 'success', data: { items: [] } }),
+          recorder,
+        ),
+      )
+
+      renderWithProviders(<QcEquipmentPage />)
+
+      expect(await screen.findByText('QC-011')).toBeInTheDocument()
+      // 移动端取消表格固定列且分页切为简洁模式
+      await waitFor(() => {
+        expect(document.querySelector('.ant-pagination-simple')).not.toBeNull()
+        expect(document.querySelector('.ant-table-cell-fix-left')).toBeNull()
+        expect(document.querySelector('.ant-table-cell-fix-right')).toBeNull()
+      })
+
+      const user = userEvent.setup()
+      await user.click(screen.getByRole('button', { name: /新增设备/ }))
+      expect(await screen.findByText('新增 QC 设备')).toBeInTheDocument()
+      expect(document.querySelector('.ant-drawer')).not.toBeNull()
+    } finally {
+      Object.defineProperty(window, 'matchMedia', {
+        writable: true,
+        value: originalMatchMedia,
+      })
+    }
+  })
 })

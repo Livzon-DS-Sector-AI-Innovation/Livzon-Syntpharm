@@ -24,6 +24,7 @@ import { useAppError } from '@/components/common/AppErrorProvider'
 import DepartmentTreeSelect, { type PickedDepartment } from '@/components/common/DepartmentTreeSelect'
 import PersonSelect, { type PickedPerson } from '@/components/common/PersonSelect'
 import { ErrorAlert } from '@/components/common/ErrorAlert'
+import { useIsMobile } from '@/hooks/useMediaQuery'
 import {
   fetchQcEquipmentLocationsClient,
   fetchQcEquipmentSettingsClient,
@@ -378,7 +379,7 @@ function EquipmentFormBody({
       {submitError ? <ErrorAlert error={submitError} className="mb-4" /> : null}
 
       <Row gutter={16}>
-        <Col span={8}>
+        <Col xs={24} md={8}>
           <Form.Item name="equipment_code" label="设备编号" rules={[{ required: true, message: '请输入设备编号' }]}>
             <Input
               placeholder="如 QC-011 / B-001"
@@ -386,12 +387,12 @@ function EquipmentFormBody({
             />
           </Form.Item>
         </Col>
-        <Col span={8}>
+        <Col xs={24} md={8}>
           <Form.Item name="name" label="设备名称" rules={[{ required: true, message: '请输入设备名称' }]}>
             <Input placeholder="请输入设备名称" />
           </Form.Item>
         </Col>
-        <Col span={8}>
+        <Col xs={24} md={8}>
           <Form.Item name="status" label="设备状态" rules={[{ required: true, message: '请选择设备状态' }]}>
             <Select options={STATUS_OPTIONS.map((o) => ({ value: o.value, label: o.label }))} />
           </Form.Item>
@@ -399,7 +400,7 @@ function EquipmentFormBody({
       </Row>
 
       <Row gutter={16}>
-        <Col span={8}>
+        <Col xs={24} md={8}>
           <Form.Item name="team_dept_id" label="归属班组">
             <DepartmentTreeSelect
               allowClear
@@ -414,7 +415,7 @@ function EquipmentFormBody({
             <Input />
           </Form.Item>
         </Col>
-        <Col span={8}>
+        <Col xs={24} md={8}>
           <Form.Item name="location_id" label="存放位置">
             <TreeSelect
               allowClear
@@ -432,7 +433,7 @@ function EquipmentFormBody({
             <Input />
           </Form.Item>
         </Col>
-        <Col span={8}>
+        <Col xs={24} md={8}>
           <Form.Item
             name="owner_user_id"
             label="QC 设备负责人"
@@ -455,22 +456,22 @@ function EquipmentFormBody({
       </Row>
 
       <Row gutter={16}>
-        <Col span={6}>
+        <Col xs={24} md={6}>
           <Form.Item name="manufacturer" label="生产厂家">
             <Input placeholder="选填" />
           </Form.Item>
         </Col>
-        <Col span={6}>
+        <Col xs={24} md={6}>
           <Form.Item name="model_spec" label="规格型号">
             <Input placeholder="选填" />
           </Form.Item>
         </Col>
-        <Col span={6}>
+        <Col xs={24} md={6}>
           <Form.Item name="serial_no" label="出厂编号/序列号">
             <Input placeholder="选填" />
           </Form.Item>
         </Col>
-        <Col span={6}>
+        <Col xs={24} md={6}>
           <Form.Item name="asset_no" label="固定资产编号">
             <Input placeholder="选填" />
           </Form.Item>
@@ -478,12 +479,12 @@ function EquipmentFormBody({
       </Row>
 
       <Row gutter={16}>
-        <Col span={8}>
+        <Col xs={24} md={8}>
           <Form.Item name="commissioning_date" label="启用日期">
             <DatePicker className="w-full" />
           </Form.Item>
         </Col>
-        <Col span={16}>
+        <Col xs={24} md={16}>
           <Form.Item name="remarks" label="备注">
             <Input placeholder="选填" />
           </Form.Item>
@@ -492,12 +493,12 @@ function EquipmentFormBody({
 
       <Divider titlePlacement="left">外部校准配置</Divider>
       <Row gutter={16}>
-        <Col span={6}>
+        <Col xs={24} md={6}>
           <Form.Item name="need_ext_calibration" label="是否需要外部校准" valuePropName="checked">
             <Switch checkedChildren="需要" unCheckedChildren="免校" />
           </Form.Item>
         </Col>
-        <Col span={6}>
+        <Col xs={24} md={6}>
           <Form.Item
             name="is_ext_physical_send"
             label={`实物需送外校准（提前${qcSettings?.ext_physical_remind_days ?? 60}天）`}
@@ -506,7 +507,7 @@ function EquipmentFormBody({
             <Switch disabled={!needExt} checkedChildren="送外" unCheckedChildren="现场" />
           </Form.Item>
         </Col>
-        <Col span={6}>
+        <Col xs={24} md={6}>
           <Form.Item name="ext_cal_cycle_months" label="外部校准周期（月）">
             <InputNumber
               disabled={!needExt}
@@ -517,9 +518,9 @@ function EquipmentFormBody({
             />
           </Form.Item>
         </Col>
-        <Col span={6}>
+        <Col xs={24} md={6}>
           <Form.Item label="快捷推算">
-            <Button disabled={!needExt} onClick={handleAutoCalcExt}>
+            <Button className="w-full md:w-auto" disabled={!needExt} onClick={handleAutoCalcExt}>
               按周期推算下次日期
             </Button>
           </Form.Item>
@@ -528,17 +529,17 @@ function EquipmentFormBody({
 
       <div className={needExt ? undefined : 'hidden'}>
         <Row gutter={16}>
-          <Col span={8}>
+          <Col xs={24} md={8}>
             <Form.Item name="last_ext_cal_date" label="上次外部校准时间">
               <DatePicker className="w-full" />
             </Form.Item>
           </Col>
-          <Col span={8}>
+          <Col xs={24} md={8}>
             <Form.Item name="next_ext_cal_date" label="下次外部校准时间">
               <DatePicker className="w-full" />
             </Form.Item>
           </Col>
-          <Col span={8}>
+          <Col xs={24} md={8}>
             <Form.Item name="ext_cal_agency" label="外部校准机构">
               <Input placeholder="选填" />
             </Form.Item>
@@ -546,12 +547,12 @@ function EquipmentFormBody({
         </Row>
         {extWarning ? <Alert type="warning" showIcon title={extWarning} className="mb-3" /> : null}
         <Row gutter={16}>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item name="ext_cal_basis" label="外部校准依据">
               <Input placeholder="飞书提醒推送字段，选填" />
             </Form.Item>
           </Col>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item name="ext_cal_params" label="外部校准参数">
               <Input placeholder="如温度点/示值误差校准点，选填" />
             </Form.Item>
@@ -566,12 +567,12 @@ function EquipmentFormBody({
 
       <Divider titlePlacement="left">内部校准配置</Divider>
       <Row gutter={16}>
-        <Col span={6}>
+        <Col xs={24} md={6}>
           <Form.Item name="need_int_calibration" label="是否需要内部校准" valuePropName="checked">
             <Switch checkedChildren="需要" unCheckedChildren="免校" />
           </Form.Item>
         </Col>
-        <Col span={6}>
+        <Col xs={24} md={6}>
           <Form.Item name="int_cal_cycle_months" label="内部校准周期（月）">
             <InputNumber
               disabled={!needInt}
@@ -582,9 +583,9 @@ function EquipmentFormBody({
             />
           </Form.Item>
         </Col>
-        <Col span={6}>
+        <Col xs={24} md={6}>
           <Form.Item label="快捷推算">
-            <Button disabled={!needInt} onClick={handleAutoCalcInt}>
+            <Button className="w-full md:w-auto" disabled={!needInt} onClick={handleAutoCalcInt}>
               按周期推算下次日期
             </Button>
           </Form.Item>
@@ -593,12 +594,12 @@ function EquipmentFormBody({
 
       <div className={needInt ? undefined : 'hidden'}>
         <Row gutter={16}>
-          <Col span={8}>
+          <Col xs={24} md={8}>
             <Form.Item name="last_int_cal_date" label="上次内部校准时间">
               <DatePicker className="w-full" />
             </Form.Item>
           </Col>
-          <Col span={8}>
+          <Col xs={24} md={8}>
             <Form.Item name="next_int_cal_date" label="下次内部校准时间">
               <DatePicker className="w-full" />
             </Form.Item>
@@ -606,12 +607,12 @@ function EquipmentFormBody({
         </Row>
         {intWarning ? <Alert type="warning" showIcon title={intWarning} className="mb-3" /> : null}
         <Row gutter={16}>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item name="int_cal_basis" label="内部校准依据">
               <Input placeholder="飞书提醒推送字段，选填" />
             </Form.Item>
           </Col>
-          <Col span={12}>
+          <Col xs={24} md={12}>
             <Form.Item name="int_cal_params" label="内部校准参数">
               <Input placeholder="选填" />
             </Form.Item>
@@ -629,6 +630,7 @@ function EquipmentFormBody({
 
 export function EquipmentFormModal({ open, editingItem, onClose, onSuccess }: EquipmentFormModalProps) {
   const formId = useId()
+  const isMobile = useIsMobile()
   const [submitting, setSubmitting] = useState(false)
 
   const handleClose = () => {
@@ -640,7 +642,8 @@ export function EquipmentFormModal({ open, editingItem, onClose, onSuccess }: Eq
     <Drawer
       open={open}
       title={editingItem ? `编辑设备：${editingItem.equipment_code}` : '新增 QC 设备'}
-      size={920}
+      size={isMobile ? '100%' : 920}
+      styles={{ body: { padding: isMobile ? 16 : undefined } }}
       onClose={handleClose}
       closable={!submitting}
       maskClosable={!submitting}

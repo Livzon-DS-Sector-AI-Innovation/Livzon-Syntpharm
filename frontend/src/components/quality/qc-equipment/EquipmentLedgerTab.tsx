@@ -48,6 +48,7 @@ import PersonSelect, { type PickedPerson } from '@/components/common/PersonSelec
 import { UserLabel } from '@/components/common/UserAvatar'
 import { StatCard } from '@/components/ui'
 import { useListRefresh } from '@/hooks/useListRefresh'
+import { useIsMobile } from '@/hooks/useMediaQuery'
 import { usePermission } from '@/hooks/usePermission'
 import { usePollingJob, type PollingJobState } from '@/hooks/usePollingJob'
 import { useUrlFilterState } from '@/hooks/useUrlFilterState'
@@ -158,6 +159,7 @@ const DEFAULT_FILTERS = {
 export function EquipmentLedgerTab() {
   const { message, showError } = useAppError()
   const { can, loading: permLoading } = usePermission()
+  const isMobile = useIsMobile()
   const refresh = useListRefresh()
 
   const [filters, setFilters, resetFilters] = useUrlFilterState({
@@ -518,7 +520,7 @@ export function EquipmentLedgerTab() {
         if (meta.key === 'equipment_code') {
           return {
             ...baseCol,
-            fixed: 'left',
+            fixed: isMobile ? undefined : 'left',
             render: (val: string, record) => (
               <Button type="link" size="small" className="p-0" onClick={() => setDetailId(record.id)}>
                 {val}
@@ -583,7 +585,7 @@ export function EquipmentLedgerTab() {
     dynamicCols.push({
       title: '操作',
       key: 'actions',
-      fixed: 'right',
+      fixed: isMobile ? undefined : 'right',
       width: 210,
       render: (_, record) => (
         <Space size={4}>
@@ -640,6 +642,7 @@ export function EquipmentLedgerTab() {
     canUpdate,
     canApprove,
     canDelete,
+    isMobile,
     reactivateForm,
     handleDelete,
   ])
@@ -674,7 +677,7 @@ export function EquipmentLedgerTab() {
   return (
     <div className="space-y-4">
       {summary ? (
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-6">
           <StatCard label="在用设备总数" value={summary.total_active} tone="brand" hint="不含退役设备" />
           <StatCard label="正常" value={summary.normal} tone="success" />
           <StatCard label="运行" value={summary.running} tone="brand" />
@@ -702,7 +705,7 @@ export function EquipmentLedgerTab() {
                 : '正在后台生成 Excel 导出文件...'
           }
           action={
-            <Space>
+            <Space orientation={isMobile ? 'vertical' : 'horizontal'}>
               {exportPolling.phase === 'done' ? (
                 <Button
                   type="primary"
@@ -729,11 +732,11 @@ export function EquipmentLedgerTab() {
       ) : null}
 
       <Card size="small">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Space wrap>
+        <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
             <Input.Search
               allowClear
-              className="w-72"
+              className="w-full md:w-72"
               placeholder="搜索编号 / 名称 / 型号 / 厂家 / 序列号 / 资产号"
               value={displayedKeyword}
               onChange={(e) => handleKeywordChange(e.target.value)}
@@ -754,7 +757,7 @@ export function EquipmentLedgerTab() {
               {advancedOpen ? '收起高级筛选' : '高级筛选'}
             </Button>
             <Button onClick={handleResetFilters}>重置筛选</Button>
-          </Space>
+          </div>
 
           <Space wrap>
             <Button
@@ -1205,8 +1208,9 @@ export function EquipmentLedgerTab() {
             current: filters.page,
             pageSize: filters.page_size,
             total,
-            showSizeChanger: true,
-            showTotal: (t) => `共 ${t} 台设备`,
+            simple: isMobile,
+            showSizeChanger: !isMobile,
+            showTotal: isMobile ? undefined : (t) => `共 ${t} 台设备`,
           }}
           onChange={handleTableChange}
         />
@@ -1237,10 +1241,16 @@ export function EquipmentLedgerTab() {
       <Modal
         open={columnModalOpen}
         title="自定义展示列（仅对当前登录用户生效）"
-        width={680}
+        width={isMobile ? 'calc(100vw - 32px)' : 680}
+        styles={{
+          body: {
+            maxHeight: isMobile ? '60vh' : undefined,
+            overflowY: isMobile ? 'auto' : undefined,
+          },
+        }}
         onCancel={() => setColumnModalOpen(false)}
         footer={
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2 md:flex-nowrap md:gap-0">
             <Button onClick={() => void handleResetView()} loading={savingView}>
               恢复系统默认
             </Button>
@@ -1260,7 +1270,7 @@ export function EquipmentLedgerTab() {
         >
           <Row gutter={[8, 8]}>
             {QC_EQUIPMENT_COLUMNS.map((col) => (
-              <Col span={8} key={col.key}>
+              <Col xs={12} md={8} key={col.key}>
                 <Checkbox value={col.key}>
                   {col.label}
                   <span className="ml-1 text-xs text-[var(--ant-color-text-tertiary)]">({col.group})</span>
@@ -1274,6 +1284,7 @@ export function EquipmentLedgerTab() {
       <Modal
         open={Boolean(reactivatingItem)}
         title={`重新启用退役设备：${reactivatingItem?.equipment_code ?? ''}`}
+        width={isMobile ? 'calc(100vw - 32px)' : undefined}
         onCancel={() => setReactivatingItem(null)}
         footer={null}
         destroyOnHidden

@@ -6,6 +6,7 @@ import dayjs, { type Dayjs } from 'dayjs'
 import { scheduleQcEquipmentCalibrationAction } from '@/actions/qc-equipment'
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { ErrorAlert } from '@/components/common/ErrorAlert'
+import { useIsMobile } from '@/hooks/useMediaQuery'
 
 interface ScheduleCalibrationModalProps {
   open: boolean
@@ -27,6 +28,7 @@ export function ScheduleCalibrationModal({
   onSuccess,
 }: ScheduleCalibrationModalProps) {
   const { message } = useAppError()
+  const isMobile = useIsMobile()
   const [form] = Form.useForm()
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<unknown>(null)
@@ -55,6 +57,7 @@ export function ScheduleCalibrationModal({
     <Modal
       open={open}
       title={`标记已安排${calType === 'external' ? '外部' : '内部'}校准`}
+      width={isMobile ? 'calc(100vw - 32px)' : undefined}
       onCancel={onClose}
       footer={null}
       destroyOnHidden

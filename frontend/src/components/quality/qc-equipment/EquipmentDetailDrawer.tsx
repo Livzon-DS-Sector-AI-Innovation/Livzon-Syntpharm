@@ -5,6 +5,7 @@ import { Card, Descriptions, Drawer, Empty, Pagination, Space, Spin, Table, Tabs
 import { useQuery } from '@tanstack/react-query'
 import { UserLabel } from '@/components/common/UserAvatar'
 import { DataUnavailable } from '@/components/common/DataUnavailable'
+import { useIsMobile } from '@/hooks/useMediaQuery'
 import {
   fetchQcEquipmentAuditLogsClient,
   fetchQcEquipmentDetailClient,
@@ -30,7 +31,15 @@ function renderDueTag(state: string, days: number | null | undefined) {
   )
 }
 
-function EquipmentDetailContent({ equipmentId, eq }: { equipmentId: string; eq: QcEquipmentItem }) {
+function EquipmentDetailContent({
+  equipmentId,
+  eq,
+  isMobile,
+}: {
+  equipmentId: string
+  eq: QcEquipmentItem
+  isMobile: boolean
+}) {
   const [auditPage, setAuditPage] = useState(1)
   const [auditPageSize, setAuditPageSize] = useState(20)
   const [pushPage, setPushPage] = useState(1)
@@ -77,7 +86,7 @@ function EquipmentDetailContent({ equipmentId, eq }: { equipmentId: string; eq: 
           label: '设备档案',
           children: (
             <Space orientation="vertical" size="middle" className="w-full">
-              <Descriptions bordered size="small" column={2}>
+              <Descriptions bordered size="small" column={isMobile ? 1 : 2}>
                 <Descriptions.Item label="设备编号">{eq.equipment_code}</Descriptions.Item>
                 <Descriptions.Item label="设备名称">{eq.name}</Descriptions.Item>
                 <Descriptions.Item label="设备状态">
@@ -99,7 +108,7 @@ function EquipmentDetailContent({ equipmentId, eq }: { equipmentId: string; eq: 
               </Descriptions>
 
               <Card size="small" title="外部校准信息">
-                <Descriptions size="small" column={2}>
+                <Descriptions size="small" column={isMobile ? 1 : 2}>
                   <Descriptions.Item label="是否需要外校">
                     {eq.need_ext_calibration ? '需要' : '免校'}
                   </Descriptions.Item>
@@ -118,18 +127,18 @@ function EquipmentDetailContent({ equipmentId, eq }: { equipmentId: string; eq: 
                   </Descriptions.Item>
                   <Descriptions.Item label="上次外部校准">{eq.last_ext_cal_date || '-'}</Descriptions.Item>
                   <Descriptions.Item label="下次外部校准">{eq.next_ext_cal_date || '-'}</Descriptions.Item>
-                  <Descriptions.Item label="外部校准机构" span={2}>
+                  <Descriptions.Item label="外部校准机构" span={isMobile ? 1 : 2}>
                     {eq.ext_cal_agency || '-'}
                   </Descriptions.Item>
-                  <Descriptions.Item label="外部校准依据" span={2}>
+                  <Descriptions.Item label="外部校准依据" span={isMobile ? 1 : 2}>
                     {eq.ext_cal_basis || '-'}
                   </Descriptions.Item>
-                  <Descriptions.Item label="外部校准参数" span={2}>
+                  <Descriptions.Item label="外部校准参数" span={isMobile ? 1 : 2}>
                     {eq.ext_cal_params || '-'}
                   </Descriptions.Item>
-                  <Descriptions.Item label="已安排校准日期" span={2}>
+                  <Descriptions.Item label="已安排校准日期" span={isMobile ? 1 : 2}>
                     {eq.ext_planned_cal_date && eq.ext_planned_state !== 'none' ? (
-                      <Space>
+                      <Space wrap>
                         <Tag color={eq.ext_planned_state === 'plan_overdue' ? 'error' : 'processing'}>
                           {eq.ext_planned_cal_date}
                         </Tag>
@@ -146,7 +155,7 @@ function EquipmentDetailContent({ equipmentId, eq }: { equipmentId: string; eq: 
               </Card>
 
               <Card size="small" title="内部校准信息">
-                <Descriptions size="small" column={2}>
+                <Descriptions size="small" column={isMobile ? 1 : 2}>
                   <Descriptions.Item label="是否需要内校">
                     {eq.need_int_calibration ? '需要' : '免校'}
                   </Descriptions.Item>
@@ -155,18 +164,18 @@ function EquipmentDetailContent({ equipmentId, eq }: { equipmentId: string; eq: 
                   </Descriptions.Item>
                   <Descriptions.Item label="上次内部校准">{eq.last_int_cal_date || '-'}</Descriptions.Item>
                   <Descriptions.Item label="下次内部校准">{eq.next_int_cal_date || '-'}</Descriptions.Item>
-                  <Descriptions.Item label="到期状态" span={2}>
+                  <Descriptions.Item label="到期状态" span={isMobile ? 1 : 2}>
                     {renderDueTag(eq.int_due_state, eq.int_days_remaining)}
                   </Descriptions.Item>
-                  <Descriptions.Item label="内部校准依据" span={2}>
+                  <Descriptions.Item label="内部校准依据" span={isMobile ? 1 : 2}>
                     {eq.int_cal_basis || '-'}
                   </Descriptions.Item>
-                  <Descriptions.Item label="内部校准参数" span={2}>
+                  <Descriptions.Item label="内部校准参数" span={isMobile ? 1 : 2}>
                     {eq.int_cal_params || '-'}
                   </Descriptions.Item>
-                  <Descriptions.Item label="已安排校准日期" span={2}>
+                  <Descriptions.Item label="已安排校准日期" span={isMobile ? 1 : 2}>
                     {eq.int_planned_cal_date && eq.int_planned_state !== 'none' ? (
-                      <Space>
+                      <Space wrap>
                         <Tag color={eq.int_planned_state === 'plan_overdue' ? 'error' : 'processing'}>
                           {eq.int_planned_cal_date}
                         </Tag>
@@ -228,11 +237,12 @@ function EquipmentDetailContent({ equipmentId, eq }: { equipmentId: string; eq: 
                 <div className="flex justify-end">
                   <Pagination
                     size="small"
+                    simple={isMobile}
                     current={auditPage}
                     pageSize={auditPageSize}
                     total={auditTotal}
-                    showSizeChanger
-                    showTotal={(t) => `共 ${t} 条`}
+                    showSizeChanger={!isMobile}
+                    showTotal={isMobile ? undefined : (t) => `共 ${t} 条`}
                     onChange={(p, ps) => {
                       setAuditPage(p)
                       setAuditPageSize(ps)
@@ -254,12 +264,14 @@ function EquipmentDetailContent({ equipmentId, eq }: { equipmentId: string; eq: 
               size="small"
               loading={pushQuery.isLoading}
               dataSource={pushItems}
+              scroll={isMobile ? { x: 'max-content' } : undefined}
               pagination={{
                 current: pushPage,
                 pageSize: pushPageSize,
                 total: pushTotal,
-                showSizeChanger: true,
-                showTotal: (t) => `共 ${t} 条`,
+                simple: isMobile,
+                showSizeChanger: !isMobile,
+                showTotal: isMobile ? undefined : (t) => `共 ${t} 条`,
                 onChange: (p, ps) => {
                   setPushPage(p)
                   setPushPageSize(ps)
@@ -310,6 +322,7 @@ function EquipmentDetailContent({ equipmentId, eq }: { equipmentId: string; eq: 
 }
 
 export function EquipmentDetailDrawer({ equipmentId, onClose }: EquipmentDetailDrawerProps) {
+  const isMobile = useIsMobile()
   const detailQuery = useQuery({
     queryKey: queryKeys.qcEquipmentDetail(equipmentId),
     queryFn: () => fetchQcEquipmentDetailClient(equipmentId as string),
@@ -322,7 +335,8 @@ export function EquipmentDetailDrawer({ equipmentId, onClose }: EquipmentDetailD
     <Drawer
       open={Boolean(equipmentId)}
       title={eq ? `${eq.equipment_code} · ${eq.name}` : '设备详情'}
-      size="large"
+      size={isMobile ? '100%' : 'large'}
+      styles={{ body: { padding: isMobile ? 16 : undefined } }}
       onClose={onClose}
       destroyOnHidden
     >
@@ -333,7 +347,7 @@ export function EquipmentDetailDrawer({ equipmentId, onClose }: EquipmentDetailD
       ) : detailQuery.isError ? (
         <DataUnavailable error={detailQuery.error} onRetry={() => void detailQuery.refetch()} />
       ) : equipmentId && eq ? (
-        <EquipmentDetailContent key={equipmentId} equipmentId={equipmentId} eq={eq} />
+        <EquipmentDetailContent key={equipmentId} equipmentId={equipmentId} eq={eq} isMobile={isMobile} />
       ) : null}
     </Drawer>
   )
