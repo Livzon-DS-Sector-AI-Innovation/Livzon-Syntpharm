@@ -12,6 +12,8 @@ from app.core.deps import PermissionContext
 from app.core.exceptions import ForbiddenException
 from app.modules.hr import public_api as hr_public_api
 from app.modules.quality.qc_equipment.models import QcEquipment
+from app.platform.permission.service.authorization import is_superuser_with_cache
+from app.platform.permission.service.management import effective_permission_codes
 
 
 @dataclass(frozen=True)
@@ -20,6 +22,7 @@ class TeamEditScope:
     has_active_profile: bool
     hr_department_ids: frozenset[uuid.UUID]
     department_names: frozenset[str]
+    has_update_permission: bool = False
 
     def can_edit_team(self, team_dept_id: uuid.UUID | None, team_name: str | None) -> bool:
         if self.is_admin:
@@ -36,27 +39,38 @@ class TeamEditScope:
         return self.can_edit_team(eq.team_dept_id, eq.team_name)
 
 
-def is_qc_equipment_admin(user: Any, ctx: PermissionContext) -> bool:
-    """管理员豁免：超管 / 质量模块管理入口 / quality:qc-equipment:approve."""
-    if getattr(user, "is_superuser", False):
-        return True
-    perms = getattr(ctx, "permissions", None) or set()
-    return ("quality:admin:read" in perms) or ("quality:qc-equipment:approve" in perms)
-
-
 async def resolve_team_edit_scope(
     db: AsyncSession,
     *,
     user: Any,
     ctx: PermissionContext,
 ) -> TeamEditScope:
-    """解析当前用户的班组编辑范围（非管理员 fail-closed）."""
-    if is_qc_equipment_admin(user, ctx):
+    """解析当前用户的班组编辑范围与权限标志（非管理员 fail-closed）."""
+    is_super = bool(
+        getattr(ctx, "is_superuser", False)
+        or getattr(user, "is_superuser", False)
+        or await is_superuser_with_cache(db, user)
+    )
+    if is_super:
         return TeamEditScope(
             is_admin=True,
             has_active_profile=True,
             hr_department_ids=frozenset(),
             department_names=frozenset(),
+            has_update_permission=True,
+        )
+
+    codes = await effective_permission_codes(db, user)
+    is_admin = ("quality:admin:read" in codes) or ("quality:qc-equipment:approve" in codes)
+    has_update = "quality:qc-equipment:update" in codes
+
+    if is_admin:
+        return TeamEditScope(
+            is_admin=True,
+            has_active_profile=True,
+            hr_department_ids=frozenset(),
+            department_names=frozenset(),
+            has_update_permission=has_update,
         )
 
     open_id = getattr(user, "feishu_open_id", None) or ""
@@ -66,6 +80,7 @@ async def resolve_team_edit_scope(
         has_active_profile=bool(raw_scope["has_active_profile"]),
         hr_department_ids=frozenset(raw_scope["hr_department_ids"]),
         department_names=frozenset(raw_scope["department_names"]),
+        has_update_permission=has_update,
     )
 
 

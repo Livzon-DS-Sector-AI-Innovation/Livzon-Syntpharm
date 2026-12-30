@@ -316,6 +316,7 @@ class QcCalibrationSideStats(BaseModel):
     overdue: int = 0
     due_soon: int = 0
     normal: int = 0
+    unset: int = 0
     planned: int = 0
     plan_overdue: int = 0
 
@@ -347,6 +348,7 @@ class QcCalibrationDashboardItem(BaseModel):
     planned_state: PlannedState = "none"
     last_reminded_at: datetime | None = None
     can_edit: bool = False
+    can_schedule: bool = False
 
 
 class QcCalibrationDashboardConfigSnapshot(BaseModel):
@@ -439,21 +441,48 @@ class QcExportCreateRequest(BaseModel):
     mode: ExportMode = "ledger"
     columns: list[str] = Field(default_factory=list)
     use_user_view: bool = True
-    # 筛选条件快照（与列表/看板筛选对齐）
+    # 筛选条件快照（与 GET /equipments 与 GET /dashboard 1:1 对齐）
     keyword: str | None = None
     include_retired: bool = False
     statuses: list[str] = Field(default_factory=list)
+    equipment_code: str | None = None
+    name: str | None = None
+    manufacturer: str | None = None
+    model_spec: str | None = None
+    serial_no: str | None = None
+    asset_no: str | None = None
+    ext_cal_agency: str | None = None
+    ext_cal_basis: str | None = None
+    ext_cal_params: str | None = None
+    int_cal_basis: str | None = None
+    int_cal_params: str | None = None
+    remarks: str | None = None
     team_dept_id: uuid.UUID | None = None
     location_id: uuid.UUID | None = None
     owner_user_id: uuid.UUID | None = None
     need_ext_calibration: bool | None = None
     is_ext_physical_send: bool | None = None
     need_int_calibration: bool | None = None
+    ext_due_state: str | None = None
+    int_due_state: str | None = None
     due_state: str | None = None
+    planned_state: str | None = None
+    ext_cal_cycle_months: int | None = None
+    int_cal_cycle_months: int | None = None
+    commissioning_from: date | None = None
+    commissioning_to: date | None = None
+    last_ext_from: date | None = None
+    last_ext_to: date | None = None
     ext_next_from: date | None = None
     ext_next_to: date | None = None
+    ext_planned_from: date | None = None
+    ext_planned_to: date | None = None
+    last_int_from: date | None = None
+    last_int_to: date | None = None
     int_next_from: date | None = None
     int_next_to: date | None = None
+    int_planned_from: date | None = None
+    int_planned_to: date | None = None
     selected_ids: list[uuid.UUID] = Field(default_factory=list)
     sort_by: str | None = None
     sort_order: Literal["asc", "desc"] = "asc"
@@ -486,6 +515,21 @@ class QcExportTaskStatusResponse(BaseModel):
 
 
 # ── 提醒接收人、手动推送与留痕模型 ────────────────────────────────────
+
+
+class QcReminderRecipientUserRef(BaseModel):
+    user_id: uuid.UUID
+    user_name: str = Field(..., min_length=1, max_length=100)
+
+
+class QcReminderRecipientBatchCreate(BaseModel):
+    scope_type: RecipientScopeType = "team"
+    team_dept_id: uuid.UUID | None = None
+    team_name: str | None = Field(default=None, max_length=200)
+    cal_type: RecipientCalType = "all"
+    role_tag: RecipientRoleTag = "qc_owner"
+    users: list[QcReminderRecipientUserRef] = Field(..., min_length=1, max_length=50)
+    is_active: bool = True
 
 
 class QcReminderRecipientCreate(BaseModel):
@@ -657,3 +701,32 @@ class QcLocationTreeResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: list[QcLocationNode]
+
+
+# ── QC 提醒规则配置（严格枚举校验） ───────────────────────────────────
+
+
+class QcEquipmentSettingsPayload(BaseModel):
+    ext_remind_days: Literal[7, 15, 30, 60, 90] = 30
+    ext_physical_remind_days: Literal[7, 15, 30, 60, 90] = 60
+    int_remind_days: Literal[7, 15, 30, 60, 90] = 30
+    reminder_enabled: bool = True
+    daily_remind_time: str = Field(default="09:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    overdue_repeat_freq: Literal["daily", "every_3_days", "weekly_mon"] = "weekly_mon"
+    cycle_deviation_warn_days: int = Field(default=15, ge=1, le=90)
+
+
+class QcEquipmentSettingsUpdate(BaseModel):
+    ext_remind_days: Literal[7, 15, 30, 60, 90]
+    ext_physical_remind_days: Literal[7, 15, 30, 60, 90]
+    int_remind_days: Literal[7, 15, 30, 60, 90]
+    reminder_enabled: bool
+    daily_remind_time: str = Field(..., pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    overdue_repeat_freq: Literal["daily", "every_3_days", "weekly_mon"]
+    cycle_deviation_warn_days: int = Field(..., ge=1, le=90)
+
+
+class QcEquipmentSettingsResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: QcEquipmentSettingsPayload

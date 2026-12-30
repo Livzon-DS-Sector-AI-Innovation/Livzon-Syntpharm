@@ -3,21 +3,34 @@
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta, tzinfo
 
+import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.quality.qc_equipment.models import (
     QcEquipment,
     QcEquipmentAuditLog,
+    QcEquipmentReminderLog,
     QcEquipmentReminderRecipient,
     QcEquipmentStatus,
 )
+from app.modules.quality.qc_equipment.schemas import (
+    QcReminderRecipientBatchCreate,
+    QcReminderRecipientUpdate,
+    QcReminderRecipientUserRef,
+)
 from app.modules.quality.qc_equipment.service import feishu_card as card_service
 from app.modules.quality.qc_equipment.service import reminder as reminder_service
+from app.modules.quality.qc_equipment.service.ledger import SHANGHAI_TZ
+from app.modules.quality.qc_equipment.service.settings import QcEquipmentSettings
 from app.platform.identity.models import FeishuCardAction, User
 from app.platform.identity.service import handle_livzon_feishu_card_action_event
+from app.platform.integrations.feishu.im import (
+    build_callback_status_card_v2_dict,
+    build_form_callback_card_dict,
+)
 
 
 def test_resolve_recipients_dedupes_owner_team_and_global_engineering() -> None:
@@ -218,7 +231,9 @@ async def test_feishu_card_callback_identity_lock_supersede_and_v2_refresh(db_se
     )
     assert resp_ok["toast"]["type"] == "success"
     assert resp_ok["card"]["type"] == "raw"
-    assert "header" in resp_ok["card"]["data"]
+    assert resp_ok["card"]["data"]["schema"] == "2.0"
+    assert "body" in resp_ok["card"]["data"]
+    assert "wide_screen_mode" not in resp_ok["card"]["data"].get("config", {})
 
     await db_session.refresh(eq)
     await db_session.refresh(act1)
@@ -261,3 +276,222 @@ async def test_feishu_card_callback_identity_lock_supersede_and_v2_refresh(db_se
     assert resp_sup["toast"]["type"] == "info"
     assert "QC负责人" in resp_sup["toast"]["content"]
     assert resp_sup["card"]["type"] == "raw"
+    assert resp_sup["card"]["data"]["schema"] == "2.0"
+
+
+def test_feishu_form_and_status_cards_strict_card_json_2_0() -> None:
+    """CHK-01 / B-05：断言表单发卡与状态刷新卡均为纯标准 Card JSON 2.0（零 1.0 残余键）."""
+    form_card = build_form_callback_card_dict(
+        title="【QC校准提醒】QC-011 天平",
+        markdown="**设备编号**：QC-011",
+        action_id="act-123",
+        action_key="schedule_calibration",
+        detail_url="https://erp.example.com/quality/qc-equipment",
+    )
+    assert form_card["schema"] == "2.0"
+    assert form_card["config"] == {"update_multi": True}
+    assert "elements" not in form_card
+    assert form_card["body"]["direction"] == "vertical"
+
+    body_els = form_card["body"]["elements"]
+    assert all(el.get("tag") != "action" for el in body_els)
+
+    form_block = next(el for el in body_els if el.get("tag") == "form")
+    submit_btn = next(el for el in form_block["elements"] if el.get("tag") == "button")
+    assert submit_btn["form_action_type"] == "submit"
+    assert "action_type" not in submit_btn
+    assert "value" not in submit_btn
+    assert submit_btn["behaviors"] == [
+        {"type": "callback", "value": {"action_id": "act-123", "action_key": "schedule_calibration"}}
+    ]
+
+    link_btn = next(el for el in body_els if el.get("tag") == "button")
+    assert link_btn["behaviors"][0]["type"] == "open_url"
+    assert link_btn["behaviors"][0]["default_url"] == "https://erp.example.com/quality/qc-equipment"
+
+    status_card = build_callback_status_card_v2_dict(
+        title="【QC校准提醒】QC-011 天平",
+        markdown="**设备编号**：QC-011",
+        status_text="✅ 已安排校准",
+    )
+    assert status_card["schema"] == "2.0"
+    assert status_card["config"] == {"update_multi": True}
+    assert "elements" not in status_card
+    assert status_card["body"]["direction"] == "vertical"
+
+
+async def test_first_overdue_and_plan_overdue_trigger_immediately_under_weekly_mon(
+    db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ISS-06 / B-03：周二首次进入已超期或计划逾期，在 weekly_mon 下必须当日立即发送，不受临期记录节流."""
+    u_owner = User(name="超期负责人", username=f"od_owner_{uuid.uuid4().hex[:6]}")
+    db_session.add(u_owner)
+    await db_session.flush()
+
+    tuesday_dt = datetime(2026, 6, 2, 10, 0, tzinfo=SHANGHAI_TZ)  # 周二
+    tuesday = tuesday_dt.date()
+    monday_dt = datetime(2026, 6, 1, 9, 0, tzinfo=SHANGHAI_TZ)  # 周一
+
+    # 设备 1：周一发过 scheduled_due，周二变为 overdue（首次超期）
+    eq_od = QcEquipment(
+        equipment_code=f"QC-OD-{uuid.uuid4().hex[:6].upper()}",
+        name="首次超期设备",
+        status=QcEquipmentStatus.NORMAL.value,
+        owner_user_id=u_owner.id,
+        owner_name=u_owner.name,
+        need_ext_calibration=True,
+        next_ext_cal_date=tuesday - timedelta(days=1),
+        ext_last_reminded_at=monday_dt.astimezone(UTC),
+    )
+    # 设备 2：计划日期昨日逾期（首次 plan_overdue）
+    eq_po = QcEquipment(
+        equipment_code=f"QC-PO-{uuid.uuid4().hex[:6].upper()}",
+        name="计划逾期设备",
+        status=QcEquipmentStatus.NORMAL.value,
+        owner_user_id=u_owner.id,
+        owner_name=u_owner.name,
+        need_ext_calibration=True,
+        next_ext_cal_date=tuesday + timedelta(days=5),
+        ext_planned_cal_date=tuesday - timedelta(days=1),
+        ext_last_reminded_at=monday_dt.astimezone(UTC),
+    )
+    db_session.add_all([eq_od, eq_po])
+    await db_session.flush()
+
+    # 写入周一发送的 scheduled_due 历史日志
+    db_session.add(
+        QcEquipmentReminderLog(
+            reminder_round_id=uuid.uuid4(),
+            equipment_id=eq_od.id,
+            equipment_code=eq_od.equipment_code,
+            equipment_name=eq_od.name,
+            cal_type="external",
+            trigger_type="scheduled_due",
+            due_date_snapshot=eq_od.next_ext_cal_date,
+            recipient_user_id=u_owner.id,
+            recipient_name=u_owner.name,
+            status="sent",
+            triggered_by_name="系统定时任务",
+            created_at=monday_dt.astimezone(UTC),
+        )
+    )
+    await db_session.flush()
+
+    triggered: list[tuple[str, str]] = []
+
+    async def _fake_push(db: AsyncSession, **kwargs: object) -> tuple[int, int, int]:
+        eq_arg = kwargs["eq"]
+        assert isinstance(eq_arg, QcEquipment)
+        triggered.append((eq_arg.equipment_code, str(kwargs["trigger_type"])))
+        return 1, 0, 0
+
+    class _FakeDateTime(datetime):
+        @classmethod
+        def now(cls, tz: tzinfo | None = None) -> _FakeDateTime:
+            return cls(2026, 6, 2, 10, 0, tzinfo=SHANGHAI_TZ)
+
+    monkeypatch.setattr(reminder_service, "datetime", _FakeDateTime)
+    monkeypatch.setattr(reminder_service, "push_single_equipment_reminder", _fake_push)
+
+    async def _fake_settings(_db: AsyncSession) -> QcEquipmentSettings:
+        return QcEquipmentSettings(overdue_repeat_freq="weekly_mon", daily_remind_time="09:00")
+
+    monkeypatch.setattr(reminder_service, "load_qc_equipment_settings", _fake_settings)
+
+    await reminder_service.run_scheduled_reminder_scan(db_session, force=True)
+    assert (eq_od.equipment_code, "scheduled_overdue") in triggered
+    assert (eq_po.equipment_code, "scheduled_planned_overdue") in triggered
+
+
+async def test_recipient_batch_create_update_delete_audit_and_log_dedup(db_session: AsyncSession) -> None:
+    """ISS-11 / ISS-14(5)：验证接收人批量去重创建、编辑/删除 ALCOA+ 审计与无接收人当日日志降噪."""
+    u_adm = User(name="接收人管理员", username=f"rec_adm_{uuid.uuid4().hex[:6]}")
+    u_a = User(name="校准员A", username=f"rec_a_{uuid.uuid4().hex[:6]}")
+    u_b = User(name="校准员B", username=f"rec_b_{uuid.uuid4().hex[:6]}")
+    db_session.add_all([u_adm, u_a, u_b])
+    await db_session.flush()
+
+    created = await reminder_service.batch_create_reminder_recipients(
+        db_session,
+        payload=QcReminderRecipientBatchCreate(
+            scope_type="global_engineering",
+            cal_type="external",
+            role_tag="engineering_calibrator",
+            users=[
+                QcReminderRecipientUserRef(user_id=u_a.id, user_name=u_a.name),
+                QcReminderRecipientUserRef(user_id=u_b.id, user_name=u_b.name),
+                QcReminderRecipientUserRef(user_id=u_a.id, user_name=u_a.name),  # 同批重复应去重
+            ],
+        ),
+        operator_id=u_adm.id,
+        operator_name=u_adm.name,
+    )
+    assert len(created) == 2
+
+    # 再次批量添加相同规则应自动去重返回空列表
+    created_dup = await reminder_service.batch_create_reminder_recipients(
+        db_session,
+        payload=QcReminderRecipientBatchCreate(
+            scope_type="global_engineering",
+            cal_type="external",
+            role_tag="engineering_calibrator",
+            users=[QcReminderRecipientUserRef(user_id=u_a.id, user_name=u_a.name)],
+        ),
+        operator_id=u_adm.id,
+        operator_name=u_adm.name,
+    )
+    assert len(created_dup) == 0
+
+    updated = await reminder_service.update_reminder_recipient(
+        db_session,
+        recipient_id=created[0].id,
+        payload=QcReminderRecipientUpdate(cal_type="all"),
+        operator_id=u_adm.id,
+        operator_name=u_adm.name,
+    )
+    assert updated.cal_type == "all"
+
+    await reminder_service.delete_reminder_recipient(
+        db_session,
+        recipient_id=created[1].id,
+        operator_id=u_adm.id,
+        operator_name=u_adm.name,
+    )
+
+    audits = list(
+        (await db_session.execute(select(QcEquipmentAuditLog).where(QcEquipmentAuditLog.operator_id == u_adm.id)))
+        .scalars()
+        .all()
+    )
+    assert {"recipient_created", "recipient_updated", "recipient_deleted"}.issubset({a.action for a in audits})
+
+    # ISS-14(5)：定时扫描同日去重、跨天重置、手动推送不去重
+    reminder_service.reset_no_recipient_warning_cache()
+    eq_id = uuid.uuid4()
+    day1 = date(2026, 6, 1)
+    day2 = date(2026, 6, 2)
+    assert (
+        reminder_service._should_log_no_recipient_warning(
+            source="scheduler", today=day1, equipment_id=eq_id, cal_type="external"
+        )
+        is True
+    )
+    assert (
+        reminder_service._should_log_no_recipient_warning(
+            source="scheduler", today=day1, equipment_id=eq_id, cal_type="external"
+        )
+        is False
+    )
+    assert (
+        reminder_service._should_log_no_recipient_warning(
+            source="web", today=day1, equipment_id=eq_id, cal_type="external"
+        )
+        is True
+    )
+    assert (
+        reminder_service._should_log_no_recipient_warning(
+            source="scheduler", today=day2, equipment_id=eq_id, cal_type="external"
+        )
+        is True
+    )

@@ -93,3 +93,30 @@ def test_blob_fallback_roundtrip() -> None:
     io_service._save_blob(key, raw, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     loaded = io_service._read_blob(key)
     assert loaded == raw
+
+
+def test_parse_bool_cell_rejects_invalid_enum_and_normalizes_equipment_code() -> None:
+    """ISS-12 / ISS-13 / ISS-14(2)：验证布尔非法值拦截、编号换行清洗与看板专属导出列集."""
+    assert io_service._parse_bool_cell("是", "是否需要外部校准") == (True, None)
+    assert io_service._parse_bool_cell("免校", "是否需要外部校准") == (False, None)
+    assert io_service._parse_bool_cell("/", "是否需要外部校准") == (None, None)
+
+    bad_val, bad_err = io_service._parse_bool_cell("也许需要", "是否需要外部校准")
+    assert bad_val is None
+    assert bad_err is not None
+    assert "是否需要外部校准" in bad_err
+
+    cleaned_plus, changed_plus = io_service._normalize_equipment_code("QC-099+\nQC-257")
+    assert cleaned_plus == "QC-099+QC-257"
+    assert changed_plus is True
+
+    cleaned_ok, changed_ok = io_service._normalize_equipment_code("QC-011")
+    assert cleaned_ok == "QC-011"
+    assert changed_ok is False
+
+    # 外校/内校专属导出列集互不混列
+    assert all(not c.startswith("int_") and c != "need_int_calibration" for c in io_service.DUE_EXTERNAL_EXPORT_COLUMNS)
+    assert all(
+        not c.startswith("ext_") and c not in ("need_ext_calibration", "is_ext_physical_send")
+        for c in io_service.DUE_INTERNAL_EXPORT_COLUMNS
+    )

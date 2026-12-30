@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import BadRequestException, DuplicateException, NotFoundException
+from app.core.exceptions import BadRequestException, DuplicateException, ForbiddenException, NotFoundException
 from app.modules.quality.qc_equipment import repository as repo
 from app.modules.quality.qc_equipment.models import QcEquipment, QcEquipmentStatus
 from app.modules.quality.qc_equipment.schemas import (
@@ -89,14 +89,12 @@ def compute_calibration_state(
     planned_cal_date: date | None,
     today: date,
 ) -> tuple[int | None, CalibrationDueState, PlannedState]:
-    if not need_cal:
+    if status == QcEquipmentStatus.RETIRED.value or not need_cal:
         return None, "not_required", "none"
     if next_cal_date is None:
         return None, "unset", "none"
 
     days_remaining = (next_cal_date - today).days
-    if status == QcEquipmentStatus.RETIRED.value:
-        return days_remaining, "normal", "none"
 
     if days_remaining < 0:
         due_state: CalibrationDueState = "overdue"
@@ -598,7 +596,22 @@ async def schedule_calibration_web(
     operator_name: str,
     scope: TeamEditScope,
 ) -> QcEquipmentItem:
+    from app.modules.quality.qc_equipment.service.reminder import resolve_recipients_for_equipment
     from app.platform.identity.repository import FeishuCardActionRepository
+
+    eq_preview = await repo.get_equipment_by_id(db, equipment_id)
+    if eq_preview is None:
+        raise NotFoundException("QC设备", str(equipment_id))
+
+    active_recipients = await repo.list_recipients(db, active_only=True)
+    can_via_ledger = scope.has_update_permission and scope.can_edit_equipment(eq_preview)
+    can_via_recipient = operator_id in resolve_recipients_for_equipment(
+        eq_preview,
+        cal_type=payload.cal_type,
+        active_recipients=active_recipients,
+    )
+    if not (can_via_ledger or can_via_recipient):
+        raise ForbiddenException("仅本班组维护人、管理员或该方向校准提醒接收人可标记已安排校准")
 
     eq, _ = await mark_calibration_scheduled(
         db,
@@ -609,7 +622,7 @@ async def schedule_calibration_web(
         operator_id=operator_id,
         operator_name=operator_name,
         source="web",
-        scope=scope,
+        scope=None,
     )
     # 同步作废该设备该校准类型未处理的飞书卡片动作
     await FeishuCardActionRepository().supersede_qc_equipment_pending_actions(

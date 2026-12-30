@@ -8,7 +8,7 @@ from datetime import date
 from typing import Any, Literal
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, File, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -29,6 +29,8 @@ from app.modules.quality.qc_equipment.schemas import (
     QcEquipmentListResponse,
     QcEquipmentReactivateRequest,
     QcEquipmentScheduleRequest,
+    QcEquipmentSettingsResponse,
+    QcEquipmentSettingsUpdate,
     QcEquipmentUpdate,
     QcExportCreateRequest,
     QcExportTaskCreateResponse,
@@ -44,6 +46,7 @@ from app.modules.quality.qc_equipment.schemas import (
     QcReminderLogListResponse,
     QcReminderPushRequest,
     QcReminderPushResponse,
+    QcReminderRecipientBatchCreate,
     QcReminderRecipientCreate,
     QcReminderRecipientListResponse,
     QcReminderRecipientResponse,
@@ -55,6 +58,7 @@ from app.modules.quality.qc_equipment.service import dashboard as dashboard_serv
 from app.modules.quality.qc_equipment.service import import_export as io_service
 from app.modules.quality.qc_equipment.service import ledger as ledger_service
 from app.modules.quality.qc_equipment.service import reminder as reminder_service
+from app.modules.quality.qc_equipment.service import settings as settings_service
 from app.modules.quality.qc_equipment.service import view as view_service
 from app.modules.quality.qc_equipment.service.team_scope import resolve_team_edit_scope
 
@@ -94,21 +98,34 @@ async def list_equipments(
     asset_no: str | None = Query(None),
     ext_cal_agency: str | None = Query(None),
     ext_cal_basis: str | None = Query(None),
+    ext_cal_params: str | None = Query(None),
     int_cal_basis: str | None = Query(None),
+    int_cal_params: str | None = Query(None),
+    remarks: str | None = Query(None),
     team_dept_id: uuid.UUID | None = Query(None),
     location_id: uuid.UUID | None = Query(None),
     owner_user_id: uuid.UUID | None = Query(None),
     need_ext_calibration: bool | None = Query(None),
     is_ext_physical_send: bool | None = Query(None),
     need_int_calibration: bool | None = Query(None),
+    ext_cal_cycle_months: int | None = Query(None, ge=1, le=240),
+    int_cal_cycle_months: int | None = Query(None, ge=1, le=240),
     ext_due_state: str | None = Query(None),
     int_due_state: str | None = Query(None),
     commissioning_from: date | None = Query(None),
     commissioning_to: date | None = Query(None),
+    last_ext_from: date | None = Query(None),
+    last_ext_to: date | None = Query(None),
     ext_next_from: date | None = Query(None),
     ext_next_to: date | None = Query(None),
+    ext_planned_from: date | None = Query(None),
+    ext_planned_to: date | None = Query(None),
+    last_int_from: date | None = Query(None),
+    last_int_to: date | None = Query(None),
     int_next_from: date | None = Query(None),
     int_next_to: date | None = Query(None),
+    int_planned_from: date | None = Query(None),
+    int_planned_to: date | None = Query(None),
     sort_by: str | None = Query(None),
     sort_order: Literal["asc", "desc"] = Query("asc"),
     page: int = Query(1, ge=1),
@@ -128,21 +145,34 @@ async def list_equipments(
         asset_no=asset_no,
         ext_cal_agency=ext_cal_agency,
         ext_cal_basis=ext_cal_basis,
+        ext_cal_params=ext_cal_params,
         int_cal_basis=int_cal_basis,
+        int_cal_params=int_cal_params,
+        remarks=remarks,
         team_dept_id=team_dept_id,
         location_id=location_id,
         owner_user_id=owner_user_id,
         need_ext_calibration=need_ext_calibration,
         is_ext_physical_send=is_ext_physical_send,
         need_int_calibration=need_int_calibration,
+        ext_cal_cycle_months=ext_cal_cycle_months,
+        int_cal_cycle_months=int_cal_cycle_months,
         ext_due_state=ext_due_state,
         int_due_state=int_due_state,
         commissioning_from=commissioning_from,
         commissioning_to=commissioning_to,
+        last_ext_from=last_ext_from,
+        last_ext_to=last_ext_to,
         ext_next_from=ext_next_from,
         ext_next_to=ext_next_to,
+        ext_planned_from=ext_planned_from,
+        ext_planned_to=ext_planned_to,
+        last_int_from=last_int_from,
+        last_int_to=last_int_to,
         int_next_from=int_next_from,
         int_next_to=int_next_to,
+        int_planned_from=int_planned_from,
+        int_planned_to=int_planned_to,
     )
     payload, total = await ledger_service.list_equipments_service(
         db,
@@ -262,7 +292,7 @@ async def schedule_calibration(
     equipment_id: uuid.UUID,
     payload: QcEquipmentScheduleRequest,
     current_user: RequiredUser,
-    ctx: PermissionContext = Depends(require_permission("quality:qc-equipment:update")),
+    ctx: PermissionContext = Depends(require_permission("quality:qc-equipment:read")),
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     scope = await resolve_team_edit_scope(db, user=current_user, ctx=ctx)
@@ -286,7 +316,8 @@ async def get_dashboard(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:qc-equipment:read")),
     cal_type: CalibrationType = Query("external"),
-    due_state: str | None = Query(None, description="overdue/due_soon/normal"),
+    due_state: str | None = Query(None, description="overdue/due_soon/normal/unset"),
+    planned_state: Literal["scheduled", "plan_overdue"] | None = Query(None, description="scheduled/plan_overdue"),
     keyword: str | None = Query(None),
     team_dept_id: uuid.UUID | None = Query(None),
     is_ext_physical_send: bool | None = Query(None),
@@ -298,8 +329,10 @@ async def get_dashboard(
     payload, total = await dashboard_service.get_calibration_dashboard(
         db,
         scope=scope,
+        current_user_id=current_user.id,
         cal_type=cal_type,
         due_state=due_state,
+        planned_state=planned_state,
         keyword=keyword,
         team_dept_id=team_dept_id,
         is_ext_physical_send=is_ext_physical_send,
@@ -328,6 +361,7 @@ async def download_template(
 async def upload_import_file(
     current_user: RequiredUser,
     file: UploadFile = File(...),
+    default_team_dept_id: uuid.UUID | None = Form(default=None),
     ctx: PermissionContext = Depends(require_permission("quality:qc-equipment:import")),
     db: AsyncSession = Depends(get_db),
 ) -> Any:
@@ -340,6 +374,7 @@ async def upload_import_file(
         operator_id=current_user.id,
         operator_name=_actor_name(current_user),
         scope=scope,
+        default_team_dept_id=default_team_dept_id,
     )
     return build_response(data=status_item.model_dump(mode="json"), message="已提交解析校验任务")
 
@@ -617,9 +652,35 @@ async def create_recipient(
     ctx: PermissionContext = Depends(require_permission("quality:qc-equipment:approve")),
     db: AsyncSession = Depends(get_db),
 ) -> Any:
-    item = await reminder_service.create_reminder_recipient(db, payload=payload, operator_id=current_user.id)
+    item = await reminder_service.create_reminder_recipient(
+        db,
+        payload=payload,
+        operator_id=current_user.id,
+        operator_name=_actor_name(current_user),
+    )
     await db.commit()
     return build_response(data=item.model_dump(mode="json"), message="新增接收人配置成功")
+
+
+@router.post(
+    "/recipients/batch",
+    response_model=QcReminderRecipientListResponse,
+    summary="管理员批量新增校准提醒接收人配置",
+)
+async def batch_create_recipients(
+    payload: QcReminderRecipientBatchCreate,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("quality:qc-equipment:approve")),
+    db: AsyncSession = Depends(get_db),
+) -> Any:
+    items = await reminder_service.batch_create_reminder_recipients(
+        db,
+        payload=payload,
+        operator_id=current_user.id,
+        operator_name=_actor_name(current_user),
+    )
+    await db.commit()
+    return build_response(data=[i.model_dump(mode="json") for i in items], message="批量新增接收人配置成功")
 
 
 @router.put(
@@ -635,7 +696,11 @@ async def update_recipient(
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     item = await reminder_service.update_reminder_recipient(
-        db, recipient_id=recipient_id, payload=payload, operator_id=current_user.id
+        db,
+        recipient_id=recipient_id,
+        payload=payload,
+        operator_id=current_user.id,
+        operator_name=_actor_name(current_user),
     )
     await db.commit()
     return build_response(data=item.model_dump(mode="json"), message="更新成功")
@@ -652,6 +717,41 @@ async def delete_recipient(
     ctx: PermissionContext = Depends(require_permission("quality:qc-equipment:approve")),
     db: AsyncSession = Depends(get_db),
 ) -> Any:
-    await reminder_service.delete_reminder_recipient(db, recipient_id=recipient_id, operator_id=current_user.id)
+    await reminder_service.delete_reminder_recipient(
+        db,
+        recipient_id=recipient_id,
+        operator_id=current_user.id,
+        operator_name=_actor_name(current_user),
+    )
     await db.commit()
     return build_response(data=QcEquipmentActionPayload(message="已删除").model_dump())
+
+
+# ── QC 校准提醒规则受控配置（严格枚举校验 + ALCOA+ 留痕） ────────────
+
+
+@router.get("/settings", response_model=QcEquipmentSettingsResponse, summary="获取 QC 设备提醒规则配置")
+async def get_qc_equipment_settings(
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("quality:qc-equipment:read")),
+    db: AsyncSession = Depends(get_db),
+) -> Any:
+    cfg = await settings_service.load_qc_equipment_settings(db)
+    return build_response(data=cfg.to_payload().model_dump(mode="json"))
+
+
+@router.put("/settings", response_model=QcEquipmentSettingsResponse, summary="管理员更新 QC 设备提醒规则配置")
+async def update_qc_equipment_settings(
+    payload: QcEquipmentSettingsUpdate,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("quality:qc-equipment:approve")),
+    db: AsyncSession = Depends(get_db),
+) -> Any:
+    updated = await settings_service.update_qc_equipment_settings(
+        db,
+        payload=payload,
+        operator_id=current_user.id,
+        operator_name=_actor_name(current_user),
+    )
+    await db.commit()
+    return build_response(data=updated.model_dump(mode="json"), message="提醒规则配置已保存")

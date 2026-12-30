@@ -15,14 +15,20 @@ import {
   Tooltip,
 } from 'antd'
 import type { TableColumnsType } from 'antd'
-import { BellOutlined, CalendarOutlined, DownloadOutlined, ReloadOutlined } from '@ant-design/icons'
+import {
+  BellOutlined,
+  CalendarOutlined,
+  DownloadOutlined,
+  ReloadOutlined,
+  SettingOutlined,
+} from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { createQcEquipmentExportAction, pushQcEquipmentRemindersAction } from '@/actions/qc-equipment'
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { DataUnavailable } from '@/components/common/DataUnavailable'
 import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
 import { UserLabel } from '@/components/common/UserAvatar'
-import { StatCard, StatRow } from '@/components/ui'
+import { StatCard } from '@/components/ui'
 import { useListRefresh } from '@/hooks/useListRefresh'
 import { usePermission } from '@/hooks/usePermission'
 import { usePollingJob, type PollingJobState } from '@/hooks/usePollingJob'
@@ -30,6 +36,7 @@ import { useUrlFilterState } from '@/hooks/useUrlFilterState'
 import {
   fetchQcEquipmentDashboardClient,
   fetchQcEquipmentDetailClient,
+  fetchQcEquipmentSettingsClient,
   fetchQcExportTaskClient,
   getQcExportDownloadUrl,
 } from '@/lib/api/client/qc-equipment'
@@ -40,9 +47,10 @@ import type {
   QcEquipmentItem,
   QcExportTaskStatus,
 } from '@/types/qc-equipment'
-import { DUE_STATE_META, STATUS_META } from './columnDefs'
+import { DUE_STATE_META, OVERDUE_REPEAT_FREQ_LABELS, STATUS_META } from './columnDefs'
 import { EquipmentDetailDrawer } from './EquipmentDetailDrawer'
 import { EquipmentFormModal } from './EquipmentFormModal'
+import { ReminderSettingsModal } from './ReminderSettingsModal'
 import { ScheduleCalibrationModal } from './ScheduleCalibrationModal'
 
 function mapExportToPollingState(task: QcExportTaskStatus): PollingJobState<QcExportTaskStatus> {
@@ -59,6 +67,7 @@ function mapExportToPollingState(task: QcExportTaskStatus): PollingJobState<QcEx
 const DEFAULT_DASHBOARD_FILTERS = {
   cal_type: 'external',
   due_state: 'all',
+  planned_state: '',
   keyword: '',
   team_dept_id: '',
   is_ext_physical_send: '',
@@ -85,16 +94,23 @@ export function CalibrationDashboardTab() {
   const [scheduleTarget, setScheduleTarget] = useState<QcCalibrationDashboardItem | null>(null)
   const [editingItem, setEditingItem] = useState<QcEquipmentItem | null>(null)
   const [editModalOpen, setEditModalOpen] = useState(false)
+  const [settingsModalOpen, setSettingsModalOpen] = useState(false)
 
   // 异步导出状态
   const [exportTaskId, setExportTaskId] = useState<string | null>(null)
   const [exportStartedAt, setExportStartedAt] = useState<number | null>(null)
   const [creatingExport, setCreatingExport] = useState(false)
 
+  const plannedStateParam: 'scheduled' | 'plan_overdue' | undefined =
+    filters.planned_state === 'scheduled' || filters.planned_state === 'plan_overdue'
+      ? filters.planned_state
+      : undefined
+
   const queryParams = useMemo(
     () => ({
       cal_type: calType,
       due_state: filters.due_state === 'all' ? undefined : filters.due_state,
+      planned_state: plannedStateParam,
       keyword: filters.keyword || undefined,
       team_dept_id: filters.team_dept_id || undefined,
       is_ext_physical_send:
@@ -108,12 +124,18 @@ export function CalibrationDashboardTab() {
       page: filters.page,
       page_size: filters.page_size,
     }),
-    [calType, filters],
+    [calType, filters, plannedStateParam],
   )
 
   const dashboardQuery = useQuery({
     queryKey: queryKeys.qcEquipmentDashboard(queryParams),
     queryFn: () => fetchQcEquipmentDashboardClient(queryParams),
+  })
+
+  const settingsQuery = useQuery({
+    queryKey: queryKeys.qcEquipmentSettings,
+    queryFn: fetchQcEquipmentSettingsClient,
+    staleTime: 60_000,
   })
 
   const fetchExportJob = useCallback(async (id: string) => {
@@ -134,22 +156,27 @@ export function CalibrationDashboardTab() {
       queryKeys.qcEquipmentList(),
       queryKeys.qcEquipmentReminderLogs(),
       queryKeys.qcEquipmentAuditLogs(),
+      queryKeys.qcEquipmentSettings,
     ])
   }, [refresh])
 
   const canPush = !permLoading && can(PERM.qcEquipmentSubmit)
   const canUpdate = !permLoading && can(PERM.qcEquipmentUpdate)
   const canExport = !permLoading && can(PERM.qcEquipmentExport)
+  const canApprove = !permLoading && can(PERM.qcEquipmentApprove)
 
-  const handleOpenEdit = useCallback(async (equipmentId: string) => {
-    try {
-      const detail = await fetchQcEquipmentDetailClient(equipmentId)
-      setEditingItem(detail)
-      setEditModalOpen(true)
-    } catch (err) {
-      showError(err)
-    }
-  }, [showError])
+  const handleOpenEdit = useCallback(
+    async (equipmentId: string) => {
+      try {
+        const detail = await fetchQcEquipmentDetailClient(equipmentId)
+        setEditingItem(detail)
+        setEditModalOpen(true)
+      } catch (err) {
+        showError(err)
+      }
+    },
+    [showError],
+  )
 
   const handlePushReminders = useCallback(
     async (equipmentIds: string[]) => {
@@ -162,7 +189,17 @@ export function CalibrationDashboardTab() {
         const res = await pushQcEquipmentRemindersAction({
           targets: equipmentIds.map((id) => ({ equipment_id: id, cal_type: calType })),
         })
-        message.success(`飞书提醒已推送：成功 ${res.sent_count} 条，失败 ${res.failed_count} 条`)
+        if (res.mode === 'async') {
+          message.info(
+            res.message ||
+              `已提交 ${res.total_targets} 台设备的后台推送任务，稍后请在「推送与审计」中查看结果`,
+          )
+        } else {
+          const skipSuffix = res.skipped_count > 0 ? `，跳过 ${res.skipped_count} 台` : ''
+          message.success(
+            `飞书提醒已推送：成功 ${res.sent_count} 人次，失败 ${res.failed_count} 人次${skipSuffix}`,
+          )
+        }
         setSelectedRowKeys([])
         await invalidateDashboard()
       } catch (err) {
@@ -174,18 +211,25 @@ export function CalibrationDashboardTab() {
     [calType, invalidateDashboard, message, showError],
   )
 
-  const handleExportDue = async () => {
+  const handleExportDue = async (scope: 'filtered' | 'selected') => {
+    if (scope === 'selected' && selectedRowKeys.length === 0) {
+      message.warning('请先勾选需要导出的设备')
+      return
+    }
     setCreatingExport(true)
     try {
+      const isFiltered = scope === 'filtered'
       const task = await createQcEquipmentExportAction({
         mode: calType === 'external' ? 'due_external' : 'due_internal',
         use_user_view: false,
         include_retired: false,
-        keyword: filters.keyword || null,
-        team_dept_id: filters.team_dept_id || null,
-        due_state: filters.due_state === 'all' ? null : filters.due_state,
+        selected_ids: scope === 'selected' ? selectedRowKeys : [],
+        keyword: isFiltered ? filters.keyword || null : null,
+        team_dept_id: isFiltered ? filters.team_dept_id || null : null,
+        due_state: isFiltered ? (filters.due_state === 'all' ? null : filters.due_state) : null,
+        planned_state: isFiltered ? (plannedStateParam ?? null) : null,
         is_ext_physical_send:
-          calType === 'external'
+          isFiltered && calType === 'external'
             ? filters.is_ext_physical_send === 'true'
               ? true
               : filters.is_ext_physical_send === 'false'
@@ -297,28 +341,30 @@ export function CalibrationDashboardTab() {
         width: 245,
         render: (_, record) => (
           <Space size={4}>
-            {canUpdate ? (
-              <Tooltip title={record.can_edit ? undefined : '仅本班组或管理员可操作'}>
-                <Button
-                  type="link"
-                  size="small"
-                  icon={<CalendarOutlined />}
-                  disabled={!record.can_edit}
-                  onClick={() => setScheduleTarget(record)}
-                >
-                  标记安排
-                </Button>
-              </Tooltip>
-            ) : null}
-            {canUpdate ? (
+            <Tooltip
+              title={record.can_schedule ? undefined : '仅本班组维护人、管理员或该方向校准提醒接收人可操作'}
+            >
               <Button
                 type="link"
                 size="small"
-                disabled={!record.can_edit}
-                onClick={() => void handleOpenEdit(record.equipment_id)}
+                icon={<CalendarOutlined />}
+                disabled={!record.can_schedule}
+                onClick={() => setScheduleTarget(record)}
               >
-                更新日期
+                标记安排
               </Button>
+            </Tooltip>
+            {canUpdate ? (
+              <Tooltip title={record.can_edit ? undefined : '仅本班组维护人或管理员可编辑'}>
+                <Button
+                  type="link"
+                  size="small"
+                  disabled={!record.can_edit}
+                  onClick={() => void handleOpenEdit(record.equipment_id)}
+                >
+                  更新日期
+                </Button>
+              </Tooltip>
             ) : null}
             {canPush ? (
               <Popconfirm
@@ -337,13 +383,40 @@ export function CalibrationDashboardTab() {
     [calType, canPush, canUpdate, handleOpenEdit, handlePushReminders],
   )
 
+  const toggleDueStateFilter = (state: string) => {
+    setFilters({
+      due_state: filters.due_state === state ? 'all' : state,
+      planned_state: '',
+      page: 1,
+    })
+  }
+
+  const togglePlannedStateFilter = (state: 'scheduled' | 'plan_overdue') => {
+    setFilters({
+      planned_state: filters.planned_state === state ? '' : state,
+      due_state: 'all',
+      page: 1,
+    })
+  }
+
   return (
     <div className="space-y-4">
       {payload ? (
         <Alert
           type="info"
           showIcon
-          title={`提醒规则：常规外校提前 ${payload.config.ext_remind_days} 天 · 实物送外提前 ${payload.config.ext_physical_remind_days} 天 · 内校提前 ${payload.config.int_remind_days} 天 · 每日 ${payload.config.daily_remind_time} 自动推送（超期复催频次：${payload.config.overdue_repeat_freq === 'daily' ? '每日' : payload.config.overdue_repeat_freq === 'weekly' ? '每周' : '每3天'}）`}
+          title={`提醒规则：常规外校提前 ${payload.config.ext_remind_days} 天 · 实物送外提前 ${payload.config.ext_physical_remind_days} 天 · 内校提前 ${payload.config.int_remind_days} 天 · 每日 ${payload.config.daily_remind_time} ${payload.config.reminder_enabled ? '自动推送' : '（已暂停自动推送）'} · 超期复催频次：${OVERDUE_REPEAT_FREQ_LABELS[payload.config.overdue_repeat_freq] ?? payload.config.overdue_repeat_freq}`}
+          action={
+            canApprove ? (
+              <Button
+                size="small"
+                icon={<SettingOutlined />}
+                onClick={() => setSettingsModalOpen(true)}
+              >
+                配置提醒规则
+              </Button>
+            ) : undefined
+          }
         />
       ) : null}
 
@@ -369,7 +442,7 @@ export function CalibrationDashboardTab() {
             },
           ]}
         />
-        <Space>
+        <Space wrap>
           {canPush && selectedRowKeys.length > 0 ? (
             <Popconfirm
               title={`确认向已勾选的 ${selectedRowKeys.length} 台设备发送飞书校准提醒卡片？`}
@@ -381,50 +454,76 @@ export function CalibrationDashboardTab() {
             </Popconfirm>
           ) : null}
           {canExport ? (
-            <Button icon={<DownloadOutlined />} loading={creatingExport} onClick={() => void handleExportDue()}>
-              导出当前到期清单
-            </Button>
+            <>
+              <Button
+                icon={<DownloadOutlined />}
+                loading={creatingExport}
+                onClick={() => void handleExportDue('filtered')}
+              >
+                导出当前到期清单
+              </Button>
+              {selectedRowKeys.length > 0 ? (
+                <Button
+                  icon={<DownloadOutlined />}
+                  loading={creatingExport}
+                  onClick={() => void handleExportDue('selected')}
+                >
+                  导出勾选（{selectedRowKeys.length}）
+                </Button>
+              ) : null}
+            </>
           ) : null}
           <Button icon={<ReloadOutlined />} onClick={() => void dashboardQuery.refetch()} />
         </Space>
       </div>
 
       {activeStats ? (
-        <StatRow columns={5}>
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
           <StatCard
             label="已超期"
             value={activeStats.overdue}
             tone="error"
             active={filters.due_state === 'overdue'}
-            onClick={() => setFilters({ due_state: filters.due_state === 'overdue' ? 'all' : 'overdue', page: 1 })}
+            onClick={() => toggleDueStateFilter('overdue')}
           />
           <StatCard
             label="即将到期"
             value={activeStats.due_soon}
             tone="warning"
             active={filters.due_state === 'due_soon'}
-            onClick={() => setFilters({ due_state: filters.due_state === 'due_soon' ? 'all' : 'due_soon', page: 1 })}
+            onClick={() => toggleDueStateFilter('due_soon')}
           />
           <StatCard
             label="已标记安排"
             value={activeStats.planned}
             tone="brand"
             hint="计划日前暂停自动催办"
+            active={filters.planned_state === 'scheduled'}
+            onClick={() => togglePlannedStateFilter('scheduled')}
           />
           <StatCard
             label="计划已逾期"
             value={activeStats.plan_overdue}
             tone="crimson"
             hint="超计划日未回填，已恢复催办"
+            active={filters.planned_state === 'plan_overdue'}
+            onClick={() => togglePlannedStateFilter('plan_overdue')}
           />
           <StatCard
             label="正常在期"
             value={activeStats.normal}
             tone="success"
             active={filters.due_state === 'normal'}
-            onClick={() => setFilters({ due_state: filters.due_state === 'normal' ? 'all' : 'normal', page: 1 })}
+            onClick={() => toggleDueStateFilter('normal')}
           />
-        </StatRow>
+          <StatCard
+            label="未设日期"
+            value={activeStats.unset}
+            hint="需校准但未填下次日期"
+            active={filters.due_state === 'unset'}
+            onClick={() => toggleDueStateFilter('unset')}
+          />
+        </div>
       ) : null}
 
       {exportTaskId ? (
@@ -488,8 +587,20 @@ export function CalibrationDashboardTab() {
               { value: 'overdue', label: '已超期' },
               { value: 'due_soon', label: '即将到期' },
               { value: 'normal', label: '正常' },
+              { value: 'unset', label: '未设日期' },
             ]}
             onChange={(val) => setFilters({ due_state: val, page: 1 })}
+          />
+          <Select
+            allowClear
+            className="w-40"
+            placeholder="计划安排状态"
+            value={filters.planned_state || undefined}
+            options={[
+              { value: 'scheduled', label: '已标记安排' },
+              { value: 'plan_overdue', label: '计划已逾期' },
+            ]}
+            onChange={(val) => setFilters({ planned_state: val ?? '', page: 1 })}
           />
           <div className="w-52">
             <DepartmentTreeSelect
@@ -525,8 +636,14 @@ export function CalibrationDashboardTab() {
           dataSource={items}
           columns={columns}
           scroll={{ x: 'max-content' }}
+          rowClassName={(record) =>
+            record.planned_state === 'plan_overdue' ||
+            (record.due_state === 'overdue' && record.planned_state !== 'scheduled')
+              ? '[&>td]:bg-[var(--ant-color-error-bg)] hover:[&>td]:bg-[var(--ant-color-error-bg-hover)]'
+              : ''
+          }
           rowSelection={
-            canPush
+            canPush || canExport
               ? {
                   selectedRowKeys,
                   onChange: (keys) => setSelectedRowKeys(keys.map(String)),
@@ -569,6 +686,16 @@ export function CalibrationDashboardTab() {
         onSuccess={() => {
           setEditModalOpen(false)
           setEditingItem(null)
+          void invalidateDashboard()
+        }}
+      />
+
+      <ReminderSettingsModal
+        open={settingsModalOpen}
+        initialSettings={settingsQuery.data ?? null}
+        onClose={() => setSettingsModalOpen(false)}
+        onSaved={() => {
+          setSettingsModalOpen(false)
           void invalidateDashboard()
         }}
       />

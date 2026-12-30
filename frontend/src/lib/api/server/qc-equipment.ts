@@ -11,6 +11,9 @@ import type {
   QcEquipmentItem,
   QcEquipmentReactivateInput,
   QcEquipmentScheduleInput,
+  QcEquipmentSettingsPayload,
+  QcEquipmentSettingsResponse,
+  QcEquipmentSettingsUpdateInput,
   QcEquipmentUpdateInput,
   QcExportCreateInput,
   QcExportTaskCreateResponse,
@@ -22,8 +25,10 @@ import type {
   QcReminderPushInput,
   QcReminderPushResponse,
   QcReminderPushResult,
+  QcReminderRecipientBatchCreateInput,
   QcReminderRecipientCreateInput,
   QcReminderRecipientItem,
+  QcReminderRecipientListResponse,
   QcReminderRecipientResponse,
   QcReminderRecipientUpdateInput,
   QcUserViewItem,
@@ -141,6 +146,16 @@ export async function createQcReminderRecipient(
   return unwrapResponse(raw) as QcReminderRecipientItem
 }
 
+export async function batchCreateQcReminderRecipients(
+  input: QcReminderRecipientBatchCreateInput,
+): Promise<QcReminderRecipientItem[]> {
+  const raw = await apiFetch<QcReminderRecipientListResponse>(`${BASE}/recipients/batch`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+  return unwrapResponse(raw) as QcReminderRecipientItem[]
+}
+
 export async function updateQcReminderRecipient(
   recipientId: string,
   input: QcReminderRecipientUpdateInput,
@@ -157,4 +172,14 @@ export async function deleteQcReminderRecipient(recipientId: string): Promise<Qc
     method: 'DELETE',
   })
   return unwrapResponse(raw) as QcEquipmentActionPayload
+}
+
+export async function updateQcEquipmentSettings(
+  input: QcEquipmentSettingsUpdateInput,
+): Promise<QcEquipmentSettingsPayload> {
+  const raw = await apiFetch<QcEquipmentSettingsResponse>(`${BASE}/settings`, {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  })
+  return unwrapResponse(raw) as QcEquipmentSettingsPayload
 }

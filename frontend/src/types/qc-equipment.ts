@@ -32,6 +32,8 @@ export type QcExportTaskStatus = Schemas['QcExportTaskStatus']
 export type QcExportTaskCreateResponse = Schemas['QcExportTaskCreateResponse']
 export type QcExportTaskStatusResponse = Schemas['QcExportTaskStatusResponse']
 
+export type QcReminderRecipientUserRef = Schemas['QcReminderRecipientUserRef']
+export type QcReminderRecipientBatchCreateInput = Schemas['QcReminderRecipientBatchCreate']
 export type QcReminderRecipientItem = Schemas['QcReminderRecipientItem']
 export type QcReminderRecipientCreateInput = Schemas['QcReminderRecipientCreate']
 export type QcReminderRecipientUpdateInput = Schemas['QcReminderRecipientUpdate']
@@ -56,6 +58,10 @@ export type QcUserViewResponse = Schemas['QcUserViewResponse']
 export type QcLocationNode = Schemas['QcLocationNode']
 export type QcLocationTreeResponse = Schemas['QcLocationTreeResponse']
 
+export type QcEquipmentSettingsPayload = Schemas['QcEquipmentSettingsPayload']
+export type QcEquipmentSettingsUpdateInput = Schemas['QcEquipmentSettingsUpdate']
+export type QcEquipmentSettingsResponse = Schemas['QcEquipmentSettingsResponse']
+
 export type QcPaginationMeta = Schemas['PaginationMeta']
 
 export interface QcEquipmentListQuery {
@@ -70,21 +76,34 @@ export interface QcEquipmentListQuery {
   asset_no?: string
   ext_cal_agency?: string
   ext_cal_basis?: string
+  ext_cal_params?: string
   int_cal_basis?: string
+  int_cal_params?: string
+  remarks?: string
   team_dept_id?: string
   location_id?: string
   owner_user_id?: string
   need_ext_calibration?: boolean
   is_ext_physical_send?: boolean
   need_int_calibration?: boolean
+  ext_cal_cycle_months?: number
+  int_cal_cycle_months?: number
   ext_due_state?: string
   int_due_state?: string
   commissioning_from?: string
   commissioning_to?: string
+  last_ext_from?: string
+  last_ext_to?: string
   ext_next_from?: string
   ext_next_to?: string
+  ext_planned_from?: string
+  ext_planned_to?: string
+  last_int_from?: string
+  last_int_to?: string
   int_next_from?: string
   int_next_to?: string
+  int_planned_from?: string
+  int_planned_to?: string
   sort_by?: string
   sort_order?: 'asc' | 'desc'
   page?: number
@@ -94,6 +113,7 @@ export interface QcEquipmentListQuery {
 export interface QcDashboardQuery {
   cal_type: 'external' | 'internal'
   due_state?: string
+  planned_state?: 'scheduled' | 'plan_overdue'
   keyword?: string
   team_dept_id?: string
   is_ext_physical_send?: boolean

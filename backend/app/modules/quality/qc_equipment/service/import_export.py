@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import logging
+import re
 import tempfile
 import uuid
 from datetime import UTC, date, datetime, timedelta
@@ -286,6 +287,55 @@ def generate_import_template() -> bytes:
     return buf.getvalue()
 
 
+_NEWLINE_ADJ_SEP_RE = re.compile(r"([+/\-])\s*[\r\n]+\s*|\s*[\r\n]+\s*([+/\-])")
+_ANY_WHITESPACE_RE = re.compile(r"\s+")
+
+# 看板方向专属导出列集（外校清单不混入内校列，内校清单不混入外校列）
+DUE_EXTERNAL_EXPORT_COLUMNS: list[str] = [
+    "equipment_code",
+    "name",
+    "status",
+    "team_name",
+    "location_name",
+    "owner_name",
+    "manufacturer",
+    "model_spec",
+    "serial_no",
+    "need_ext_calibration",
+    "is_ext_physical_send",
+    "ext_cal_cycle_months",
+    "last_ext_cal_date",
+    "next_ext_cal_date",
+    "ext_due_state",
+    "ext_cal_agency",
+    "ext_cal_basis",
+    "ext_cal_params",
+    "ext_planned_cal_date",
+    "remarks",
+]
+
+DUE_INTERNAL_EXPORT_COLUMNS: list[str] = [
+    "equipment_code",
+    "name",
+    "status",
+    "team_name",
+    "location_name",
+    "owner_name",
+    "manufacturer",
+    "model_spec",
+    "serial_no",
+    "need_int_calibration",
+    "int_cal_cycle_months",
+    "last_int_cal_date",
+    "next_int_cal_date",
+    "int_due_state",
+    "int_cal_basis",
+    "int_cal_params",
+    "int_planned_cal_date",
+    "remarks",
+]
+
+
 def _clean_str(val: Any) -> str | None:
     if val is None:
         return None
@@ -295,16 +345,29 @@ def _clean_str(val: Any) -> str | None:
     return s
 
 
-def _parse_bool_cell(val: Any) -> bool | None:
+def _normalize_equipment_code(val: Any) -> tuple[str | None, bool]:
+    """清理设备编号内部换行与多余空白，返回 (清洗后编号, 是否发生清洗)."""
+    raw = _clean_str(val)
+    if raw is None:
+        return None, False
+    if "\n" not in raw and "\r" not in raw:
+        return raw, False
+    step1 = _NEWLINE_ADJ_SEP_RE.sub(lambda m: m.group(1) or m.group(2) or "", raw)
+    cleaned = _ANY_WHITESPACE_RE.sub(" ", step1).strip()
+    return cleaned, cleaned != raw
+
+
+def _parse_bool_cell(val: Any, field_label: str) -> tuple[bool | None, str | None]:
+    """解析布尔枚举列：空白/占位符返回 (None, None)，非法文本返回行级错误."""
     s = _clean_str(val)
     if s is None:
-        return None
+        return None, None
     low = s.lower()
     if low in {"是", "true", "1", "yes", "y", "需要"}:
-        return True
-    if low in {"否", "false", "0", "no", "n", "不需要"}:
-        return False
-    return None
+        return True, None
+    if low in {"否", "false", "0", "no", "n", "不需要", "无需", "免校"}:
+        return False, None
+    return None, f"「{field_label}」枚举值无效（{s}），请填写「是」或「否」"
 
 
 def _parse_date_cell(val: Any, field_label: str) -> tuple[date | None, str | None]:
@@ -394,6 +457,7 @@ async def create_import_batch_and_schedule_parse(
     operator_id: uuid.UUID,
     operator_name: str,
     scope: TeamEditScope,
+    default_team_dept_id: uuid.UUID | None = None,
 ) -> QcImportBatchStatus:
     """阶段一入口：保存原文件到对象存储并提交异步解析校验任务（5 秒红线安全）."""
     if not file_bytes:
@@ -401,6 +465,8 @@ async def create_import_batch_and_schedule_parse(
     lower = file_name.lower()
     if not (lower.endswith(".xlsx") or lower.endswith(".xlsm")):
         raise BadRequestException("仅支持 .xlsx 格式的 Excel 文件")
+    if default_team_dept_id is not None and not scope.can_edit_team(default_team_dept_id, None):
+        raise ForbiddenException("无权选择非本班组作为默认导入归属班组")
 
     batch_id = uuid.uuid4()
     object_key = f"qc_equipment/imports/{batch_id}/{file_name}"
@@ -423,7 +489,11 @@ async def create_import_batch_and_schedule_parse(
     await db.commit()
 
     async def _parse_runner(job_id: uuid.UUID) -> dict[str, Any]:
-        return await _execute_import_parse(batch_id=batch_id, scope=scope)
+        return await _execute_import_parse(
+            batch_id=batch_id,
+            scope=scope,
+            default_team_dept_id=default_team_dept_id,
+        )
 
     job_id = await submit_job("quality.qc-equipment-import-parse", _parse_runner)
     batch.parse_job_id = job_id
@@ -436,6 +506,7 @@ async def _execute_import_parse(
     *,
     batch_id: uuid.UUID,
     scope: TeamEditScope,
+    default_team_dept_id: uuid.UUID | None = None,
 ) -> dict[str, Any]:
     async with async_session_factory() as db:
         batch = await repo.get_import_batch(db, batch_id)
@@ -450,6 +521,10 @@ async def _execute_import_parse(
             dept_by_name: dict[str, tuple[uuid.UUID, str]] = {
                 str(d["name"]).strip(): (d["id"], str(d["name"]).strip()) for d in dept_rows if d.get("name")
             }
+            dept_by_id: dict[uuid.UUID, tuple[uuid.UUID, str]] = {
+                d["id"]: (d["id"], str(d["name"]).strip()) for d in dept_rows if d.get("id") and d.get("name")
+            }
+            default_team_hit = dept_by_id.get(default_team_dept_id) if default_team_dept_id else None
             loc_tree = await equipment_public_api.get_location_tree(db)
             loc_by_name = _flatten_location_tree(loc_tree)
 
@@ -467,6 +542,8 @@ async def _execute_import_parse(
             ws = wb.active
             if ws is None:
                 raise BadRequestException("Excel 文件中未找到有效工作表")
+            sheet_title = (ws.title or "").strip()
+            sheet_team_hit = dept_by_name.get(sheet_title) if sheet_title else None
 
             rows_iter = ws.iter_rows(values_only=True)
             header_row = next(rows_iter, None)
@@ -486,7 +563,7 @@ async def _execute_import_parse(
             if "equipment_code" not in col_map.values() or "name" not in col_map.values():
                 raise BadRequestException("表头必须包含「设备编号」和「设备名称」列")
 
-            # 第一遍读取所有非空行，记录文件内重复编号
+            # 第一遍读取所有非空行，记录文件内重复编号（统一经 _normalize_equipment_code 清洗）
             raw_entries: list[tuple[int, dict[str, Any], dict[str, Any]]] = []
             code_counts: dict[str, int] = {}
             for row_no, row_vals in enumerate(rows_iter, start=2):
@@ -501,7 +578,7 @@ async def _execute_import_parse(
                     field_key = col_map.get(idx)
                     if field_key:
                         mapped[field_key] = val
-                code_str = _clean_str(mapped.get("equipment_code"))
+                code_str, _ = _normalize_equipment_code(mapped.get("equipment_code"))
                 if code_str:
                     code_counts[code_str] = code_counts.get(code_str, 0) + 1
                 raw_entries.append((row_no, raw_dict, mapped))
@@ -522,13 +599,15 @@ async def _execute_import_parse(
                 errors: list[str] = []
                 warnings: list[str] = []
 
-                eq_code = _clean_str(mapped.get("equipment_code"))
+                eq_code, code_cleaned = _normalize_equipment_code(mapped.get("equipment_code"))
                 eq_name = _clean_str(mapped.get("name"))
                 if not eq_code:
                     errors.append("缺少必填项「设备编号」")
                 elif len(eq_code) > 100:
                     errors.append("「设备编号」长度超过 100 字符")
                 else:
+                    if code_cleaned:
+                        warnings.append(f"设备编号含换行符，已自动清洗为「{eq_code}」")
                     if code_counts.get(eq_code, 0) > 1:
                         errors.append(f"本次导入文件内存在重复设备编号：{eq_code}")
                     if eq_code in existing_codes:
@@ -576,25 +655,31 @@ async def _execute_import_parse(
                 if err:
                     errors.append(err)
 
-                # 外/内校开关与实物送外识别
-                need_ext = _parse_bool_cell(mapped.get("need_ext_calibration"))
-                if need_ext is None:
+                # 外/内校开关与实物送外识别（ISS-12：非法布尔文本直接报错拦截）
+                need_ext, err = _parse_bool_cell(mapped.get("need_ext_calibration"), "是否需要外部校准")
+                if err:
+                    errors.append(err)
+                elif need_ext is None:
                     if "无需校准" in remarks_text or "免校" in remarks_text:
                         need_ext = False
                         warnings.append("根据备注含「无需校准」自动设为无需外部校准")
                     else:
                         need_ext = True
 
-                is_phys = _parse_bool_cell(mapped.get("is_ext_physical_send"))
-                if is_phys is None:
+                is_phys, err = _parse_bool_cell(mapped.get("is_ext_physical_send"), "是否实物送外校准")
+                if err:
+                    errors.append(err)
+                elif is_phys is None:
                     if "实物需送外" in remarks_text or "送外校准" in remarks_text:
                         is_phys = True
                         warnings.append("根据备注自动标记「实物需送外校准（提前60天提醒）」")
                     else:
                         is_phys = False
 
-                need_int = _parse_bool_cell(mapped.get("need_int_calibration"))
-                if need_int is None:
+                need_int, err = _parse_bool_cell(mapped.get("need_int_calibration"), "是否需要内部校准")
+                if err:
+                    errors.append(err)
+                elif need_int is None:
                     need_int = bool(last_int or next_int or _clean_str(mapped.get("int_cal_basis")))
 
                 ext_cycle, err = _parse_cycle_months(mapped.get("ext_cal_cycle_months"), "外部校准周期")
@@ -635,7 +720,7 @@ async def _execute_import_parse(
                 ):
                     warnings.append(w)
 
-                # 班组、位置、负责人匹配（未匹配字典保留文本兜底并提示）
+                # 班组匹配 3 级兜底（ISS-13）：行内列 > 上传默认班组 > Sheet 名命中部门树
                 team_raw = _clean_str(mapped.get("team_name"))
                 team_id: uuid.UUID | None = None
                 team_name = team_raw
@@ -645,6 +730,12 @@ async def _execute_import_parse(
                         team_id, team_name = hit
                     else:
                         warnings.append(f"班组「{team_raw}」未命中飞书部门树，将以文本形式保留")
+                elif default_team_hit is not None:
+                    team_id, team_name = default_team_hit
+                    warnings.append(f"Excel 无归属班组列，已自动采用默认导入班组「{team_name}」")
+                elif sheet_team_hit is not None:
+                    team_id, team_name = sheet_team_hit
+                    warnings.append(f"Excel 无归属班组列，已按工作表名自动匹配班组「{team_name}」")
 
                 # 非管理员校验本班组编辑权（阻断 #1）
                 if not scope.can_edit_team(team_id, team_name):
@@ -1018,6 +1109,10 @@ async def create_export_task(
     if payload.columns:
         valid_set = set(ALL_LEDGER_COLUMNS)
         columns = [c for c in payload.columns if c in valid_set]
+    elif payload.mode == "due_external":
+        columns = list(DUE_EXTERNAL_EXPORT_COLUMNS)
+    elif payload.mode == "due_internal":
+        columns = list(DUE_INTERNAL_EXPORT_COLUMNS)
     elif payload.use_user_view and payload.mode == "ledger":
         view = await get_user_view(db, operator_id)
         columns = view.visible_columns
@@ -1094,18 +1189,44 @@ async def _execute_export_job(*, export_id: uuid.UUID) -> dict[str, Any]:
                 keyword=req.keyword,
                 include_retired=req.include_retired if req.mode == "ledger" else False,
                 statuses=req.statuses,
+                equipment_code=req.equipment_code,
+                name=req.name,
+                manufacturer=req.manufacturer,
+                model_spec=req.model_spec,
+                serial_no=req.serial_no,
+                asset_no=req.asset_no,
+                ext_cal_agency=req.ext_cal_agency,
+                ext_cal_basis=req.ext_cal_basis,
+                ext_cal_params=req.ext_cal_params,
+                int_cal_basis=req.int_cal_basis,
+                int_cal_params=req.int_cal_params,
+                remarks=req.remarks,
                 team_dept_id=req.team_dept_id,
                 location_id=req.location_id,
                 owner_user_id=req.owner_user_id,
                 need_ext_calibration=True if req.mode == "due_external" else req.need_ext_calibration,
                 is_ext_physical_send=req.is_ext_physical_send,
                 need_int_calibration=True if req.mode == "due_internal" else req.need_int_calibration,
-                ext_due_state=req.due_state if req.mode == "due_external" else None,
-                int_due_state=req.due_state if req.mode == "due_internal" else None,
+                ext_cal_cycle_months=req.ext_cal_cycle_months,
+                int_cal_cycle_months=req.int_cal_cycle_months,
+                ext_due_state=(req.due_state if req.mode == "due_external" else req.ext_due_state),
+                int_due_state=(req.due_state if req.mode == "due_internal" else req.int_due_state),
+                ext_planned_state=req.planned_state if req.mode == "due_external" else None,
+                int_planned_state=req.planned_state if req.mode == "due_internal" else None,
+                commissioning_from=req.commissioning_from,
+                commissioning_to=req.commissioning_to,
+                last_ext_from=req.last_ext_from,
+                last_ext_to=req.last_ext_to,
                 ext_next_from=req.ext_next_from,
                 ext_next_to=req.ext_next_to,
+                ext_planned_from=req.ext_planned_from,
+                ext_planned_to=req.ext_planned_to,
+                last_int_from=req.last_int_from,
+                last_int_to=req.last_int_to,
                 int_next_from=req.int_next_from,
                 int_next_to=req.int_next_to,
+                int_planned_from=req.int_planned_from,
+                int_planned_to=req.int_planned_to,
                 selected_ids=req.selected_ids,
             )
 

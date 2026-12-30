@@ -17,7 +17,7 @@ from app.modules.quality.qc_equipment.schemas import CalibrationType
 from app.modules.quality.qc_equipment.service.ledger import mark_calibration_scheduled, today_shanghai
 from app.platform.identity.repository import FeishuCardActionRepository, UserRepository
 from app.platform.identity.service import register_feishu_card_action_handler
-from app.platform.integrations.feishu.im import build_callback_status_card_dict
+from app.platform.integrations.feishu.im import build_callback_status_card_v2_dict
 
 logger = logging.getLogger(__name__)
 
@@ -133,7 +133,7 @@ async def handle_qc_equipment_card_action(
             "toast": {"type": "info", "content": superseded_reason},
             "card": {
                 "type": "raw",
-                "data": build_callback_status_card_dict(
+                "data": build_callback_status_card_v2_dict(
                     title=title, markdown=markdown, status_text=status_md, header_template="green"
                 ),
             },
@@ -148,7 +148,7 @@ async def handle_qc_equipment_card_action(
             "toast": {"type": "info", "content": "该设备已退役，无需安排校准"},
             "card": {
                 "type": "raw",
-                "data": build_callback_status_card_dict(
+                "data": build_callback_status_card_v2_dict(
                     title=title, markdown=markdown, status_text=status_md, header_template="grey"
                 ),
             },
@@ -167,7 +167,7 @@ async def handle_qc_equipment_card_action(
                     "toast": {"type": "info", "content": "该设备已完成校准并更新日期，无需重复安排"},
                     "card": {
                         "type": "raw",
-                        "data": build_callback_status_card_dict(
+                        "data": build_callback_status_card_v2_dict(
                             title=title, markdown=markdown, status_text=status_md, header_template="green"
                         ),
                     },
@@ -242,7 +242,7 @@ async def handle_qc_equipment_card_action(
         "toast": {"type": "success", "content": f"已登记计划校准日期：{planned_date.isoformat()}"},
         "card": {
             "type": "raw",
-            "data": build_callback_status_card_dict(
+            "data": build_callback_status_card_v2_dict(
                 title=title,
                 markdown=markdown,
                 status_text=status_md,

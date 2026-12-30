@@ -8,7 +8,7 @@ import uuid
 from datetime import UTC, date, datetime
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import async_session_factory
@@ -26,6 +26,7 @@ from app.modules.quality.qc_equipment.schemas import (
     QcReminderPushRequest,
     QcReminderPushResult,
     QcReminderPushTarget,
+    QcReminderRecipientBatchCreate,
     QcReminderRecipientCreate,
     QcReminderRecipientItem,
     QcReminderRecipientUpdate,
@@ -44,8 +45,38 @@ logger = logging.getLogger(__name__)
 _SYNC_PUSH_THRESHOLD = 10
 _RETRY_BACKOFF_SECONDS: tuple[int, ...] = (1, 2, 4)
 
+# 定时扫描无接收人 WARNING 日志进程内当日去重状态（跨天自动清空，不影响手动推送）
+_no_recipient_warned_date: date | None = None
+_no_recipient_warned_keys: set[tuple[uuid.UUID, str]] = set()
 
-# ── 接收人映射 CRUD ───────────────────────────────────────────────────
+
+def _should_log_no_recipient_warning(*, source: str, today: date, equipment_id: uuid.UUID, cal_type: str) -> bool:
+    global _no_recipient_warned_date
+    if source != "scheduler":
+        return True
+    if _no_recipient_warned_date != today:
+        _no_recipient_warned_date = today
+        _no_recipient_warned_keys.clear()
+    key = (equipment_id, cal_type)
+    if key in _no_recipient_warned_keys:
+        return False
+    _no_recipient_warned_keys.add(key)
+    return True
+
+
+def reset_no_recipient_warning_cache() -> None:
+    """仅供单元测试清理进程内日志去重缓存."""
+    global _no_recipient_warned_date
+    _no_recipient_warned_date = None
+    _no_recipient_warned_keys.clear()
+
+
+_SCOPE_LABELS: dict[str, str] = {"team": "按班组匹配", "global_engineering": "全局设备工程部"}
+_CAL_LABELS: dict[str, str] = {"all": "外校+内校", "external": "仅外部校准", "internal": "仅内部校准"}
+_ROLE_LABELS: dict[str, str] = {"qc_owner": "QC设备负责人", "engineering_calibrator": "设备工程部校准人"}
+
+
+# ── 接收人映射 CRUD（全量 ALCOA+ 审计留痕） ───────────────────────────
 
 
 async def list_reminder_recipients(
@@ -63,6 +94,7 @@ async def create_reminder_recipient(
     *,
     payload: QcReminderRecipientCreate,
     operator_id: uuid.UUID,
+    operator_name: str = "管理员",
 ) -> QcReminderRecipientItem:
     if payload.scope_type == "team" and payload.team_dept_id is None and not payload.team_name:
         raise BadRequestException("按班组配置接收人时必须选择归属班组")
@@ -80,7 +112,82 @@ async def create_reminder_recipient(
     )
     db.add(row)
     await db.flush()
+    record_audit_log(
+        db,
+        action="recipient_created",
+        operator_id=operator_id,
+        operator_name=operator_name,
+        source="web",
+        summary=(
+            f"新增提醒接收人规则：{row.user_name}（{_SCOPE_LABELS.get(row.scope_type, row.scope_type)}"
+            f"{'/' + row.team_name if row.team_name else ''}，{_CAL_LABELS.get(row.cal_type, row.cal_type)}）"
+        ),
+    )
+    await db.flush()
+    await db.refresh(row)
     return QcReminderRecipientItem.model_validate(row)
+
+
+async def batch_create_reminder_recipients(
+    db: AsyncSession,
+    *,
+    payload: QcReminderRecipientBatchCreate,
+    operator_id: uuid.UUID,
+    operator_name: str = "管理员",
+) -> list[QcReminderRecipientItem]:
+    if payload.scope_type == "team" and payload.team_dept_id is None and not payload.team_name:
+        raise BadRequestException("按班组配置接收人时必须选择归属班组")
+
+    team_dept_id = payload.team_dept_id if payload.scope_type == "team" else None
+    team_name = payload.team_name if payload.scope_type == "team" else None
+
+    existing_rows = await repo.list_recipients(db, scope_type=payload.scope_type, team_dept_id=team_dept_id)
+    existing_keys = {(r.scope_type, r.team_dept_id, r.cal_type, r.role_tag, r.user_id) for r in existing_rows}
+
+    created_rows: list[QcEquipmentReminderRecipient] = []
+    seen_in_batch: set[uuid.UUID] = set()
+    for user_ref in payload.users:
+        if user_ref.user_id in seen_in_batch:
+            continue
+        seen_in_batch.add(user_ref.user_id)
+        dedup_key = (payload.scope_type, team_dept_id, payload.cal_type, payload.role_tag, user_ref.user_id)
+        if dedup_key in existing_keys:
+            continue
+        row = QcEquipmentReminderRecipient(
+            scope_type=payload.scope_type,
+            team_dept_id=team_dept_id,
+            team_name=team_name,
+            cal_type=payload.cal_type,
+            role_tag=payload.role_tag,
+            user_id=user_ref.user_id,
+            user_name=user_ref.user_name,
+            is_active=payload.is_active,
+            created_by=operator_id,
+            updated_by=operator_id,
+        )
+        db.add(row)
+        created_rows.append(row)
+
+    if created_rows:
+        await db.flush()
+        names = "、".join(r.user_name for r in created_rows)
+        record_audit_log(
+            db,
+            action="recipient_created",
+            operator_id=operator_id,
+            operator_name=operator_name,
+            source="web",
+            summary=(
+                f"批量新增 {len(created_rows)} 条提醒接收人规则：{names}（"
+                f"{_SCOPE_LABELS.get(payload.scope_type, payload.scope_type)}"
+                f"{'/' + team_name if team_name else ''}，{_CAL_LABELS.get(payload.cal_type, payload.cal_type)}）"
+            ),
+        )
+        await db.flush()
+        for r in created_rows:
+            await db.refresh(r)
+
+    return [QcReminderRecipientItem.model_validate(r) for r in created_rows]
 
 
 async def update_reminder_recipient(
@@ -89,6 +196,7 @@ async def update_reminder_recipient(
     recipient_id: uuid.UUID,
     payload: QcReminderRecipientUpdate,
     operator_id: uuid.UUID,
+    operator_name: str = "管理员",
 ) -> QcReminderRecipientItem:
     res = await db.execute(
         select(QcEquipmentReminderRecipient).where(
@@ -99,13 +207,58 @@ async def update_reminder_recipient(
     row = res.scalars().first()
     if row is None:
         raise NotFoundException("提醒接收人配置", str(recipient_id))
+
+    before = {
+        "scope_type": _SCOPE_LABELS.get(row.scope_type, row.scope_type),
+        "team_name": row.team_name,
+        "cal_type": _CAL_LABELS.get(row.cal_type, row.cal_type),
+        "role_tag": _ROLE_LABELS.get(row.role_tag, row.role_tag),
+        "user_name": row.user_name,
+        "is_active": "启用" if row.is_active else "停用",
+    }
+
     for k, v in payload.model_dump(exclude_unset=True).items():
         setattr(row, k, v)
     if row.scope_type == "global_engineering":
         row.team_dept_id = None
         row.team_name = None
+    elif row.team_dept_id is None and not row.team_name:
+        raise BadRequestException("按班组配置接收人时必须选择归属班组")
     row.updated_by = operator_id
     await db.flush()
+
+    after = {
+        "scope_type": _SCOPE_LABELS.get(row.scope_type, row.scope_type),
+        "team_name": row.team_name,
+        "cal_type": _CAL_LABELS.get(row.cal_type, row.cal_type),
+        "role_tag": _ROLE_LABELS.get(row.role_tag, row.role_tag),
+        "user_name": row.user_name,
+        "is_active": "启用" if row.is_active else "停用",
+    }
+    labels = {
+        "scope_type": "规则范围",
+        "team_name": "归属班组",
+        "cal_type": "适用校准类型",
+        "role_tag": "岗位标识",
+        "user_name": "接收人",
+        "is_active": "规则状态",
+    }
+    changes = [
+        {"field": f, "label": labels[f], "old": before[f], "new": after[f]} for f in labels if before[f] != after[f]
+    ]
+    if changes:
+        record_audit_log(
+            db,
+            action="recipient_updated",
+            operator_id=operator_id,
+            operator_name=operator_name,
+            source="web",
+            changed_fields=changes,
+            summary=f"更新提醒接收人规则：{row.user_name}（变更 {len(changes)} 项）",
+        )
+        await db.flush()
+
+    await db.refresh(row)
     return QcReminderRecipientItem.model_validate(row)
 
 
@@ -114,6 +267,7 @@ async def delete_reminder_recipient(
     *,
     recipient_id: uuid.UUID,
     operator_id: uuid.UUID,
+    operator_name: str = "管理员",
 ) -> None:
     res = await db.execute(
         select(QcEquipmentReminderRecipient).where(
@@ -126,6 +280,18 @@ async def delete_reminder_recipient(
         raise NotFoundException("提醒接收人配置", str(recipient_id))
     row.is_deleted = True
     row.updated_by = operator_id
+    await db.flush()
+    record_audit_log(
+        db,
+        action="recipient_deleted",
+        operator_id=operator_id,
+        operator_name=operator_name,
+        source="web",
+        summary=(
+            f"删除提醒接收人规则：{row.user_name}（{_SCOPE_LABELS.get(row.scope_type, row.scope_type)}"
+            f"{'/' + row.team_name if row.team_name else ''}）"
+        ),
+    )
     await db.flush()
 
 
@@ -229,12 +395,13 @@ async def push_single_equipment_reminder(
     days_remaining = (due_date - today).days if due_date is not None else None
     recipient_ids = resolve_recipients_for_equipment(eq, cal_type=cal_type, active_recipients=active_recipients)
     if not recipient_ids:
-        logger.warning(
-            "设备缺少校准提醒接收人，跳过推送: code=%s cal_type=%s",
-            eq.equipment_code,
-            cal_type,
-            extra={"biz_module": "quality.qc_equipment"},
-        )
+        if _should_log_no_recipient_warning(source=source, today=today, equipment_id=eq.id, cal_type=cal_type):
+            logger.warning(
+                "设备缺少校准提醒接收人，跳过推送: code=%s cal_type=%s",
+                eq.equipment_code,
+                cal_type,
+                extra={"biz_module": "quality.qc_equipment"},
+            )
         return 0, 0, 1
 
     round_id = uuid.uuid4()
@@ -499,6 +666,53 @@ async def run_scheduled_reminder_scan(db: AsyncSession, *, force: bool = False) 
         (row[0], str(row[1]), row[2]) for row in due_sent_res.all()
     }
 
+    # ISS-06 / B-03：按 (equipment_id, cal_type, due_date_snapshot) 分别聚合超期/计划逾期最近发送本地日期（零迁移）
+    overdue_sent_res = await db.execute(
+        select(
+            QcEquipmentReminderLog.equipment_id,
+            QcEquipmentReminderLog.cal_type,
+            QcEquipmentReminderLog.due_date_snapshot,
+            func.max(QcEquipmentReminderLog.created_at),
+        )
+        .where(
+            QcEquipmentReminderLog.status == "sent",
+            QcEquipmentReminderLog.trigger_type == "scheduled_overdue",
+        )
+        .group_by(
+            QcEquipmentReminderLog.equipment_id,
+            QcEquipmentReminderLog.cal_type,
+            QcEquipmentReminderLog.due_date_snapshot,
+        )
+    )
+    overdue_last_sent: dict[tuple[uuid.UUID, str, date | None], date] = {
+        (row[0], str(row[1]), row[2]): row[3].astimezone(SHANGHAI_TZ).date()
+        for row in overdue_sent_res.all()
+        if row[3] is not None
+    }
+
+    plan_overdue_sent_res = await db.execute(
+        select(
+            QcEquipmentReminderLog.equipment_id,
+            QcEquipmentReminderLog.cal_type,
+            QcEquipmentReminderLog.due_date_snapshot,
+            func.max(QcEquipmentReminderLog.created_at),
+        )
+        .where(
+            QcEquipmentReminderLog.status == "sent",
+            QcEquipmentReminderLog.trigger_type == "scheduled_planned_overdue",
+        )
+        .group_by(
+            QcEquipmentReminderLog.equipment_id,
+            QcEquipmentReminderLog.cal_type,
+            QcEquipmentReminderLog.due_date_snapshot,
+        )
+    )
+    plan_overdue_last_sent: dict[tuple[uuid.UUID, str, date | None], date] = {
+        (row[0], str(row[1]), row[2]): row[3].astimezone(SHANGHAI_TZ).date()
+        for row in plan_overdue_sent_res.all()
+        if row[3] is not None
+    }
+
     scanned = 0
     total_sent = 0
     total_failed = 0
@@ -510,7 +724,6 @@ async def run_scheduled_reminder_scan(db: AsyncSession, *, force: bool = False) 
             need_cal = eq.need_ext_calibration if ct == "external" else eq.need_int_calibration
             next_date = eq.next_ext_cal_date if ct == "external" else eq.next_int_cal_date
             planned_date = eq.ext_planned_cal_date if ct == "external" else eq.int_planned_cal_date
-            last_reminded_at = eq.ext_last_reminded_at if ct == "external" else eq.int_last_reminded_at
             lead_days = (
                 (settings.ext_physical_remind_days if eq.is_ext_physical_send else settings.ext_remind_days)
                 if ct == "external"
@@ -538,21 +751,27 @@ async def run_scheduled_reminder_scan(db: AsyncSession, *, force: bool = False) 
                 total_skipped += 1
                 continue
 
-            last_sent_date = last_reminded_at.astimezone(SHANGHAI_TZ).date() if last_reminded_at else None
-
             trigger_type: str | None = None
             if plan_state == "plan_overdue":
-                if _should_repeat_overdue(
+                last_po_date = plan_overdue_last_sent.get((eq.id, ct, next_date))
+                # 首次进入计划逾期或当前 planned_date 逾期后尚未发过计划逾期提醒 → 当日立即发送
+                if last_po_date is None or (planned_date is not None and last_po_date <= planned_date):
+                    trigger_type = "scheduled_planned_overdue"
+                elif _should_repeat_overdue(
                     repeat_freq=settings.overdue_repeat_freq,
                     today=today,
-                    last_sent_date=last_sent_date,
+                    last_sent_date=last_po_date,
                 ):
                     trigger_type = "scheduled_planned_overdue"
             elif due_state == "overdue":
-                if _should_repeat_overdue(
+                last_od_date = overdue_last_sent.get((eq.id, ct, next_date))
+                # 本轮 due_date_snapshot 首次进入已超期 → 当日立即发送
+                if last_od_date is None:
+                    trigger_type = "scheduled_overdue"
+                elif _should_repeat_overdue(
                     repeat_freq=settings.overdue_repeat_freq,
                     today=today,
-                    last_sent_date=last_sent_date,
+                    last_sent_date=last_od_date,
                 ):
                     trigger_type = "scheduled_overdue"
             elif due_state == "due_soon":

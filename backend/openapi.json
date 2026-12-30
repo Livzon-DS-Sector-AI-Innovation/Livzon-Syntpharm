@@ -86207,6 +86207,22 @@
             }
           },
           {
+            "name": "ext_cal_params",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ext Cal Params"
+            }
+          },
+          {
             "name": "int_cal_basis",
             "in": "query",
             "required": false,
@@ -86220,6 +86236,38 @@
                 }
               ],
               "title": "Int Cal Basis"
+            }
+          },
+          {
+            "name": "int_cal_params",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Int Cal Params"
+            }
+          },
+          {
+            "name": "remarks",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Remarks"
             }
           },
           {
@@ -86322,6 +86370,42 @@
             }
           },
           {
+            "name": "ext_cal_cycle_months",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 240,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ext Cal Cycle Months"
+            }
+          },
+          {
+            "name": "int_cal_cycle_months",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 240,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Int Cal Cycle Months"
+            }
+          },
+          {
             "name": "ext_due_state",
             "in": "query",
             "required": false,
@@ -86388,6 +86472,40 @@
             }
           },
           {
+            "name": "last_ext_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last Ext From"
+            }
+          },
+          {
+            "name": "last_ext_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last Ext To"
+            }
+          },
+          {
             "name": "ext_next_from",
             "in": "query",
             "required": false,
@@ -86422,6 +86540,74 @@
             }
           },
           {
+            "name": "ext_planned_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ext Planned From"
+            }
+          },
+          {
+            "name": "ext_planned_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ext Planned To"
+            }
+          },
+          {
+            "name": "last_int_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last Int From"
+            }
+          },
+          {
+            "name": "last_int_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last Int To"
+            }
+          },
+          {
             "name": "int_next_from",
             "in": "query",
             "required": false,
@@ -86453,6 +86639,40 @@
                 }
               ],
               "title": "Int Next To"
+            }
+          },
+          {
+            "name": "int_planned_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Int Planned From"
+            }
+          },
+          {
+            "name": "int_planned_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Int Planned To"
             }
           },
           {
@@ -86962,10 +87182,32 @@
                   "type": "null"
                 }
               ],
-              "description": "overdue/due_soon/normal",
+              "description": "overdue/due_soon/normal/unset",
               "title": "Due State"
             },
-            "description": "overdue/due_soon/normal"
+            "description": "overdue/due_soon/normal/unset"
+          },
+          {
+            "name": "planned_state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "scheduled",
+                    "plan_overdue"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "scheduled/plan_overdue",
+              "title": "Planned State"
+            },
+            "description": "scheduled/plan_overdue"
           },
           {
             "name": "keyword",
@@ -88320,6 +88562,65 @@
         }
       }
     },
+    "/api/v1/quality/qc-equipment/recipients/batch": {
+      "post": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - QC\u8bbe\u5907\u53f0\u8d26"
+        ],
+        "summary": "\u7ba1\u7406\u5458\u6279\u91cf\u65b0\u589e\u6821\u51c6\u63d0\u9192\u63a5\u6536\u4eba\u914d\u7f6e",
+        "operationId": "batch_create_recipients_api_v1_quality_qc_equipment_recipients_batch_post",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QcReminderRecipientBatchCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/QcReminderRecipientListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/quality/qc-equipment/recipients/{recipient_id}": {
       "put": {
         "tags": [
@@ -88429,6 +88730,112 @@
               "application/json; charset=utf-8": {
                 "schema": {
                   "$ref": "#/components/schemas/QcEquipmentActionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quality/qc-equipment/settings": {
+      "get": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - QC\u8bbe\u5907\u53f0\u8d26"
+        ],
+        "summary": "\u83b7\u53d6 QC \u8bbe\u5907\u63d0\u9192\u89c4\u5219\u914d\u7f6e",
+        "operationId": "get_qc_equipment_settings_api_v1_quality_qc_equipment_settings_get",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/QcEquipmentSettingsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - QC\u8bbe\u5907\u53f0\u8d26"
+        ],
+        "summary": "\u7ba1\u7406\u5458\u66f4\u65b0 QC \u8bbe\u5907\u63d0\u9192\u89c4\u5219\u914d\u7f6e",
+        "operationId": "update_qc_equipment_settings_api_v1_quality_qc_equipment_settings_put",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QcEquipmentSettingsUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/QcEquipmentSettingsResponse"
                 }
               }
             }
@@ -123889,6 +124296,18 @@
             "type": "string",
             "contentMediaType": "application/octet-stream",
             "title": "File"
+          },
+          "default_team_dept_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Team Dept Id"
           }
         },
         "type": "object",
@@ -205692,6 +206111,11 @@
             "type": "boolean",
             "title": "Can Edit",
             "default": false
+          },
+          "can_schedule": {
+            "type": "boolean",
+            "title": "Can Schedule",
+            "default": false
           }
         },
         "type": "object",
@@ -205790,6 +206214,11 @@
           "normal": {
             "type": "integer",
             "title": "Normal",
+            "default": 0
+          },
+          "unset": {
+            "type": "integer",
+            "title": "Unset",
             "default": 0
           },
           "planned": {
@@ -206878,6 +207307,170 @@
         ],
         "title": "QcEquipmentScheduleRequest"
       },
+      "QcEquipmentSettingsPayload": {
+        "properties": {
+          "ext_remind_days": {
+            "type": "integer",
+            "enum": [
+              7,
+              15,
+              30,
+              60,
+              90
+            ],
+            "title": "Ext Remind Days",
+            "default": 30
+          },
+          "ext_physical_remind_days": {
+            "type": "integer",
+            "enum": [
+              7,
+              15,
+              30,
+              60,
+              90
+            ],
+            "title": "Ext Physical Remind Days",
+            "default": 60
+          },
+          "int_remind_days": {
+            "type": "integer",
+            "enum": [
+              7,
+              15,
+              30,
+              60,
+              90
+            ],
+            "title": "Int Remind Days",
+            "default": 30
+          },
+          "reminder_enabled": {
+            "type": "boolean",
+            "title": "Reminder Enabled",
+            "default": true
+          },
+          "daily_remind_time": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Daily Remind Time",
+            "default": "09:00"
+          },
+          "overdue_repeat_freq": {
+            "type": "string",
+            "enum": [
+              "daily",
+              "every_3_days",
+              "weekly_mon"
+            ],
+            "title": "Overdue Repeat Freq",
+            "default": "weekly_mon"
+          },
+          "cycle_deviation_warn_days": {
+            "type": "integer",
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Cycle Deviation Warn Days",
+            "default": 15
+          }
+        },
+        "type": "object",
+        "title": "QcEquipmentSettingsPayload"
+      },
+      "QcEquipmentSettingsResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/QcEquipmentSettingsPayload"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "QcEquipmentSettingsResponse"
+      },
+      "QcEquipmentSettingsUpdate": {
+        "properties": {
+          "ext_remind_days": {
+            "type": "integer",
+            "enum": [
+              7,
+              15,
+              30,
+              60,
+              90
+            ],
+            "title": "Ext Remind Days"
+          },
+          "ext_physical_remind_days": {
+            "type": "integer",
+            "enum": [
+              7,
+              15,
+              30,
+              60,
+              90
+            ],
+            "title": "Ext Physical Remind Days"
+          },
+          "int_remind_days": {
+            "type": "integer",
+            "enum": [
+              7,
+              15,
+              30,
+              60,
+              90
+            ],
+            "title": "Int Remind Days"
+          },
+          "reminder_enabled": {
+            "type": "boolean",
+            "title": "Reminder Enabled"
+          },
+          "daily_remind_time": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Daily Remind Time"
+          },
+          "overdue_repeat_freq": {
+            "type": "string",
+            "enum": [
+              "daily",
+              "every_3_days",
+              "weekly_mon"
+            ],
+            "title": "Overdue Repeat Freq"
+          },
+          "cycle_deviation_warn_days": {
+            "type": "integer",
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Cycle Deviation Warn Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ext_remind_days",
+          "ext_physical_remind_days",
+          "int_remind_days",
+          "reminder_enabled",
+          "daily_remind_time",
+          "overdue_repeat_freq",
+          "cycle_deviation_warn_days"
+        ],
+        "title": "QcEquipmentSettingsUpdate"
+      },
       "QcEquipmentStatus": {
         "type": "string",
         "enum": [
@@ -207321,6 +207914,138 @@
             "type": "array",
             "title": "Statuses"
           },
+          "equipment_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipment Code"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "manufacturer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manufacturer"
+          },
+          "model_spec": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Spec"
+          },
+          "serial_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serial No"
+          },
+          "asset_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset No"
+          },
+          "ext_cal_agency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ext Cal Agency"
+          },
+          "ext_cal_basis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ext Cal Basis"
+          },
+          "ext_cal_params": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ext Cal Params"
+          },
+          "int_cal_basis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Int Cal Basis"
+          },
+          "int_cal_params": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Int Cal Params"
+          },
+          "remarks": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remarks"
+          },
           "team_dept_id": {
             "anyOf": [
               {
@@ -207390,6 +208115,28 @@
             ],
             "title": "Need Int Calibration"
           },
+          "ext_due_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ext Due State"
+          },
+          "int_due_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Int Due State"
+          },
           "due_state": {
             "anyOf": [
               {
@@ -207400,6 +208147,87 @@
               }
             ],
             "title": "Due State"
+          },
+          "planned_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planned State"
+          },
+          "ext_cal_cycle_months": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ext Cal Cycle Months"
+          },
+          "int_cal_cycle_months": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Int Cal Cycle Months"
+          },
+          "commissioning_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commissioning From"
+          },
+          "commissioning_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commissioning To"
+          },
+          "last_ext_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Ext From"
+          },
+          "last_ext_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Ext To"
           },
           "ext_next_from": {
             "anyOf": [
@@ -207425,6 +208253,54 @@
             ],
             "title": "Ext Next To"
           },
+          "ext_planned_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ext Planned From"
+          },
+          "ext_planned_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ext Planned To"
+          },
+          "last_int_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Int From"
+          },
+          "last_int_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Int To"
+          },
           "int_next_from": {
             "anyOf": [
               {
@@ -207448,6 +208324,30 @@
               }
             ],
             "title": "Int Next To"
+          },
+          "int_planned_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Int Planned From"
+          },
+          "int_planned_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Int Planned To"
           },
           "selected_ids": {
             "items": {
@@ -209590,6 +210490,81 @@
         ],
         "title": "QcReminderPushTarget"
       },
+      "QcReminderRecipientBatchCreate": {
+        "properties": {
+          "scope_type": {
+            "type": "string",
+            "enum": [
+              "team",
+              "global_engineering"
+            ],
+            "title": "Scope Type",
+            "default": "team"
+          },
+          "team_dept_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Dept Id"
+          },
+          "team_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Name"
+          },
+          "cal_type": {
+            "type": "string",
+            "enum": [
+              "all",
+              "external",
+              "internal"
+            ],
+            "title": "Cal Type",
+            "default": "all"
+          },
+          "role_tag": {
+            "type": "string",
+            "enum": [
+              "qc_owner",
+              "engineering_calibrator"
+            ],
+            "title": "Role Tag",
+            "default": "qc_owner"
+          },
+          "users": {
+            "items": {
+              "$ref": "#/components/schemas/QcReminderRecipientUserRef"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Users"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "users"
+        ],
+        "title": "QcReminderRecipientBatchCreate"
+      },
       "QcReminderRecipientCreate": {
         "properties": {
           "scope_type": {
@@ -209901,6 +210876,27 @@
         },
         "type": "object",
         "title": "QcReminderRecipientUpdate"
+      },
+      "QcReminderRecipientUserRef": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "user_name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "User Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "user_name"
+        ],
+        "title": "QcReminderRecipientUserRef"
       },
       "QcStandardApiResponse": {
         "properties": {

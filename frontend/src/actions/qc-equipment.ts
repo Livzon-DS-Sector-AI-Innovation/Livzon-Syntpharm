@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 
 import {
+  batchCreateQcReminderRecipients,
   confirmQcEquipmentImport,
   createQcEquipment,
   createQcEquipmentExport,
@@ -15,6 +16,7 @@ import {
   saveQcEquipmentUserView,
   scheduleQcEquipmentCalibration,
   updateQcEquipment,
+  updateQcEquipmentSettings,
   updateQcReminderRecipient,
   uploadQcEquipmentImport,
 } from '@/lib/api/server/qc-equipment'
@@ -24,6 +26,8 @@ import type {
   QcEquipmentItem,
   QcEquipmentReactivateInput,
   QcEquipmentScheduleInput,
+  QcEquipmentSettingsPayload,
+  QcEquipmentSettingsUpdateInput,
   QcEquipmentUpdateInput,
   QcExportCreateInput,
   QcExportTaskStatus,
@@ -31,6 +35,7 @@ import type {
   QcImportConfirmInput,
   QcReminderPushInput,
   QcReminderPushResult,
+  QcReminderRecipientBatchCreateInput,
   QcReminderRecipientCreateInput,
   QcReminderRecipientItem,
   QcReminderRecipientUpdateInput,
@@ -116,6 +121,12 @@ export async function createQcReminderRecipientAction(
   return createQcReminderRecipient(input)
 }
 
+export async function batchCreateQcReminderRecipientsAction(
+  input: QcReminderRecipientBatchCreateInput,
+): Promise<QcReminderRecipientItem[]> {
+  return batchCreateQcReminderRecipients(input)
+}
+
 export async function updateQcReminderRecipientAction(
   recipientId: string,
   input: QcReminderRecipientUpdateInput,
@@ -127,4 +138,12 @@ export async function deleteQcReminderRecipientAction(
   recipientId: string,
 ): Promise<QcEquipmentActionPayload> {
   return deleteQcReminderRecipient(recipientId)
+}
+
+export async function updateQcEquipmentSettingsAction(
+  input: QcEquipmentSettingsUpdateInput,
+): Promise<QcEquipmentSettingsPayload> {
+  const res = await updateQcEquipmentSettings(input)
+  revalidatePath(PAGE_PATH)
+  return res
 }

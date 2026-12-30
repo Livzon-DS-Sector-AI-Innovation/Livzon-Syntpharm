@@ -6,20 +6,37 @@ import uuid
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
+from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.deps import PermissionContext
 from app.core.exceptions import BadRequestException, DuplicateException, ForbiddenException
-from app.modules.quality.qc_equipment.models import QcEquipment, QcEquipmentAuditLog, QcEquipmentStatus
+from app.modules.quality.qc_equipment import repository as repo
+from app.modules.quality.qc_equipment.models import (
+    QcEquipment,
+    QcEquipmentAuditLog,
+    QcEquipmentReminderRecipient,
+    QcEquipmentStatus,
+)
 from app.modules.quality.qc_equipment.schemas import (
     QcEquipmentCreate,
     QcEquipmentReactivateRequest,
+    QcEquipmentScheduleRequest,
+    QcEquipmentSettingsUpdate,
     QcEquipmentUpdate,
     QcUserViewUpdate,
 )
+from app.modules.quality.qc_equipment.service import dashboard as dashboard_service
 from app.modules.quality.qc_equipment.service import ledger as ledger_service
+from app.modules.quality.qc_equipment.service import settings as settings_service
 from app.modules.quality.qc_equipment.service import view as view_service
-from app.modules.quality.qc_equipment.service.team_scope import TeamEditScope, assert_can_edit_equipment
+from app.modules.quality.qc_equipment.service.team_scope import (
+    TeamEditScope,
+    assert_can_edit_equipment,
+    resolve_team_edit_scope,
+)
+from app.modules.quality.settings_model import QualityModuleSetting
 from app.platform.identity.models import User
 
 
@@ -92,7 +109,7 @@ def test_compute_calibration_state_physical_60_vs_regular_30() -> None:
     assert state_m == "overdue"
     assert plan_m == "scheduled"
 
-    # 退役设备不计入到期预警（Q8）
+    # 退役设备不计入到期预警（Q8 / B-04：与 SQL 口径严格同构为 not_required）
     _, state_ret, plan_ret = ledger_service.compute_calibration_state(
         status="retired",
         need_cal=True,
@@ -101,7 +118,7 @@ def test_compute_calibration_state_physical_60_vs_regular_30() -> None:
         planned_cal_date=today - timedelta(days=2),
         today=today,
     )
-    assert state_ret == "normal"
+    assert state_ret == "not_required"
     assert plan_ret == "none"
 
 
@@ -295,3 +312,303 @@ async def test_ledger_crud_retired_code_lock_and_soft_delete_reuse(db_session: A
     await view_service.reset_user_view(db_session, admin_user.id)
     default_view = await view_service.get_user_view(db_session, admin_user.id)
     assert default_view.is_default is True
+
+
+async def test_due_state_filters_not_required_unset_and_30_column_sort(db_session: AsyncSession) -> None:
+    """ISS-02 / ISS-08 / B-04 / ISS-14(3)：验证 not_required/unset 退役同构筛选、30 列排序与 unset 聚合."""
+    suffix = uuid.uuid4().hex[:6].upper()
+    today = ledger_service.today_shanghai()
+
+    eq_overdue = QcEquipment(
+        equipment_code=f"QC-F1-{suffix}",
+        name="超期设备",
+        status=QcEquipmentStatus.NORMAL.value,
+        need_ext_calibration=True,
+        next_ext_cal_date=today - timedelta(days=5),
+        ext_planned_cal_date=today - timedelta(days=1),
+    )
+    eq_unset = QcEquipment(
+        equipment_code=f"QC-F2-{suffix}",
+        name="未设日期设备",
+        status=QcEquipmentStatus.NORMAL.value,
+        need_ext_calibration=True,
+        next_ext_cal_date=None,
+    )
+    eq_exempt = QcEquipment(
+        equipment_code=f"QC-F3-{suffix}",
+        name="免校设备",
+        status=QcEquipmentStatus.NORMAL.value,
+        need_ext_calibration=False,
+        need_int_calibration=False,
+    )
+    eq_retired = QcEquipment(
+        equipment_code=f"QC-F4-{suffix}",
+        name="退役未填日期设备",
+        status=QcEquipmentStatus.RETIRED.value,
+        need_ext_calibration=True,
+        next_ext_cal_date=None,
+    )
+    db_session.add_all([eq_overdue, eq_unset, eq_exempt, eq_retired])
+    await db_session.flush()
+
+    ids = [eq_overdue.id, eq_unset.id, eq_exempt.id, eq_retired.id]
+
+    # not_required（含退役）应命中免校 + 退役设备
+    rows_nr, _ = await repo.list_equipments(
+        db_session,
+        filters=repo.EquipmentListFilters(selected_ids=ids, include_retired=True, ext_due_state="not_required"),
+        today=today,
+        ext_remind_days=30,
+        ext_physical_remind_days=60,
+        int_remind_days=30,
+    )
+    assert {r.id for r in rows_nr} == {eq_exempt.id, eq_retired.id}
+
+    # unset（含退役）绝不能命中退役设备
+    rows_unset, _ = await repo.list_equipments(
+        db_session,
+        filters=repo.EquipmentListFilters(selected_ids=ids, include_retired=True, ext_due_state="unset"),
+        today=today,
+        ext_remind_days=30,
+        ext_physical_remind_days=60,
+        int_remind_days=30,
+    )
+    assert {r.id for r in rows_unset} == {eq_unset.id}
+
+    # plan_overdue 筛选
+    rows_po, _ = await repo.list_equipments(
+        db_session,
+        filters=repo.EquipmentListFilters(selected_ids=ids, ext_planned_state="plan_overdue"),
+        today=today,
+        ext_remind_days=30,
+        ext_physical_remind_days=60,
+        int_remind_days=30,
+    )
+    assert {r.id for r in rows_po} == {eq_overdue.id}
+
+    # ext_due_state 5 态紧迫度排序：overdue < unset < not_required
+    rows_sorted, _ = await repo.list_equipments(
+        db_session,
+        filters=repo.EquipmentListFilters(selected_ids=ids, include_retired=True),
+        today=today,
+        ext_remind_days=30,
+        ext_physical_remind_days=60,
+        int_remind_days=30,
+        sort_by="ext_due_state",
+        sort_order="asc",
+    )
+    assert rows_sorted[0].id == eq_overdue.id
+    assert rows_sorted[1].id == eq_unset.id
+    assert {rows_sorted[2].id, rows_sorted[3].id} == {eq_exempt.id, eq_retired.id}
+
+    # 看板 stats 含 unset 计数
+    stats = await repo.get_dashboard_stats(
+        db_session,
+        today=today,
+        ext_remind_days=30,
+        ext_physical_remind_days=60,
+        int_remind_days=30,
+    )
+    assert stats["external"]["unset"] >= 1
+
+
+async def test_schedule_permission_matrix_and_ex01_admin_resolution(
+    db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ISS-07 / EX-01 / B-06：覆盖 4 类角色鉴权矩阵与非超管 approve 管理员识别."""
+    dept_qc = uuid.uuid4()
+    u_admin = User(name="非超管管理员", username=f"qc_adm_{uuid.uuid4().hex[:6]}")
+    u_team_read = User(name="只读同班组", username=f"qc_ro_{uuid.uuid4().hex[:6]}")
+    u_team_edit = User(name="编辑同班组", username=f"qc_ed_{uuid.uuid4().hex[:6]}")
+    u_eng_ext = User(name="工程外校接收人", username=f"eng_ext_{uuid.uuid4().hex[:6]}")
+    db_session.add_all([u_admin, u_team_read, u_team_edit, u_eng_ext])
+    await db_session.flush()
+
+    eq = QcEquipment(
+        equipment_code=f"QC-SCH-{uuid.uuid4().hex[:6].upper()}",
+        name="气相色谱仪",
+        status=QcEquipmentStatus.NORMAL.value,
+        team_dept_id=dept_qc,
+        team_name="化测组",
+        need_ext_calibration=True,
+        next_ext_cal_date=ledger_service.today_shanghai() + timedelta(days=5),
+        need_int_calibration=True,
+        next_int_cal_date=ledger_service.today_shanghai() + timedelta(days=5),
+    )
+    db_session.add(eq)
+    await db_session.flush()
+
+    # 仅给工程人员配置 external 方向接收人
+    rec = QcEquipmentReminderRecipient(
+        scope_type="global_engineering",
+        cal_type="external",
+        role_tag="engineering_calibrator",
+        user_id=u_eng_ext.id,
+        user_name=u_eng_ext.name,
+        is_active=True,
+    )
+    db_session.add(rec)
+    await db_session.flush()
+
+    # 1. EX-01：非超管持有 quality:qc-equipment:approve 时 resolve_team_edit_scope 必须判定 is_admin=True
+    async def _fake_is_super(_db: AsyncSession, _u: User) -> bool:
+        return False
+
+    async def _fake_codes(_db: AsyncSession, u: User) -> set[str]:
+        if u.id == u_admin.id:
+            return {"quality:qc-equipment:read", "quality:qc-equipment:approve"}
+        return {"quality:qc-equipment:read"}
+
+    monkeypatch.setattr("app.modules.quality.qc_equipment.service.team_scope.is_superuser_with_cache", _fake_is_super)
+    monkeypatch.setattr("app.modules.quality.qc_equipment.service.team_scope.effective_permission_codes", _fake_codes)
+    ctx_admin = PermissionContext(user=u_admin, permission_code="quality:qc-equipment:read", is_superuser=False)
+    resolved_admin_scope = await resolve_team_edit_scope(db_session, user=u_admin, ctx=ctx_admin)
+    assert resolved_admin_scope.is_admin is True
+    assert resolved_admin_scope.has_update_permission is False
+
+    future = ledger_service.today_shanghai() + timedelta(days=3)
+
+    # 2. 仅 read 权限且非接收人的同班组成员 -> 必须 403
+    scope_ro = TeamEditScope(
+        is_admin=False,
+        has_active_profile=True,
+        hr_department_ids=frozenset({dept_qc}),
+        department_names=frozenset({"化测组"}),
+        has_update_permission=False,
+    )
+    with pytest.raises(ForbiddenException):
+        await ledger_service.schedule_calibration_web(
+            db_session,
+            equipment_id=eq.id,
+            payload=QcEquipmentScheduleRequest(cal_type="external", planned_date=future),
+            operator_id=u_team_read.id,
+            operator_name=u_team_read.name,
+            scope=scope_ro,
+        )
+
+    # 3. 工程部外校接收人（无 QC 班组档案、无 update 权限）：外校看板 can_schedule=True，可标记外校，但不可越权标记内校
+    scope_eng = TeamEditScope(
+        is_admin=False,
+        has_active_profile=False,
+        hr_department_ids=frozenset(),
+        department_names=frozenset(),
+        has_update_permission=False,
+    )
+    dash_ext, _ = await dashboard_service.get_calibration_dashboard(
+        db_session,
+        scope=scope_eng,
+        current_user_id=u_eng_ext.id,
+        cal_type="external",
+        keyword=eq.equipment_code,
+    )
+    assert len(dash_ext.items) == 1
+    assert dash_ext.items[0].can_edit is False
+    assert dash_ext.items[0].can_schedule is True
+
+    scheduled_ext = await ledger_service.schedule_calibration_web(
+        db_session,
+        equipment_id=eq.id,
+        payload=QcEquipmentScheduleRequest(cal_type="external", planned_date=future, note="工程部已安排"),
+        operator_id=u_eng_ext.id,
+        operator_name=u_eng_ext.name,
+        scope=scope_eng,
+    )
+    assert scheduled_ext.ext_planned_cal_date == future
+
+    with pytest.raises(ForbiddenException):
+        await ledger_service.schedule_calibration_web(
+            db_session,
+            equipment_id=eq.id,
+            payload=QcEquipmentScheduleRequest(cal_type="internal", planned_date=future),
+            operator_id=u_eng_ext.id,
+            operator_name=u_eng_ext.name,
+            scope=scope_eng,
+        )
+
+    # 4. 持有 update 权限的同班组成员 -> 允许标记内校
+    scope_ed = TeamEditScope(
+        is_admin=False,
+        has_active_profile=True,
+        hr_department_ids=frozenset({dept_qc}),
+        department_names=frozenset({"化测组"}),
+        has_update_permission=True,
+    )
+    scheduled_int = await ledger_service.schedule_calibration_web(
+        db_session,
+        equipment_id=eq.id,
+        payload=QcEquipmentScheduleRequest(cal_type="internal", planned_date=future),
+        operator_id=u_team_edit.id,
+        operator_name=u_team_edit.name,
+        scope=scope_ed,
+    )
+    assert scheduled_int.int_planned_cal_date == future
+
+
+async def test_settings_enum_validation_soft_delete_revive_and_audit(db_session: AsyncSession) -> None:
+    """ISS-10：验证提前提醒天数严格白名单校验、软删行复活与 ALCOA+ 审计留痕."""
+    with pytest.raises(ValidationError):
+        QcEquipmentSettingsUpdate.model_validate(
+            {
+                "ext_remind_days": 45,
+                "ext_physical_remind_days": 60,
+                "int_remind_days": 30,
+                "reminder_enabled": True,
+                "daily_remind_time": "09:00",
+                "overdue_repeat_freq": "weekly_mon",
+                "cycle_deviation_warn_days": 15,
+            }
+        )
+
+    admin_user = User(name="配置管理员", username=f"cfg_adm_{uuid.uuid4().hex[:6]}")
+    db_session.add(admin_user)
+    await db_session.flush()
+
+    # 模拟某条设置被软删除后仍能无冲突更新复活
+    existing = (
+        (
+            await db_session.execute(
+                select(QualityModuleSetting).where(QualityModuleSetting.key == settings_service.KEY_EXT_REMIND_DAYS)
+            )
+        )
+        .scalars()
+        .first()
+    )
+    if existing is not None:
+        existing.is_deleted = True
+        await db_session.flush()
+
+    saved = await settings_service.update_qc_equipment_settings(
+        db_session,
+        payload=QcEquipmentSettingsUpdate(
+            ext_remind_days=15,
+            ext_physical_remind_days=90,
+            int_remind_days=7,
+            reminder_enabled=True,
+            daily_remind_time="08:30",
+            overdue_repeat_freq="every_3_days",
+            cycle_deviation_warn_days=20,
+        ),
+        operator_id=admin_user.id,
+        operator_name=admin_user.name,
+    )
+    assert saved.ext_remind_days == 15
+    assert saved.ext_physical_remind_days == 90
+    assert saved.int_remind_days == 7
+    assert saved.overdue_repeat_freq == "every_3_days"
+    assert saved.cycle_deviation_warn_days == 20
+
+    audits = list(
+        (
+            await db_session.execute(
+                select(QcEquipmentAuditLog).where(
+                    QcEquipmentAuditLog.action == "settings_updated",
+                    QcEquipmentAuditLog.operator_id == admin_user.id,
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    assert len(audits) == 1
+    assert audits[0].changed_fields and len(audits[0].changed_fields) >= 1

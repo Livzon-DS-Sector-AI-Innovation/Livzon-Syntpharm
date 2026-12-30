@@ -24,7 +24,10 @@ import { useAppError } from '@/components/common/AppErrorProvider'
 import DepartmentTreeSelect, { type PickedDepartment } from '@/components/common/DepartmentTreeSelect'
 import PersonSelect, { type PickedPerson } from '@/components/common/PersonSelect'
 import { ErrorAlert } from '@/components/common/ErrorAlert'
-import { fetchQcEquipmentLocationsClient } from '@/lib/api/client/qc-equipment'
+import {
+  fetchQcEquipmentLocationsClient,
+  fetchQcEquipmentSettingsClient,
+} from '@/lib/api/client/qc-equipment'
 import { queryKeys } from '@/lib/query/keys'
 import type {
   QcEquipmentCreateInput,
@@ -67,6 +70,7 @@ function flattenLocationNames(nodes: QcLocationNode[], map = new Map<string, str
 
 function computeDeviationWarning(
   label: string,
+  warnDays: number,
   lastDate?: Dayjs | null,
   nextDate?: Dayjs | null,
   cycleMonths?: number | null,
@@ -81,7 +85,7 @@ function computeDeviationWarning(
     Math.abs(nextDate.diff(expected, 'day')),
     Math.abs(nextDate.diff(expected.subtract(1, 'day'), 'day')),
   )
-  if (diff > 15) {
+  if (diff > warnDays) {
     return `${label}下次校准时间与按 ${cycleMonths} 个月推算日期（${expected.format('YYYY-MM-DD')}）相差 ${diff} 天（仅提示，仍可保存）`
   }
   return null
@@ -107,6 +111,13 @@ function EquipmentFormBody({
     staleTime: 60_000,
   })
 
+  const { data: qcSettings } = useQuery({
+    queryKey: queryKeys.qcEquipmentSettings,
+    queryFn: fetchQcEquipmentSettingsClient,
+    staleTime: 60_000,
+  })
+  const warnDays = qcSettings?.cycle_deviation_warn_days ?? 15
+
   const locationOptions = useMemo(() => toLocationOptions(locationTree), [locationTree])
   const locationNameMap = useMemo(() => flattenLocationNames(locationTree), [locationTree])
 
@@ -122,12 +133,12 @@ function EquipmentFormBody({
   const intCycle = Form.useWatch('int_cal_cycle_months', form) as number | null | undefined
 
   const extWarning = useMemo(
-    () => computeDeviationWarning('外部校准', lastExt, nextExt, extCycle),
-    [lastExt, nextExt, extCycle],
+    () => computeDeviationWarning('外部校准', warnDays, lastExt, nextExt, extCycle),
+    [warnDays, lastExt, nextExt, extCycle],
   )
   const intWarning = useMemo(
-    () => computeDeviationWarning('内部校准', lastInt, nextInt, intCycle),
-    [lastInt, nextInt, intCycle],
+    () => computeDeviationWarning('内部校准', warnDays, lastInt, nextInt, intCycle),
+    [warnDays, lastInt, nextInt, intCycle],
   )
 
   const initialValues = useMemo(() => {
@@ -198,7 +209,9 @@ function EquipmentFormBody({
     setSubmitError(null)
     try {
       const fmtDate = (v: unknown) => (dayjs.isDayjs(v) ? v.format('YYYY-MM-DD') : null)
-      const payload = {
+      const isNeedExt = Boolean(values.need_ext_calibration)
+      const isNeedInt = Boolean(values.need_int_calibration)
+      const basePayload: Record<string, unknown> = {
         equipment_code: String(values.equipment_code ?? '').trim(),
         name: String(values.name ?? '').trim(),
         manufacturer: (values.manufacturer as string | undefined) || null,
@@ -214,25 +227,31 @@ function EquipmentFormBody({
         owner_name: (values.owner_name as string | undefined) || null,
         status: (values.status as QcEquipmentCreateInput['status']) ?? 'normal',
         remarks: (values.remarks as string | undefined) || null,
-        need_ext_calibration: Boolean(values.need_ext_calibration),
-        is_ext_physical_send: Boolean(values.is_ext_physical_send),
-        ext_cal_cycle_months: (values.ext_cal_cycle_months as number | null | undefined) ?? null,
-        last_ext_cal_date: fmtDate(values.last_ext_cal_date),
-        next_ext_cal_date: fmtDate(values.next_ext_cal_date),
-        ext_cal_agency: (values.ext_cal_agency as string | undefined) || null,
-        ext_cal_basis: (values.ext_cal_basis as string | undefined) || null,
-        ext_cal_params: (values.ext_cal_params as string | undefined) || null,
-        need_int_calibration: Boolean(values.need_int_calibration),
-        int_cal_cycle_months: (values.int_cal_cycle_months as number | null | undefined) ?? null,
-        last_int_cal_date: fmtDate(values.last_int_cal_date),
-        next_int_cal_date: fmtDate(values.next_int_cal_date),
-        int_cal_basis: (values.int_cal_basis as string | undefined) || null,
-        int_cal_params: (values.int_cal_params as string | undefined) || null,
+        need_ext_calibration: isNeedExt,
+        need_int_calibration: isNeedInt,
+      }
+
+      // ISS-05：编辑态免校时省略明细字段（配合后端 exclude_unset=True 保留历史校准轨迹不误清空）
+      if (!editingItem || isNeedExt) {
+        basePayload.is_ext_physical_send = Boolean(values.is_ext_physical_send)
+        basePayload.ext_cal_cycle_months = (values.ext_cal_cycle_months as number | null | undefined) ?? null
+        basePayload.last_ext_cal_date = fmtDate(values.last_ext_cal_date)
+        basePayload.next_ext_cal_date = fmtDate(values.next_ext_cal_date)
+        basePayload.ext_cal_agency = (values.ext_cal_agency as string | undefined) || null
+        basePayload.ext_cal_basis = (values.ext_cal_basis as string | undefined) || null
+        basePayload.ext_cal_params = (values.ext_cal_params as string | undefined) || null
+      }
+      if (!editingItem || isNeedInt) {
+        basePayload.int_cal_cycle_months = (values.int_cal_cycle_months as number | null | undefined) ?? null
+        basePayload.last_int_cal_date = fmtDate(values.last_int_cal_date)
+        basePayload.next_int_cal_date = fmtDate(values.next_int_cal_date)
+        basePayload.int_cal_basis = (values.int_cal_basis as string | undefined) || null
+        basePayload.int_cal_params = (values.int_cal_params as string | undefined) || null
       }
 
       const saved = editingItem
-        ? await updateQcEquipmentAction(editingItem.id, payload as QcEquipmentUpdateInput)
-        : await createQcEquipmentAction(payload as QcEquipmentCreateInput)
+        ? await updateQcEquipmentAction(editingItem.id, basePayload as QcEquipmentUpdateInput)
+        : await createQcEquipmentAction(basePayload as unknown as QcEquipmentCreateInput)
 
       if (saved.warnings && saved.warnings.length > 0) {
         message.warning(`已保存（提示：${saved.warnings.join('；')}）`)
@@ -396,39 +415,42 @@ function EquipmentFormBody({
         </Col>
       </Row>
 
-      {needExt ? (
-        <>
-          <Row gutter={16}>
-            <Col span={8}>
-              <Form.Item name="last_ext_cal_date" label="上次外部校准时间">
-                <DatePicker className="w-full" />
-              </Form.Item>
-            </Col>
-            <Col span={8}>
-              <Form.Item name="next_ext_cal_date" label="下次外部校准时间">
-                <DatePicker className="w-full" />
-              </Form.Item>
-            </Col>
-            <Col span={8}>
-              <Form.Item name="ext_cal_agency" label="外部校准机构">
-                <Input placeholder="选填" />
-              </Form.Item>
-            </Col>
-          </Row>
-          {extWarning ? <Alert type="warning" showIcon title={extWarning} className="mb-3" /> : null}
-          <Row gutter={16}>
-            <Col span={12}>
-              <Form.Item name="ext_cal_basis" label="外部校准依据">
-                <Input placeholder="飞书提醒推送字段，选填" />
-              </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item name="ext_cal_params" label="外部校准参数">
-                <Input placeholder="如温度点/示值误差校准点，选填" />
-              </Form.Item>
-            </Col>
-          </Row>
-        </>
+      <div className={needExt ? undefined : 'hidden'}>
+        <Row gutter={16}>
+          <Col span={8}>
+            <Form.Item name="last_ext_cal_date" label="上次外部校准时间">
+              <DatePicker className="w-full" />
+            </Form.Item>
+          </Col>
+          <Col span={8}>
+            <Form.Item name="next_ext_cal_date" label="下次外部校准时间">
+              <DatePicker className="w-full" />
+            </Form.Item>
+          </Col>
+          <Col span={8}>
+            <Form.Item name="ext_cal_agency" label="外部校准机构">
+              <Input placeholder="选填" />
+            </Form.Item>
+          </Col>
+        </Row>
+        {extWarning ? <Alert type="warning" showIcon title={extWarning} className="mb-3" /> : null}
+        <Row gutter={16}>
+          <Col span={12}>
+            <Form.Item name="ext_cal_basis" label="外部校准依据">
+              <Input placeholder="飞书提醒推送字段，选填" />
+            </Form.Item>
+          </Col>
+          <Col span={12}>
+            <Form.Item name="ext_cal_params" label="外部校准参数">
+              <Input placeholder="如温度点/示值误差校准点，选填" />
+            </Form.Item>
+          </Col>
+        </Row>
+      </div>
+      {!needExt && editingItem ? (
+        <div className="mb-3 text-xs text-[var(--ant-color-text-secondary)]">
+          提示：切回免外校将保留历史外部校准记录不清空，且不再纳入到期提醒。
+        </div>
       ) : null}
 
       <Divider titlePlacement="left">内部校准配置</Divider>
@@ -458,34 +480,37 @@ function EquipmentFormBody({
         </Col>
       </Row>
 
-      {needInt ? (
-        <>
-          <Row gutter={16}>
-            <Col span={8}>
-              <Form.Item name="last_int_cal_date" label="上次内部校准时间">
-                <DatePicker className="w-full" />
-              </Form.Item>
-            </Col>
-            <Col span={8}>
-              <Form.Item name="next_int_cal_date" label="下次内部校准时间">
-                <DatePicker className="w-full" />
-              </Form.Item>
-            </Col>
-          </Row>
-          {intWarning ? <Alert type="warning" showIcon title={intWarning} className="mb-3" /> : null}
-          <Row gutter={16}>
-            <Col span={12}>
-              <Form.Item name="int_cal_basis" label="内部校准依据">
-                <Input placeholder="飞书提醒推送字段，选填" />
-              </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item name="int_cal_params" label="内部校准参数">
-                <Input placeholder="选填" />
-              </Form.Item>
-            </Col>
-          </Row>
-        </>
+      <div className={needInt ? undefined : 'hidden'}>
+        <Row gutter={16}>
+          <Col span={8}>
+            <Form.Item name="last_int_cal_date" label="上次内部校准时间">
+              <DatePicker className="w-full" />
+            </Form.Item>
+          </Col>
+          <Col span={8}>
+            <Form.Item name="next_int_cal_date" label="下次内部校准时间">
+              <DatePicker className="w-full" />
+            </Form.Item>
+          </Col>
+        </Row>
+        {intWarning ? <Alert type="warning" showIcon title={intWarning} className="mb-3" /> : null}
+        <Row gutter={16}>
+          <Col span={12}>
+            <Form.Item name="int_cal_basis" label="内部校准依据">
+              <Input placeholder="飞书提醒推送字段，选填" />
+            </Form.Item>
+          </Col>
+          <Col span={12}>
+            <Form.Item name="int_cal_params" label="内部校准参数">
+              <Input placeholder="选填" />
+            </Form.Item>
+          </Col>
+        </Row>
+      </div>
+      {!needInt && editingItem ? (
+        <div className="mb-3 text-xs text-[var(--ant-color-text-secondary)]">
+          提示：切回免内校将保留历史内部校准记录不清空，且不再纳入到期提醒。
+        </div>
       ) : null}
 
       <div className="flex justify-end gap-2 pt-2">

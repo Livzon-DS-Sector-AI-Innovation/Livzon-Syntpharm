@@ -29,9 +29,10 @@ describe('QC设备台账（/quality/qc-equipment）数据接线与核心交互�
     // 主标题通过 PageHeader 渲染真 <h1>
     expect(screen.getByRole('heading', { level: 1, name: 'QC设备台账' })).toBeInTheDocument()
 
-    // 默认在用设备展示，退役设备隐藏
+    // 默认在用设备展示，退役设备隐藏，且顶部 6 张状态卡包含「其他」
     expect(await screen.findByText('QC-011')).toBeInTheDocument()
     expect(screen.getByText('赛多利斯分析天平')).toBeInTheDocument()
+    expect(screen.getByText('其他')).toBeInTheDocument()
     expect(screen.queryByText('QC-099')).not.toBeInTheDocument()
 
     const initialReqs = recorder.byPath('/api/v1/quality/qc-equipment/equipments')
@@ -78,19 +79,24 @@ describe('QC设备台账（/quality/qc-equipment）数据接线与核心交互�
 
     await waitFor(() => {
       expect(recorder.byPath('/api/v1/quality/qc-equipment/dashboard').length).toBeGreaterThanOrEqual(1)
+      expect(recorder.byPath('/api/v1/quality/qc-equipment/settings').length).toBeGreaterThanOrEqual(1)
     })
     expect(
       recorder.byPath('/api/v1/quality/qc-equipment/dashboard')[0].searchParams.get('cal_type'),
     ).toBe('external')
     expect(await screen.findByText(/实物送外提前 60 天/)).toBeInTheDocument()
+    // ISS-04：weekly_mon 正确显示为「每周一」；ISS-14(3) 含「未设日期」卡片；ISS-10 含配置提醒规则按钮
+    expect(screen.getByText(/每周一/)).toBeInTheDocument()
+    expect(screen.getByText('未设日期')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /配置提醒规则/ })).toBeInTheDocument()
 
     unmount()
 
-    // 内部校准看板
+    // 内部校准看板 + planned_state URL 筛选透传（ISS-09）
     recorder.clear()
     setTestNavigation({
       pathname: '/quality/qc-equipment',
-      search: 'tab=dashboard&qcd_cal_type=internal',
+      search: 'tab=dashboard&qcd_cal_type=internal&qcd_planned_state=plan_overdue',
     })
     const { unmount: unmountInternal } = renderWithProviders(<QcEquipmentPage />)
 
@@ -98,7 +104,11 @@ describe('QC设备台账（/quality/qc-equipment）数据接线与核心交互�
       expect(
         recorder
           .byPath('/api/v1/quality/qc-equipment/dashboard')
-          .some((r) => r.searchParams.get('cal_type') === 'internal'),
+          .some(
+            (r) =>
+              r.searchParams.get('cal_type') === 'internal' &&
+              r.searchParams.get('planned_state') === 'plan_overdue',
+          ),
       ).toBe(true)
     })
 

@@ -10,6 +10,7 @@ import type {
   QcEquipmentItem,
   QcEquipmentListPayload,
   QcEquipmentListQuery,
+  QcEquipmentSettingsPayload,
   QcExportTaskStatus,
   QcImportBatchStatus,
   QcImportRowItem,
@@ -72,6 +73,10 @@ export async function fetchQcEquipmentViewClient(): Promise<QcUserViewItem> {
 
 export async function fetchQcEquipmentLocationsClient(): Promise<QcLocationNode[]> {
   return apiGet<QcLocationNode[]>(`${BASE}/locations`)
+}
+
+export async function fetchQcEquipmentSettingsClient(): Promise<QcEquipmentSettingsPayload> {
+  return apiGet<QcEquipmentSettingsPayload>(`${BASE}/settings`)
 }
 
 export async function fetchQcEquipmentAuditLogsClient(params: {

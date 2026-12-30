@@ -8,8 +8,10 @@ import {
   Checkbox,
   Col,
   DatePicker,
+  Divider,
   Form,
   Input,
+  InputNumber,
   Modal,
   Popconfirm,
   Row,
@@ -44,7 +46,7 @@ import { DataUnavailable } from '@/components/common/DataUnavailable'
 import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
 import PersonSelect, { type PickedPerson } from '@/components/common/PersonSelect'
 import { UserLabel } from '@/components/common/UserAvatar'
-import { StatCard, StatRow } from '@/components/ui'
+import { StatCard } from '@/components/ui'
 import { useListRefresh } from '@/hooks/useListRefresh'
 import { usePermission } from '@/hooks/usePermission'
 import { usePollingJob, type PollingJobState } from '@/hooks/usePollingJob'
@@ -104,25 +106,42 @@ const DEFAULT_FILTERS = {
   keyword: '',
   include_retired: false,
   statuses: [] as string[],
+  equipment_code: '',
+  name: '',
   team_dept_id: '',
   location_id: '',
   owner_user_id: '',
-  need_ext_calibration: '',
-  is_ext_physical_send: '',
-  need_int_calibration: '',
-  ext_due_state: '',
-  int_due_state: '',
   manufacturer: '',
   model_spec: '',
   serial_no: '',
   asset_no: '',
+  remarks: '',
+  commissioning_from: '',
+  commissioning_to: '',
+  need_ext_calibration: '',
+  is_ext_physical_send: '',
+  ext_cal_cycle_months: '',
+  ext_due_state: '',
   ext_cal_agency: '',
   ext_cal_basis: '',
-  int_cal_basis: '',
+  ext_cal_params: '',
+  last_ext_from: '',
+  last_ext_to: '',
   ext_next_from: '',
   ext_next_to: '',
+  ext_planned_from: '',
+  ext_planned_to: '',
+  need_int_calibration: '',
+  int_cal_cycle_months: '',
+  int_due_state: '',
+  int_cal_basis: '',
+  int_cal_params: '',
+  last_int_from: '',
+  last_int_to: '',
   int_next_from: '',
   int_next_to: '',
+  int_planned_from: '',
+  int_planned_to: '',
   sort_by: 'equipment_code',
   sort_order: 'asc',
   page: 1,
@@ -164,29 +183,51 @@ export function EquipmentLedgerTab() {
 
   const listParams = useMemo<QcEquipmentListQuery>(() => {
     const parseTriBool = (v: string) => (v === 'true' ? true : v === 'false' ? false : undefined)
+    const parseOptInt = (v: string) => {
+      if (!v) return undefined
+      const n = Number(v)
+      return Number.isInteger(n) && n >= 1 ? n : undefined
+    }
     return {
       keyword: filters.keyword || undefined,
       include_retired: filters.include_retired,
       statuses: filters.statuses.length > 0 ? [...filters.statuses] : undefined,
+      equipment_code: filters.equipment_code || undefined,
+      name: filters.name || undefined,
       team_dept_id: filters.team_dept_id || undefined,
       location_id: filters.location_id || undefined,
       owner_user_id: filters.owner_user_id || undefined,
-      need_ext_calibration: parseTriBool(filters.need_ext_calibration),
-      is_ext_physical_send: parseTriBool(filters.is_ext_physical_send),
-      need_int_calibration: parseTriBool(filters.need_int_calibration),
-      ext_due_state: filters.ext_due_state || undefined,
-      int_due_state: filters.int_due_state || undefined,
       manufacturer: filters.manufacturer || undefined,
       model_spec: filters.model_spec || undefined,
       serial_no: filters.serial_no || undefined,
       asset_no: filters.asset_no || undefined,
+      remarks: filters.remarks || undefined,
+      commissioning_from: filters.commissioning_from || undefined,
+      commissioning_to: filters.commissioning_to || undefined,
+      need_ext_calibration: parseTriBool(filters.need_ext_calibration),
+      is_ext_physical_send: parseTriBool(filters.is_ext_physical_send),
+      ext_cal_cycle_months: parseOptInt(filters.ext_cal_cycle_months),
+      ext_due_state: filters.ext_due_state || undefined,
       ext_cal_agency: filters.ext_cal_agency || undefined,
       ext_cal_basis: filters.ext_cal_basis || undefined,
-      int_cal_basis: filters.int_cal_basis || undefined,
+      ext_cal_params: filters.ext_cal_params || undefined,
+      last_ext_from: filters.last_ext_from || undefined,
+      last_ext_to: filters.last_ext_to || undefined,
       ext_next_from: filters.ext_next_from || undefined,
       ext_next_to: filters.ext_next_to || undefined,
+      ext_planned_from: filters.ext_planned_from || undefined,
+      ext_planned_to: filters.ext_planned_to || undefined,
+      need_int_calibration: parseTriBool(filters.need_int_calibration),
+      int_cal_cycle_months: parseOptInt(filters.int_cal_cycle_months),
+      int_due_state: filters.int_due_state || undefined,
+      int_cal_basis: filters.int_cal_basis || undefined,
+      int_cal_params: filters.int_cal_params || undefined,
+      last_int_from: filters.last_int_from || undefined,
+      last_int_to: filters.last_int_to || undefined,
       int_next_from: filters.int_next_from || undefined,
       int_next_to: filters.int_next_to || undefined,
+      int_planned_from: filters.int_planned_from || undefined,
+      int_planned_to: filters.int_planned_to || undefined,
       sort_by: filters.sort_by || 'equipment_code',
       sort_order: filters.sort_order === 'desc' ? 'desc' : 'asc',
       page: filters.page,
@@ -282,24 +323,51 @@ export function EquipmentLedgerTab() {
     }
     setCreatingExport(true)
     try {
+      const isFiltered = scope === 'filtered'
       const task = await createQcEquipmentExportAction({
         mode: 'ledger',
         use_user_view: true,
         columns: visibleColumnKeys,
         selected_ids: scope === 'selected' ? selectedRowKeys : [],
-        keyword: scope === 'filtered' ? (listParams.keyword ?? null) : null,
-        include_retired: scope === 'filtered' ? Boolean(listParams.include_retired) : true,
-        statuses: scope === 'filtered' ? (listParams.statuses ?? []) : [],
-        team_dept_id: scope === 'filtered' ? (listParams.team_dept_id ?? null) : null,
-        location_id: scope === 'filtered' ? (listParams.location_id ?? null) : null,
-        owner_user_id: scope === 'filtered' ? (listParams.owner_user_id ?? null) : null,
-        need_ext_calibration: scope === 'filtered' ? (listParams.need_ext_calibration ?? null) : null,
-        is_ext_physical_send: scope === 'filtered' ? (listParams.is_ext_physical_send ?? null) : null,
-        need_int_calibration: scope === 'filtered' ? (listParams.need_int_calibration ?? null) : null,
-        ext_next_from: scope === 'filtered' ? (listParams.ext_next_from ?? null) : null,
-        ext_next_to: scope === 'filtered' ? (listParams.ext_next_to ?? null) : null,
-        int_next_from: scope === 'filtered' ? (listParams.int_next_from ?? null) : null,
-        int_next_to: scope === 'filtered' ? (listParams.int_next_to ?? null) : null,
+        keyword: isFiltered ? (listParams.keyword ?? null) : null,
+        include_retired: isFiltered ? Boolean(listParams.include_retired) : true,
+        statuses: isFiltered ? (listParams.statuses ?? []) : [],
+        equipment_code: isFiltered ? (listParams.equipment_code ?? null) : null,
+        name: isFiltered ? (listParams.name ?? null) : null,
+        manufacturer: isFiltered ? (listParams.manufacturer ?? null) : null,
+        model_spec: isFiltered ? (listParams.model_spec ?? null) : null,
+        serial_no: isFiltered ? (listParams.serial_no ?? null) : null,
+        asset_no: isFiltered ? (listParams.asset_no ?? null) : null,
+        ext_cal_agency: isFiltered ? (listParams.ext_cal_agency ?? null) : null,
+        ext_cal_basis: isFiltered ? (listParams.ext_cal_basis ?? null) : null,
+        ext_cal_params: isFiltered ? (listParams.ext_cal_params ?? null) : null,
+        int_cal_basis: isFiltered ? (listParams.int_cal_basis ?? null) : null,
+        int_cal_params: isFiltered ? (listParams.int_cal_params ?? null) : null,
+        remarks: isFiltered ? (listParams.remarks ?? null) : null,
+        team_dept_id: isFiltered ? (listParams.team_dept_id ?? null) : null,
+        location_id: isFiltered ? (listParams.location_id ?? null) : null,
+        owner_user_id: isFiltered ? (listParams.owner_user_id ?? null) : null,
+        need_ext_calibration: isFiltered ? (listParams.need_ext_calibration ?? null) : null,
+        is_ext_physical_send: isFiltered ? (listParams.is_ext_physical_send ?? null) : null,
+        need_int_calibration: isFiltered ? (listParams.need_int_calibration ?? null) : null,
+        ext_cal_cycle_months: isFiltered ? (listParams.ext_cal_cycle_months ?? null) : null,
+        int_cal_cycle_months: isFiltered ? (listParams.int_cal_cycle_months ?? null) : null,
+        ext_due_state: isFiltered ? (listParams.ext_due_state ?? null) : null,
+        int_due_state: isFiltered ? (listParams.int_due_state ?? null) : null,
+        commissioning_from: isFiltered ? (listParams.commissioning_from ?? null) : null,
+        commissioning_to: isFiltered ? (listParams.commissioning_to ?? null) : null,
+        last_ext_from: isFiltered ? (listParams.last_ext_from ?? null) : null,
+        last_ext_to: isFiltered ? (listParams.last_ext_to ?? null) : null,
+        ext_next_from: isFiltered ? (listParams.ext_next_from ?? null) : null,
+        ext_next_to: isFiltered ? (listParams.ext_next_to ?? null) : null,
+        ext_planned_from: isFiltered ? (listParams.ext_planned_from ?? null) : null,
+        ext_planned_to: isFiltered ? (listParams.ext_planned_to ?? null) : null,
+        last_int_from: isFiltered ? (listParams.last_int_from ?? null) : null,
+        last_int_to: isFiltered ? (listParams.last_int_to ?? null) : null,
+        int_next_from: isFiltered ? (listParams.int_next_from ?? null) : null,
+        int_next_to: isFiltered ? (listParams.int_next_to ?? null) : null,
+        int_planned_from: isFiltered ? (listParams.int_planned_from ?? null) : null,
+        int_planned_to: isFiltered ? (listParams.int_planned_to ?? null) : null,
         sort_by: listParams.sort_by ?? null,
         sort_order: listParams.sort_order ?? 'asc',
       })
@@ -530,13 +598,14 @@ export function EquipmentLedgerTab() {
   return (
     <div className="space-y-4">
       {summary ? (
-        <StatRow columns={5}>
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
           <StatCard label="在用设备总数" value={summary.total_active} tone="brand" hint="不含退役设备" />
           <StatCard label="正常" value={summary.normal} tone="success" />
           <StatCard label="运行" value={summary.running} tone="brand" />
           <StatCard label="维修" value={summary.maintenance} tone="warning" />
+          <StatCard label="其他" value={summary.other} />
           <StatCard label="退役（归档）" value={summary.retired} hint="默认隐藏，编号锁定" />
-        </StatRow>
+        </div>
       ) : null}
 
       {exportTaskId ? (
@@ -663,7 +732,26 @@ export function EquipmentLedgerTab() {
 
         {advancedOpen ? (
           <div className="mt-4 border-t border-[var(--ant-color-border-secondary)] pt-4">
+            <Divider titlePlacement="left" plain style={{ marginTop: 0, marginBottom: 12 }}>
+              基础与归属信息
+            </Divider>
             <Row gutter={[12, 12]}>
+              <Col xs={24} sm={12} md={6}>
+                <Input
+                  allowClear
+                  placeholder="设备编号"
+                  value={filters.equipment_code}
+                  onChange={(e) => setFilters({ equipment_code: e.target.value, page: 1 })}
+                />
+              </Col>
+              <Col xs={24} sm={12} md={6}>
+                <Input
+                  allowClear
+                  placeholder="设备名称"
+                  value={filters.name}
+                  onChange={(e) => setFilters({ name: e.target.value, page: 1 })}
+                />
+              </Col>
               <Col xs={24} sm={12} md={6}>
                 <Select
                   mode="multiple"
@@ -700,40 +788,87 @@ export function EquipmentLedgerTab() {
                 <PersonSelect
                   allowClear
                   value={filters.owner_user_id || undefined}
-                  placeholder="按负责人筛选"
+                  placeholder="按 QC 负责人筛选"
                   onChange={(person: PickedPerson | null) =>
                     setFilters({ owner_user_id: person?.id ?? '', page: 1 })
                   }
                 />
               </Col>
               <Col xs={24} sm={12} md={6}>
-                <Select
+                <Input
                   allowClear
-                  className="w-full"
-                  placeholder="外校到期状态"
-                  value={filters.ext_due_state || undefined}
-                  options={[
-                    { value: 'overdue', label: '外校已超期' },
-                    { value: 'due_soon', label: '外校即将到期' },
-                    { value: 'normal', label: '外校正常' },
-                    { value: 'not_required', label: '免外校' },
-                  ]}
-                  onChange={(val) => setFilters({ ext_due_state: val ?? '', page: 1 })}
+                  placeholder="生产厂家"
+                  value={filters.manufacturer}
+                  onChange={(e) => setFilters({ manufacturer: e.target.value, page: 1 })}
                 />
               </Col>
+              <Col xs={24} sm={12} md={6}>
+                <Input
+                  allowClear
+                  placeholder="规格型号"
+                  value={filters.model_spec}
+                  onChange={(e) => setFilters({ model_spec: e.target.value, page: 1 })}
+                />
+              </Col>
+              <Col xs={24} sm={12} md={6}>
+                <Input
+                  allowClear
+                  placeholder="出厂编号/序列号"
+                  value={filters.serial_no}
+                  onChange={(e) => setFilters({ serial_no: e.target.value, page: 1 })}
+                />
+              </Col>
+              <Col xs={24} sm={12} md={6}>
+                <Input
+                  allowClear
+                  placeholder="固定资产编号"
+                  value={filters.asset_no}
+                  onChange={(e) => setFilters({ asset_no: e.target.value, page: 1 })}
+                />
+              </Col>
+              <Col xs={24} sm={12} md={6}>
+                <DatePicker.RangePicker
+                  className="w-full"
+                  placeholder={['启用日期起', '启用日期止']}
+                  value={
+                    filters.commissioning_from && filters.commissioning_to
+                      ? [dayjs(filters.commissioning_from), dayjs(filters.commissioning_to)]
+                      : null
+                  }
+                  onChange={(dates) =>
+                    setFilters({
+                      commissioning_from: dates?.[0]?.format('YYYY-MM-DD') ?? '',
+                      commissioning_to: dates?.[1]?.format('YYYY-MM-DD') ?? '',
+                      page: 1,
+                    })
+                  }
+                />
+              </Col>
+              <Col xs={24} sm={12} md={6}>
+                <Input
+                  allowClear
+                  placeholder="备注"
+                  value={filters.remarks}
+                  onChange={(e) => setFilters({ remarks: e.target.value, page: 1 })}
+                />
+              </Col>
+            </Row>
+
+            <Divider titlePlacement="left" plain style={{ marginTop: 12, marginBottom: 12 }}>
+              外部校准筛选
+            </Divider>
+            <Row gutter={[12, 12]}>
               <Col xs={24} sm={12} md={6}>
                 <Select
                   allowClear
                   className="w-full"
-                  placeholder="内校到期状态"
-                  value={filters.int_due_state || undefined}
+                  placeholder="是否需要外校"
+                  value={filters.need_ext_calibration || undefined}
                   options={[
-                    { value: 'overdue', label: '内校已超期' },
-                    { value: 'due_soon', label: '内校即将到期' },
-                    { value: 'normal', label: '内校正常' },
-                    { value: 'not_required', label: '免内校' },
+                    { value: 'true', label: '需要外校' },
+                    { value: 'false', label: '免外校' },
                   ]}
-                  onChange={(val) => setFilters({ int_due_state: val ?? '', page: 1 })}
+                  onChange={(val) => setFilters({ need_ext_calibration: val ?? '', page: 1 })}
                 />
               </Col>
               <Col xs={24} sm={12} md={6}>
@@ -750,6 +885,32 @@ export function EquipmentLedgerTab() {
                 />
               </Col>
               <Col xs={24} sm={12} md={6}>
+                <Select
+                  allowClear
+                  className="w-full"
+                  placeholder="外校到期状态"
+                  value={filters.ext_due_state || undefined}
+                  options={[
+                    { value: 'overdue', label: '外校已超期' },
+                    { value: 'due_soon', label: '外校即将到期' },
+                    { value: 'normal', label: '外校正常' },
+                    { value: 'unset', label: '外校未设日期' },
+                    { value: 'not_required', label: '免外校' },
+                  ]}
+                  onChange={(val) => setFilters({ ext_due_state: val ?? '', page: 1 })}
+                />
+              </Col>
+              <Col xs={24} sm={12} md={6}>
+                <InputNumber
+                  min={1}
+                  max={240}
+                  className="w-full"
+                  placeholder="外校周期（月）"
+                  value={filters.ext_cal_cycle_months ? Number(filters.ext_cal_cycle_months) : null}
+                  onChange={(v) => setFilters({ ext_cal_cycle_months: v ? String(v) : '', page: 1 })}
+                />
+              </Col>
+              <Col xs={24} sm={12} md={6}>
                 <Input
                   allowClear
                   placeholder="外部校准机构"
@@ -760,17 +921,35 @@ export function EquipmentLedgerTab() {
               <Col xs={24} sm={12} md={6}>
                 <Input
                   allowClear
-                  placeholder="生产厂家"
-                  value={filters.manufacturer}
-                  onChange={(e) => setFilters({ manufacturer: e.target.value, page: 1 })}
+                  placeholder="外部校准依据"
+                  value={filters.ext_cal_basis}
+                  onChange={(e) => setFilters({ ext_cal_basis: e.target.value, page: 1 })}
                 />
               </Col>
               <Col xs={24} sm={12} md={6}>
                 <Input
                   allowClear
-                  placeholder="外部校准依据"
-                  value={filters.ext_cal_basis}
-                  onChange={(e) => setFilters({ ext_cal_basis: e.target.value, page: 1 })}
+                  placeholder="外部校准参数"
+                  value={filters.ext_cal_params}
+                  onChange={(e) => setFilters({ ext_cal_params: e.target.value, page: 1 })}
+                />
+              </Col>
+              <Col xs={24} sm={12} md={6}>
+                <DatePicker.RangePicker
+                  className="w-full"
+                  placeholder={['上次外校起', '上次外校止']}
+                  value={
+                    filters.last_ext_from && filters.last_ext_to
+                      ? [dayjs(filters.last_ext_from), dayjs(filters.last_ext_to)]
+                      : null
+                  }
+                  onChange={(dates) =>
+                    setFilters({
+                      last_ext_from: dates?.[0]?.format('YYYY-MM-DD') ?? '',
+                      last_ext_to: dates?.[1]?.format('YYYY-MM-DD') ?? '',
+                      page: 1,
+                    })
+                  }
                 />
               </Col>
               <Col xs={24} sm={12} md={6}>
@@ -794,6 +973,103 @@ export function EquipmentLedgerTab() {
               <Col xs={24} sm={12} md={6}>
                 <DatePicker.RangePicker
                   className="w-full"
+                  placeholder={['外校计划日起', '外校计划日止']}
+                  value={
+                    filters.ext_planned_from && filters.ext_planned_to
+                      ? [dayjs(filters.ext_planned_from), dayjs(filters.ext_planned_to)]
+                      : null
+                  }
+                  onChange={(dates) =>
+                    setFilters({
+                      ext_planned_from: dates?.[0]?.format('YYYY-MM-DD') ?? '',
+                      ext_planned_to: dates?.[1]?.format('YYYY-MM-DD') ?? '',
+                      page: 1,
+                    })
+                  }
+                />
+              </Col>
+            </Row>
+
+            <Divider titlePlacement="left" plain style={{ marginTop: 12, marginBottom: 12 }}>
+              内部校准筛选
+            </Divider>
+            <Row gutter={[12, 12]}>
+              <Col xs={24} sm={12} md={6}>
+                <Select
+                  allowClear
+                  className="w-full"
+                  placeholder="是否需要内校"
+                  value={filters.need_int_calibration || undefined}
+                  options={[
+                    { value: 'true', label: '需要内校' },
+                    { value: 'false', label: '免内校' },
+                  ]}
+                  onChange={(val) => setFilters({ need_int_calibration: val ?? '', page: 1 })}
+                />
+              </Col>
+              <Col xs={24} sm={12} md={6}>
+                <Select
+                  allowClear
+                  className="w-full"
+                  placeholder="内校到期状态"
+                  value={filters.int_due_state || undefined}
+                  options={[
+                    { value: 'overdue', label: '内校已超期' },
+                    { value: 'due_soon', label: '内校即将到期' },
+                    { value: 'normal', label: '内校正常' },
+                    { value: 'unset', label: '内校未设日期' },
+                    { value: 'not_required', label: '免内校' },
+                  ]}
+                  onChange={(val) => setFilters({ int_due_state: val ?? '', page: 1 })}
+                />
+              </Col>
+              <Col xs={24} sm={12} md={6}>
+                <InputNumber
+                  min={1}
+                  max={240}
+                  className="w-full"
+                  placeholder="内校周期（月）"
+                  value={filters.int_cal_cycle_months ? Number(filters.int_cal_cycle_months) : null}
+                  onChange={(v) => setFilters({ int_cal_cycle_months: v ? String(v) : '', page: 1 })}
+                />
+              </Col>
+              <Col xs={24} sm={12} md={6}>
+                <Input
+                  allowClear
+                  placeholder="内部校准依据"
+                  value={filters.int_cal_basis}
+                  onChange={(e) => setFilters({ int_cal_basis: e.target.value, page: 1 })}
+                />
+              </Col>
+              <Col xs={24} sm={12} md={6}>
+                <Input
+                  allowClear
+                  placeholder="内部校准参数"
+                  value={filters.int_cal_params}
+                  onChange={(e) => setFilters({ int_cal_params: e.target.value, page: 1 })}
+                />
+              </Col>
+              <Col xs={24} sm={12} md={6}>
+                <DatePicker.RangePicker
+                  className="w-full"
+                  placeholder={['上次内校起', '上次内校止']}
+                  value={
+                    filters.last_int_from && filters.last_int_to
+                      ? [dayjs(filters.last_int_from), dayjs(filters.last_int_to)]
+                      : null
+                  }
+                  onChange={(dates) =>
+                    setFilters({
+                      last_int_from: dates?.[0]?.format('YYYY-MM-DD') ?? '',
+                      last_int_to: dates?.[1]?.format('YYYY-MM-DD') ?? '',
+                      page: 1,
+                    })
+                  }
+                />
+              </Col>
+              <Col xs={24} sm={12} md={6}>
+                <DatePicker.RangePicker
+                  className="w-full"
                   placeholder={['下次内校起', '下次内校止']}
                   value={
                     filters.int_next_from && filters.int_next_to
@@ -804,6 +1080,24 @@ export function EquipmentLedgerTab() {
                     setFilters({
                       int_next_from: dates?.[0]?.format('YYYY-MM-DD') ?? '',
                       int_next_to: dates?.[1]?.format('YYYY-MM-DD') ?? '',
+                      page: 1,
+                    })
+                  }
+                />
+              </Col>
+              <Col xs={24} sm={12} md={6}>
+                <DatePicker.RangePicker
+                  className="w-full"
+                  placeholder={['内校计划日起', '内校计划日止']}
+                  value={
+                    filters.int_planned_from && filters.int_planned_to
+                      ? [dayjs(filters.int_planned_from), dayjs(filters.int_planned_to)]
+                      : null
+                  }
+                  onChange={(dates) =>
+                    setFilters({
+                      int_planned_from: dates?.[0]?.format('YYYY-MM-DD') ?? '',
+                      int_planned_to: dates?.[1]?.format('YYYY-MM-DD') ?? '',
                       page: 1,
                     })
                   }

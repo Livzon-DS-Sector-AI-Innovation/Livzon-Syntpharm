@@ -36,6 +36,7 @@ export const queryKeys = {
     params.length > 0 ? ['qc-equipment-recipients', ...params] : ['qc-equipment-recipients'],
   qcEquipmentView: ['qc-equipment-view'] as QueryKey,
   qcEquipmentLocations: ['qc-equipment-locations'] as QueryKey,
+  qcEquipmentSettings: ['qc-equipment-settings'] as QueryKey,
   qcEquipmentImportBatch: (batchId?: string | null): QueryKey =>
     batchId ? ['qc-equipment-import-batch', batchId] : ['qc-equipment-import-batch'],
   qcEquipmentImportRows: (...params: unknown[]): QueryKey =>

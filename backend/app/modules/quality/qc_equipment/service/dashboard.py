@@ -15,6 +15,7 @@ from app.modules.quality.qc_equipment.schemas import (
     QcCalibrationSideStats,
 )
 from app.modules.quality.qc_equipment.service.ledger import compute_calibration_state, today_shanghai
+from app.modules.quality.qc_equipment.service.reminder import resolve_recipients_for_equipment
 from app.modules.quality.qc_equipment.service.settings import load_qc_equipment_settings
 from app.modules.quality.qc_equipment.service.team_scope import TeamEditScope
 
@@ -23,8 +24,10 @@ async def get_calibration_dashboard(
     db: AsyncSession,
     *,
     scope: TeamEditScope,
+    current_user_id: uuid.UUID,
     cal_type: CalibrationType = "external",
     due_state: str | None = None,
+    planned_state: str | None = None,
     keyword: str | None = None,
     team_dept_id: uuid.UUID | None = None,
     is_ext_physical_send: bool | None = None,
@@ -51,6 +54,8 @@ async def get_calibration_dashboard(
         is_ext_physical_send=is_ext_physical_send if cal_type == "external" else None,
         ext_due_state=due_state if cal_type == "external" else None,
         int_due_state=due_state if cal_type == "internal" else None,
+        ext_planned_state=planned_state if cal_type == "external" else None,
+        int_planned_state=planned_state if cal_type == "internal" else None,
     )
 
     sort_col = "next_ext_cal_date" if cal_type == "external" else "next_int_cal_date"
@@ -67,8 +72,15 @@ async def get_calibration_dashboard(
         sort_order="asc",
     )
 
+    # 批量预加载启用的提醒接收人规则（零 N+1），按每行计算 can_schedule
+    active_recipients = await repo.list_recipients(db, active_only=True)
+
     items: list[QcCalibrationDashboardItem] = []
     for eq in rows:
+        can_edit_row = scope.has_update_permission and scope.can_edit_equipment(eq)
+        resolved_ids = resolve_recipients_for_equipment(eq, cal_type=cal_type, active_recipients=active_recipients)
+        can_schedule_row = can_edit_row or (current_user_id in resolved_ids)
+
         if cal_type == "external":
             lead_days = settings.ext_physical_remind_days if eq.is_ext_physical_send else settings.ext_remind_days
             days_rem, state, plan_state = compute_calibration_state(
@@ -106,7 +118,8 @@ async def get_calibration_dashboard(
                     planned_note=eq.ext_planned_note,
                     planned_state=plan_state,
                     last_reminded_at=eq.ext_last_reminded_at,
-                    can_edit=scope.can_edit_equipment(eq),
+                    can_edit=can_edit_row,
+                    can_schedule=can_schedule_row,
                 )
             )
         else:
@@ -146,7 +159,8 @@ async def get_calibration_dashboard(
                     planned_note=eq.int_planned_note,
                     planned_state=plan_state,
                     last_reminded_at=eq.int_last_reminded_at,
-                    can_edit=scope.can_edit_equipment(eq),
+                    can_edit=can_edit_row,
+                    can_schedule=can_schedule_row,
                 )
             )
 

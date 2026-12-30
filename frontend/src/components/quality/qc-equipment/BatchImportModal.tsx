@@ -19,6 +19,7 @@ import { DownloadOutlined, InboxOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { confirmQcEquipmentImportAction, uploadQcEquipmentImportAction } from '@/actions/qc-equipment'
 import { useAppError } from '@/components/common/AppErrorProvider'
+import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
 import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { usePollingJob, type PollingJobState } from '@/hooks/usePollingJob'
 import {
@@ -57,6 +58,7 @@ export function BatchImportModal({ open, onClose, onImported }: BatchImportModal
   const [error, setError] = useState<unknown>(null)
   const [rowStatusFilter, setRowStatusFilter] = useState<string>('all')
   const [rowPage, setRowPage] = useState(1)
+  const [defaultTeamDeptId, setDefaultTeamDeptId] = useState<string | undefined>(undefined)
 
   const fetchBatchAsJob = useCallback(async (id: string) => {
     const batch = await fetchQcImportBatchClient(id)
@@ -92,6 +94,7 @@ export function BatchImportModal({ open, onClose, onImported }: BatchImportModal
     setError(null)
     setRowStatusFilter('all')
     setRowPage(1)
+    setDefaultTeamDeptId(undefined)
   }
 
   const handleClose = () => {
@@ -105,6 +108,9 @@ export function BatchImportModal({ open, onClose, onImported }: BatchImportModal
     try {
       const formData = new FormData()
       formData.append('file', file)
+      if (defaultTeamDeptId) {
+        formData.append('default_team_dept_id', defaultTeamDeptId)
+      }
       const created = await uploadQcEquipmentImportAction(formData)
       setBatchId(created.id)
       setStartedAt(Date.now())
@@ -164,13 +170,27 @@ export function BatchImportModal({ open, onClose, onImported }: BatchImportModal
 
       {!batchId ? (
         <Space orientation="vertical" size="middle" className="w-full">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-sm text-[var(--ant-color-text-secondary)]">
               支持下载标准模板填写，也兼容直接上传现行 15 列《化测仪器校准清单》Excel。
             </span>
             <Button icon={<DownloadOutlined />} href={getQcTemplateDownloadUrl()}>
               下载标准导入模板
             </Button>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-sm">默认归属班组（选填）：</span>
+            <div className="w-64">
+              <DepartmentTreeSelect
+                allowClear
+                value={defaultTeamDeptId}
+                placeholder="Excel 无班组列时自动套用"
+                onChange={(val) => setDefaultTeamDeptId(val || undefined)}
+              />
+            </div>
+            <span className="text-xs text-[var(--ant-color-text-tertiary)]">
+              留空时若 Excel 无「归属班组」列，系统将自动尝试按工作表名匹配部门树
+            </span>
           </div>
           <Upload.Dragger
             accept=".xlsx,.xlsm"

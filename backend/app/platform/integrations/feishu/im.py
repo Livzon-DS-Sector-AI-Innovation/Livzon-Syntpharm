@@ -141,6 +141,32 @@ def build_callback_status_card_content(
     )
 
 
+def build_callback_status_card_v2_dict(
+    *,
+    title: str,
+    markdown: str,
+    status_text: str,
+    header_template: str = "green",
+) -> dict[str, Any]:
+    """构造飞书 Card JSON 2.0 状态回写卡片（供 card.action.trigger 原地刷新使用）."""
+    return {
+        "schema": "2.0",
+        "config": {"update_multi": True},
+        "header": {
+            "template": header_template,
+            "title": {"tag": "plain_text", "content": title},
+        },
+        "body": {
+            "direction": "vertical",
+            "elements": [
+                {"tag": "markdown", "content": markdown},
+                {"tag": "hr"},
+                {"tag": "markdown", "content": status_text},
+            ],
+        },
+    }
+
+
 def build_form_callback_card_dict(
     *,
     title: str,
@@ -156,7 +182,7 @@ def build_form_callback_card_dict(
     header_template: str = "orange",
     detail_url: str | None = None,
 ) -> dict[str, Any]:
-    """构造飞书表单交互卡片（支持卡片内直接选日期并提交回调）."""
+    """构造纯飞书 Card JSON 2.0 表单交互卡片（支持卡片内直选日期提交回调并原地刷新）."""
     form_elements: list[dict[str, Any]] = [
         {
             "tag": "date_picker",
@@ -175,15 +201,19 @@ def build_form_callback_card_dict(
             "name": "submit_btn",
             "text": {"tag": "plain_text", "content": submit_label},
             "type": "primary",
-            "action_type": "form_submit",
             "form_action_type": "submit",
-            "value": {
-                "action_id": action_id,
-                "action_key": action_key,
-            },
+            "behaviors": [
+                {
+                    "type": "callback",
+                    "value": {
+                        "action_id": action_id,
+                        "action_key": action_key,
+                    },
+                }
+            ],
         },
     ]
-    elements: list[dict[str, Any]] = [
+    body_elements: list[dict[str, Any]] = [
         {"tag": "markdown", "content": markdown},
         {"tag": "hr"},
         {
@@ -193,26 +223,33 @@ def build_form_callback_card_dict(
         },
     ]
     if detail_url:
-        elements.append(
+        body_elements.append(
             {
-                "tag": "action",
-                "actions": [
+                "tag": "button",
+                "text": {"tag": "plain_text", "content": "打开 QC 设备台账"},
+                "type": "default",
+                "behaviors": [
                     {
-                        "tag": "button",
-                        "text": {"tag": "plain_text", "content": "打开 QC 设备台账"},
-                        "type": "default",
-                        "url": detail_url,
+                        "type": "open_url",
+                        "default_url": detail_url,
+                        "pc_url": "",
+                        "ios_url": "",
+                        "android_url": "",
                     }
                 ],
             }
         )
     return {
-        "config": {"wide_screen_mode": True},
+        "schema": "2.0",
+        "config": {"update_multi": True},
         "header": {
             "template": header_template,
             "title": {"tag": "plain_text", "content": title},
         },
-        "elements": elements,
+        "body": {
+            "direction": "vertical",
+            "elements": body_elements,
+        },
     }
 
 

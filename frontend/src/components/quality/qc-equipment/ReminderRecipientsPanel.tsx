@@ -5,13 +5,13 @@ import { Button, Form, Input, Modal, Popconfirm, Select, Space, Switch, Table, T
 import { PlusOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import {
-  createQcReminderRecipientAction,
+  batchCreateQcReminderRecipientsAction,
   deleteQcReminderRecipientAction,
   updateQcReminderRecipientAction,
 } from '@/actions/qc-equipment'
 import { useAppError } from '@/components/common/AppErrorProvider'
 import DepartmentTreeSelect, { type PickedDepartment } from '@/components/common/DepartmentTreeSelect'
-import PersonSelect, { type PickedPerson } from '@/components/common/PersonSelect'
+import PersonSelect, { PersonMultiSelect, type PickedPerson } from '@/components/common/PersonSelect'
 import { UserLabel } from '@/components/common/UserAvatar'
 import { DataUnavailable } from '@/components/common/DataUnavailable'
 import { ErrorAlert } from '@/components/common/ErrorAlert'
@@ -25,8 +25,10 @@ interface ReminderRecipientsPanelProps {
 }
 
 export function ReminderRecipientsPanel({ canManage }: ReminderRecipientsPanelProps) {
-  const { message } = useAppError()
+  const { message, showError } = useAppError()
   const [modalOpen, setModalOpen] = useState(false)
+  const [editingItem, setEditingItem] = useState<QcReminderRecipientItem | null>(null)
+  const [selectedPersons, setSelectedPersons] = useState<PickedPerson[]>([])
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<unknown>(null)
   const [form] = Form.useForm()
@@ -34,39 +36,91 @@ export function ReminderRecipientsPanel({ canManage }: ReminderRecipientsPanelPr
 
   const scopeType = Form.useWatch('scope_type', form) as 'team' | 'global_engineering' | undefined
   const teamName = Form.useWatch('team_name', form) as string | undefined
-  const userName = Form.useWatch('user_name', form) as string | undefined
+  const editUserName = Form.useWatch('user_name', form) as string | undefined
 
   const query = useQuery({
     queryKey: queryKeys.qcEquipmentRecipients(),
     queryFn: () => fetchQcEquipmentRecipientsClient(),
   })
 
-  const handleCreate = async (values: {
+  const refreshAll = async () => {
+    await refresh([queryKeys.qcEquipmentRecipients(), queryKeys.qcEquipmentAuditLogs()])
+  }
+
+  const openCreateModal = () => {
+    setEditingItem(null)
+    setSelectedPersons([])
+    setSubmitError(null)
+    form.resetFields()
+    form.setFieldsValue({ scope_type: 'team', cal_type: 'all', role_tag: 'qc_owner' })
+    setModalOpen(true)
+  }
+
+  const openEditModal = (record: QcReminderRecipientItem) => {
+    setEditingItem(record)
+    setSelectedPersons([])
+    setSubmitError(null)
+    form.setFieldsValue({
+      scope_type: record.scope_type,
+      team_dept_id: record.team_dept_id ?? undefined,
+      team_name: record.team_name ?? undefined,
+      cal_type: record.cal_type,
+      role_tag: record.role_tag,
+      user_id: record.user_id,
+      user_name: record.user_name,
+    })
+    setModalOpen(true)
+  }
+
+  const handleSubmit = async (values: {
     scope_type: 'team' | 'global_engineering'
     team_dept_id?: string | null
     team_name?: string | null
     cal_type: 'all' | 'external' | 'internal'
     role_tag: 'qc_owner' | 'engineering_calibrator'
-    user_id: string
-    user_name: string
+    user_id?: string
+    user_name?: string
   }) => {
     setSubmitting(true)
     setSubmitError(null)
     try {
-      await createQcReminderRecipientAction({
-        scope_type: values.scope_type,
-        team_dept_id: values.scope_type === 'team' ? (values.team_dept_id ?? null) : null,
-        team_name: values.scope_type === 'team' ? (values.team_name ?? null) : null,
-        cal_type: values.cal_type,
-        role_tag: values.role_tag,
-        user_id: values.user_id,
-        user_name: values.user_name,
-        is_active: true,
-      })
-      message.success('提醒接收人已添加')
+      if (editingItem) {
+        await updateQcReminderRecipientAction(editingItem.id, {
+          scope_type: values.scope_type,
+          team_dept_id: values.scope_type === 'team' ? (values.team_dept_id ?? null) : null,
+          team_name: values.scope_type === 'team' ? (values.team_name ?? null) : null,
+          cal_type: values.cal_type,
+          role_tag: values.role_tag,
+          user_id: values.user_id,
+          user_name: values.user_name,
+        })
+        message.success('提醒接收人规则已更新')
+      } else {
+        if (selectedPersons.length === 0) {
+          message.warning('请至少选择一名已绑定飞书的接收人')
+          setSubmitting(false)
+          return
+        }
+        const created = await batchCreateQcReminderRecipientsAction({
+          scope_type: values.scope_type,
+          team_dept_id: values.scope_type === 'team' ? (values.team_dept_id ?? null) : null,
+          team_name: values.scope_type === 'team' ? (values.team_name ?? null) : null,
+          cal_type: values.cal_type,
+          role_tag: values.role_tag,
+          users: selectedPersons.map((p) => ({ user_id: p.id, user_name: p.name })),
+          is_active: true,
+        })
+        if (created.length === 0) {
+          message.info('所选人员规则均已存在，未重复添加')
+        } else {
+          message.success(`已添加 ${created.length} 条提醒接收人规则`)
+        }
+      }
       form.resetFields()
+      setSelectedPersons([])
+      setEditingItem(null)
       setModalOpen(false)
-      await refresh([queryKeys.qcEquipmentRecipients()])
+      await refreshAll()
     } catch (err) {
       setSubmitError(err)
     } finally {
@@ -78,9 +132,9 @@ export function ReminderRecipientsPanel({ canManage }: ReminderRecipientsPanelPr
     try {
       await updateQcReminderRecipientAction(item.id, { is_active: active })
       message.success(active ? '已启用' : '已停用')
-      await refresh([queryKeys.qcEquipmentRecipients()])
-    } catch {
-      message.error('更新失败')
+      await refreshAll()
+    } catch (err) {
+      showError(err)
     }
   }
 
@@ -88,9 +142,9 @@ export function ReminderRecipientsPanel({ canManage }: ReminderRecipientsPanelPr
     try {
       await deleteQcReminderRecipientAction(id)
       message.success('已删除接收人配置')
-      await refresh([queryKeys.qcEquipmentRecipients()])
-    } catch {
-      message.error('删除失败')
+      await refreshAll()
+    } catch (err) {
+      showError(err)
     }
   }
 
@@ -100,21 +154,13 @@ export function ReminderRecipientsPanel({ canManage }: ReminderRecipientsPanelPr
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm text-[var(--ant-color-text-secondary)]">
-          推送时自动合并「设备自身 QC 负责人 + 所属班组配置人 + 全局设备工程部校准人」（自动去重）。提醒天数与定时时间请在「质量管理 → 模块配置」维护。
+          推送时自动合并「设备自身 QC 负责人 + 所属班组配置人 + 全局设备工程部校准人」（自动去重）。提前提醒天数与复催频次可在「校准到期看板 → 配置提醒规则」维护。
         </span>
         {canManage ? (
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            onClick={() => {
-              form.setFieldsValue({ scope_type: 'team', cal_type: 'all', role_tag: 'qc_owner' })
-              setSubmitError(null)
-              setModalOpen(true)
-            }}
-          >
-            新增接收人规则
+          <Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal}>
+            新增接收人规则（支持多选）
           </Button>
         ) : null}
       </div>
@@ -173,13 +219,18 @@ export function ReminderRecipientsPanel({ canManage }: ReminderRecipientsPanelPr
                 {
                   title: '操作',
                   key: 'actions',
-                  width: 90,
+                  width: 130,
                   render: (_: unknown, record: QcReminderRecipientItem) => (
-                    <Popconfirm title="确认删除此接收人规则？" onConfirm={() => void handleDelete(record.id)}>
-                      <Button type="link" danger size="small">
-                        删除
+                    <Space size={4}>
+                      <Button type="link" size="small" onClick={() => openEditModal(record)}>
+                        编辑
                       </Button>
-                    </Popconfirm>
+                      <Popconfirm title="确认删除此接收人规则？" onConfirm={() => void handleDelete(record.id)}>
+                        <Button type="link" danger size="small">
+                          删除
+                        </Button>
+                      </Popconfirm>
+                    </Space>
                   ),
                 },
               ]
@@ -189,13 +240,13 @@ export function ReminderRecipientsPanel({ canManage }: ReminderRecipientsPanelPr
 
       <Modal
         open={modalOpen}
-        title="新增校准提醒接收人规则"
+        title={editingItem ? '编辑校准提醒接收人规则' : '新增校准提醒接收人规则（支持多选）'}
         onCancel={() => setModalOpen(false)}
         footer={null}
         destroyOnHidden
       >
         {submitError ? <ErrorAlert error={submitError} className="mb-3" /> : null}
-        <Form form={form} layout="vertical" onFinish={handleCreate}>
+        <Form form={form} layout="vertical" onFinish={handleSubmit}>
           <Form.Item name="scope_type" label="规则范围" rules={[{ required: true }]}>
             <Select
               options={[
@@ -241,29 +292,45 @@ export function ReminderRecipientsPanel({ canManage }: ReminderRecipientsPanelPr
               ]}
             />
           </Form.Item>
-          <Form.Item
-            name="user_id"
-            label="飞书接收人"
-            rules={[{ required: true, message: '请选择已绑定飞书的接收人' }]}
-            getValueFromEvent={(p: PickedPerson | null) => p?.id ?? null}
-          >
-            <PersonSelect
-              feishuBoundOnly
-              label={userName}
-              placeholder="搜索选择接收人"
-              onSelect={(person) => {
-                form.setFieldValue('user_name', person?.name ?? '')
-              }}
-            />
-          </Form.Item>
-          <Form.Item name="user_name" hidden>
-            <Input />
-          </Form.Item>
+
+          {editingItem ? (
+            <>
+              <Form.Item
+                name="user_id"
+                label="飞书接收人"
+                rules={[{ required: true, message: '请选择已绑定飞书的接收人' }]}
+                getValueFromEvent={(p: PickedPerson | null) => p?.id ?? null}
+              >
+                <PersonSelect
+                  feishuBoundOnly
+                  label={editUserName}
+                  placeholder="搜索选择接收人"
+                  onSelect={(person) => {
+                    form.setFieldValue('user_name', person?.name ?? '')
+                  }}
+                />
+              </Form.Item>
+              <Form.Item name="user_name" hidden>
+                <Input />
+              </Form.Item>
+            </>
+          ) : (
+            <Form.Item label="飞书接收人（可多选）" required>
+              <PersonMultiSelect
+                feishuBoundOnly
+                value={selectedPersons.map((p) => p.id)}
+                labels={selectedPersons.map((p) => p.name)}
+                placeholder="搜索姓名，可一次多选批量添加"
+                onChange={(persons) => setSelectedPersons(persons)}
+              />
+            </Form.Item>
+          )}
+
           <div className="flex justify-end">
             <Space>
               <Button onClick={() => setModalOpen(false)}>取消</Button>
               <Button type="primary" htmlType="submit" loading={submitting}>
-                确认添加
+                {editingItem ? '保存修改' : '确认批量添加'}
               </Button>
             </Space>
           </div>
