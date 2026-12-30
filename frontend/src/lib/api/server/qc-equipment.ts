@@ -6,6 +6,7 @@ import { apiFetch, unwrapResponse } from '@/lib/api/server/base'
 import type {
   QcEquipmentActionPayload,
   QcEquipmentActionResponse,
+  QcEquipmentCalibrationRecordInput,
   QcEquipmentCreateInput,
   QcEquipmentDetailResponse,
   QcEquipmentItem,
@@ -83,6 +84,20 @@ export async function scheduleQcEquipmentCalibration(
     method: 'POST',
     body: JSON.stringify(input),
   })
+  return unwrapResponse(raw) as QcEquipmentItem
+}
+
+export async function recordQcEquipmentCalibration(
+  equipmentId: string,
+  input: QcEquipmentCalibrationRecordInput,
+): Promise<QcEquipmentItem> {
+  const raw = await apiFetch<QcEquipmentDetailResponse>(
+    `${BASE}/equipments/${equipmentId}/calibration-record`,
+    {
+      method: 'POST',
+      body: JSON.stringify(input),
+    },
+  )
   return unwrapResponse(raw) as QcEquipmentItem
 }
 

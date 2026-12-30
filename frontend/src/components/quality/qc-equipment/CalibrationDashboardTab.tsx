@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Alert,
   Button,
@@ -52,6 +52,7 @@ import { EquipmentDetailDrawer } from './EquipmentDetailDrawer'
 import { EquipmentFormModal } from './EquipmentFormModal'
 import { ReminderSettingsModal } from './ReminderSettingsModal'
 import { ScheduleCalibrationModal } from './ScheduleCalibrationModal'
+import { UpdateCalibrationModal } from './UpdateCalibrationModal'
 
 function mapExportToPollingState(task: QcExportTaskStatus): PollingJobState<QcExportTaskStatus> {
   const isRunning = task.status === 'pending' || task.status === 'running'
@@ -92,9 +93,37 @@ export function CalibrationDashboardTab() {
   const [pushing, setPushing] = useState(false)
   const [detailId, setDetailId] = useState<string | null>(null)
   const [scheduleTarget, setScheduleTarget] = useState<QcCalibrationDashboardItem | null>(null)
+  const [calRecordTarget, setCalRecordTarget] = useState<QcCalibrationDashboardItem | null>(null)
   const [editingItem, setEditingItem] = useState<QcEquipmentItem | null>(null)
   const [editModalOpen, setEditModalOpen] = useState(false)
   const [settingsModalOpen, setSettingsModalOpen] = useState(false)
+
+  // 搜索防抖草稿（派生状态，无 useEffect + setState）
+  const [keywordDraft, setKeywordDraft] = useState<{ base: string; value: string } | null>(null)
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const displayedKeyword =
+    keywordDraft && keywordDraft.base === filters.keyword ? keywordDraft.value : filters.keyword
+
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
+    }
+  }, [])
+
+  const handleKeywordChange = (nextValue: string) => {
+    const base = filters.keyword
+    setKeywordDraft({ base, value: nextValue })
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
+    debounceTimerRef.current = setTimeout(() => {
+      setFilters({ keyword: nextValue, page: 1 })
+    }, 300)
+  }
+
+  const handleKeywordSearch = (nextValue: string) => {
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
+    setKeywordDraft(null)
+    setFilters({ keyword: nextValue, page: 1 })
+  }
 
   // 异步导出状态
   const [exportTaskId, setExportTaskId] = useState<string | null>(null)
@@ -211,7 +240,7 @@ export function CalibrationDashboardTab() {
     [calType, invalidateDashboard, message, showError],
   )
 
-  const handleExportDue = async (scope: 'filtered' | 'selected') => {
+  const handleExportDue = async (scope: 'filtered' | 'selected' | 'alert') => {
     if (scope === 'selected' && selectedRowKeys.length === 0) {
       message.warning('请先勾选需要导出的设备')
       return
@@ -219,17 +248,25 @@ export function CalibrationDashboardTab() {
     setCreatingExport(true)
     try {
       const isFiltered = scope === 'filtered'
+      const isAlert = scope === 'alert'
+      const preserveCommonFilters = isFiltered || isAlert
       const task = await createQcEquipmentExportAction({
         mode: calType === 'external' ? 'due_external' : 'due_internal',
         use_user_view: false,
         include_retired: false,
         selected_ids: scope === 'selected' ? selectedRowKeys : [],
-        keyword: isFiltered ? filters.keyword || null : null,
-        team_dept_id: isFiltered ? filters.team_dept_id || null : null,
-        due_state: isFiltered ? (filters.due_state === 'all' ? null : filters.due_state) : null,
+        keyword: preserveCommonFilters ? filters.keyword || null : null,
+        team_dept_id: preserveCommonFilters ? filters.team_dept_id || null : null,
+        due_state: isAlert
+          ? 'alert'
+          : isFiltered
+            ? filters.due_state === 'all'
+              ? null
+              : filters.due_state
+            : null,
         planned_state: isFiltered ? (plannedStateParam ?? null) : null,
         is_ext_physical_send:
-          isFiltered && calType === 'external'
+          preserveCommonFilters && calType === 'external'
             ? filters.is_ext_physical_send === 'true'
               ? true
               : filters.is_ext_physical_send === 'false'
@@ -240,7 +277,7 @@ export function CalibrationDashboardTab() {
       })
       setExportTaskId(task.id)
       setExportStartedAt(Date.now())
-      message.info('已提交校准到期清单导出任务')
+      message.info(isAlert ? '已提交超期/临期预警清单导出任务' : '已提交校准到期清单导出任务')
     } catch (err) {
       showError(err)
     } finally {
@@ -252,6 +289,10 @@ export function CalibrationDashboardTab() {
   const activeStats = calType === 'external' ? payload?.external_stats : payload?.internal_stats
   const items = payload?.items ?? []
   const total = dashboardQuery.data?.meta?.total ?? 0
+  const extPhysicalDays =
+    payload?.config.ext_physical_remind_days ?? settingsQuery.data?.ext_physical_remind_days ?? 60
+  const extNormalDays =
+    payload?.config.ext_remind_days ?? settingsQuery.data?.ext_remind_days ?? 30
 
   const columns = useMemo<TableColumnsType<QcCalibrationDashboardItem>>(
     () => [
@@ -288,8 +329,13 @@ export function CalibrationDashboardTab() {
             {
               title: '实物送外',
               dataIndex: 'is_ext_physical_send',
-              width: 100,
-              render: (v: boolean) => (v ? <Tag color="warning">送外(60天)</Tag> : <Tag>常规(30天)</Tag>),
+              width: 110,
+              render: (v: boolean, record: QcCalibrationDashboardItem) =>
+                v ? (
+                  <Tag color="warning">送外({record.lead_days}天)</Tag>
+                ) : (
+                  <Tag>常规({record.lead_days}天)</Tag>
+                ),
             },
           ]
         : []),
@@ -354,14 +400,25 @@ export function CalibrationDashboardTab() {
                 标记安排
               </Button>
             </Tooltip>
-            {canUpdate ? (
-              <Tooltip title={record.can_edit ? undefined : '仅本班组维护人或管理员可编辑'}>
-                <Button
-                  type="link"
-                  size="small"
-                  disabled={!record.can_edit}
-                  onClick={() => void handleOpenEdit(record.equipment_id)}
-                >
+            {canUpdate && record.can_edit ? (
+              <Button
+                type="link"
+                size="small"
+                onClick={() => void handleOpenEdit(record.equipment_id)}
+              >
+                更新日期
+              </Button>
+            ) : !record.can_edit && record.can_schedule ? (
+              <Button
+                type="link"
+                size="small"
+                onClick={() => setCalRecordTarget(record)}
+              >
+                回填校准
+              </Button>
+            ) : canUpdate ? (
+              <Tooltip title="仅本班组维护人、管理员或该方向校准提醒接收人可更新">
+                <Button type="link" size="small" disabled>
                   更新日期
                 </Button>
               </Tooltip>
@@ -455,6 +512,15 @@ export function CalibrationDashboardTab() {
           ) : null}
           {canExport ? (
             <>
+              <Button
+                type="primary"
+                ghost
+                icon={<DownloadOutlined />}
+                loading={creatingExport}
+                onClick={() => void handleExportDue('alert')}
+              >
+                导出超期/临期清单
+              </Button>
               <Button
                 icon={<DownloadOutlined />}
                 loading={creatingExport}
@@ -575,15 +641,16 @@ export function CalibrationDashboardTab() {
             allowClear
             className="w-64"
             placeholder="搜索编号 / 设备名称 / 依据"
-            value={filters.keyword}
-            onChange={(e) => setFilters({ keyword: e.target.value, page: 1 })}
-            onSearch={(val) => setFilters({ keyword: val, page: 1 })}
+            value={displayedKeyword}
+            onChange={(e) => handleKeywordChange(e.target.value)}
+            onSearch={handleKeywordSearch}
           />
           <Select
-            className="w-40"
+            className="w-48"
             value={filters.due_state}
             options={[
               { value: 'all', label: '全部到期状态' },
+              { value: 'alert', label: '待校准预警（超期+临期）' },
               { value: 'overdue', label: '已超期' },
               { value: 'due_soon', label: '即将到期' },
               { value: 'normal', label: '正常' },
@@ -613,12 +680,12 @@ export function CalibrationDashboardTab() {
           {calType === 'external' ? (
             <Select
               allowClear
-              className="w-44"
+              className="w-48"
               placeholder="实物送外方式"
               value={filters.is_ext_physical_send || undefined}
               options={[
-                { value: 'true', label: '实物送外（60天）' },
-                { value: 'false', label: '常规现场（30天）' },
+                { value: 'true', label: `实物送外（${extPhysicalDays}天）` },
+                { value: 'false', label: `常规现场（${extNormalDays}天）` },
               ]}
               onChange={(val) => setFilters({ is_ext_physical_send: val ?? '', page: 1 })}
             />
@@ -672,6 +739,17 @@ export function CalibrationDashboardTab() {
         onClose={() => setScheduleTarget(null)}
         onSuccess={() => {
           setScheduleTarget(null)
+          void invalidateDashboard()
+        }}
+      />
+
+      <UpdateCalibrationModal
+        open={Boolean(calRecordTarget)}
+        record={calRecordTarget}
+        calType={calType}
+        onClose={() => setCalRecordTarget(null)}
+        onSuccess={() => {
+          setCalRecordTarget(null)
           void invalidateDashboard()
         }}
       />

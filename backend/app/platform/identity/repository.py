@@ -654,9 +654,10 @@ class FeishuCardActionRepository:
         *,
         equipment_id: str,
         cal_type: str,
+        exclude_action_id: UUID | None = None,
         summary: str = "已在系统标记已安排校准",
     ) -> int:
-        """作废同一设备同一校准类型所有待处理卡片动作."""
+        """作废同一设备同一校准类型所有历史与当轮待处理卡片动作（按主键序 + skip_locked 防 AB-BA 死锁）."""
         conditions = [
             FeishuCardAction.is_deleted == False,  # noqa: E712
             FeishuCardAction.status == "pending",
@@ -664,7 +665,14 @@ class FeishuCardActionRepository:
             FeishuCardAction.business_ref["equipment_id"].astext == equipment_id,
             FeishuCardAction.business_ref["cal_type"].astext == cal_type,
         ]
-        result = await session.execute(select(FeishuCardAction).where(*conditions).with_for_update())
+        if exclude_action_id is not None:
+            conditions.append(FeishuCardAction.id != exclude_action_id)
+        result = await session.execute(
+            select(FeishuCardAction)
+            .where(*conditions)
+            .order_by(FeishuCardAction.id.asc())
+            .with_for_update(skip_locked=True)
+        )
         actions = list(result.scalars().all())
         for act in actions:
             act.status = "superseded"

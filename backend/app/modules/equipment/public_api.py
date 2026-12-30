@@ -150,3 +150,40 @@ async def get_location_tree(db: AsyncSession) -> list[dict[str, Any]]:
 
     roots = await service.get_location_tree(db)
     return [_serialize(root) for root in roots]
+
+
+async def expand_location_subtree_ids(db: AsyncSession, location_id: uuid.UUID) -> set[uuid.UUID]:
+    """按位置 UUID 展开自身及全部后代位置 UUID 集合（适配 get_location_tree 字符串 ID，保底包含自身）."""
+    roots = await get_location_tree(db)
+    target = str(location_id)
+    found_node: dict[str, Any] | None = None
+
+    def _find(nodes: list[dict[str, Any]]) -> dict[str, Any] | None:
+        for node in nodes:
+            if str(node.get("id") or "") == target:
+                return node
+            children = node.get("children") or []
+            if children:
+                hit = _find(children)
+                if hit is not None:
+                    return hit
+        return None
+
+    found_node = _find(roots)
+    if found_node is None:
+        return {location_id}
+
+    result_ids: set[uuid.UUID] = {location_id}
+
+    def _collect(node: dict[str, Any]) -> None:
+        raw_id = str(node.get("id") or "")
+        if raw_id:
+            try:
+                result_ids.add(uuid.UUID(raw_id))
+            except ValueError:
+                pass
+        for child in node.get("children") or []:
+            _collect(child)
+
+    _collect(found_node)
+    return result_ids

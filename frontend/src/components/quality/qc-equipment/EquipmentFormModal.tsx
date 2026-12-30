@@ -391,7 +391,11 @@ function EquipmentFormBody({
           </Form.Item>
         </Col>
         <Col span={6}>
-          <Form.Item name="is_ext_physical_send" label="实物需送外校准（提前60天）" valuePropName="checked">
+          <Form.Item
+            name="is_ext_physical_send"
+            label={`实物需送外校准（提前${qcSettings?.ext_physical_remind_days ?? 60}天）`}
+            valuePropName="checked"
+          >
             <Switch disabled={!needExt} checkedChildren="送外" unCheckedChildren="现场" />
           </Form.Item>
         </Col>

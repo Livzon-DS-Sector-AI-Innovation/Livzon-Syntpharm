@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Alert,
   Button,
@@ -53,6 +53,7 @@ import { usePollingJob, type PollingJobState } from '@/hooks/usePollingJob'
 import { useUrlFilterState } from '@/hooks/useUrlFilterState'
 import {
   fetchQcEquipmentLocationsClient,
+  fetchQcEquipmentSettingsClient,
   fetchQcEquipmentViewClient,
   fetchQcEquipmentsClient,
   fetchQcExportTaskClient,
@@ -102,6 +103,11 @@ function mapExportToPollingState(task: QcExportTaskStatus): PollingJobState<QcEx
   }
 }
 
+function orderColumnsByCanonical(keys: string[]): string[] {
+  const selected = new Set(keys)
+  return ALL_QC_COLUMN_KEYS.filter((k) => selected.has(k))
+}
+
 const DEFAULT_FILTERS = {
   keyword: '',
   include_retired: false,
@@ -121,7 +127,7 @@ const DEFAULT_FILTERS = {
   need_ext_calibration: '',
   is_ext_physical_send: '',
   ext_cal_cycle_months: '',
-  ext_due_state: '',
+  ext_due_states: [] as string[],
   ext_cal_agency: '',
   ext_cal_basis: '',
   ext_cal_params: '',
@@ -133,7 +139,7 @@ const DEFAULT_FILTERS = {
   ext_planned_to: '',
   need_int_calibration: '',
   int_cal_cycle_months: '',
-  int_due_state: '',
+  int_due_states: [] as string[],
   int_cal_basis: '',
   int_cal_params: '',
   last_int_from: '',
@@ -165,6 +171,39 @@ export function EquipmentLedgerTab() {
   const [formOpen, setFormOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<QcEquipmentItem | null>(null)
   const [importOpen, setImportOpen] = useState(false)
+
+  // 搜索防抖草稿（派生状态，无 useEffect + setState）
+  const [keywordDraft, setKeywordDraft] = useState<{ base: string; value: string } | null>(null)
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const displayedKeyword =
+    keywordDraft && keywordDraft.base === filters.keyword ? keywordDraft.value : filters.keyword
+
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
+    }
+  }, [])
+
+  const handleKeywordChange = (nextValue: string) => {
+    const base = filters.keyword
+    setKeywordDraft({ base, value: nextValue })
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
+    debounceTimerRef.current = setTimeout(() => {
+      setFilters({ keyword: nextValue, page: 1 })
+    }, 300)
+  }
+
+  const handleKeywordSearch = (nextValue: string) => {
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
+    setKeywordDraft(null)
+    setFilters({ keyword: nextValue, page: 1 })
+  }
+
+  const handleResetFilters = () => {
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
+    setKeywordDraft(null)
+    resetFilters()
+  }
 
   // 自定义列弹窗
   const [columnModalOpen, setColumnModalOpen] = useState(false)
@@ -207,7 +246,7 @@ export function EquipmentLedgerTab() {
       need_ext_calibration: parseTriBool(filters.need_ext_calibration),
       is_ext_physical_send: parseTriBool(filters.is_ext_physical_send),
       ext_cal_cycle_months: parseOptInt(filters.ext_cal_cycle_months),
-      ext_due_state: filters.ext_due_state || undefined,
+      ext_due_states: filters.ext_due_states.length > 0 ? [...filters.ext_due_states] : undefined,
       ext_cal_agency: filters.ext_cal_agency || undefined,
       ext_cal_basis: filters.ext_cal_basis || undefined,
       ext_cal_params: filters.ext_cal_params || undefined,
@@ -219,7 +258,7 @@ export function EquipmentLedgerTab() {
       ext_planned_to: filters.ext_planned_to || undefined,
       need_int_calibration: parseTriBool(filters.need_int_calibration),
       int_cal_cycle_months: parseOptInt(filters.int_cal_cycle_months),
-      int_due_state: filters.int_due_state || undefined,
+      int_due_states: filters.int_due_states.length > 0 ? [...filters.int_due_states] : undefined,
       int_cal_basis: filters.int_cal_basis || undefined,
       int_cal_params: filters.int_cal_params || undefined,
       last_int_from: filters.last_int_from || undefined,
@@ -251,6 +290,14 @@ export function EquipmentLedgerTab() {
     queryFn: fetchQcEquipmentLocationsClient,
     staleTime: 60_000,
   })
+
+  const settingsQuery = useQuery({
+    queryKey: queryKeys.qcEquipmentSettings,
+    queryFn: fetchQcEquipmentSettingsClient,
+    staleTime: 60_000,
+  })
+  const extPhysicalDays = settingsQuery.data?.ext_physical_remind_days ?? 60
+  const extNormalDays = settingsQuery.data?.ext_remind_days ?? 30
 
   const locationOptions = useMemo(
     () => toLocationOptions(locationQuery.data ?? []),
@@ -352,8 +399,10 @@ export function EquipmentLedgerTab() {
         need_int_calibration: isFiltered ? (listParams.need_int_calibration ?? null) : null,
         ext_cal_cycle_months: isFiltered ? (listParams.ext_cal_cycle_months ?? null) : null,
         int_cal_cycle_months: isFiltered ? (listParams.int_cal_cycle_months ?? null) : null,
-        ext_due_state: isFiltered ? (listParams.ext_due_state ?? null) : null,
-        int_due_state: isFiltered ? (listParams.int_due_state ?? null) : null,
+        ext_due_state: null,
+        ext_due_states: isFiltered ? (listParams.ext_due_states ?? []) : [],
+        int_due_state: null,
+        int_due_states: isFiltered ? (listParams.int_due_states ?? []) : [],
         commissioning_from: isFiltered ? (listParams.commissioning_from ?? null) : null,
         commissioning_to: isFiltered ? (listParams.commissioning_to ?? null) : null,
         last_ext_from: isFiltered ? (listParams.last_ext_from ?? null) : null,
@@ -382,13 +431,14 @@ export function EquipmentLedgerTab() {
   }
 
   const handleSaveView = async () => {
-    if (draftColumns.length === 0) {
+    const ordered = orderColumnsByCanonical(draftColumns)
+    if (ordered.length === 0) {
       message.warning('请至少保留一列')
       return
     }
     setSavingView(true)
     try {
-      await saveQcEquipmentUserViewAction({ visible_columns: draftColumns })
+      await saveQcEquipmentUserViewAction({ visible_columns: ordered })
       message.success('个人列视图已保存')
       setColumnModalOpen(false)
       await refresh([queryKeys.qcEquipmentView])
@@ -579,14 +629,25 @@ export function EquipmentLedgerTab() {
     handleDelete,
   ])
 
-  const handleTableChange: TableProps<QcEquipmentItem>['onChange'] = (pagination, _filters, sorter) => {
+  const handleTableChange: TableProps<QcEquipmentItem>['onChange'] = (
+    pagination,
+    _filters,
+    sorter,
+    extra,
+  ) => {
     const patch: Partial<typeof DEFAULT_FILTERS> = {
       page: pagination.current ?? 1,
       page_size: pagination.pageSize ?? 20,
     }
-    if (!Array.isArray(sorter) && sorter.field) {
-      patch.sort_by = String(sorter.field)
-      patch.sort_order = sorter.order === 'descend' ? 'desc' : 'asc'
+    if (extra.action === 'sort' && !Array.isArray(sorter)) {
+      if (sorter.order && sorter.field) {
+        patch.sort_by = String(sorter.field)
+        patch.sort_order = sorter.order === 'descend' ? 'desc' : 'asc'
+      } else {
+        patch.sort_by = 'equipment_code'
+        patch.sort_order = 'asc'
+      }
+      patch.page = 1
     }
     setFilters(patch)
   }
@@ -658,9 +719,9 @@ export function EquipmentLedgerTab() {
               allowClear
               className="w-72"
               placeholder="搜索编号 / 名称 / 型号 / 厂家 / 序列号 / 资产号"
-              value={filters.keyword}
-              onChange={(e) => setFilters({ keyword: e.target.value, page: 1 })}
-              onSearch={(val) => setFilters({ keyword: val, page: 1 })}
+              value={displayedKeyword}
+              onChange={(e) => handleKeywordChange(e.target.value)}
+              onSearch={handleKeywordSearch}
             />
             <Space size={6}>
               <span className="text-sm text-[var(--ant-color-text-secondary)]">显示退役设备</span>
@@ -676,7 +737,7 @@ export function EquipmentLedgerTab() {
             >
               {advancedOpen ? '收起高级筛选' : '高级筛选'}
             </Button>
-            <Button onClick={resetFilters}>重置筛选</Button>
+            <Button onClick={handleResetFilters}>重置筛选</Button>
           </Space>
 
           <Space wrap>
@@ -878,18 +939,19 @@ export function EquipmentLedgerTab() {
                   placeholder="是否实物送外"
                   value={filters.is_ext_physical_send || undefined}
                   options={[
-                    { value: 'true', label: '实物送外（提前60天）' },
-                    { value: 'false', label: '非实物送外（提前30天）' },
+                    { value: 'true', label: `实物送外（提前${extPhysicalDays}天）` },
+                    { value: 'false', label: `非实物送外（提前${extNormalDays}天）` },
                   ]}
                   onChange={(val) => setFilters({ is_ext_physical_send: val ?? '', page: 1 })}
                 />
               </Col>
               <Col xs={24} sm={12} md={6}>
                 <Select
+                  mode="multiple"
                   allowClear
                   className="w-full"
-                  placeholder="外校到期状态"
-                  value={filters.ext_due_state || undefined}
+                  placeholder="外校到期状态（可多选）"
+                  value={filters.ext_due_states}
                   options={[
                     { value: 'overdue', label: '外校已超期' },
                     { value: 'due_soon', label: '外校即将到期' },
@@ -897,7 +959,7 @@ export function EquipmentLedgerTab() {
                     { value: 'unset', label: '外校未设日期' },
                     { value: 'not_required', label: '免外校' },
                   ]}
-                  onChange={(val) => setFilters({ ext_due_state: val ?? '', page: 1 })}
+                  onChange={(vals) => setFilters({ ext_due_states: vals, page: 1 })}
                 />
               </Col>
               <Col xs={24} sm={12} md={6}>
@@ -1009,10 +1071,11 @@ export function EquipmentLedgerTab() {
               </Col>
               <Col xs={24} sm={12} md={6}>
                 <Select
+                  mode="multiple"
                   allowClear
                   className="w-full"
-                  placeholder="内校到期状态"
-                  value={filters.int_due_state || undefined}
+                  placeholder="内校到期状态（可多选）"
+                  value={filters.int_due_states}
                   options={[
                     { value: 'overdue', label: '内校已超期' },
                     { value: 'due_soon', label: '内校即将到期' },
@@ -1020,7 +1083,7 @@ export function EquipmentLedgerTab() {
                     { value: 'unset', label: '内校未设日期' },
                     { value: 'not_required', label: '免内校' },
                   ]}
-                  onChange={(val) => setFilters({ int_due_state: val ?? '', page: 1 })}
+                  onChange={(vals) => setFilters({ int_due_states: vals, page: 1 })}
                 />
               </Col>
               <Col xs={24} sm={12} md={6}>
@@ -1177,7 +1240,7 @@ export function EquipmentLedgerTab() {
         <Checkbox.Group
           className="w-full"
           value={draftColumns}
-          onChange={(vals) => setDraftColumns(vals.map(String))}
+          onChange={(vals) => setDraftColumns(orderColumnsByCanonical(vals.map(String)))}
         >
           <Row gutter={[8, 8]}>
             {QC_EQUIPMENT_COLUMNS.map((col) => (

@@ -12,6 +12,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import PermissionContext
 from app.core.exceptions import BadRequestException, DuplicateException, ForbiddenException
+from app.modules.equipment.models.equipment import Location
+from app.modules.equipment.public_api import expand_location_subtree_ids
+from app.modules.hr.models import HrDepartment
+from app.modules.hr.public_api import expand_department_subtree_ids
 from app.modules.quality.qc_equipment import repository as repo
 from app.modules.quality.qc_equipment.models import (
     QcEquipment,
@@ -20,6 +24,7 @@ from app.modules.quality.qc_equipment.models import (
     QcEquipmentStatus,
 )
 from app.modules.quality.qc_equipment.schemas import (
+    QcEquipmentCalibrationRecordRequest,
     QcEquipmentCreate,
     QcEquipmentReactivateRequest,
     QcEquipmentScheduleRequest,
@@ -612,3 +617,262 @@ async def test_settings_enum_validation_soft_delete_revive_and_audit(db_session:
     )
     assert len(audits) == 1
     assert audits[0].changed_fields and len(audits[0].changed_fields) >= 1
+
+
+async def test_alert_and_multi_due_states_filter_iss16(db_session: AsyncSession) -> None:
+    """ISS-16：验证 alert（overdue OR due_soon）及 ext_due_states 多选并集筛选."""
+    suffix = uuid.uuid4().hex[:6].upper()
+    today = ledger_service.today_shanghai()
+
+    eq_od = QcEquipment(
+        equipment_code=f"QC-A1-{suffix}",
+        name="超期台账设备",
+        status=QcEquipmentStatus.NORMAL.value,
+        need_ext_calibration=True,
+        next_ext_cal_date=today - timedelta(days=3),
+    )
+    eq_soon = QcEquipment(
+        equipment_code=f"QC-A2-{suffix}",
+        name="临期台账设备",
+        status=QcEquipmentStatus.NORMAL.value,
+        need_ext_calibration=True,
+        is_ext_physical_send=True,
+        next_ext_cal_date=today + timedelta(days=45),  # 实物送外 60 天内 -> due_soon
+    )
+    eq_norm = QcEquipment(
+        equipment_code=f"QC-A3-{suffix}",
+        name="正常台账设备",
+        status=QcEquipmentStatus.NORMAL.value,
+        need_ext_calibration=True,
+        is_ext_physical_send=False,
+        next_ext_cal_date=today + timedelta(days=90),
+    )
+    eq_unset = QcEquipment(
+        equipment_code=f"QC-A4-{suffix}",
+        name="未设日期设备",
+        status=QcEquipmentStatus.NORMAL.value,
+        need_ext_calibration=True,
+        next_ext_cal_date=None,
+    )
+    db_session.add_all([eq_od, eq_soon, eq_norm, eq_unset])
+    await db_session.flush()
+    ids = [eq_od.id, eq_soon.id, eq_norm.id, eq_unset.id]
+
+    rows_alert, _ = await repo.list_equipments(
+        db_session,
+        filters=repo.EquipmentListFilters(selected_ids=ids, ext_due_state="alert"),
+        today=today,
+        ext_remind_days=30,
+        ext_physical_remind_days=60,
+        int_remind_days=30,
+    )
+    assert {r.id for r in rows_alert} == {eq_od.id, eq_soon.id}
+
+    rows_multi, _ = await repo.list_equipments(
+        db_session,
+        filters=repo.EquipmentListFilters(selected_ids=ids, ext_due_states=["overdue", "unset"]),
+        today=today,
+        ext_remind_days=30,
+        ext_physical_remind_days=60,
+        int_remind_days=30,
+    )
+    assert {r.id for r in rows_multi} == {eq_od.id, eq_unset.id}
+
+
+async def test_parent_dept_and_location_subtree_expansion_iss17(db_session: AsyncSession) -> None:
+    """ISS-17：按上级部门或上级位置筛选时自动向下递归命中所有子孙节点设备."""
+    suffix = uuid.uuid4().hex[:6]
+    parent_fs_id = f"od_parent_{suffix}"
+    child_fs_id = f"od_child_{suffix}"
+    grand_fs_id = f"od_grand_{suffix}"
+
+    dept_parent = HrDepartment(name=f"质量部_{suffix}", feishu_department_id=parent_fs_id)
+    dept_child = HrDepartment(
+        name=f"QC班组_{suffix}",
+        feishu_department_id=child_fs_id,
+        parent_feishu_department_id=parent_fs_id,
+    )
+    dept_grand = HrDepartment(
+        name=f"化测小组_{suffix}",
+        feishu_department_id=grand_fs_id,
+        parent_feishu_department_id=child_fs_id,
+    )
+    # 孤立部门（无 feishu_department_id）不应被误连进任何父部门子树
+    dept_blank = HrDepartment(name=f"孤立部门_{suffix}", feishu_department_id=None, parent_feishu_department_id="")
+    db_session.add_all([dept_parent, dept_child, dept_grand, dept_blank])
+    await db_session.flush()
+
+    loc_parent = Location(name=f"质检楼_{suffix}", code=f"LOC-P-{suffix}")
+    db_session.add(loc_parent)
+    await db_session.flush()
+    loc_child = Location(name=f"201天平室_{suffix}", code=f"LOC-C-{suffix}", parent_id=loc_parent.id)
+    db_session.add(loc_child)
+    await db_session.flush()
+
+    dept_subtree = await expand_department_subtree_ids(db_session, dept_parent.id)
+    assert set(dept_subtree) == {dept_parent.id, dept_child.id, dept_grand.id}
+    assert dept_blank.id not in dept_subtree
+
+    loc_subtree = await expand_location_subtree_ids(db_session, loc_parent.id)
+    assert set(loc_subtree) == {loc_parent.id, loc_child.id}
+
+    eq = QcEquipment(
+        equipment_code=f"QC-TREE-{suffix.upper()}",
+        name="子树天平",
+        status=QcEquipmentStatus.NORMAL.value,
+        team_dept_id=dept_grand.id,
+        team_name=dept_grand.name,
+        location_id=loc_child.id,
+        location_name=loc_child.name,
+    )
+    db_session.add(eq)
+    await db_session.flush()
+
+    admin_scope = TeamEditScope(
+        is_admin=True,
+        has_active_profile=True,
+        hr_department_ids=frozenset(),
+        department_names=frozenset(),
+    )
+    payload, total = await ledger_service.list_equipments_service(
+        db_session,
+        filters=repo.EquipmentListFilters(team_dept_id=dept_parent.id, location_id=loc_parent.id),
+        scope=admin_scope,
+    )
+    assert total == 1
+    assert payload.items[0].id == eq.id
+
+
+async def test_restricted_calibration_record_and_retired_readonly_iss18_iss20(
+    db_session: AsyncSession,
+) -> None:
+    """ISS-18(方案A) + ISS-20：受限校准结果回填鉴权闭环与退役设备只读守卫."""
+    u_eng = User(name="工程外校员", username=f"eng_rec_{uuid.uuid4().hex[:6]}")
+    u_admin = User(name="台账管理员", username=f"adm_rec_{uuid.uuid4().hex[:6]}")
+    db_session.add_all([u_eng, u_admin])
+    await db_session.flush()
+
+    today = ledger_service.today_shanghai()
+    eq = QcEquipment(
+        equipment_code=f"QC-CAL-{uuid.uuid4().hex[:6].upper()}",
+        name="液相色谱仪",
+        status=QcEquipmentStatus.NORMAL.value,
+        need_ext_calibration=True,
+        ext_cal_cycle_months=12,
+        last_ext_cal_date=today - timedelta(days=360),
+        next_ext_cal_date=today + timedelta(days=5),
+        ext_planned_cal_date=today + timedelta(days=3),
+        ext_planned_at=datetime.now(UTC),
+        need_int_calibration=False,
+    )
+    db_session.add(eq)
+    await db_session.flush()
+
+    db_session.add(
+        QcEquipmentReminderRecipient(
+            scope_type="global_engineering",
+            cal_type="external",
+            role_tag="engineering_calibrator",
+            user_id=u_eng.id,
+            user_name=u_eng.name,
+            is_active=True,
+        )
+    )
+    await db_session.flush()
+
+    eng_scope = TeamEditScope(
+        is_admin=False,
+        has_active_profile=False,
+        hr_department_ids=frozenset(),
+        department_names=frozenset(),
+        has_update_permission=False,
+    )
+    admin_scope = TeamEditScope(
+        is_admin=True,
+        has_active_profile=True,
+        hr_department_ids=frozenset(),
+        department_names=frozenset(),
+        has_update_permission=True,
+    )
+
+    # 1. 工程外校接收人（仅 read 权限）可回填外校结果，自动清零 planned 并记 calibration_update 审计
+    new_next = today + timedelta(days=365)
+    updated = await ledger_service.record_calibration_completion_web(
+        db_session,
+        equipment_id=eq.id,
+        payload=QcEquipmentCalibrationRecordRequest(
+            cal_type="external",
+            last_cal_date=today,
+            next_cal_date=new_next,
+            cal_agency="广东省计量院",
+        ),
+        operator_id=u_eng.id,
+        operator_name=u_eng.name,
+        scope=eng_scope,
+    )
+    assert updated.last_ext_cal_date == today
+    assert updated.next_ext_cal_date == new_next
+    assert updated.ext_cal_agency == "广东省计量院"
+    assert updated.ext_planned_cal_date is None
+
+    audits = list(
+        (
+            await db_session.execute(
+                select(QcEquipmentAuditLog).where(
+                    QcEquipmentAuditLog.equipment_id == eq.id,
+                    QcEquipmentAuditLog.action == "calibration_update",
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    assert len(audits) == 1
+
+    # 2. 越权回填内校方向 -> 403；管理员对免内校设备回填内校 -> 400
+    with pytest.raises(ForbiddenException):
+        await ledger_service.record_calibration_completion_web(
+            db_session,
+            equipment_id=eq.id,
+            payload=QcEquipmentCalibrationRecordRequest(cal_type="internal", last_cal_date=today),
+            operator_id=u_eng.id,
+            operator_name=u_eng.name,
+            scope=eng_scope,
+        )
+    with pytest.raises(BadRequestException, match="免内部校准"):
+        await ledger_service.record_calibration_completion_web(
+            db_session,
+            equipment_id=eq.id,
+            payload=QcEquipmentCalibrationRecordRequest(cal_type="internal", last_cal_date=today),
+            operator_id=u_admin.id,
+            operator_name=u_admin.name,
+            scope=admin_scope,
+        )
+
+    # 3. ISS-20：设备退役后只读，禁止 update_equipment 与 calibration-record 直接编辑
+    await ledger_service.update_equipment(
+        db_session,
+        equipment_id=eq.id,
+        payload=QcEquipmentUpdate(status=QcEquipmentStatus.RETIRED),
+        operator_id=u_admin.id,
+        operator_name=u_admin.name,
+        scope=admin_scope,
+    )
+    with pytest.raises(BadRequestException, match="退役设备历史档案只读"):
+        await ledger_service.update_equipment(
+            db_session,
+            equipment_id=eq.id,
+            payload=QcEquipmentUpdate(remarks="试图修改已退役设备备注"),
+            operator_id=u_admin.id,
+            operator_name=u_admin.name,
+            scope=admin_scope,
+        )
+    with pytest.raises(BadRequestException, match="退役设备历史档案只读"):
+        await ledger_service.record_calibration_completion_web(
+            db_session,
+            equipment_id=eq.id,
+            payload=QcEquipmentCalibrationRecordRequest(cal_type="external", last_cal_date=today),
+            operator_id=u_eng.id,
+            operator_name=u_eng.name,
+            scope=eng_scope,
+        )

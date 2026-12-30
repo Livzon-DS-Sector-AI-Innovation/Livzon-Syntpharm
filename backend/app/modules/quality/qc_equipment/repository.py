@@ -74,7 +74,9 @@ class EquipmentListFilters:
     int_cal_params: str | None = None
     remarks: str | None = None
     team_dept_id: uuid.UUID | None = None
+    team_dept_ids: list[uuid.UUID] = field(default_factory=list)
     location_id: uuid.UUID | None = None
+    location_ids: list[uuid.UUID] = field(default_factory=list)
     owner_user_id: uuid.UUID | None = None
     need_ext_calibration: bool | None = None
     is_ext_physical_send: bool | None = None
@@ -82,7 +84,9 @@ class EquipmentListFilters:
     ext_cal_cycle_months: int | None = None
     int_cal_cycle_months: int | None = None
     ext_due_state: str | None = None
+    ext_due_states: list[str] = field(default_factory=list)
     int_due_state: str | None = None
+    int_due_states: list[str] = field(default_factory=list)
     ext_planned_state: str | None = None
     int_planned_state: str | None = None
     commissioning_from: date | None = None
@@ -172,6 +176,7 @@ def _build_ext_state_predicates(
     return {
         "overdue": overdue,
         "due_soon": due_soon,
+        "alert": alert,
         "normal": normal,
         "unset": unset,
         "not_required": not_required,
@@ -222,6 +227,7 @@ def _build_int_state_predicates(
     return {
         "overdue": overdue,
         "due_soon": due_soon,
+        "alert": alert,
         "normal": normal,
         "unset": unset,
         "not_required": not_required,
@@ -288,9 +294,13 @@ def build_equipment_conditions(
         if val and val.strip():
             conds.append(col.ilike(f"%{_escape_like(val.strip())}%", escape="\\"))
 
-    if filters.team_dept_id is not None:
+    if filters.team_dept_ids:
+        conds.append(QcEquipment.team_dept_id.in_(filters.team_dept_ids))
+    elif filters.team_dept_id is not None:
         conds.append(QcEquipment.team_dept_id == filters.team_dept_id)
-    if filters.location_id is not None:
+    if filters.location_ids:
+        conds.append(QcEquipment.location_id.in_(filters.location_ids))
+    elif filters.location_id is not None:
         conds.append(QcEquipment.location_id == filters.location_id)
     if filters.owner_user_id is not None:
         conds.append(QcEquipment.owner_user_id == filters.owner_user_id)
@@ -334,21 +344,31 @@ def build_equipment_conditions(
     if filters.int_planned_to is not None:
         conds.append(QcEquipment.int_planned_cal_date <= filters.int_planned_to)
 
-    if filters.ext_due_state or filters.ext_planned_state:
+    valid_due_states = ("overdue", "due_soon", "alert", "normal", "unset", "not_required")
+
+    ext_states = list(
+        dict.fromkeys([*(filters.ext_due_states or []), *([filters.ext_due_state] if filters.ext_due_state else [])])
+    )
+    if ext_states or filters.ext_planned_state:
         ext_pred = _build_ext_state_predicates(
             today=today,
             ext_remind_days=ext_remind_days,
             ext_physical_remind_days=ext_physical_remind_days,
         )
-        if filters.ext_due_state in ext_pred:
-            conds.append(ext_pred[filters.ext_due_state])
+        matched_ext = [ext_pred[s] for s in ext_states if s in valid_due_states]
+        if matched_ext:
+            conds.append(or_(*matched_ext))
         if filters.ext_planned_state in ("scheduled", "plan_overdue"):
             conds.append(ext_pred[filters.ext_planned_state])
 
-    if filters.int_due_state or filters.int_planned_state:
+    int_states = list(
+        dict.fromkeys([*(filters.int_due_states or []), *([filters.int_due_state] if filters.int_due_state else [])])
+    )
+    if int_states or filters.int_planned_state:
         int_pred = _build_int_state_predicates(today=today, int_remind_days=int_remind_days)
-        if filters.int_due_state in int_pred:
-            conds.append(int_pred[filters.int_due_state])
+        matched_int = [int_pred[s] for s in int_states if s in valid_due_states]
+        if matched_int:
+            conds.append(or_(*matched_int))
         if filters.int_planned_state in ("scheduled", "plan_overdue"):
             conds.append(int_pred[filters.int_planned_state])
 

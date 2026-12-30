@@ -203,6 +203,17 @@ class QcEquipmentScheduleRequest(BaseModel):
     note: str | None = Field(default=None, max_length=500)
 
 
+class QcEquipmentCalibrationRecordRequest(BaseModel):
+    """受限校准结果回填（仅允许更新对应 cal_type 方向白名单校准字段，禁止触碰主数据）."""
+
+    cal_type: CalibrationType
+    last_cal_date: date | None = None
+    next_cal_date: date | None = None
+    cal_agency: str | None = Field(default=None, max_length=200)
+    cal_basis: str | None = Field(default=None, max_length=500)
+    cal_params: str | None = Field(default=None, max_length=500)
+
+
 class QcEquipmentItem(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -464,7 +475,9 @@ class QcExportCreateRequest(BaseModel):
     is_ext_physical_send: bool | None = None
     need_int_calibration: bool | None = None
     ext_due_state: str | None = None
+    ext_due_states: list[str] = Field(default_factory=list)
     int_due_state: str | None = None
+    int_due_states: list[str] = Field(default_factory=list)
     due_state: str | None = None
     planned_state: str | None = None
     ext_cal_cycle_months: int | None = None

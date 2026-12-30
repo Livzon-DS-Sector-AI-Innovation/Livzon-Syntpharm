@@ -14,7 +14,11 @@ from app.modules.quality.qc_equipment.schemas import (
     QcCalibrationDashboardPayload,
     QcCalibrationSideStats,
 )
-from app.modules.quality.qc_equipment.service.ledger import compute_calibration_state, today_shanghai
+from app.modules.quality.qc_equipment.service.ledger import (
+    compute_calibration_state,
+    expand_tree_filters,
+    today_shanghai,
+)
 from app.modules.quality.qc_equipment.service.reminder import resolve_recipients_for_equipment
 from app.modules.quality.qc_equipment.service.settings import load_qc_equipment_settings
 from app.modules.quality.qc_equipment.service.team_scope import TeamEditScope
@@ -57,6 +61,7 @@ async def get_calibration_dashboard(
         ext_planned_state=planned_state if cal_type == "external" else None,
         int_planned_state=planned_state if cal_type == "internal" else None,
     )
+    await expand_tree_filters(db, filters)
 
     sort_col = "next_ext_cal_date" if cal_type == "external" else "next_int_cal_date"
     rows, total = await repo.list_equipments(

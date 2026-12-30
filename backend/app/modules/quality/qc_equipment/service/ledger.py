@@ -11,12 +11,15 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestException, DuplicateException, ForbiddenException, NotFoundException
+from app.modules.equipment import public_api as equipment_public_api
+from app.modules.hr import public_api as hr_public_api
 from app.modules.quality.qc_equipment import repository as repo
 from app.modules.quality.qc_equipment.models import QcEquipment, QcEquipmentStatus
 from app.modules.quality.qc_equipment.schemas import (
     CalibrationDueState,
     CalibrationType,
     PlannedState,
+    QcEquipmentCalibrationRecordRequest,
     QcEquipmentCreate,
     QcEquipmentItem,
     QcEquipmentListPayload,
@@ -183,6 +186,14 @@ def to_equipment_item(
     return item
 
 
+async def expand_tree_filters(db: AsyncSession, filters: repo.EquipmentListFilters) -> None:
+    """将父级班组与存放位置筛选展开为自身及全部后代节点 UUID 列表（ISS-17）."""
+    if filters.team_dept_id is not None and not filters.team_dept_ids:
+        filters.team_dept_ids = list(await hr_public_api.expand_department_subtree_ids(db, filters.team_dept_id))
+    if filters.location_id is not None and not filters.location_ids:
+        filters.location_ids = list(await equipment_public_api.expand_location_subtree_ids(db, filters.location_id))
+
+
 async def list_equipments_service(
     db: AsyncSession,
     *,
@@ -195,6 +206,7 @@ async def list_equipments_service(
 ) -> tuple[QcEquipmentListPayload, int]:
     settings = await load_qc_equipment_settings(db)
     today = today_shanghai()
+    await expand_tree_filters(db, filters)
 
     rows, total = await repo.list_equipments(
         db,
@@ -331,16 +343,11 @@ async def update_equipment(
         team_changed=team_changed,
     )
 
-    # 退役设备须通过管理员专用 reactivate 接口恢复启用，禁止普通编辑绕过
-    if eq.status == QcEquipmentStatus.RETIRED.value and "status" in updates:
-        raw_st = updates["status"]
-        new_status_val = raw_st.value if isinstance(raw_st, QcEquipmentStatus) else raw_st
-        if new_status_val != QcEquipmentStatus.RETIRED.value and not scope.is_admin:
-            raise BadRequestException("退役设备仅支持由管理员重新启用")
+    # ISS-20：退役设备历史档案严格只读，禁止通过 PUT 直接篡改任何字段，必须先经管理员 /reactivate 重新启用
+    if eq.status == QcEquipmentStatus.RETIRED.value:
+        raise BadRequestException("退役设备历史档案只读，禁止直接修改；如需调整请先由管理员重新启用")
 
     if "equipment_code" in updates and updates["equipment_code"] and updates["equipment_code"] != eq.equipment_code:
-        if eq.status == QcEquipmentStatus.RETIRED.value:
-            raise BadRequestException("退役设备编号永久锁定，禁止修改编号")
         dup = await repo.get_equipment_by_code(db, updates["equipment_code"], exclude_id=eq.id)
         if dup is not None:
             raise DuplicateException("设备编号", updates["equipment_code"])
@@ -390,6 +397,26 @@ async def update_equipment(
 
     eq.updated_by = operator_id
     await db.flush()
+
+    # ISS-19：校准完成自动闭环清零时，同步作废对应方向残留的 pending 飞书提醒卡片
+    if ext_cleared or int_cleared:
+        from app.platform.identity.repository import FeishuCardActionRepository
+
+        card_repo = FeishuCardActionRepository()
+        if ext_cleared:
+            await card_repo.supersede_qc_equipment_pending_actions(
+                db,
+                equipment_id=str(eq.id),
+                cal_type="external",
+                summary=f"已由 {operator_name} 更新外部校准时间，本轮校准已闭环",
+            )
+        if int_cleared:
+            await card_repo.supersede_qc_equipment_pending_actions(
+                db,
+                equipment_id=str(eq.id),
+                cal_type="internal",
+                summary=f"已由 {operator_name} 更新内部校准时间，本轮校准已闭环",
+            )
 
     after = snapshot_equipment_fields(eq)
     changes = compute_changed_fields(before, after)
@@ -634,3 +661,149 @@ async def schedule_calibration_web(
     await db.refresh(eq)
     settings = await load_qc_equipment_settings(db)
     return to_equipment_item(eq, settings=settings, scope=scope, today=today_shanghai())
+
+
+async def record_calibration_completion_web(
+    db: AsyncSession,
+    *,
+    equipment_id: uuid.UUID,
+    payload: QcEquipmentCalibrationRecordRequest,
+    operator_id: uuid.UUID,
+    operator_name: str,
+    scope: TeamEditScope,
+) -> QcEquipmentItem:
+    """ISS-18 选项 A：受限校准结果回填（允许对应 cal_type 提醒接收人跨班组仅更新校准白名单字段）."""
+    from app.modules.quality.qc_equipment.service.reminder import resolve_recipients_for_equipment
+    from app.platform.identity.repository import FeishuCardActionRepository
+
+    eq = await repo.get_equipment_by_id(db, equipment_id, for_update=True)
+    if eq is None:
+        raise NotFoundException("QC设备", str(equipment_id))
+
+    active_recipients = await repo.list_recipients(db, active_only=True)
+    can_via_ledger = scope.has_update_permission and scope.can_edit_equipment(eq)
+    can_via_recipient = operator_id in resolve_recipients_for_equipment(
+        eq,
+        cal_type=payload.cal_type,
+        active_recipients=active_recipients,
+    )
+    if not (can_via_ledger or can_via_recipient):
+        raise ForbiddenException("仅本班组维护人、管理员或该方向校准提醒接收人可回填校准记录")
+
+    if eq.status == QcEquipmentStatus.RETIRED.value:
+        raise BadRequestException("退役设备历史档案只读，禁止更新校准记录")
+
+    if payload.cal_type == "external" and not eq.need_ext_calibration:
+        raise BadRequestException("该设备为免外部校准状态，无法回填外部校准记录")
+    if payload.cal_type == "internal" and not eq.need_int_calibration:
+        raise BadRequestException("该设备为免内部校准状态，无法回填内部校准记录")
+
+    before = snapshot_equipment_fields(eq)
+    provided = payload.model_dump(exclude_unset=True)
+    cleared = False
+
+    if payload.cal_type == "external":
+        old_last, old_next = eq.last_ext_cal_date, eq.next_ext_cal_date
+        old_plan_date, old_plan_at = eq.ext_planned_cal_date, eq.ext_planned_at
+        if "last_cal_date" in provided:
+            eq.last_ext_cal_date = payload.last_cal_date
+        if "next_cal_date" in provided:
+            eq.next_ext_cal_date = payload.next_cal_date
+        if "cal_agency" in provided:
+            eq.ext_cal_agency = (payload.cal_agency or "").strip() or None
+        if "cal_basis" in provided:
+            eq.ext_cal_basis = (payload.cal_basis or "").strip() or None
+        if "cal_params" in provided:
+            eq.ext_cal_params = (payload.cal_params or "").strip() or None
+
+        cleared = should_clear_planned(
+            old_last=old_last,
+            new_last=eq.last_ext_cal_date,
+            old_next=old_next,
+            new_next=eq.next_ext_cal_date,
+            old_planned_date=old_plan_date,
+            old_planned_at=old_plan_at,
+        )
+        if cleared:
+            eq.ext_planned_cal_date = None
+            eq.ext_planned_by_id = None
+            eq.ext_planned_by_name = None
+            eq.ext_planned_at = None
+            eq.ext_planned_note = None
+    else:
+        old_last, old_next = eq.last_int_cal_date, eq.next_int_cal_date
+        old_plan_date, old_plan_at = eq.int_planned_cal_date, eq.int_planned_at
+        if "last_cal_date" in provided:
+            eq.last_int_cal_date = payload.last_cal_date
+        if "next_cal_date" in provided:
+            eq.next_int_cal_date = payload.next_cal_date
+        if "cal_basis" in provided:
+            eq.int_cal_basis = (payload.cal_basis or "").strip() or None
+        if "cal_params" in provided:
+            eq.int_cal_params = (payload.cal_params or "").strip() or None
+
+        cleared = should_clear_planned(
+            old_last=old_last,
+            new_last=eq.last_int_cal_date,
+            old_next=old_next,
+            new_next=eq.next_int_cal_date,
+            old_planned_date=old_plan_date,
+            old_planned_at=old_plan_at,
+        )
+        if cleared:
+            eq.int_planned_cal_date = None
+            eq.int_planned_by_id = None
+            eq.int_planned_by_name = None
+            eq.int_planned_at = None
+            eq.int_planned_note = None
+
+    eq.updated_by = operator_id
+    await db.flush()
+
+    cal_label = "外部校准" if payload.cal_type == "external" else "内部校准"
+    if cleared:
+        await FeishuCardActionRepository().supersede_qc_equipment_pending_actions(
+            db,
+            equipment_id=str(eq.id),
+            cal_type=payload.cal_type,
+            summary=f"已由 {operator_name} 回填{cal_label}完成时间，本轮校准已闭环",
+        )
+
+    changes = compute_changed_fields(before, snapshot_equipment_fields(eq))
+    if changes:
+        suffix = f"（{cal_label}计划已自动闭环清零）" if cleared else ""
+        record_audit_log(
+            db,
+            action="calibration_update",
+            operator_id=operator_id,
+            operator_name=operator_name,
+            source="web",
+            equipment=eq,
+            changed_fields=changes,
+            summary=f"回填设备 {eq.equipment_code} {cal_label}记录{suffix}",
+        )
+        await db.flush()
+
+    settings = await load_qc_equipment_settings(db)
+    warnings: list[str] = []
+    if payload.cal_type == "external":
+        if w := check_cycle_deviation_warning(
+            label="外部校准",
+            last_date=eq.last_ext_cal_date,
+            next_date=eq.next_ext_cal_date,
+            cycle_months=eq.ext_cal_cycle_months,
+            warn_days=settings.cycle_deviation_warn_days,
+        ):
+            warnings.append(w)
+    else:
+        if w := check_cycle_deviation_warning(
+            label="内部校准",
+            last_date=eq.last_int_cal_date,
+            next_date=eq.next_int_cal_date,
+            cycle_months=eq.int_cal_cycle_months,
+            warn_days=settings.cycle_deviation_warn_days,
+        ):
+            warnings.append(w)
+
+    await db.refresh(eq)
+    return to_equipment_item(eq, settings=settings, scope=scope, today=today_shanghai(), warnings=warnings)

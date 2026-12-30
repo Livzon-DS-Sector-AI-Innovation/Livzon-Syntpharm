@@ -94,7 +94,6 @@ async def handle_qc_equipment_card_action(
     biz_ref: dict[str, Any] = action.business_ref if isinstance(action.business_ref, dict) else {}
     eq_id_str = biz_ref.get("equipment_id")
     cal_type_raw = biz_ref.get("cal_type")
-    round_id = biz_ref.get("reminder_round_id")
     due_date_str = biz_ref.get("due_date")
 
     cal_type: CalibrationType = "internal" if cal_type_raw == "internal" else "external"
@@ -175,6 +174,40 @@ async def handle_qc_equipment_card_action(
         except ValueError:
             pass
 
+    # B2-02 并发幂等兜底：若在本卡片创建之后、并发请求（Web/同事卡片）已先登记有效计划日期，不覆盖写入，原地刷新为已安排
+    cur_planned_date = eq.ext_planned_cal_date if cal_type == "external" else eq.int_planned_cal_date
+    cur_planned_at = eq.ext_planned_at if cal_type == "external" else eq.int_planned_at
+    cur_planned_by = eq.ext_planned_by_name if cal_type == "external" else eq.int_planned_by_name
+    action_created_at = getattr(action, "created_at", None)
+    if (
+        cur_planned_date is not None
+        and cur_planned_date >= today
+        and cur_planned_at is not None
+        and action_created_at is not None
+        and cur_planned_at > action_created_at
+    ):
+        status_md = (
+            f"✅ **已由同事安排校准**\n计划校准日期：{cur_planned_date.isoformat()}"
+            f"（登记人：{cur_planned_by or '同事'}）"
+        )
+        return {
+            "keep_pending": False,
+            "new_status": "superseded",
+            "summary": f"已由 {cur_planned_by or '同事'} 安排校准",
+            "toast": {
+                "type": "info",
+                "content": (
+                    f"该设备已由 {cur_planned_by or '同事'} 安排校准（计划日期：{cur_planned_date.isoformat()}）"
+                ),
+            },
+            "card": {
+                "type": "raw",
+                "data": build_callback_status_card_v2_dict(
+                    title=title, markdown=markdown, status_text=status_md, header_template="green"
+                ),
+            },
+        }
+
     # 校验点击人对应的本地活跃用户（保障 ALCOA+ 归属真实）
     user = None
     if action.local_user_id:
@@ -218,15 +251,15 @@ async def handle_qc_equipment_card_action(
             "toast": {"type": "warning", "content": exc.message},
         }
 
-    # 作废同轮其他接收人的 pending 卡片，防止多人重复覆盖
+    # ISS-19 / B2-02：作废同设备同校准方向的全部历史与当轮 pending 卡片（防跨轮覆盖 + skip_locked 防 AB-BA 死锁）
     card_repo = FeishuCardActionRepository()
-    if round_id:
-        await card_repo.supersede_sibling_pending_actions(
-            db,
-            round_id=str(round_id),
-            exclude_action_id=action.id,
-            summary=f"该设备已由 {operator_name} 安排校准（计划日期：{planned_date.isoformat()}），无需重复提交",
-        )
+    await card_repo.supersede_qc_equipment_pending_actions(
+        db,
+        equipment_id=str(eq.id),
+        cal_type=cal_type,
+        exclude_action_id=action.id,
+        summary=f"该设备已由 {operator_name} 安排校准（计划日期：{planned_date.isoformat()}），无需重复提交",
+    )
 
     note_line = f"\n备注：{planned_note}" if planned_note else ""
     status_md = (

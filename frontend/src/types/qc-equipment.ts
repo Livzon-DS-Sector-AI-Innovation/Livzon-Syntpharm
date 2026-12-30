@@ -8,6 +8,7 @@ export type QcEquipmentCreateInput = Schemas['QcEquipmentCreate']
 export type QcEquipmentUpdateInput = Schemas['QcEquipmentUpdate']
 export type QcEquipmentReactivateInput = Schemas['QcEquipmentReactivateRequest']
 export type QcEquipmentScheduleInput = Schemas['QcEquipmentScheduleRequest']
+export type QcEquipmentCalibrationRecordInput = Schemas['QcEquipmentCalibrationRecordRequest']
 export type QcEquipmentStatusSummary = Schemas['QcEquipmentStatusSummary']
 export type QcEquipmentListPayload = Schemas['QcEquipmentListPayload']
 export type QcEquipmentListResponse = Schemas['QcEquipmentListResponse']
@@ -89,7 +90,9 @@ export interface QcEquipmentListQuery {
   ext_cal_cycle_months?: number
   int_cal_cycle_months?: number
   ext_due_state?: string
+  ext_due_states?: string[]
   int_due_state?: string
+  int_due_states?: string[]
   commissioning_from?: string
   commissioning_to?: string
   last_ext_from?: string

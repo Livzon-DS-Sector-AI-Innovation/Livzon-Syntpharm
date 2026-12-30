@@ -17536,6 +17536,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quality/qc-equipment/equipments/{equipment_id}/calibration-record": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 受限校准结果回填（支持设备工程部提醒接收人跨班组仅更新校准字段） */
+        post: operations["record_calibration_completion_api_v1_quality_qc_equipment_equipments__equipment_id__calibration_record_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quality/qc-equipment/dashboard": {
         parameters: {
             query?: never;
@@ -63974,6 +63991,27 @@ export interface components {
             message: string;
             data: components["schemas"]["QcEquipmentActionPayload"];
         };
+        /**
+         * QcEquipmentCalibrationRecordRequest
+         * @description 受限校准结果回填（仅允许更新对应 cal_type 方向白名单校准字段，禁止触碰主数据）.
+         */
+        QcEquipmentCalibrationRecordRequest: {
+            /**
+             * Cal Type
+             * @enum {string}
+             */
+            cal_type: "external" | "internal";
+            /** Last Cal Date */
+            last_cal_date?: string | null;
+            /** Next Cal Date */
+            next_cal_date?: string | null;
+            /** Cal Agency */
+            cal_agency?: string | null;
+            /** Cal Basis */
+            cal_basis?: string | null;
+            /** Cal Params */
+            cal_params?: string | null;
+        };
         /** QcEquipmentCreate */
         QcEquipmentCreate: {
             /**
@@ -64502,8 +64540,12 @@ export interface components {
             need_int_calibration?: boolean | null;
             /** Ext Due State */
             ext_due_state?: string | null;
+            /** Ext Due States */
+            ext_due_states?: string[];
             /** Int Due State */
             int_due_state?: string | null;
+            /** Int Due States */
+            int_due_states?: string[];
             /** Due State */
             due_state?: string | null;
             /** Planned State */
@@ -127189,7 +127231,11 @@ export interface operations {
                 ext_cal_cycle_months?: number | null;
                 int_cal_cycle_months?: number | null;
                 ext_due_state?: string | null;
+                /** @description 外校到期状态多选 */
+                ext_due_states?: string[] | null;
                 int_due_state?: string | null;
+                /** @description 内校到期状态多选 */
+                int_due_states?: string[] | null;
                 commissioning_from?: string | null;
                 commissioning_to?: string | null;
                 last_ext_from?: string | null;
@@ -127449,11 +127495,48 @@ export interface operations {
             };
         };
     };
+    record_calibration_completion_api_v1_quality_qc_equipment_equipments__equipment_id__calibration_record_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                equipment_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QcEquipmentCalibrationRecordRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcEquipmentDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_dashboard_api_v1_quality_qc_equipment_dashboard_get: {
         parameters: {
             query?: {
                 cal_type?: "external" | "internal";
-                /** @description overdue/due_soon/normal/unset */
+                /** @description alert/overdue/due_soon/normal/unset */
                 due_state?: string | null;
                 /** @description scheduled/plan_overdue */
                 planned_state?: ("scheduled" | "plan_overdue") | null;

@@ -5,10 +5,10 @@ from __future__ import annotations
 import asyncio
 import logging
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import async_session_factory
@@ -635,17 +635,39 @@ async def run_scheduled_reminder_scan(db: AsyncSession, *, force: bool = False) 
     if not force and now_local.strftime("%H:%M") < settings.daily_remind_time:
         return {"scanned": 0, "sent": 0, "failed": 0, "skipped": 0}
 
-    active_recipients = await repo.list_recipients(db, active_only=True)
+    # ISS-21(1)：SQL 层按到期窗口直接下推候选过滤（命中 ix_qc_equipments_ext_due / ix_qc_equipments_int_due 部分索引）
+    max_ext_lead = max(settings.ext_remind_days, settings.ext_physical_remind_days)
+    max_ext_cutoff = today + timedelta(days=max_ext_lead)
+    int_cutoff = today + timedelta(days=settings.int_remind_days)
+
     stmt = select(QcEquipment).where(
         QcEquipment.is_deleted.is_(False),
         QcEquipment.status != QcEquipmentStatus.RETIRED.value,
+        or_(
+            and_(
+                QcEquipment.need_ext_calibration.is_(True),
+                QcEquipment.next_ext_cal_date.is_not(None),
+                QcEquipment.next_ext_cal_date <= max_ext_cutoff,
+            ),
+            and_(
+                QcEquipment.need_int_calibration.is_(True),
+                QcEquipment.next_int_cal_date.is_not(None),
+                QcEquipment.next_int_cal_date <= int_cutoff,
+            ),
+        ),
     )
     equipments = list((await db.execute(stmt)).scalars().all())
+    if not equipments:
+        return {"scanned": 0, "sent": 0, "failed": 0, "skipped": 0}
 
-    # 预查当日与历史推送记录，保证幂等防重与超期再催节流
+    candidate_ids = [eq.id for eq in equipments]
+    active_recipients = await repo.list_recipients(db, active_only=True)
+
+    # 预查候选设备的当日与历史推送记录（限定 equipment_id IN candidate_ids，避免全表扫日志）
     day_start_utc = datetime(today.year, today.month, today.day, tzinfo=SHANGHAI_TZ).astimezone(UTC)
     sent_today_res = await db.execute(
         select(QcEquipmentReminderLog.equipment_id, QcEquipmentReminderLog.cal_type).where(
+            QcEquipmentReminderLog.equipment_id.in_(candidate_ids),
             QcEquipmentReminderLog.status == "sent",
             QcEquipmentReminderLog.created_at >= day_start_utc,
         )
@@ -658,6 +680,7 @@ async def run_scheduled_reminder_scan(db: AsyncSession, *, force: bool = False) 
             QcEquipmentReminderLog.cal_type,
             QcEquipmentReminderLog.due_date_snapshot,
         ).where(
+            QcEquipmentReminderLog.equipment_id.in_(candidate_ids),
             QcEquipmentReminderLog.status == "sent",
             QcEquipmentReminderLog.trigger_type == "scheduled_due",
         )
@@ -675,6 +698,7 @@ async def run_scheduled_reminder_scan(db: AsyncSession, *, force: bool = False) 
             func.max(QcEquipmentReminderLog.created_at),
         )
         .where(
+            QcEquipmentReminderLog.equipment_id.in_(candidate_ids),
             QcEquipmentReminderLog.status == "sent",
             QcEquipmentReminderLog.trigger_type == "scheduled_overdue",
         )
@@ -698,6 +722,7 @@ async def run_scheduled_reminder_scan(db: AsyncSession, *, force: bool = False) 
             func.max(QcEquipmentReminderLog.created_at),
         )
         .where(
+            QcEquipmentReminderLog.equipment_id.in_(candidate_ids),
             QcEquipmentReminderLog.status == "sent",
             QcEquipmentReminderLog.trigger_type == "scheduled_planned_overdue",
         )

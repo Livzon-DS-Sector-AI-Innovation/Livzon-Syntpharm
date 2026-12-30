@@ -16,7 +16,7 @@ import {
   Upload,
 } from 'antd'
 import { DownloadOutlined, InboxOutlined } from '@ant-design/icons'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { confirmQcEquipmentImportAction, uploadQcEquipmentImportAction } from '@/actions/qc-equipment'
 import { useAppError } from '@/components/common/AppErrorProvider'
 import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
@@ -51,6 +51,7 @@ function mapBatchToPollingState(batch: QcImportBatchStatus): PollingJobState<QcI
 
 export function BatchImportModal({ open, onClose, onImported }: BatchImportModalProps) {
   const { message } = useAppError()
+  const queryClient = useQueryClient()
   const [batchId, setBatchId] = useState<string | null>(null)
   const [startedAt, setStartedAt] = useState<number | null>(null)
   const [uploading, setUploading] = useState(false)
@@ -76,12 +77,13 @@ export function BatchImportModal({ open, onClose, onImported }: BatchImportModal
   const canQueryRows = Boolean(
     batchId && batch && (batch.status === 'validated' || batch.status === 'completed'),
   )
+  const effectiveRowStatus = batch?.status === 'completed' ? 'all' : rowStatusFilter
 
   const rowsQuery = useQuery({
-    queryKey: queryKeys.qcEquipmentImportRows(batchId, rowStatusFilter, rowPage),
+    queryKey: queryKeys.qcEquipmentImportRows(batchId, batch?.status, effectiveRowStatus, rowPage),
     queryFn: () =>
       fetchQcImportRowsClient(batchId as string, {
-        status: rowStatusFilter === 'all' ? undefined : rowStatusFilter,
+        status: effectiveRowStatus === 'all' ? undefined : effectiveRowStatus,
         page: rowPage,
         page_size: 10,
       }),
@@ -98,8 +100,12 @@ export function BatchImportModal({ open, onClose, onImported }: BatchImportModal
   }
 
   const handleClose = () => {
+    const shouldRefresh = batch?.status === 'completed'
     handleReset()
     onClose()
+    if (shouldRefresh) {
+      onImported()
+    }
   }
 
   const handleUploadFile = async (file: File) => {
@@ -128,8 +134,17 @@ export function BatchImportModal({ open, onClose, onImported }: BatchImportModal
     setConfirming(true)
     setError(null)
     try {
-      await confirmQcEquipmentImportAction(batchId, { include_warnings: true })
+      const confirmed = await confirmQcEquipmentImportAction(batchId, { include_warnings: true })
+      queryClient.setQueryData(
+        queryKeys.qcEquipmentImportBatch(batchId),
+        mapBatchToPollingState(confirmed),
+      )
+      setRowStatusFilter('all')
+      setRowPage(1)
       setStartedAt(Date.now())
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.qcEquipmentImportBatch(batchId),
+      })
       message.info('已提交入库任务，正在写入台账...')
     } catch (err) {
       setError(err)
@@ -248,14 +263,7 @@ export function BatchImportModal({ open, onClose, onImported }: BatchImportModal
                       导出失败行补导
                     </Button>
                   ) : null}
-                  <Button
-                    type="primary"
-                    size="small"
-                    onClick={() => {
-                      onImported()
-                      handleClose()
-                    }}
-                  >
+                  <Button type="primary" size="small" onClick={handleClose}>
                     完成并刷新台账
                   </Button>
                 </Space>

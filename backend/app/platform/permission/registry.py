@@ -2948,6 +2948,11 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("quality:qc-equipment:update", "PUT", "/api/v1/quality/qc-equipment/equipments/{equipment_id}"),
     ApiBindingDef("quality:qc-equipment:delete", "DELETE", "/api/v1/quality/qc-equipment/equipments/{equipment_id}"),
     ApiBindingDef(
+        "quality:qc-equipment:read",
+        "POST",
+        "/api/v1/quality/qc-equipment/equipments/{equipment_id}/calibration-record",
+    ),
+    ApiBindingDef(
         "quality:qc-equipment:approve",
         "POST",
         "/api/v1/quality/qc-equipment/equipments/{equipment_id}/reactivate",

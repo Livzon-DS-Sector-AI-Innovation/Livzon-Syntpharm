@@ -1,6 +1,6 @@
 import type { HttpHandler } from 'msw'
 import type { components } from '@/types/generated/schema'
-import { mockTypedGet, type RequestRecorder } from '../../utils/typed-msw'
+import { mockTypedGet, mockTypedPost, type RequestRecorder } from '../../utils/typed-msw'
 
 type Schemas = components['schemas']
 
@@ -193,6 +193,10 @@ export function createQualityQcEquipmentHandlers(
   const auditLogs = overrides.qcAuditLogs ?? DEFAULT_QC_AUDIT_LOGS
   const reminderLogs = overrides.qcReminderLogs ?? DEFAULT_QC_REMINDER_LOGS
 
+  // 批量导入有状态模拟（纯 MSW，用于验证上传 -> 校验通过 -> 二次确认 -> 轮询 completed -> 行列表刷新）
+  let importStatus: 'validated' | 'importing' | 'completed' = 'validated'
+  let importingPollCount = 0
+
   return [
     mockTypedGet(
       '/api/v1/quality/qc-equipment/equipments',
@@ -360,6 +364,161 @@ export function createQualityQcEquipmentHandlers(
           overdue_repeat_freq: 'weekly_mon' as const,
           cycle_deviation_warn_days: 15,
         },
+      }),
+      recorder,
+    ),
+    mockTypedPost(
+      '/api/v1/quality/qc-equipment/imports/upload',
+      () => {
+        importStatus = 'validated'
+        importingPollCount = 0
+        return {
+          code: 200,
+          message: 'success',
+          data: {
+            id: 'batch-1',
+            file_name: 'qc-import.xlsx',
+            status: 'validated',
+            total_rows: 1,
+            valid_rows: 1,
+            warning_rows: 0,
+            error_rows: 0,
+            imported_rows: 0,
+            error_message: null,
+            created_by_name: '测试管理员',
+            created_at: '2026-04-06T08:00:00Z',
+          },
+        }
+      },
+      recorder,
+    ),
+    mockTypedPost(
+      '/api/v1/quality/qc-equipment/imports/{batch_id}/confirm',
+      ({ params }) => {
+        importStatus = 'importing'
+        importingPollCount = 0
+        return {
+          code: 200,
+          message: 'success',
+          data: {
+            id: String(params.batch_id ?? 'batch-1'),
+            file_name: 'qc-import.xlsx',
+            status: 'importing',
+            total_rows: 1,
+            valid_rows: 1,
+            warning_rows: 0,
+            error_rows: 0,
+            imported_rows: 0,
+            error_message: null,
+            created_by_name: '测试管理员',
+            created_at: '2026-04-06T08:00:00Z',
+          },
+        }
+      },
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/quality/qc-equipment/imports/{batch_id}',
+      ({ params }) => {
+        if (importStatus === 'importing') {
+          importingPollCount += 1
+          if (importingPollCount >= 1) {
+            importStatus = 'completed'
+          }
+        }
+        return {
+          code: 200,
+          message: 'success',
+          data: {
+            id: String(params.batch_id ?? 'batch-1'),
+            file_name: 'qc-import.xlsx',
+            status: importStatus,
+            total_rows: 1,
+            valid_rows: 1,
+            warning_rows: 0,
+            error_rows: 0,
+            imported_rows: importStatus === 'completed' ? 1 : 0,
+            error_message: null,
+            created_by_name: '测试管理员',
+            created_at: '2026-04-06T08:00:00Z',
+          },
+        }
+      },
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/quality/qc-equipment/imports/{batch_id}/rows',
+      ({ url }) => {
+        const statusParam = url.searchParams.get('status')
+        const rowStatus = importStatus === 'completed' ? 'imported' : 'valid'
+        const allRows: Schemas['QcImportRowItem'][] = [
+          {
+            id: 'row-1',
+            row_no: 2,
+            status: rowStatus,
+            equipment_code: 'QC-NEW-01',
+            equipment_name: '新导入电子天平',
+            errors: [],
+            warnings: [],
+          },
+        ]
+        const filtered = statusParam ? allRows.filter((r) => r.status === statusParam) : allRows
+        return {
+          code: 200,
+          message: 'success',
+          data: filtered,
+          meta: {
+            page: 1,
+            page_size: 10,
+            total: filtered.length,
+            total_pages: 1,
+          },
+        }
+      },
+      recorder,
+    ),
+    mockTypedPost(
+      '/api/v1/quality/qc-equipment/exports',
+      () => ({
+        code: 200,
+        message: 'success',
+        data: {
+          id: 'exp-1',
+          mode: 'due_external',
+          status: 'completed',
+          file_name: 'qc-export.xlsx',
+          row_count: 1,
+          error_message: null,
+          created_by_name: '测试管理员',
+          created_at: '2026-04-06T08:00:00Z',
+        },
+      }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/quality/qc-equipment/exports/{export_id}',
+      ({ params }) => ({
+        code: 200,
+        message: 'success',
+        data: {
+          id: String(params.export_id ?? 'exp-1'),
+          mode: 'due_external',
+          status: 'completed',
+          file_name: 'qc-export.xlsx',
+          row_count: 1,
+          error_message: null,
+          created_by_name: '测试管理员',
+          created_at: '2026-04-06T08:00:00Z',
+        },
+      }),
+      recorder,
+    ),
+    mockTypedPost(
+      '/api/v1/quality/qc-equipment/equipments/{equipment_id}/calibration-record',
+      () => ({
+        code: 200,
+        message: 'success',
+        data: allEquipments[0],
       }),
       recorder,
     ),

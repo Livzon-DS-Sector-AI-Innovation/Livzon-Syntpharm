@@ -44,6 +44,7 @@ from app.modules.quality.qc_equipment.service.ledger import (
     add_months,
     check_cycle_deviation_warning,
     compute_calibration_state,
+    expand_tree_filters,
     today_shanghai,
 )
 from app.modules.quality.qc_equipment.service.settings import load_qc_equipment_settings
@@ -1210,7 +1211,9 @@ async def _execute_export_job(*, export_id: uuid.UUID) -> dict[str, Any]:
                 ext_cal_cycle_months=req.ext_cal_cycle_months,
                 int_cal_cycle_months=req.int_cal_cycle_months,
                 ext_due_state=(req.due_state if req.mode == "due_external" else req.ext_due_state),
+                ext_due_states=(req.ext_due_states if req.mode == "ledger" else []),
                 int_due_state=(req.due_state if req.mode == "due_internal" else req.int_due_state),
+                int_due_states=(req.int_due_states if req.mode == "ledger" else []),
                 ext_planned_state=req.planned_state if req.mode == "due_external" else None,
                 int_planned_state=req.planned_state if req.mode == "due_internal" else None,
                 commissioning_from=req.commissioning_from,
@@ -1229,6 +1232,7 @@ async def _execute_export_job(*, export_id: uuid.UUID) -> dict[str, Any]:
                 int_planned_to=req.int_planned_to,
                 selected_ids=req.selected_ids,
             )
+            await expand_tree_filters(db, filters)
 
             wb = Workbook(write_only=True)
             mode_title = {

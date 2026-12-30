@@ -24,6 +24,7 @@ from app.modules.quality.qc_equipment.schemas import (
     QcCalibrationDashboardResponse,
     QcEquipmentActionPayload,
     QcEquipmentActionResponse,
+    QcEquipmentCalibrationRecordRequest,
     QcEquipmentCreate,
     QcEquipmentDetailResponse,
     QcEquipmentListResponse,
@@ -111,7 +112,9 @@ async def list_equipments(
     ext_cal_cycle_months: int | None = Query(None, ge=1, le=240),
     int_cal_cycle_months: int | None = Query(None, ge=1, le=240),
     ext_due_state: str | None = Query(None),
+    ext_due_states: list[str] | None = Query(None, description="外校到期状态多选"),
     int_due_state: str | None = Query(None),
+    int_due_states: list[str] | None = Query(None, description="内校到期状态多选"),
     commissioning_from: date | None = Query(None),
     commissioning_to: date | None = Query(None),
     last_ext_from: date | None = Query(None),
@@ -158,7 +161,9 @@ async def list_equipments(
         ext_cal_cycle_months=ext_cal_cycle_months,
         int_cal_cycle_months=int_cal_cycle_months,
         ext_due_state=ext_due_state,
+        ext_due_states=ext_due_states or [],
         int_due_state=int_due_state,
+        int_due_states=int_due_states or [],
         commissioning_from=commissioning_from,
         commissioning_to=commissioning_to,
         last_ext_from=last_ext_from,
@@ -308,6 +313,31 @@ async def schedule_calibration(
     return build_response(data=item.model_dump(mode="json"), message="已标记安排校准")
 
 
+@router.post(
+    "/equipments/{equipment_id}/calibration-record",
+    response_model=QcEquipmentDetailResponse,
+    summary="受限校准结果回填（支持设备工程部提醒接收人跨班组仅更新校准字段）",
+)
+async def record_calibration_completion(
+    equipment_id: uuid.UUID,
+    payload: QcEquipmentCalibrationRecordRequest,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("quality:qc-equipment:read")),
+    db: AsyncSession = Depends(get_db),
+) -> Any:
+    scope = await resolve_team_edit_scope(db, user=current_user, ctx=ctx)
+    item = await ledger_service.record_calibration_completion_web(
+        db,
+        equipment_id=equipment_id,
+        payload=payload,
+        operator_id=current_user.id,
+        operator_name=_actor_name(current_user),
+        scope=scope,
+    )
+    await db.commit()
+    return build_response(data=item.model_dump(mode="json"), message="校准记录已更新")
+
+
 # ── 校准到期汇总看板 ──────────────────────────────────────────────────
 
 
@@ -316,7 +346,7 @@ async def get_dashboard(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("quality:qc-equipment:read")),
     cal_type: CalibrationType = Query("external"),
-    due_state: str | None = Query(None, description="overdue/due_soon/normal/unset"),
+    due_state: str | None = Query(None, description="alert/overdue/due_soon/normal/unset"),
     planned_state: Literal["scheduled", "plan_overdue"] | None = Query(None, description="scheduled/plan_overdue"),
     keyword: str | None = Query(None),
     team_dept_id: uuid.UUID | None = Query(None),

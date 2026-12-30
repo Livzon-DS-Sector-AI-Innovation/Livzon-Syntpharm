@@ -86422,6 +86422,27 @@
             }
           },
           {
+            "name": "ext_due_states",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u5916\u6821\u5230\u671f\u72b6\u6001\u591a\u9009",
+              "title": "Ext Due States"
+            },
+            "description": "\u5916\u6821\u5230\u671f\u72b6\u6001\u591a\u9009"
+          },
+          {
             "name": "int_due_state",
             "in": "query",
             "required": false,
@@ -86436,6 +86457,27 @@
               ],
               "title": "Int Due State"
             }
+          },
+          {
+            "name": "int_due_states",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\u5185\u6821\u5230\u671f\u72b6\u6001\u591a\u9009",
+              "title": "Int Due States"
+            },
+            "description": "\u5185\u6821\u5230\u671f\u72b6\u6001\u591a\u9009"
           },
           {
             "name": "commissioning_from",
@@ -87147,6 +87189,75 @@
         }
       }
     },
+    "/api/v1/quality/qc-equipment/equipments/{equipment_id}/calibration-record": {
+      "post": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - QC\u8bbe\u5907\u53f0\u8d26"
+        ],
+        "summary": "\u53d7\u9650\u6821\u51c6\u7ed3\u679c\u56de\u586b\uff08\u652f\u6301\u8bbe\u5907\u5de5\u7a0b\u90e8\u63d0\u9192\u63a5\u6536\u4eba\u8de8\u73ed\u7ec4\u4ec5\u66f4\u65b0\u6821\u51c6\u5b57\u6bb5\uff09",
+        "operationId": "record_calibration_completion_api_v1_quality_qc_equipment_equipments__equipment_id__calibration_record_post",
+        "parameters": [
+          {
+            "name": "equipment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Equipment Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QcEquipmentCalibrationRecordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/QcEquipmentDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/quality/qc-equipment/dashboard": {
       "get": {
         "tags": [
@@ -87182,10 +87293,10 @@
                   "type": "null"
                 }
               ],
-              "description": "overdue/due_soon/normal/unset",
+              "description": "alert/overdue/due_soon/normal/unset",
               "title": "Due State"
             },
-            "description": "overdue/due_soon/normal/unset"
+            "description": "alert/overdue/due_soon/normal/unset"
           },
           {
             "name": "planned_state",
@@ -206314,6 +206425,84 @@
         ],
         "title": "QcEquipmentActionResponse"
       },
+      "QcEquipmentCalibrationRecordRequest": {
+        "properties": {
+          "cal_type": {
+            "type": "string",
+            "enum": [
+              "external",
+              "internal"
+            ],
+            "title": "Cal Type"
+          },
+          "last_cal_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Cal Date"
+          },
+          "next_cal_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cal Date"
+          },
+          "cal_agency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cal Agency"
+          },
+          "cal_basis": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cal Basis"
+          },
+          "cal_params": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cal Params"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cal_type"
+        ],
+        "title": "QcEquipmentCalibrationRecordRequest",
+        "description": "\u53d7\u9650\u6821\u51c6\u7ed3\u679c\u56de\u586b\uff08\u4ec5\u5141\u8bb8\u66f4\u65b0\u5bf9\u5e94 cal_type \u65b9\u5411\u767d\u540d\u5355\u6821\u51c6\u5b57\u6bb5\uff0c\u7981\u6b62\u89e6\u78b0\u4e3b\u6570\u636e\uff09."
+      },
       "QcEquipmentCreate": {
         "properties": {
           "equipment_code": {
@@ -208126,6 +208315,13 @@
             ],
             "title": "Ext Due State"
           },
+          "ext_due_states": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ext Due States"
+          },
           "int_due_state": {
             "anyOf": [
               {
@@ -208136,6 +208332,13 @@
               }
             ],
             "title": "Int Due State"
+          },
+          "int_due_states": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Int Due States"
           },
           "due_state": {
             "anyOf": [

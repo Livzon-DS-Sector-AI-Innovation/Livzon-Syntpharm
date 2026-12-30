@@ -17,14 +17,17 @@ from app.modules.quality.qc_equipment.models import (
     QcEquipmentStatus,
 )
 from app.modules.quality.qc_equipment.schemas import (
+    QcEquipmentUpdate,
     QcReminderRecipientBatchCreate,
     QcReminderRecipientUpdate,
     QcReminderRecipientUserRef,
 )
 from app.modules.quality.qc_equipment.service import feishu_card as card_service
+from app.modules.quality.qc_equipment.service import ledger as ledger_service
 from app.modules.quality.qc_equipment.service import reminder as reminder_service
 from app.modules.quality.qc_equipment.service.ledger import SHANGHAI_TZ
 from app.modules.quality.qc_equipment.service.settings import QcEquipmentSettings
+from app.modules.quality.qc_equipment.service.team_scope import TeamEditScope
 from app.platform.identity.models import FeishuCardAction, User
 from app.platform.identity.service import handle_livzon_feishu_card_action_event
 from app.platform.integrations.feishu.im import (
@@ -495,3 +498,233 @@ async def test_recipient_batch_create_update_delete_audit_and_log_dedup(db_sessi
         )
         is True
     )
+
+
+async def test_multi_round_supersede_concurrent_guard_and_web_closure_iss19(
+    db_session: AsyncSession,
+) -> None:
+    """ISS-19 / B2-02：跨轮次卡片作废、并发滞后提交幂等防护与 Web 闭环作废残留卡片."""
+    card_service.register_card_action_handler()
+
+    u1 = User(
+        name="多轮负责人1",
+        username=f"mr_u1_{uuid.uuid4().hex[:6]}",
+        feishu_open_id=f"ou_mr1_{uuid.uuid4().hex[:8]}",
+        status="active",
+    )
+    u2 = User(
+        name="多轮负责人2",
+        username=f"mr_u2_{uuid.uuid4().hex[:6]}",
+        feishu_open_id=f"ou_mr2_{uuid.uuid4().hex[:8]}",
+        status="active",
+    )
+    db_session.add_all([u1, u2])
+    await db_session.flush()
+
+    today = ledger_service.today_shanghai()
+    eq = QcEquipment(
+        equipment_code=f"QC-MR-{uuid.uuid4().hex[:6].upper()}",
+        name="恒温培养箱",
+        status=QcEquipmentStatus.NORMAL.value,
+        need_ext_calibration=True,
+        next_ext_cal_date=today + timedelta(days=5),
+    )
+    db_session.add(eq)
+    await db_session.flush()
+
+    expires = datetime.now(UTC) + timedelta(days=90)
+    # 第 1 轮与第 2 轮各自存在待处理卡片（不同 reminder_round_id）
+    act_r1 = FeishuCardAction(
+        card_id=f"c-r1-{uuid.uuid4().hex[:8]}",
+        local_user_id=u1.id,
+        recipient_open_id=u1.feishu_open_id,
+        business_ref={
+            "biz_type": card_service.BIZ_TYPE_QC_EQUIPMENT,
+            "reminder_round_id": str(uuid.uuid4()),
+            "equipment_id": str(eq.id),
+            "cal_type": "external",
+            "due_date": eq.next_ext_cal_date.isoformat() if eq.next_ext_cal_date else None,
+        },
+        action_key="schedule_calibration",
+        action_label="标记已安排校准",
+        expires_at=expires,
+    )
+    act_r2 = FeishuCardAction(
+        card_id=f"c-r2-{uuid.uuid4().hex[:8]}",
+        local_user_id=u2.id,
+        recipient_open_id=u2.feishu_open_id,
+        business_ref={
+            "biz_type": card_service.BIZ_TYPE_QC_EQUIPMENT,
+            "reminder_round_id": str(uuid.uuid4()),
+            "equipment_id": str(eq.id),
+            "cal_type": "external",
+            "due_date": eq.next_ext_cal_date.isoformat() if eq.next_ext_cal_date else None,
+        },
+        action_key="schedule_calibration",
+        action_label="标记已安排校准",
+        expires_at=expires,
+    )
+    db_session.add_all([act_r1, act_r2])
+    await db_session.flush()
+
+    planned_date_1 = (today + timedelta(days=4)).isoformat()
+    resp = await handle_livzon_feishu_card_action_event(
+        db_session,
+        payload={
+            "event": {
+                "operator": {"open_id": u2.feishu_open_id},
+                "action": {
+                    "value": {"action_id": str(act_r2.id), "action_key": "schedule_calibration"},
+                    "form_value": {"planned_date": planned_date_1},
+                },
+            }
+        },
+    )
+    assert resp["toast"]["type"] == "success"
+    await db_session.refresh(act_r1)
+    await db_session.refresh(act_r2)
+    assert act_r2.status == "processed"
+    # 跨轮次的旧卡片必须被一并作废
+    assert act_r1.status == "superseded"
+
+    # B2-02：构造一个仍为 pending 但 created_at 早于 eq.ext_planned_at 的并发滞后卡片 -> 不覆盖，自动作废并返回 info
+    stale_act = FeishuCardAction(
+        card_id=f"c-stale-{uuid.uuid4().hex[:8]}",
+        local_user_id=u1.id,
+        recipient_open_id=u1.feishu_open_id,
+        business_ref={
+            "biz_type": card_service.BIZ_TYPE_QC_EQUIPMENT,
+            "reminder_round_id": str(uuid.uuid4()),
+            "equipment_id": str(eq.id),
+            "cal_type": "external",
+            "due_date": eq.next_ext_cal_date.isoformat() if eq.next_ext_cal_date else None,
+        },
+        action_key="schedule_calibration",
+        action_label="标记已安排校准",
+        expires_at=expires,
+        created_at=datetime.now(UTC) - timedelta(hours=2),
+    )
+    db_session.add(stale_act)
+    await db_session.flush()
+
+    resp_stale = await handle_livzon_feishu_card_action_event(
+        db_session,
+        payload={
+            "event": {
+                "operator": {"open_id": u1.feishu_open_id},
+                "action": {
+                    "value": {"action_id": str(stale_act.id), "action_key": "schedule_calibration"},
+                    "form_value": {"planned_date": (today + timedelta(days=9)).isoformat()},
+                },
+            }
+        },
+    )
+    assert resp_stale["toast"]["type"] == "info"
+    assert resp_stale["card"]["data"]["schema"] == "2.0"
+    await db_session.refresh(eq)
+    await db_session.refresh(stale_act)
+    assert eq.ext_planned_cal_date == date.fromisoformat(planned_date_1)
+    assert stale_act.status == "superseded"
+
+    # Web 端回填新校准日期关闭本轮后，残留的 pending 卡片必须同步作废
+    act_web = FeishuCardAction(
+        card_id=f"c-web-{uuid.uuid4().hex[:8]}",
+        local_user_id=u1.id,
+        recipient_open_id=u1.feishu_open_id,
+        business_ref={
+            "biz_type": card_service.BIZ_TYPE_QC_EQUIPMENT,
+            "reminder_round_id": str(uuid.uuid4()),
+            "equipment_id": str(eq.id),
+            "cal_type": "external",
+            "due_date": eq.next_ext_cal_date.isoformat() if eq.next_ext_cal_date else None,
+        },
+        action_key="schedule_calibration",
+        action_label="标记已安排校准",
+        expires_at=expires,
+    )
+    db_session.add(act_web)
+    await db_session.flush()
+
+    admin_scope = TeamEditScope(
+        is_admin=True,
+        has_active_profile=True,
+        hr_department_ids=frozenset(),
+        department_names=frozenset(),
+        has_update_permission=True,
+    )
+    await ledger_service.update_equipment(
+        db_session,
+        equipment_id=eq.id,
+        payload=QcEquipmentUpdate(
+            last_ext_cal_date=today,
+            next_ext_cal_date=today + timedelta(days=365),
+        ),
+        operator_id=u1.id,
+        operator_name=u1.name,
+        scope=admin_scope,
+    )
+    await db_session.refresh(act_web)
+    assert act_web.status == "superseded"
+
+
+async def test_scheduled_reminder_scan_sql_pushdown_iss21(
+    db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ISS-21：验证定时扫描 SQL 候选下推覆盖 max(ext, ext_physical) 且过滤远期设备."""
+    u_owner = User(name="下推负责人", username=f"pd_owner_{uuid.uuid4().hex[:6]}")
+    db_session.add(u_owner)
+    await db_session.flush()
+
+    today = date(2026, 6, 2)
+    eq_phys = QcEquipment(
+        equipment_code=f"QC-PD1-{uuid.uuid4().hex[:6].upper()}",
+        name="实物送外临期设备",
+        status=QcEquipmentStatus.NORMAL.value,
+        owner_user_id=u_owner.id,
+        owner_name=u_owner.name,
+        need_ext_calibration=True,
+        is_ext_physical_send=True,
+        next_ext_cal_date=today + timedelta(days=50),  # 位于 60 天内，超出常规 30 天
+    )
+    eq_far = QcEquipment(
+        equipment_code=f"QC-PD2-{uuid.uuid4().hex[:6].upper()}",
+        name="远期无需提醒设备",
+        status=QcEquipmentStatus.NORMAL.value,
+        owner_user_id=u_owner.id,
+        owner_name=u_owner.name,
+        need_ext_calibration=True,
+        is_ext_physical_send=True,
+        next_ext_cal_date=today + timedelta(days=180),
+    )
+    db_session.add_all([eq_phys, eq_far])
+    await db_session.flush()
+
+    triggered_codes: list[str] = []
+
+    async def _fake_push(db: AsyncSession, **kwargs: object) -> tuple[int, int, int]:
+        eq_arg = kwargs["eq"]
+        assert isinstance(eq_arg, QcEquipment)
+        triggered_codes.append(eq_arg.equipment_code)
+        return 1, 0, 0
+
+    class _FakeDateTime(datetime):
+        @classmethod
+        def now(cls, tz: tzinfo | None = None) -> _FakeDateTime:
+            return cls(2026, 6, 2, 10, 0, tzinfo=SHANGHAI_TZ)
+
+    async def _fake_settings(_db: AsyncSession) -> QcEquipmentSettings:
+        return QcEquipmentSettings(
+            ext_remind_days=30,
+            ext_physical_remind_days=60,
+            int_remind_days=30,
+            daily_remind_time="09:00",
+        )
+
+    monkeypatch.setattr(reminder_service, "datetime", _FakeDateTime)
+    monkeypatch.setattr(reminder_service, "push_single_equipment_reminder", _fake_push)
+    monkeypatch.setattr(reminder_service, "load_qc_equipment_settings", _fake_settings)
+
+    await reminder_service.run_scheduled_reminder_scan(db_session, force=True)
+    assert eq_phys.equipment_code in triggered_codes
+    assert eq_far.equipment_code not in triggered_codes

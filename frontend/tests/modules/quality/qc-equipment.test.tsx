@@ -1,10 +1,12 @@
-import { screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import QcEquipmentPage from '@/app/(dashboard)/quality/qc-equipment/page'
 import { DATA_UNAVAILABLE_TITLE } from '@/components/common/DataUnavailable'
+import { BatchImportModal } from '@/components/quality/qc-equipment/BatchImportModal'
 import { server } from '../../mocks/server'
 import { createQualityHandlers } from '../../mocks/handlers/quality'
+import { DEFAULT_QC_DASHBOARD_ITEMS } from '../../mocks/handlers/quality-qc-equipment'
 import { createSharedAuthHandlers } from '../../mocks/handlers/shared'
 import { createRequestRecorder, mockHttpError, mockTypedGet } from '../../utils/typed-msw'
 import { renderWithProviders } from '../../utils/render'
@@ -153,5 +155,101 @@ describe('QC设备台账（/quality/qc-equipment）数据接线与核心交互�
       expect(recorder.byPath('/api/v1/quality/qc-equipment/equipments').length).toBeGreaterThanOrEqual(1)
     })
     expect(await screen.findByText(DATA_UNAVAILABLE_TITLE)).toBeInTheDocument()
+  })
+
+  it('ISS-15 / ISS-22：批量导入二次确认后重启轮询、刷新已入库明细且任意关闭仅回调一次 onImported', async () => {
+    setTestNavigation({ pathname: '/quality/qc-equipment', search: '' })
+    const recorder = createRequestRecorder()
+    server.use(
+      ...createSharedAuthHandlers(recorder),
+      ...createQualityHandlers(recorder),
+      mockTypedGet(
+        '/api/v1/hr/directory/departments',
+        () => ({ code: 200, message: 'success', data: { items: [] } }),
+        recorder,
+      ),
+    )
+
+    const onClose = vi.fn()
+    const onImported = vi.fn()
+    renderWithProviders(<BatchImportModal open onClose={onClose} onImported={onImported} />)
+
+    // 上传 Excel 文件
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement
+    expect(fileInput).not.toBeNull()
+    const file = new File(['dummy-xlsx'], 'qc-import.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    })
+    fireEvent.change(fileInput, { target: { files: [file] } })
+
+    // 校验通过展示明细行
+    expect(await screen.findByText('QC-NEW-01')).toBeInTheDocument()
+    const user = userEvent.setup()
+
+    // 先把筛选切到「通过 (1)」，验证入库完成后自动放宽不出现空表
+    await user.click(screen.getByText('通过 (1)'))
+    await user.click(screen.getByRole('button', { name: /二次确认：仅导入通过行/ }))
+    await user.click(await screen.findByRole('button', { name: '确认入库' }))
+
+    // 等待轮询推进至 completed 并刷新行状态为「已入库」（Statistic 标题 + 表格行 Tag 共 2 处）
+    expect(await screen.findByText(/批量导入已完成：成功入库 1 条/)).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getAllByText('已入库').length).toBeGreaterThanOrEqual(2)
+    })
+
+    // 点击「完成并刷新台账」仅调用一次 onImported
+    await user.click(screen.getByRole('button', { name: '完成并刷新台账' }))
+    expect(onImported).toHaveBeenCalledTimes(1)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('ISS-16 / ISS-18(方案A) / ISS-22：看板一键导出超期临期、工程接收人回填校准入口与台账多选到期状态接线', async () => {
+    setTestNavigation({ pathname: '/quality/qc-equipment', search: 'tab=dashboard' })
+    const recorder = createRequestRecorder()
+    server.use(
+      ...createSharedAuthHandlers(recorder),
+      ...createQualityHandlers(recorder, {
+        qcDashboardItems: [
+          {
+            ...DEFAULT_QC_DASHBOARD_ITEMS[0],
+            lead_days: 60,
+            can_edit: false,
+            can_schedule: true,
+          },
+        ],
+      }),
+      mockTypedGet(
+        '/api/v1/hr/directory/departments',
+        () => ({ code: 200, message: 'success', data: { items: [] } }),
+        recorder,
+      ),
+    )
+
+    const { unmount } = renderWithProviders(<QcEquipmentPage />)
+
+    // ISS-16 一键导出按钮 + ISS-22 动态提前天数标签
+    expect(await screen.findByRole('button', { name: /导出超期\/临期清单/ })).toBeInTheDocument()
+    expect(screen.getByText('送外(60天)')).toBeInTheDocument()
+
+    // ISS-18 方案A：!can_edit && can_schedule 的工程校准接收人看到「回填校准」入口并打开轻量回填弹窗
+    const user = userEvent.setup()
+    const fillBtn = await screen.findByRole('button', { name: '回填校准' })
+    await user.click(fillBtn)
+    expect(await screen.findByText('回填外部校准结果')).toBeInTheDocument()
+    unmount()
+
+    // ISS-16 台账多选到期状态 URL 接线
+    recorder.clear()
+    setTestNavigation({
+      pathname: '/quality/qc-equipment',
+      search: 'qc_ext_due_states=overdue,due_soon',
+    })
+    renderWithProviders(<QcEquipmentPage />)
+
+    await waitFor(() => {
+      const reqs = recorder.byPath('/api/v1/quality/qc-equipment/equipments')
+      expect(reqs.length).toBeGreaterThanOrEqual(1)
+      expect(reqs[0].searchParams.getAll('ext_due_states')).toEqual(['overdue', 'due_soon'])
+    })
   })
 })

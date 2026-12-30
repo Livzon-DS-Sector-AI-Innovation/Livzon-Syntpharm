@@ -12,6 +12,7 @@ import {
   deleteQcReminderRecipient,
   pushQcEquipmentReminders,
   reactivateQcEquipment,
+  recordQcEquipmentCalibration,
   resetQcEquipmentUserView,
   saveQcEquipmentUserView,
   scheduleQcEquipmentCalibration,
@@ -22,6 +23,7 @@ import {
 } from '@/lib/api/server/qc-equipment'
 import type {
   QcEquipmentActionPayload,
+  QcEquipmentCalibrationRecordInput,
   QcEquipmentCreateInput,
   QcEquipmentItem,
   QcEquipmentReactivateInput,
@@ -80,6 +82,15 @@ export async function scheduleQcEquipmentCalibrationAction(
   input: QcEquipmentScheduleInput,
 ): Promise<QcEquipmentItem> {
   const item = await scheduleQcEquipmentCalibration(equipmentId, input)
+  revalidatePath(PAGE_PATH)
+  return item
+}
+
+export async function recordQcEquipmentCalibrationAction(
+  equipmentId: string,
+  input: QcEquipmentCalibrationRecordInput,
+): Promise<QcEquipmentItem> {
+  const item = await recordQcEquipmentCalibration(equipmentId, input)
   revalidatePath(PAGE_PATH)
   return item
 }
