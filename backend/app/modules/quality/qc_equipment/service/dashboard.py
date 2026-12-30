@@ -19,7 +19,10 @@ from app.modules.quality.qc_equipment.service.ledger import (
     expand_tree_filters,
     today_shanghai,
 )
-from app.modules.quality.qc_equipment.service.reminder import resolve_recipients_for_equipment
+from app.modules.quality.qc_equipment.service.reminder import (
+    load_recipient_dept_subtree_map,
+    resolve_recipients_for_equipment,
+)
 from app.modules.quality.qc_equipment.service.settings import load_qc_equipment_settings
 from app.modules.quality.qc_equipment.service.team_scope import TeamEditScope
 
@@ -77,13 +80,19 @@ async def get_calibration_dashboard(
         sort_order="asc",
     )
 
-    # 批量预加载启用的提醒接收人规则（零 N+1），按每行计算 can_schedule
+    # 批量预加载启用的提醒接收人规则与部门子树映射（零 N+1），按每行计算 can_schedule
     active_recipients = await repo.list_recipients(db, active_only=True)
+    dept_subtree_map = await load_recipient_dept_subtree_map(db, active_recipients)
 
     items: list[QcCalibrationDashboardItem] = []
     for eq in rows:
         can_edit_row = scope.has_update_permission and scope.can_edit_equipment(eq)
-        resolved_ids = resolve_recipients_for_equipment(eq, cal_type=cal_type, active_recipients=active_recipients)
+        resolved_ids = resolve_recipients_for_equipment(
+            eq,
+            cal_type=cal_type,
+            active_recipients=active_recipients,
+            dept_subtree_map=dept_subtree_map,
+        )
         can_schedule_row = can_edit_row or (current_user_id in resolved_ids)
 
         if cal_type == "external":

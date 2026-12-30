@@ -646,6 +646,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/identity/feishu/card-callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 飞书交互卡片 HTTP 回调（公开签名校验）
+         * @description 接收飞书交互卡片 HTTP 回调（无用户 JWT，改由 Encrypt Key 签名 + Verification Token 校验）.
+         */
+        post: operations["feishu_card_callback_api_v1_identity_feishu_card_callback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/identity/login-logs": {
         parameters: {
             query?: never;
@@ -45983,6 +46003,19 @@ export interface components {
              */
             source_user_id: string;
         };
+        /** FeishuCardCallbackResponse */
+        FeishuCardCallbackResponse: {
+            /** Toast */
+            toast?: {
+                [key: string]: unknown;
+            } | null;
+            /** Card */
+            card?: {
+                [key: string]: unknown;
+            } | null;
+            /** Challenge */
+            challenge?: string | null;
+        };
         /**
          * FeishuChatItem
          * @description 飞书群聊选项
@@ -85654,6 +85687,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    feishu_card_callback_api_v1_identity_feishu_card_callback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["FeishuCardCallbackResponse"];
                 };
             };
         };

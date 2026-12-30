@@ -355,14 +355,41 @@ async def update_equipment(
     before = snapshot_equipment_fields(eq)
     old_status = eq.status
     old_ext_last, old_ext_next = eq.last_ext_cal_date, eq.next_ext_cal_date
+    old_ext_cycle = eq.ext_cal_cycle_months
     old_ext_plan_date, old_ext_plan_at = eq.ext_planned_cal_date, eq.ext_planned_at
     old_int_last, old_int_next = eq.last_int_cal_date, eq.next_int_cal_date
+    old_int_cycle = eq.int_cal_cycle_months
     old_int_plan_date, old_int_plan_at = eq.int_planned_cal_date, eq.int_planned_at
 
     for key, val in updates.items():
         if key == "status" and isinstance(val, QcEquipmentStatus):
             val = val.value
         setattr(eq, key, val)
+
+    # ISS-26：编辑设备时，仅当上次校准日期或周期相对原值实质变更且更新后下次日期为空时自动自然月推算
+    ext_basis_changed = ("last_ext_cal_date" in updates and eq.last_ext_cal_date != old_ext_last) or (
+        "ext_cal_cycle_months" in updates and eq.ext_cal_cycle_months != old_ext_cycle
+    )
+    if (
+        ext_basis_changed
+        and eq.need_ext_calibration
+        and eq.next_ext_cal_date is None
+        and eq.last_ext_cal_date is not None
+        and eq.ext_cal_cycle_months
+    ):
+        eq.next_ext_cal_date = add_months(eq.last_ext_cal_date, eq.ext_cal_cycle_months)
+
+    int_basis_changed = ("last_int_cal_date" in updates and eq.last_int_cal_date != old_int_last) or (
+        "int_cal_cycle_months" in updates and eq.int_cal_cycle_months != old_int_cycle
+    )
+    if (
+        int_basis_changed
+        and eq.need_int_calibration
+        and eq.next_int_cal_date is None
+        and eq.last_int_cal_date is not None
+        and eq.int_cal_cycle_months
+    ):
+        eq.next_int_cal_date = add_months(eq.last_int_cal_date, eq.int_cal_cycle_months)
 
     # 校准闭环自动清零判定（阻断 #4 修复）
     ext_cleared = should_clear_planned(
@@ -574,6 +601,18 @@ async def mark_calibration_scheduled(
     if eq.status == QcEquipmentStatus.RETIRED.value:
         raise BadRequestException("退役设备无需安排校准")
 
+    # ISS-27：与 compute_calibration_state / 看板 SQL 谓词同构，拦截免校与未设下次日期设备
+    if cal_type == "external":
+        if not eq.need_ext_calibration:
+            raise BadRequestException("该设备为免外部校准状态，无需安排校准")
+        if eq.next_ext_cal_date is None:
+            raise BadRequestException("请先维护下次外部校准日期后再标记已安排校准")
+    else:
+        if not eq.need_int_calibration:
+            raise BadRequestException("该设备为免内部校准状态，无需安排校准")
+        if eq.next_int_cal_date is None:
+            raise BadRequestException("请先维护下次内部校准日期后再标记已安排校准")
+
     if scope is not None:
         assert_can_edit_equipment(scope, eq)
 
@@ -623,7 +662,10 @@ async def schedule_calibration_web(
     operator_name: str,
     scope: TeamEditScope,
 ) -> QcEquipmentItem:
-    from app.modules.quality.qc_equipment.service.reminder import resolve_recipients_for_equipment
+    from app.modules.quality.qc_equipment.service.reminder import (
+        load_recipient_dept_subtree_map,
+        resolve_recipients_for_equipment,
+    )
     from app.platform.identity.repository import FeishuCardActionRepository
 
     eq_preview = await repo.get_equipment_by_id(db, equipment_id)
@@ -631,11 +673,13 @@ async def schedule_calibration_web(
         raise NotFoundException("QC设备", str(equipment_id))
 
     active_recipients = await repo.list_recipients(db, active_only=True)
+    dept_subtree_map = await load_recipient_dept_subtree_map(db, active_recipients)
     can_via_ledger = scope.has_update_permission and scope.can_edit_equipment(eq_preview)
     can_via_recipient = operator_id in resolve_recipients_for_equipment(
         eq_preview,
         cal_type=payload.cal_type,
         active_recipients=active_recipients,
+        dept_subtree_map=dept_subtree_map,
     )
     if not (can_via_ledger or can_via_recipient):
         raise ForbiddenException("仅本班组维护人、管理员或该方向校准提醒接收人可标记已安排校准")
@@ -673,7 +717,10 @@ async def record_calibration_completion_web(
     scope: TeamEditScope,
 ) -> QcEquipmentItem:
     """ISS-18 选项 A：受限校准结果回填（允许对应 cal_type 提醒接收人跨班组仅更新校准白名单字段）."""
-    from app.modules.quality.qc_equipment.service.reminder import resolve_recipients_for_equipment
+    from app.modules.quality.qc_equipment.service.reminder import (
+        load_recipient_dept_subtree_map,
+        resolve_recipients_for_equipment,
+    )
     from app.platform.identity.repository import FeishuCardActionRepository
 
     eq = await repo.get_equipment_by_id(db, equipment_id, for_update=True)
@@ -681,11 +728,13 @@ async def record_calibration_completion_web(
         raise NotFoundException("QC设备", str(equipment_id))
 
     active_recipients = await repo.list_recipients(db, active_only=True)
+    dept_subtree_map = await load_recipient_dept_subtree_map(db, active_recipients)
     can_via_ledger = scope.has_update_permission and scope.can_edit_equipment(eq)
     can_via_recipient = operator_id in resolve_recipients_for_equipment(
         eq,
         cal_type=payload.cal_type,
         active_recipients=active_recipients,
+        dept_subtree_map=dept_subtree_map,
     )
     if not (can_via_ledger or can_via_recipient):
         raise ForbiddenException("仅本班组维护人、管理员或该方向校准提醒接收人可回填校准记录")
@@ -716,6 +765,16 @@ async def record_calibration_completion_web(
         if "cal_params" in provided:
             eq.ext_cal_params = (payload.cal_params or "").strip() or None
 
+        # ISS-26：受限回填提供非空上次校准日期且未提供非空下次日期（或原下次日期过期）时自动按周期推算
+        if "last_cal_date" in provided and eq.last_ext_cal_date is not None and eq.ext_cal_cycle_months:
+            should_auto_next = ("next_cal_date" in provided and payload.next_cal_date is None) or (
+                "next_cal_date" not in provided
+                and eq.last_ext_cal_date != old_last
+                and (old_next is None or old_next <= eq.last_ext_cal_date)
+            )
+            if should_auto_next:
+                eq.next_ext_cal_date = add_months(eq.last_ext_cal_date, eq.ext_cal_cycle_months)
+
         cleared = should_clear_planned(
             old_last=old_last,
             new_last=eq.last_ext_cal_date,
@@ -741,6 +800,16 @@ async def record_calibration_completion_web(
             eq.int_cal_basis = (payload.cal_basis or "").strip() or None
         if "cal_params" in provided:
             eq.int_cal_params = (payload.cal_params or "").strip() or None
+
+        # ISS-26：受限回填内校自动推算下次日期
+        if "last_cal_date" in provided and eq.last_int_cal_date is not None and eq.int_cal_cycle_months:
+            should_auto_next = ("next_cal_date" in provided and payload.next_cal_date is None) or (
+                "next_cal_date" not in provided
+                and eq.last_int_cal_date != old_last
+                and (old_next is None or old_next <= eq.last_int_cal_date)
+            )
+            if should_auto_next:
+                eq.next_int_cal_date = add_months(eq.last_int_cal_date, eq.int_cal_cycle_months)
 
         cleared = should_clear_planned(
             old_last=old_last,

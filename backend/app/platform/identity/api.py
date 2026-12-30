@@ -1,4 +1,5 @@
 import asyncio
+import json
 import logging
 import secrets
 import uuid
@@ -38,6 +39,7 @@ from app.platform.identity.schemas import (
     EnsureIdentityUserData,
     EnsureIdentityUserRequest,
     FeishuBindRequest,
+    FeishuCardCallbackResponse,
     FeishuConfigApiResponse,
     FeishuConfigUpsert,
     FeishuDiagnosticApiResponse,
@@ -793,6 +795,42 @@ async def test_feishu_config(
 
     result = await diagnose_livzon_feishu_config(db, payload)
     return FeishuDiagnosticApiResponse(data=result)
+
+
+feishu_callback_router = APIRouter(prefix="/feishu", tags=["飞书回调"])
+
+
+@feishu_callback_router.post(
+    "/card-callback",
+    summary="飞书交互卡片 HTTP 回调（公开签名校验）",
+    response_model=FeishuCardCallbackResponse,
+    response_model_exclude_none=True,
+)
+async def feishu_card_callback(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+) -> FeishuCardCallbackResponse:
+    """接收飞书交互卡片 HTTP 回调（无用户 JWT，改由 Encrypt Key 签名 + Verification Token 校验）."""
+    from app.platform.identity.service import handle_livzon_feishu_card_callback
+
+    raw_body = await request.body()
+    try:
+        parsed = json.loads(raw_body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise BadRequestException("飞书回调请求体必须为合法 JSON") from exc
+    if not isinstance(parsed, dict):
+        raise BadRequestException("飞书回调请求体必须为 JSON 对象")
+
+    result = await handle_livzon_feishu_card_callback(
+        db,
+        payload=parsed,
+        raw_body=raw_body,
+        timestamp=request.headers.get("X-Lark-Request-Timestamp"),
+        nonce=request.headers.get("X-Lark-Request-Nonce"),
+        signature=request.headers.get("X-Lark-Signature"),
+    )
+    await db.commit()
+    return FeishuCardCallbackResponse.model_validate(result)
 
 
 # ── Login Logs ─────────────────────────────────────────────────────

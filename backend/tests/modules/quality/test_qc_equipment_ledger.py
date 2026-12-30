@@ -876,3 +876,189 @@ async def test_restricted_calibration_record_and_retired_readonly_iss18_iss20(
             operator_name=u_eng.name,
             scope=eng_scope,
         )
+
+
+async def test_update_and_record_calibration_auto_calc_next_date_iss26(db_session: AsyncSession) -> None:
+    """ISS-26：编辑设备与受限回填更新上次日期且下次为空时自动按周期推算，单独清空不反写."""
+    u_adm = User(name="推算管理员", username=f"calc_adm_{uuid.uuid4().hex[:6]}")
+    db_session.add(u_adm)
+    await db_session.flush()
+
+    admin_scope = TeamEditScope(
+        is_admin=True,
+        has_active_profile=True,
+        hr_department_ids=frozenset(),
+        department_names=frozenset(),
+        has_update_permission=True,
+    )
+    today = ledger_service.today_shanghai()
+    eq = await ledger_service.create_equipment(
+        db_session,
+        payload=QcEquipmentCreate(
+            equipment_code=f"QC-CALC-{uuid.uuid4().hex[:6].upper()}",
+            name="紫外分光光度计",
+            ext_cal_cycle_months=12,
+            last_ext_cal_date=date(2025, 6, 1),
+            next_ext_cal_date=date(2026, 6, 1),
+        ),
+        operator_id=u_adm.id,
+        operator_name=u_adm.name,
+        scope=admin_scope,
+    )
+
+    # 1. 编辑设备：更新上次外校日期并置空下次日期 -> 自动推算 +12 个月
+    updated_auto = await ledger_service.update_equipment(
+        db_session,
+        equipment_id=eq.id,
+        payload=QcEquipmentUpdate(last_ext_cal_date=date(2026, 6, 10), next_ext_cal_date=None),
+        operator_id=u_adm.id,
+        operator_name=u_adm.name,
+        scope=admin_scope,
+    )
+    assert updated_auto.next_ext_cal_date == date(2027, 6, 10)
+
+    # 2. 编辑设备：仅单独清空 next_ext_cal_date（未改动 last/cycle）-> 尊重有意留空，不反写
+    updated_cleared = await ledger_service.update_equipment(
+        db_session,
+        equipment_id=eq.id,
+        payload=QcEquipmentUpdate(next_ext_cal_date=None),
+        operator_id=u_adm.id,
+        operator_name=u_adm.name,
+        scope=admin_scope,
+    )
+    assert updated_cleared.next_ext_cal_date is None
+
+    # 3. 受限回填：传入新 last_cal_date 且 next_cal_date=None -> 自动推算 +12 个月
+    recorded = await ledger_service.record_calibration_completion_web(
+        db_session,
+        equipment_id=eq.id,
+        payload=QcEquipmentCalibrationRecordRequest(
+            cal_type="external",
+            last_cal_date=today,
+            next_cal_date=None,
+        ),
+        operator_id=u_adm.id,
+        operator_name=u_adm.name,
+        scope=admin_scope,
+    )
+    assert recorded.next_ext_cal_date == ledger_service.add_months(today, 12)
+
+
+async def test_dashboard_planned_state_normal_and_unset_isomorphism_iss27(db_session: AsyncSession) -> None:
+    """ISS-27：normal 设备标记计划计入看板统计与筛选，unset/免校设备禁止标记."""
+    u_adm = User(name="看板管理员", username=f"iso_adm_{uuid.uuid4().hex[:6]}")
+    db_session.add(u_adm)
+    await db_session.flush()
+
+    today = ledger_service.today_shanghai()
+    suffix = uuid.uuid4().hex[:6].upper()
+    eq_norm = QcEquipment(
+        equipment_code=f"QC-ISO1-{suffix}",
+        name="正常期提前排期设备",
+        status=QcEquipmentStatus.NORMAL.value,
+        need_ext_calibration=True,
+        next_ext_cal_date=today + timedelta(days=120),
+    )
+    eq_unset = QcEquipment(
+        equipment_code=f"QC-ISO2-{suffix}",
+        name="未设日期设备",
+        status=QcEquipmentStatus.NORMAL.value,
+        need_ext_calibration=True,
+        next_ext_cal_date=None,
+    )
+    eq_exempt = QcEquipment(
+        equipment_code=f"QC-ISO3-{suffix}",
+        name="免校设备",
+        status=QcEquipmentStatus.NORMAL.value,
+        need_ext_calibration=False,
+    )
+    db_session.add_all([eq_norm, eq_unset, eq_exempt])
+    await db_session.flush()
+
+    # unset 与免校设备标记计划均被拒绝
+    with pytest.raises(BadRequestException, match="下次外部校准日期"):
+        await ledger_service.mark_calibration_scheduled(
+            db_session,
+            equipment_id=eq_unset.id,
+            cal_type="external",
+            planned_date=today + timedelta(days=5),
+            note=None,
+            operator_id=u_adm.id,
+            operator_name=u_adm.name,
+        )
+    with pytest.raises(BadRequestException, match="免外部校准"):
+        await ledger_service.mark_calibration_scheduled(
+            db_session,
+            equipment_id=eq_exempt.id,
+            cal_type="external",
+            planned_date=today + timedelta(days=5),
+            note=None,
+            operator_id=u_adm.id,
+            operator_name=u_adm.name,
+        )
+
+    # normal 设备提前标记计划 -> 必须被 SQL 筛选命中且计入看板 planned 统计
+    await ledger_service.mark_calibration_scheduled(
+        db_session,
+        equipment_id=eq_norm.id,
+        cal_type="external",
+        planned_date=today + timedelta(days=10),
+        note="提前预约集中外校",
+        operator_id=u_adm.id,
+        operator_name=u_adm.name,
+    )
+    rows_sched, _ = await repo.list_equipments(
+        db_session,
+        filters=repo.EquipmentListFilters(selected_ids=[eq_norm.id, eq_unset.id], ext_planned_state="scheduled"),
+        today=today,
+        ext_remind_days=30,
+        ext_physical_remind_days=60,
+        int_remind_days=30,
+    )
+    assert [r.id for r in rows_sched] == [eq_norm.id]
+
+
+async def test_id_only_relink_writes_readable_audit_log_iss29(db_session: AsyncSession) -> None:
+    """ISS-29(4)：文本快照未变但补全系统档案 ID 时，写入可读中文审计记录且不暴露裸 UUID."""
+    u_adm = User(name="审计管理员", username=f"aud_adm_{uuid.uuid4().hex[:6]}")
+    u_owner = User(name="张三", username=f"aud_own_{uuid.uuid4().hex[:6]}")
+    db_session.add_all([u_adm, u_owner])
+    await db_session.flush()
+
+    admin_scope = TeamEditScope(
+        is_admin=True,
+        has_active_profile=True,
+        hr_department_ids=frozenset(),
+        department_names=frozenset(),
+        has_update_permission=True,
+    )
+    eq = QcEquipment(
+        equipment_code=f"QC-LINK-{uuid.uuid4().hex[:6].upper()}",
+        name="纯文本导入设备",
+        status=QcEquipmentStatus.NORMAL.value,
+        owner_user_id=None,
+        owner_name="张三",
+    )
+    db_session.add(eq)
+    await db_session.flush()
+
+    await ledger_service.update_equipment(
+        db_session,
+        equipment_id=eq.id,
+        payload=QcEquipmentUpdate(owner_user_id=u_owner.id, owner_name="张三"),
+        operator_id=u_adm.id,
+        operator_name=u_adm.name,
+        scope=admin_scope,
+    )
+    audits = list(
+        (await db_session.execute(select(QcEquipmentAuditLog).where(QcEquipmentAuditLog.equipment_id == eq.id)))
+        .scalars()
+        .all()
+    )
+    assert len(audits) == 1
+    assert audits[0].changed_fields is not None
+    assert audits[0].changed_fields[0]["field"] == "owner_user_id"
+    assert audits[0].changed_fields[0]["label"] == "QC设备负责人档案关联"
+    assert audits[0].changed_fields[0]["old"] == "未关联系统档案"
+    assert audits[0].changed_fields[0]["new"] == "已关联系统档案（张三）"
+    assert str(u_owner.id) not in str(audits[0].changed_fields)

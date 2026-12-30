@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import async_session_factory
 from app.core.exceptions import BadRequestException, NotFoundException
 from app.core.jobs import submit_job
+from app.modules.hr import public_api as hr_public_api
 from app.modules.quality.qc_equipment import repository as repo
 from app.modules.quality.qc_equipment.models import (
     QcEquipment,
@@ -44,6 +45,7 @@ logger = logging.getLogger(__name__)
 
 _SYNC_PUSH_THRESHOLD = 10
 _RETRY_BACKOFF_SECONDS: tuple[int, ...] = (1, 2, 4)
+_MAX_SCHEDULED_FAILURES_PER_DAY = 2
 
 # 定时扫描无接收人 WARNING 日志进程内当日去重状态（跨天自动清空，不影响手动推送）
 _no_recipient_warned_date: date | None = None
@@ -298,11 +300,22 @@ async def delete_reminder_recipient(
 # ── 精准接收人聚合（Q12：设备负责人 ∪ 班组配置 ∪ 全局工程部） ─────────
 
 
+async def load_recipient_dept_subtree_map(
+    db: AsyncSession,
+    active_recipients: list[QcEquipmentReminderRecipient],
+) -> dict[uuid.UUID, set[uuid.UUID]] | None:
+    """存在按班组配置的活跃接收人规则时，单次查询构建部门子树映射（零 N+1）."""
+    if not any(rec.scope_type == "team" and rec.team_dept_id is not None for rec in active_recipients):
+        return None
+    return await hr_public_api.build_department_subtree_map(db)
+
+
 def resolve_recipients_for_equipment(
     eq: QcEquipment,
     *,
     cal_type: CalibrationType,
     active_recipients: list[QcEquipmentReminderRecipient],
+    dept_subtree_map: dict[uuid.UUID, set[uuid.UUID]] | None = None,
 ) -> list[uuid.UUID]:
     ordered: list[uuid.UUID] = []
     seen: set[uuid.UUID] = set()
@@ -320,8 +333,14 @@ def resolve_recipients_for_equipment(
         if rec.scope_type == "global_engineering":
             _add(rec.user_id)
         elif rec.scope_type == "team":
-            if eq.team_dept_id is not None and rec.team_dept_id == eq.team_dept_id:
-                _add(rec.user_id)
+            if eq.team_dept_id is not None and rec.team_dept_id is not None:
+                allowed_depts = (
+                    dept_subtree_map.get(rec.team_dept_id, {rec.team_dept_id})
+                    if dept_subtree_map is not None
+                    else {rec.team_dept_id}
+                )
+                if eq.team_dept_id in allowed_depts:
+                    _add(rec.user_id)
             elif (
                 eq.team_dept_id is None
                 and eq.team_name
@@ -386,6 +405,7 @@ async def push_single_equipment_reminder(
     source: str,
     today: date,
     settings: QcEquipmentSettings,
+    dept_subtree_map: dict[uuid.UUID, set[uuid.UUID]] | None = None,
 ) -> tuple[int, int, int]:
     """为单台设备的单个校准方向推送飞书交互卡片并写留痕，返回 (sent, failed, skipped)."""
     if eq.status == QcEquipmentStatus.RETIRED.value:
@@ -393,7 +413,12 @@ async def push_single_equipment_reminder(
 
     due_date = eq.next_ext_cal_date if cal_type == "external" else eq.next_int_cal_date
     days_remaining = (due_date - today).days if due_date is not None else None
-    recipient_ids = resolve_recipients_for_equipment(eq, cal_type=cal_type, active_recipients=active_recipients)
+    recipient_ids = resolve_recipients_for_equipment(
+        eq,
+        cal_type=cal_type,
+        active_recipients=active_recipients,
+        dept_subtree_map=dept_subtree_map,
+    )
     if not recipient_ids:
         if _should_log_no_recipient_warning(source=source, today=today, equipment_id=eq.id, cal_type=cal_type):
             logger.warning(
@@ -567,6 +592,7 @@ async def _execute_manual_push_sync(
     settings = await load_qc_equipment_settings(db)
     today = today_shanghai()
     active_recipients = await repo.list_recipients(db, active_only=True)
+    dept_subtree_map = await load_recipient_dept_subtree_map(db, active_recipients)
 
     total_sent = 0
     total_failed = 0
@@ -588,6 +614,7 @@ async def _execute_manual_push_sync(
             source="web",
             today=today,
             settings=settings,
+            dept_subtree_map=dept_subtree_map,
         )
         total_sent += s
         total_failed += f
@@ -662,6 +689,7 @@ async def run_scheduled_reminder_scan(db: AsyncSession, *, force: bool = False) 
 
     candidate_ids = [eq.id for eq in equipments]
     active_recipients = await repo.list_recipients(db, active_only=True)
+    dept_subtree_map = await load_recipient_dept_subtree_map(db, active_recipients)
 
     # 预查候选设备的当日与历史推送记录（限定 equipment_id IN candidate_ids，避免全表扫日志）
     day_start_utc = datetime(today.year, today.month, today.day, tzinfo=SHANGHAI_TZ).astimezone(UTC)
@@ -673,6 +701,28 @@ async def run_scheduled_reminder_scan(db: AsyncSession, *, force: bool = False) 
         )
     )
     sent_today_keys: set[tuple[uuid.UUID, str]] = {(row[0], str(row[1])) for row in sent_today_res.all()}
+
+    # ISS-24：按 distinct reminder_round_id 统计当日定时失败轮次数（单轮多接收人只计 1 轮，达上限当日熔断）
+    failed_rounds_res = await db.execute(
+        select(
+            QcEquipmentReminderLog.equipment_id,
+            QcEquipmentReminderLog.cal_type,
+            func.count(func.distinct(QcEquipmentReminderLog.reminder_round_id)),
+        )
+        .where(
+            QcEquipmentReminderLog.equipment_id.in_(candidate_ids),
+            QcEquipmentReminderLog.status == "failed",
+            QcEquipmentReminderLog.trigger_type.like("scheduled_%"),
+            QcEquipmentReminderLog.created_at >= day_start_utc,
+        )
+        .group_by(
+            QcEquipmentReminderLog.equipment_id,
+            QcEquipmentReminderLog.cal_type,
+        )
+    )
+    failed_today_rounds: dict[tuple[uuid.UUID, str], int] = {
+        (row[0], str(row[1])): int(row[2]) for row in failed_rounds_res.all()
+    }
 
     due_sent_res = await db.execute(
         select(
@@ -770,6 +820,9 @@ async def run_scheduled_reminder_scan(db: AsyncSession, *, force: bool = False) 
             if (eq.id, ct) in sent_today_keys:
                 total_skipped += 1
                 continue
+            if failed_today_rounds.get((eq.id, ct), 0) >= _MAX_SCHEDULED_FAILURES_PER_DAY:
+                total_skipped += 1
+                continue
 
             # 计划校准有效期内（today <= planned_date）暂停自动催办
             if plan_state == "scheduled":
@@ -818,12 +871,24 @@ async def run_scheduled_reminder_scan(db: AsyncSession, *, force: bool = False) 
                 source="scheduler",
                 today=today,
                 settings=settings,
+                dept_subtree_map=dept_subtree_map,
             )
             total_sent += s
             total_failed += f
             total_skipped += sk
             if s > 0:
                 sent_today_keys.add((eq.id, ct))
+            elif f > 0:
+                new_fail_rounds = failed_today_rounds.get((eq.id, ct), 0) + 1
+                failed_today_rounds[(eq.id, ct)] = new_fail_rounds
+                if new_fail_rounds >= _MAX_SCHEDULED_FAILURES_PER_DAY:
+                    logger.warning(
+                        "QC 设备定时提醒当日连续失败 %s 轮，今日不再自动重试: code=%s cal_type=%s",
+                        new_fail_rounds,
+                        eq.equipment_code,
+                        ct,
+                        extra={"biz_module": "quality.qc_equipment"},
+                    )
 
     return {
         "scanned": scanned,

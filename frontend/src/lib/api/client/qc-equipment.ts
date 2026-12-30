@@ -2,7 +2,7 @@
  * QC 设备台账：浏览器只读 API（严格仅含 GET 请求，写操作统一走 Server Actions）。
  */
 
-import { apiGet, apiGetWithMeta } from '@/lib/api/client'
+import { apiGet, apiGetWithMeta, fetchBlob } from '@/lib/api/client'
 import type {
   QcAuditLogItem,
   QcCalibrationDashboardPayload,
@@ -140,4 +140,16 @@ export function getQcImportFailedExportUrl(batchId: string): string {
 
 export function getQcExportDownloadUrl(exportId: string): string {
   return `${BASE}/exports/${exportId}/download`
+}
+
+export async function downloadQcTemplateBlobClient(): Promise<Blob> {
+  return fetchBlob(getQcTemplateDownloadUrl(), { cache: 'no-store' })
+}
+
+export async function downloadQcImportFailedBlobClient(batchId: string): Promise<Blob> {
+  return fetchBlob(getQcImportFailedExportUrl(batchId), { cache: 'no-store' })
+}
+
+export async function downloadQcExportBlobClient(exportId: string): Promise<Blob> {
+  return fetchBlob(getQcExportDownloadUrl(exportId), { cache: 'no-store' })
 }

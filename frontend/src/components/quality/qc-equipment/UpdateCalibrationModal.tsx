@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Alert, Button, Col, DatePicker, Form, Input, Modal, Row, Space } from 'antd'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useQuery } from '@tanstack/react-query'
@@ -57,6 +57,7 @@ function UpdateCalibrationFormBody({
   const [form] = Form.useForm()
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<unknown>(null)
+  const userEditedNextRef = useRef(false)
 
   const { data: qcSettings } = useQuery({
     queryKey: queryKeys.qcEquipmentSettings,
@@ -94,6 +95,22 @@ function UpdateCalibrationFormBody({
       return
     }
     form.setFieldValue('next_cal_date', base.add(months, 'month'))
+    userEditedNextRef.current = false
+  }
+
+  const handleValuesChange = (changedValues: Record<string, unknown>) => {
+    if ('next_cal_date' in changedValues) {
+      const nextVal = changedValues.next_cal_date as Dayjs | null | undefined
+      userEditedNextRef.current = Boolean(nextVal && dayjs.isDayjs(nextVal))
+      return
+    }
+    if ('last_cal_date' in changedValues) {
+      const base = changedValues.last_cal_date as Dayjs | null | undefined
+      const months = record.cal_cycle_months
+      if (!userEditedNextRef.current && base && dayjs.isDayjs(base) && months && months > 0) {
+        form.setFieldValue('next_cal_date', base.add(months, 'month'))
+      }
+    }
   }
 
   const handleFinish = async (values: {
@@ -128,7 +145,13 @@ function UpdateCalibrationFormBody({
   }
 
   return (
-    <Form form={form} layout="vertical" initialValues={initialValues} onFinish={handleFinish}>
+    <Form
+      form={form}
+      layout="vertical"
+      initialValues={initialValues}
+      onValuesChange={handleValuesChange}
+      onFinish={handleFinish}
+    >
       <div className="mb-3 text-sm">
         设备：<strong>{record.equipment_code}</strong>（{record.name}）
         {record.cal_cycle_months ? (

@@ -632,27 +632,24 @@ async def list_visible_department_options(session: AsyncSession) -> list[dict[st
     ]
 
 
-async def expand_department_subtree_ids(session: AsyncSession, department_id: UUID) -> set[UUID]:
-    """按部门 UUID 展开自身及全部下级子部门 UUID 集合（防空值误展开与环路，保底包含自身）."""
-    dept_res = await session.execute(
-        select(HrDepartment).where(
-            HrDepartment.is_deleted.is_(False),
-            HrDepartment.status_is_deleted.is_(False),
-        )
-    )
-    all_depts = list(dept_res.scalars().all())
-    root = next((d for d in all_depts if d.id == department_id), None)
-    root_fid = (root.feishu_department_id or "").strip() if root is not None else ""
-    if root is None or not root_fid:
-        return {department_id}
-
+def _build_department_children_map(all_depts: list[HrDepartment]) -> dict[str, list[HrDepartment]]:
     children_map: dict[str, list[HrDepartment]] = {}
     for dept in all_depts:
         parent_fid = (dept.parent_feishu_department_id or "").strip()
         if parent_fid:
             children_map.setdefault(parent_fid, []).append(dept)
+    return children_map
 
-    result_ids: set[UUID] = {department_id}
+
+def _collect_subtree_ids_for_root(
+    root: HrDepartment,
+    children_map: dict[str, list[HrDepartment]],
+) -> set[UUID]:
+    root_fid = (root.feishu_department_id or "").strip()
+    if not root_fid:
+        return {root.id}
+
+    result_ids: set[UUID] = {root.id}
     visited: set[str] = {root_fid}
     queue: list[str] = [root_fid]
     while queue:
@@ -664,3 +661,32 @@ async def expand_department_subtree_ids(session: AsyncSession, department_id: UU
                 visited.add(child_fid)
                 queue.append(child_fid)
     return result_ids
+
+
+async def build_department_subtree_map(session: AsyncSession) -> dict[UUID, set[UUID]]:
+    """单次查询构建全部活跃部门到「自身及全部后代部门 UUID 集合」的映射（防空飞书 ID 误展开与环路）."""
+    dept_res = await session.execute(
+        select(HrDepartment).where(
+            HrDepartment.is_deleted.is_(False),
+            HrDepartment.status_is_deleted.is_(False),
+        )
+    )
+    all_depts = list(dept_res.scalars().all())
+    children_map = _build_department_children_map(all_depts)
+    return {dept.id: _collect_subtree_ids_for_root(dept, children_map) for dept in all_depts}
+
+
+async def expand_department_subtree_ids(session: AsyncSession, department_id: UUID) -> set[UUID]:
+    """按部门 UUID 展开自身及全部下级子部门 UUID 集合（防空值误展开与环路，保底包含自身）."""
+    dept_res = await session.execute(
+        select(HrDepartment).where(
+            HrDepartment.is_deleted.is_(False),
+            HrDepartment.status_is_deleted.is_(False),
+        )
+    )
+    all_depts = list(dept_res.scalars().all())
+    root = next((d for d in all_depts if d.id == department_id), None)
+    if root is None:
+        return {department_id}
+    children_map = _build_department_children_map(all_depts)
+    return _collect_subtree_ids_for_root(root, children_map)

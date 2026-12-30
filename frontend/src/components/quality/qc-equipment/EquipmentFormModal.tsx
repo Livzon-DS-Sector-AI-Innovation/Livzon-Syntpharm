@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import {
   Alert,
   Button,
@@ -91,6 +91,22 @@ function computeDeviationWarning(
   return null
 }
 
+function resolveInitialAutoSentinel(
+  lastStr?: string | null,
+  nextStr?: string | null,
+  cycleMonths?: number | null,
+): string | '__MANUAL__' | null {
+  if (!nextStr) return null
+  if (!lastStr || !cycleMonths || cycleMonths <= 0) return '__MANUAL__'
+  const expected = dayjs(lastStr).add(cycleMonths, 'month')
+  const actual = dayjs(nextStr)
+  const diff = Math.min(
+    Math.abs(actual.diff(expected, 'day')),
+    Math.abs(actual.diff(expected.subtract(1, 'day'), 'day')),
+  )
+  return diff <= 1 ? nextStr : '__MANUAL__'
+}
+
 function EquipmentFormBody({
   editingItem,
   onClose,
@@ -100,10 +116,25 @@ function EquipmentFormBody({
   onClose: () => void
   onSuccess: () => void
 }) {
-  const { message } = useAppError()
+  const { message, modal } = useAppError()
   const [form] = Form.useForm()
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<unknown>(null)
+
+  const lastAutoExtNextRef = useRef<string | '__MANUAL__' | null>(
+    resolveInitialAutoSentinel(
+      editingItem?.last_ext_cal_date,
+      editingItem?.next_ext_cal_date,
+      editingItem?.ext_cal_cycle_months,
+    ),
+  )
+  const lastAutoIntNextRef = useRef<string | '__MANUAL__' | null>(
+    resolveInitialAutoSentinel(
+      editingItem?.last_int_cal_date,
+      editingItem?.next_int_cal_date,
+      editingItem?.int_cal_cycle_months,
+    ),
+  )
 
   const { data: locationTree = [] } = useQuery({
     queryKey: queryKeys.qcEquipmentLocations,
@@ -191,7 +222,9 @@ function EquipmentFormBody({
       message.warning('请先填写上次外部校准时间与周期（月）')
       return
     }
-    form.setFieldValue('next_ext_cal_date', base.add(months, 'month'))
+    const computed = base.add(months, 'month')
+    form.setFieldValue('next_ext_cal_date', computed)
+    lastAutoExtNextRef.current = computed.format('YYYY-MM-DD')
   }
 
   const handleAutoCalcInt = () => {
@@ -201,10 +234,59 @@ function EquipmentFormBody({
       message.warning('请先填写上次内部校准时间与周期（月）')
       return
     }
-    form.setFieldValue('next_int_cal_date', base.add(months, 'month'))
+    const computed = base.add(months, 'month')
+    form.setFieldValue('next_int_cal_date', computed)
+    lastAutoIntNextRef.current = computed.format('YYYY-MM-DD')
   }
 
-  const handleFinish = async (values: Record<string, unknown>) => {
+  const handleValuesChange = (
+    changedValues: Record<string, unknown>,
+    allValues: Record<string, unknown>,
+  ) => {
+    if ('next_ext_cal_date' in changedValues) {
+      const nextVal = changedValues.next_ext_cal_date as Dayjs | null | undefined
+      lastAutoExtNextRef.current = nextVal && dayjs.isDayjs(nextVal) ? '__MANUAL__' : null
+    } else if ('last_ext_cal_date' in changedValues || 'ext_cal_cycle_months' in changedValues) {
+      const base = allValues.last_ext_cal_date as Dayjs | null | undefined
+      const months = allValues.ext_cal_cycle_months as number | null | undefined
+      const curNext = allValues.next_ext_cal_date as Dayjs | null | undefined
+      const curNextStr = curNext && dayjs.isDayjs(curNext) ? curNext.format('YYYY-MM-DD') : null
+      if (
+        base &&
+        dayjs.isDayjs(base) &&
+        typeof months === 'number' &&
+        months > 0 &&
+        (curNextStr === null || curNextStr === lastAutoExtNextRef.current)
+      ) {
+        const computed = base.add(months, 'month')
+        form.setFieldValue('next_ext_cal_date', computed)
+        lastAutoExtNextRef.current = computed.format('YYYY-MM-DD')
+      }
+    }
+
+    if ('next_int_cal_date' in changedValues) {
+      const nextVal = changedValues.next_int_cal_date as Dayjs | null | undefined
+      lastAutoIntNextRef.current = nextVal && dayjs.isDayjs(nextVal) ? '__MANUAL__' : null
+    } else if ('last_int_cal_date' in changedValues || 'int_cal_cycle_months' in changedValues) {
+      const base = allValues.last_int_cal_date as Dayjs | null | undefined
+      const months = allValues.int_cal_cycle_months as number | null | undefined
+      const curNext = allValues.next_int_cal_date as Dayjs | null | undefined
+      const curNextStr = curNext && dayjs.isDayjs(curNext) ? curNext.format('YYYY-MM-DD') : null
+      if (
+        base &&
+        dayjs.isDayjs(base) &&
+        typeof months === 'number' &&
+        months > 0 &&
+        (curNextStr === null || curNextStr === lastAutoIntNextRef.current)
+      ) {
+        const computed = base.add(months, 'month')
+        form.setFieldValue('next_int_cal_date', computed)
+        lastAutoIntNextRef.current = computed.format('YYYY-MM-DD')
+      }
+    }
+  }
+
+  const submitFormValues = async (values: Record<string, unknown>) => {
     setSubmitting(true)
     setSubmitError(null)
     try {
@@ -266,8 +348,31 @@ function EquipmentFormBody({
     }
   }
 
+  const handleFinish = async (values: Record<string, unknown>) => {
+    // ISS-29(1)：状态改为「退役」将立即进入只读归档态且编号永久锁定，必须二次确认
+    if (values.status === 'retired' && editingItem?.status !== 'retired') {
+      modal.confirm({
+        title: '确认将设备置为「退役」？',
+        content:
+          '设备退役后将立即进入历史只读归档状态：编号永久锁定不可复用、禁止编辑与删除，且不再纳入到期提醒；后续仅管理员可重新启用。',
+        okText: '确认退役',
+        okButtonProps: { danger: true },
+        cancelText: '取消',
+        onOk: () => submitFormValues(values),
+      })
+      return
+    }
+    await submitFormValues(values)
+  }
+
   return (
-    <Form form={form} layout="vertical" initialValues={initialValues} onFinish={handleFinish}>
+    <Form
+      form={form}
+      layout="vertical"
+      initialValues={initialValues}
+      onValuesChange={handleValuesChange}
+      onFinish={handleFinish}
+    >
       {submitError ? <ErrorAlert error={submitError} className="mb-4" /> : null}
 
       <Row gutter={16}>

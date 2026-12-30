@@ -1,7 +1,7 @@
 """派生路由表鉴权覆盖测试（全路由强制登录的唯一真实来源）。
 
 本测试在运行时直接遍历 FastAPI 应用自身的挂载路由表，不维护任何业务路由清单：
-1. 豁免集合写死在本文件（共 11 条：健康检查 ×3、登录流程 ×7、飞书签名回调 ×1），
+1. 豁免集合写死在本文件（共 12 条：健康检查 ×3、登录流程 ×7、飞书签名回调 ×2），
    每条附一行理由与类别，并自证每条仍存在于挂载路由表——杜绝可被悄悄扩大的 allowlist。
 2. 依赖链检查：每条非豁免路由的 FastAPI 依赖图必须到达 ``require_current_user``，
    且禁止出现只挂 ``get_current_user`` 而不强制登录的路由。
@@ -42,6 +42,10 @@ EXEMPT_ROUTES: dict[tuple[str, str], tuple[str, str]] = {
         "POST",
         "/api/v1/hr/webhook/feishu-approval",
     ): ("webhook", "飞书服务端审批回调，无法携带用户 token，改由 HMAC 签名 + Verification Token 校验"),
+    (
+        "POST",
+        "/api/v1/identity/feishu/card-callback",
+    ): ("webhook", "飞书交互卡片 HTTP 回调，无法携带用户 token，改由 Encrypt Key 签名 + Verification Token 校验"),
 }
 
 _IGNORED_METHODS = frozenset({"HEAD", "OPTIONS"})
@@ -117,7 +121,10 @@ def test_exempt_routes_self_verify_against_mounted_table() -> None:
         elif category == "auth":
             assert path.startswith("/api/v1/identity/auth/"), f"{method} {path} 不属于登录流程"
         elif category == "webhook":
-            assert path == "/api/v1/hr/webhook/feishu-approval", f"{method} {path} 不属于已批准的签名回调"
+            assert path in {
+                "/api/v1/hr/webhook/feishu-approval",
+                "/api/v1/identity/feishu/card-callback",
+            }, f"{method} {path} 不属于已批准的签名回调"
         else:
             raise AssertionError(f"未知豁免类别 {category!r}: {method} {path}")
 
@@ -200,3 +207,11 @@ async def test_exempt_health_and_auth_routes_remain_reachable_without_token(
 
     test_login_resp = await anonymous_client.post("/api/v1/identity/auth/test-login")
     assert test_login_resp.status_code != 401
+
+    # ISS-23：飞书交互卡片 HTTP 回调不受 JWT 401 或权限中间件 403 拦截，非法 JSON 由路由层返回 400
+    card_cb_bad = await anonymous_client.post(
+        "/api/v1/identity/feishu/card-callback",
+        content=b"not-valid-json",
+        headers={"Content-Type": "application/json"},
+    )
+    assert card_cb_bad.status_code == 400

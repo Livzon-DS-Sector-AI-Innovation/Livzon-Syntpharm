@@ -1,4 +1,4 @@
-import type { HttpHandler } from 'msw'
+import { http, HttpResponse, type HttpHandler } from 'msw'
 import type { components } from '@/types/generated/schema'
 import { mockTypedGet, mockTypedPost, type RequestRecorder } from '../../utils/typed-msw'
 
@@ -312,35 +312,70 @@ export function createQualityQcEquipmentHandlers(
       recorder,
     ),
     mockTypedGet(
+      '/api/v1/quality/qc-equipment/equipments/{equipment_id}',
+      ({ params }) => {
+        const hit =
+          allEquipments.find((e) => e.id === String(params.equipment_id)) ?? allEquipments[0]
+        return {
+          code: 200,
+          message: 'success',
+          data: hit,
+        }
+      },
+      recorder,
+    ),
+    mockTypedGet(
       '/api/v1/quality/qc-equipment/audit-logs',
-      () => ({
-        code: 200,
-        message: 'success',
-        data: auditLogs,
-        meta: {
-          page: 1,
-          page_size: 20,
-          total: auditLogs.length,
-          total_pages: 1,
-        },
-      }),
+      ({ url }) => {
+        const page = Number(url.searchParams.get('page') ?? '1')
+        const pageSize = Number(url.searchParams.get('page_size') ?? '20')
+        return {
+          code: 200,
+          message: 'success',
+          data: auditLogs,
+          meta: {
+            page,
+            page_size: pageSize,
+            total: auditLogs.length,
+            total_pages: Math.max(1, Math.ceil(auditLogs.length / pageSize)),
+          },
+        }
+      },
       recorder,
     ),
     mockTypedGet(
       '/api/v1/quality/qc-equipment/reminders/logs',
-      () => ({
-        code: 200,
-        message: 'success',
-        data: reminderLogs,
-        meta: {
-          page: 1,
-          page_size: 20,
-          total: reminderLogs.length,
-          total_pages: 1,
-        },
-      }),
+      ({ url }) => {
+        const page = Number(url.searchParams.get('page') ?? '1')
+        const pageSize = Number(url.searchParams.get('page_size') ?? '20')
+        return {
+          code: 200,
+          message: 'success',
+          data: reminderLogs,
+          meta: {
+            page,
+            page_size: pageSize,
+            total: reminderLogs.length,
+            total_pages: Math.max(1, Math.ceil(reminderLogs.length / pageSize)),
+          },
+        }
+      },
       recorder,
     ),
+    http.get('*/api/v1/quality/qc-equipment/template', ({ request }) => {
+      const url = new URL(request.url)
+      recorder?.requests.push({
+        method: request.method,
+        pathname: url.pathname,
+        searchParams: url.searchParams,
+      })
+      return new HttpResponse(new Uint8Array([80, 75, 3, 4]), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        },
+      })
+    }),
     mockTypedGet(
       '/api/v1/quality/qc-equipment/recipients',
       () => ({

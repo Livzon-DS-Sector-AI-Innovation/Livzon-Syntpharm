@@ -1978,6 +1978,29 @@
         }
       }
     },
+    "/api/v1/identity/feishu/card-callback": {
+      "post": {
+        "tags": [
+          "\u98de\u4e66\u56de\u8c03",
+          "\u98de\u4e66\u56de\u8c03"
+        ],
+        "summary": "\u98de\u4e66\u4ea4\u4e92\u5361\u7247 HTTP \u56de\u8c03\uff08\u516c\u5f00\u7b7e\u540d\u6821\u9a8c\uff09",
+        "description": "\u63a5\u6536\u98de\u4e66\u4ea4\u4e92\u5361\u7247 HTTP \u56de\u8c03\uff08\u65e0\u7528\u6237 JWT\uff0c\u6539\u7531 Encrypt Key \u7b7e\u540d + Verification Token \u6821\u9a8c\uff09.",
+        "operationId": "feishu_card_callback_api_v1_identity_feishu_card_callback_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeishuCardCallbackResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/identity/login-logs": {
       "get": {
         "tags": [
@@ -165586,6 +165609,47 @@
         ],
         "title": "FeishuBindRequest",
         "description": "\u7ed1\u5b9a\u98de\u4e66\u7528\u6237\uff1a\u628a\u5e93\u91cc\u5df2\u5b58\u5728\u7684\u98de\u4e66\u7528\u6237\u8bb0\u5f55\u5408\u5e76\u8fdb\u76ee\u6807\u8d26\u53f7\u3002"
+      },
+      "FeishuCardCallbackResponse": {
+        "properties": {
+          "toast": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Toast"
+          },
+          "card": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card"
+          },
+          "challenge": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Challenge"
+          }
+        },
+        "type": "object",
+        "title": "FeishuCardCallbackResponse"
       },
       "FeishuChatItem": {
         "properties": {

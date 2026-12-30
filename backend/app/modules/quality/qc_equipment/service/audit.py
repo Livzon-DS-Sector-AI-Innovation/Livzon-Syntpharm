@@ -66,8 +66,18 @@ def _format_audit_value(field: str, value: Any) -> str | None:
     return str(value)
 
 
+_AUDITED_REF_ID_SPECS: tuple[tuple[str, str, str], ...] = (
+    ("team_dept_id", "team_name", "归属班组档案关联"),
+    ("location_id", "location_name", "存放位置档案关联"),
+    ("owner_user_id", "owner_name", "QC设备负责人档案关联"),
+)
+
+
 def snapshot_equipment_fields(eq: QcEquipment) -> dict[str, Any]:
-    return {field: getattr(eq, field) for field in AUDITED_FIELD_LABELS}
+    snap = {field: getattr(eq, field) for field in AUDITED_FIELD_LABELS}
+    for id_field, _name_field, _label in _AUDITED_REF_ID_SPECS:
+        snap[id_field] = getattr(eq, id_field)
+    return snap
 
 
 def compute_changed_fields(before: dict[str, Any], after: dict[str, Any]) -> list[dict[str, Any]]:
@@ -82,6 +92,21 @@ def compute_changed_fields(before: dict[str, Any], after: dict[str, Any]) -> lis
                     "label": label,
                     "old": _format_audit_value(field, old_val),
                     "new": _format_audit_value(field, new_val),
+                }
+            )
+    # ISS-29(4)：文本快照未变但系统档案关联 ID 变化时，记录可读中文变更（不暴露裸 UUID）
+    for id_field, name_field, label in _AUDITED_REF_ID_SPECS:
+        if before.get(name_field) == after.get(name_field) and before.get(id_field) != after.get(id_field):
+            old_name = before.get(name_field) or "未命名"
+            new_name = after.get(name_field) or "未命名"
+            old_text = "未关联系统档案" if before.get(id_field) is None else f"已关联原档案（{old_name}）"
+            new_text = "已解除系统档案关联" if after.get(id_field) is None else f"已关联系统档案（{new_name}）"
+            changes.append(
+                {
+                    "field": id_field,
+                    "label": label,
+                    "old": old_text,
+                    "new": new_text,
                 }
             )
     return changes

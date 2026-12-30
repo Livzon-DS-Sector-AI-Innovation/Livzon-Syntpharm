@@ -9,6 +9,8 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.hr.models import HrDepartment
+from app.modules.hr.public_api import build_department_subtree_map
 from app.modules.quality.qc_equipment.models import (
     QcEquipment,
     QcEquipmentAuditLog,
@@ -17,23 +19,26 @@ from app.modules.quality.qc_equipment.models import (
     QcEquipmentStatus,
 )
 from app.modules.quality.qc_equipment.schemas import (
+    QcEquipmentScheduleRequest,
     QcEquipmentUpdate,
     QcReminderRecipientBatchCreate,
     QcReminderRecipientUpdate,
     QcReminderRecipientUserRef,
 )
+from app.modules.quality.qc_equipment.service import dashboard as dashboard_service
 from app.modules.quality.qc_equipment.service import feishu_card as card_service
 from app.modules.quality.qc_equipment.service import ledger as ledger_service
 from app.modules.quality.qc_equipment.service import reminder as reminder_service
 from app.modules.quality.qc_equipment.service.ledger import SHANGHAI_TZ
 from app.modules.quality.qc_equipment.service.settings import QcEquipmentSettings
 from app.modules.quality.qc_equipment.service.team_scope import TeamEditScope
-from app.platform.identity.models import FeishuCardAction, User
+from app.platform.identity.models import FeishuCardAction, FeishuConfig, User
 from app.platform.identity.service import handle_livzon_feishu_card_action_event
 from app.platform.integrations.feishu.im import (
     build_callback_status_card_v2_dict,
     build_form_callback_card_dict,
 )
+from app.platform.permission import registry as permission_registry
 
 
 def test_resolve_recipients_dedupes_owner_team_and_global_engineering() -> None:
@@ -728,3 +733,201 @@ async def test_scheduled_reminder_scan_sql_pushdown_iss21(
     await reminder_service.run_scheduled_reminder_scan(db_session, force=True)
     assert eq_phys.equipment_code in triggered_codes
     assert eq_far.equipment_code not in triggered_codes
+
+
+async def test_feishu_http_card_callback_route_and_permission_exempt_iss23(
+    db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ISS-23：验证飞书卡片 HTTP 回调已登记权限豁免、合法 challenge 直出、错 Token 401 与非法 JSON 400."""
+    from httpx import ASGITransport, AsyncClient
+
+    from app.core.database import get_db
+    from app.main import app as fastapi_app
+
+    assert ("POST", "/api/v1/identity/feishu/card-callback") in permission_registry.EXEMPT_ROUTES
+
+    # 清空/覆盖当前 session 中活跃 FeishuConfig 并写入带 verification_token 的测试配置
+    existing_cfgs = list((await db_session.execute(select(FeishuConfig))).scalars().all())
+    for c in existing_cfgs:
+        c.is_active = False
+    verify_token = f"tok_{uuid.uuid4().hex[:12]}"
+    cfg = FeishuConfig(
+        config_name=f"test_cb_{uuid.uuid4().hex[:8]}",
+        app_id="cli_test_app",
+        encrypted_app_secret="enc_dummy",
+        card_callback_verification_token=verify_token,
+        is_active=True,
+    )
+    db_session.add(cfg)
+    await db_session.flush()
+
+    async def _override_get_db():
+        yield db_session
+
+    fake_settings = type("S", (), {"PERMISSION_ENFORCE_ENABLED": True, "PERMISSION_ENFORCE_MODULES": ""})()
+    monkeypatch.setattr("app.core.config.get_settings", lambda: fake_settings)
+    fastapi_app.dependency_overrides[get_db] = _override_get_db
+    try:
+        async with AsyncClient(transport=ASGITransport(app=fastapi_app), base_url="http://test") as client:
+            # 1. 非法 JSON -> 400（不走登录 401 或权限 403）
+            r_bad = await client.post("/api/v1/identity/feishu/card-callback", content=b"{bad")
+            assert r_bad.status_code == 400
+
+            # 2. 非对象 JSON -> 400
+            r_list = await client.post("/api/v1/identity/feishu/card-callback", json=[1, 2])
+            assert r_list.status_code == 400
+
+            # 3. 错误 token -> 401
+            r_unauth = await client.post(
+                "/api/v1/identity/feishu/card-callback",
+                json={"token": "wrong-token", "challenge": "abc"},
+            )
+            assert r_unauth.status_code == 401
+
+            # 4. 正确 token + challenge -> 200 且仅返回顶层 {"challenge": ...}（无 card: null）
+            r_ok = await client.post(
+                "/api/v1/identity/feishu/card-callback",
+                json={"token": verify_token, "challenge": "hello-feishu"},
+            )
+            assert r_ok.status_code == 200
+            assert r_ok.json() == {"challenge": "hello-feishu"}
+    finally:
+        fastapi_app.dependency_overrides.pop(get_db, None)
+
+
+async def test_scheduled_reminder_failure_cap_and_subtree_recipients_iss24_iss25(
+    db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ISS-24 + ISS-25：定时发送失败达当日上限后熔断不再刷库；父部门接收人规则向下覆盖子班组设备."""
+    suffix = uuid.uuid4().hex[:6]
+    parent_fid = f"od_r_parent_{suffix}"
+    child_fid = f"od_r_child_{suffix}"
+
+    dept_parent = HrDepartment(name=f"质量中心_{suffix}", feishu_department_id=parent_fid)
+    dept_child = HrDepartment(
+        name=f"理化班组_{suffix}",
+        feishu_department_id=child_fid,
+        parent_feishu_department_id=parent_fid,
+    )
+    dept_blank = HrDepartment(name=f"无ID部门_{suffix}", feishu_department_id=None, parent_feishu_department_id="")
+    u_parent_rec = User(name="父部门提醒人", username=f"p_rec_{suffix}", status="active")
+    db_session.add_all([dept_parent, dept_child, dept_blank, u_parent_rec])
+    await db_session.flush()
+
+    today = date(2026, 6, 3)
+    eq_child = QcEquipment(
+        equipment_code=f"QC-SUB-{suffix.upper()}",
+        name="子班组天平",
+        status=QcEquipmentStatus.NORMAL.value,
+        team_dept_id=dept_child.id,
+        team_name=dept_child.name,
+        need_ext_calibration=True,
+        next_ext_cal_date=today + timedelta(days=5),
+    )
+    rec_parent = QcEquipmentReminderRecipient(
+        scope_type="team",
+        team_dept_id=dept_parent.id,
+        team_name=dept_parent.name,
+        cal_type="external",
+        role_tag="qc_owner",
+        user_id=u_parent_rec.id,
+        user_name=u_parent_rec.name,
+        is_active=True,
+    )
+    db_session.add_all([eq_child, rec_parent])
+    await db_session.flush()
+
+    # ISS-25：父部门配置接收人命中子班组设备（子树映射 + 看板 can_schedule + Web 标记安排）
+    subtree_map = await build_department_subtree_map(db_session)
+    assert dept_child.id in subtree_map[dept_parent.id]
+    assert dept_blank.id not in subtree_map[dept_parent.id]
+
+    resolved = reminder_service.resolve_recipients_for_equipment(
+        eq_child,
+        cal_type="external",
+        active_recipients=[rec_parent],
+        dept_subtree_map=subtree_map,
+    )
+    assert u_parent_rec.id in resolved
+
+    ro_scope = TeamEditScope(
+        is_admin=False,
+        has_active_profile=False,
+        hr_department_ids=frozenset(),
+        department_names=frozenset(),
+        has_update_permission=False,
+    )
+    dash, _ = await dashboard_service.get_calibration_dashboard(
+        db_session,
+        scope=ro_scope,
+        current_user_id=u_parent_rec.id,
+        cal_type="external",
+        keyword=eq_child.equipment_code,
+    )
+    assert len(dash.items) == 1
+    assert dash.items[0].can_schedule is True
+
+    scheduled = await ledger_service.schedule_calibration_web(
+        db_session,
+        equipment_id=eq_child.id,
+        payload=QcEquipmentScheduleRequest(
+            cal_type="external",
+            planned_date=ledger_service.today_shanghai() + timedelta(days=2),
+        ),
+        operator_id=u_parent_rec.id,
+        operator_name=u_parent_rec.name,
+        scope=ro_scope,
+    )
+    assert scheduled.ext_planned_cal_date is not None
+    # 清除计划以便测试 ISS-24 定时扫描
+    eq_child.ext_planned_cal_date = None
+    await db_session.flush()
+
+    # ISS-24：写入当日 2 轮定时失败日志（每轮 2 个接收人共享同 round_id），第 3 次扫描必须熔断跳过
+    now_local = datetime(2026, 6, 3, 10, 0, tzinfo=SHANGHAI_TZ)
+    for _ in range(2):
+        rid = uuid.uuid4()
+        for _rec in range(2):
+            db_session.add(
+                QcEquipmentReminderLog(
+                    reminder_round_id=rid,
+                    equipment_id=eq_child.id,
+                    equipment_code=eq_child.equipment_code,
+                    equipment_name=eq_child.name,
+                    cal_type="external",
+                    trigger_type="scheduled_due",
+                    due_date_snapshot=eq_child.next_ext_cal_date,
+                    recipient_user_id=u_parent_rec.id,
+                    recipient_name=u_parent_rec.name,
+                    status="failed",
+                    error_message="缺少 feishu_open_id",
+                    triggered_by_name="系统定时任务",
+                    created_at=now_local.astimezone(UTC),
+                )
+            )
+    await db_session.flush()
+
+    called_codes: list[str] = []
+
+    async def _fake_push(db: AsyncSession, **kwargs: object) -> tuple[int, int, int]:
+        eq_arg = kwargs["eq"]
+        assert isinstance(eq_arg, QcEquipment)
+        called_codes.append(eq_arg.equipment_code)
+        return 0, 1, 0
+
+    class _FakeDateTime(datetime):
+        @classmethod
+        def now(cls, tz: tzinfo | None = None) -> _FakeDateTime:
+            return cls(2026, 6, 3, 10, 30, tzinfo=SHANGHAI_TZ)
+
+    async def _fake_settings(_db: AsyncSession) -> QcEquipmentSettings:
+        return QcEquipmentSettings(daily_remind_time="09:00")
+
+    monkeypatch.setattr(reminder_service, "datetime", _FakeDateTime)
+    monkeypatch.setattr(reminder_service, "push_single_equipment_reminder", _fake_push)
+    monkeypatch.setattr(reminder_service, "load_qc_equipment_settings", _fake_settings)
+
+    await reminder_service.run_scheduled_reminder_scan(db_session, force=True)
+    assert eq_child.equipment_code not in called_codes

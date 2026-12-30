@@ -7,8 +7,13 @@ import uuid
 from datetime import date
 
 from openpyxl import Workbook, load_workbook
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.quality.qc_equipment.models import QcEquipmentImportBatch, QcEquipmentImportRow
 from app.modules.quality.qc_equipment.service import import_export as io_service
+from app.modules.quality.qc_equipment.service.team_scope import TeamEditScope
+from app.platform.identity.models import User
 
 
 def test_generate_import_template_valid_xlsx() -> None:
@@ -120,3 +125,83 @@ def test_parse_bool_cell_rejects_invalid_enum_and_normalizes_equipment_code() ->
         not c.startswith("ext_") and c not in ("need_ext_calibration", "is_ext_physical_send")
         for c in io_service.DUE_INTERNAL_EXPORT_COLUMNS
     )
+
+
+async def test_import_parse_ignores_disabled_owner_account_iss28(
+    db_session: AsyncSession,
+    monkeypatch: object,
+) -> None:
+    """ISS-28：导入匹配负责人仅命中 status='active' 启用账号，忽略停用账号."""
+    suffix = uuid.uuid4().hex[:6]
+    shared_name = f"同名负责人_{suffix}"
+    disabled_only_name = f"已停用负责人_{suffix}"
+
+    u_disabled_dup = User(name=shared_name, username=f"dis_dup_{suffix}", status="disabled")
+    u_active_dup = User(name=shared_name, username=f"act_dup_{suffix}", status="active")
+    u_disabled_only = User(name=disabled_only_name, username=f"dis_only_{suffix}", status="disabled")
+    db_session.add_all([u_disabled_dup, u_active_dup, u_disabled_only])
+    await db_session.flush()
+
+    wb = Workbook()
+    ws = wb.active
+    assert ws is not None
+    ws.append(["设备编号", "设备名称", "QC设备负责人"])
+    ws.append([f"QC-IMP1-{suffix.upper()}", "启用匹配设备", shared_name])
+    ws.append([f"QC-IMP2-{suffix.upper()}", "停用跳过设备", disabled_only_name])
+    buf = io.BytesIO()
+    wb.save(buf)
+    raw = buf.getvalue()
+
+    obj_key = f"qc_equipment/test/{uuid.uuid4()}/owners.xlsx"
+    io_service._save_blob(obj_key, raw, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+    batch = QcEquipmentImportBatch(
+        file_name="owners.xlsx",
+        file_object_key=obj_key,
+        status="parsing",
+        created_by=u_active_dup.id,
+        created_by_name=u_active_dup.name,
+    )
+    db_session.add(batch)
+    await db_session.flush()
+
+    # 让 _execute_import_parse 复用当前测试事务 session（不提交外部库）
+    class _Ctx:
+        async def __aenter__(self) -> AsyncSession:
+            return db_session
+
+        async def __aexit__(self, *args: object) -> None:
+            return None
+
+    async def _noop_commit() -> None:
+        await db_session.flush()
+
+    monkeypatch.setattr(io_service, "async_session_factory", lambda: _Ctx())  # type: ignore[attr-defined]
+    monkeypatch.setattr(db_session, "commit", _noop_commit)  # type: ignore[attr-defined]
+
+    admin_scope = TeamEditScope(
+        is_admin=True,
+        has_active_profile=True,
+        hr_department_ids=frozenset(),
+        department_names=frozenset(),
+        has_update_permission=True,
+    )
+    await io_service._execute_import_parse(batch_id=batch.id, scope=admin_scope)
+
+    rows = list(
+        (
+            await db_session.execute(
+                select(QcEquipmentImportRow)
+                .where(QcEquipmentImportRow.batch_id == batch.id)
+                .order_by(QcEquipmentImportRow.row_no.asc())
+            )
+        )
+        .scalars()
+        .all()
+    )
+    assert len(rows) == 2
+    assert rows[0].normalized_data is not None
+    assert rows[0].normalized_data["owner_user_id"] == str(u_active_dup.id)
+    assert rows[1].normalized_data is not None
+    assert rows[1].normalized_data["owner_user_id"] is None
+    assert any("未命中系统用户" in w for w in (rows[1].warnings or []))

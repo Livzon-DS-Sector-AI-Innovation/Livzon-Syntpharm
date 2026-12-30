@@ -23,12 +23,13 @@ import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
 import { ErrorAlert } from '@/components/common/ErrorAlert'
 import { usePollingJob, type PollingJobState } from '@/hooks/usePollingJob'
 import {
+  downloadQcImportFailedBlobClient,
+  downloadQcTemplateBlobClient,
   fetchQcImportBatchClient,
   fetchQcImportRowsClient,
-  getQcImportFailedExportUrl,
-  getQcTemplateDownloadUrl,
 } from '@/lib/api/client/qc-equipment'
 import { queryKeys } from '@/lib/query/keys'
+import { filenameDateStamp, saveBlob } from '@/lib/utils/download'
 import type { QcImportBatchStatus, QcImportRowItem } from '@/types/qc-equipment'
 
 interface BatchImportModalProps {
@@ -50,12 +51,14 @@ function mapBatchToPollingState(batch: QcImportBatchStatus): PollingJobState<QcI
 }
 
 export function BatchImportModal({ open, onClose, onImported }: BatchImportModalProps) {
-  const { message } = useAppError()
+  const { message, showError } = useAppError()
   const queryClient = useQueryClient()
   const [batchId, setBatchId] = useState<string | null>(null)
   const [startedAt, setStartedAt] = useState<number | null>(null)
   const [uploading, setUploading] = useState(false)
   const [confirming, setConfirming] = useState(false)
+  const [downloadingTemplate, setDownloadingTemplate] = useState(false)
+  const [downloadingFailed, setDownloadingFailed] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const [rowStatusFilter, setRowStatusFilter] = useState<string>('all')
   const [rowPage, setRowPage] = useState(1)
@@ -129,6 +132,30 @@ export function BatchImportModal({ open, onClose, onImported }: BatchImportModal
     return false
   }
 
+  const handleDownloadTemplate = async () => {
+    setDownloadingTemplate(true)
+    try {
+      const blob = await downloadQcTemplateBlobClient()
+      saveBlob(blob, 'QC设备台账导入模板.xlsx')
+    } catch (err) {
+      showError(err)
+    } finally {
+      setDownloadingTemplate(false)
+    }
+  }
+
+  const handleDownloadFailedRows = async (targetBatchId: string) => {
+    setDownloadingFailed(true)
+    try {
+      const blob = await downloadQcImportFailedBlobClient(targetBatchId)
+      saveBlob(blob, `QC设备导入失败行_${filenameDateStamp()}.xlsx`)
+    } catch (err) {
+      showError(err)
+    } finally {
+      setDownloadingFailed(false)
+    }
+  }
+
   const handleConfirmImport = async () => {
     if (!batchId) return
     setConfirming(true)
@@ -189,7 +216,11 @@ export function BatchImportModal({ open, onClose, onImported }: BatchImportModal
             <span className="text-sm text-[var(--ant-color-text-secondary)]">
               支持下载标准模板填写，也兼容直接上传现行 15 列《化测仪器校准清单》Excel。
             </span>
-            <Button icon={<DownloadOutlined />} href={getQcTemplateDownloadUrl()}>
+            <Button
+              icon={<DownloadOutlined />}
+              loading={downloadingTemplate}
+              onClick={() => void handleDownloadTemplate()}
+            >
               下载标准导入模板
             </Button>
           </div>
@@ -259,7 +290,12 @@ export function BatchImportModal({ open, onClose, onImported }: BatchImportModal
               action={
                 <Space>
                   {batch.error_rows > 0 ? (
-                    <Button size="small" icon={<DownloadOutlined />} href={getQcImportFailedExportUrl(batch.id)}>
+                    <Button
+                      size="small"
+                      icon={<DownloadOutlined />}
+                      loading={downloadingFailed}
+                      onClick={() => void handleDownloadFailedRows(batch.id)}
+                    >
                       导出失败行补导
                     </Button>
                   ) : null}
@@ -286,7 +322,11 @@ export function BatchImportModal({ open, onClose, onImported }: BatchImportModal
               />
               <Space>
                 {batch.error_rows > 0 ? (
-                  <Button icon={<DownloadOutlined />} href={getQcImportFailedExportUrl(batch.id)}>
+                  <Button
+                    icon={<DownloadOutlined />}
+                    loading={downloadingFailed}
+                    onClick={() => void handleDownloadFailedRows(batch.id)}
+                  >
                     导出失败行
                   </Button>
                 ) : null}

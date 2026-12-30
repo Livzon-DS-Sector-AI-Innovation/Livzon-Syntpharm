@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import QcEquipmentPage from '@/app/(dashboard)/quality/qc-equipment/page'
 import { DATA_UNAVAILABLE_TITLE } from '@/components/common/DataUnavailable'
 import { BatchImportModal } from '@/components/quality/qc-equipment/BatchImportModal'
+import { EquipmentDetailDrawer } from '@/components/quality/qc-equipment/EquipmentDetailDrawer'
 import { server } from '../../mocks/server'
 import { createQualityHandlers } from '../../mocks/handlers/quality'
 import { DEFAULT_QC_DASHBOARD_ITEMS } from '../../mocks/handlers/quality-qc-equipment'
@@ -250,6 +251,75 @@ describe('QC设备台账（/quality/qc-equipment）数据接线与核心交互�
       const reqs = recorder.byPath('/api/v1/quality/qc-equipment/equipments')
       expect(reqs.length).toBeGreaterThanOrEqual(1)
       expect(reqs[0].searchParams.getAll('ext_due_states')).toEqual(['overdue', 'due_soon'])
+    })
+  })
+
+  it('ISS-27 / ISS-29：unset 设备禁标安排且按 planned_state 同构渲染，抽屉日志带分页参数，模板下载失败走 fetchBlob 提示', async () => {
+    setTestNavigation({ pathname: '/quality/qc-equipment', search: 'tab=dashboard' })
+    const recorder = createRequestRecorder()
+    server.use(
+      ...createSharedAuthHandlers(recorder),
+      ...createQualityHandlers(recorder, {
+        qcDashboardItems: [
+          {
+            ...DEFAULT_QC_DASHBOARD_ITEMS[0],
+            due_state: 'unset',
+            next_cal_date: null,
+            days_remaining: null,
+            planned_cal_date: '2026-05-01',
+            planned_state: 'none',
+            can_edit: true,
+            can_schedule: true,
+          },
+        ],
+      }),
+      mockTypedGet(
+        '/api/v1/hr/directory/departments',
+        () => ({ code: 200, message: 'success', data: { items: [] } }),
+        recorder,
+      ),
+    )
+
+    const { unmount } = renderWithProviders(<QcEquipmentPage />)
+
+    // ISS-27：due_state=unset 且 planned_state=none 时渲染「未标记」并禁用「标记安排」
+    expect(await screen.findByText('未标记')).toBeInTheDocument()
+    const scheduleBtn = screen.getByRole('button', { name: /标记安排/ })
+    expect(scheduleBtn).toBeDisabled()
+    unmount()
+
+    // ISS-29(2)：详情抽屉按默认 page=1&page_size=20 服务端分页请求审计与推送日志
+    recorder.clear()
+    const { unmount: unmountDrawer } = renderWithProviders(
+      <EquipmentDetailDrawer equipmentId="qc-eq-1" onClose={() => {}} />,
+    )
+    await waitFor(() => {
+      const auditReqs = recorder.byPath('/api/v1/quality/qc-equipment/audit-logs')
+      const remReqs = recorder.byPath('/api/v1/quality/qc-equipment/reminders/logs')
+      expect(auditReqs.length).toBeGreaterThanOrEqual(1)
+      expect(auditReqs[0].searchParams.get('page')).toBe('1')
+      expect(auditReqs[0].searchParams.get('page_size')).toBe('20')
+      expect(remReqs.length).toBeGreaterThanOrEqual(1)
+      expect(remReqs[0].searchParams.get('page_size')).toBe('20')
+    })
+    unmountDrawer()
+
+    // ISS-29(3)：下载模板走 fetchBlob，后端 500 时优雅拦截而不跳转页面
+    recorder.clear()
+    server.use(
+      mockHttpError(
+        '/api/v1/quality/qc-equipment/template',
+        500,
+        { code: 500, message: '模板生成失败' },
+        'get',
+        recorder,
+      ),
+    )
+    renderWithProviders(<BatchImportModal open onClose={() => {}} onImported={() => {}} />)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: /下载标准导入模板/ }))
+    await waitFor(() => {
+      expect(recorder.byPath('/api/v1/quality/qc-equipment/template').length).toBe(1)
     })
   })
 })

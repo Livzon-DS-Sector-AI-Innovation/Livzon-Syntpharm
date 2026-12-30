@@ -3915,6 +3915,9 @@ EXEMPT_ROUTES: tuple[tuple[str, str], ...] = (
     # 飞书审批完成回调：由飞书服务器发起，不可能携带用户 JWT，
     # 鉴权改为「verification token + 签名校验」（见 hr/api.py 的回调校验）。
     ("POST", "/api/v1/hr/webhook/feishu-approval"),
+    # Livzon 助手飞书交互卡片 HTTP 回调：由飞书服务器发起，不可能携带用户 JWT，
+    # 鉴权改为「Encrypt Key 签名 + Verification Token 校验」（见 identity/api.py）。
+    ("POST", "/api/v1/identity/feishu/card-callback"),
     # 访问记录上报：所有登录用户都会产生页面访问，不挂权限码；
     # 查询与导出在 api_bindings 里挂 platform:audit:read。
     ("POST", "/api/v1/audit/access-events"),

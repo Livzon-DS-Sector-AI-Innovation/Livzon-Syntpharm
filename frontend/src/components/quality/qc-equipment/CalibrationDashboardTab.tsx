@@ -34,14 +34,15 @@ import { usePermission } from '@/hooks/usePermission'
 import { usePollingJob, type PollingJobState } from '@/hooks/usePollingJob'
 import { useUrlFilterState } from '@/hooks/useUrlFilterState'
 import {
+  downloadQcExportBlobClient,
   fetchQcEquipmentDashboardClient,
   fetchQcEquipmentDetailClient,
   fetchQcEquipmentSettingsClient,
   fetchQcExportTaskClient,
-  getQcExportDownloadUrl,
 } from '@/lib/api/client/qc-equipment'
 import { PERM } from '@/lib/permissions/codes'
 import { queryKeys } from '@/lib/query/keys'
+import { filenameDateStamp, saveBlob } from '@/lib/utils/download'
 import type {
   QcCalibrationDashboardItem,
   QcEquipmentItem,
@@ -129,6 +130,21 @@ export function CalibrationDashboardTab() {
   const [exportTaskId, setExportTaskId] = useState<string | null>(null)
   const [exportStartedAt, setExportStartedAt] = useState<number | null>(null)
   const [creatingExport, setCreatingExport] = useState(false)
+  const [downloadingExport, setDownloadingExport] = useState(false)
+
+  const handleDownloadExport = async () => {
+    if (!exportTaskId) return
+    setDownloadingExport(true)
+    try {
+      const blob = await downloadQcExportBlobClient(exportTaskId)
+      const fallback = `QC设备${calType === 'external' ? '外校' : '内校'}到期清单_${filenameDateStamp()}.xlsx`
+      saveBlob(blob, exportPolling.result?.file_name || fallback)
+    } catch (err) {
+      showError(err)
+    } finally {
+      setDownloadingExport(false)
+    }
+  }
 
   const plannedStateParam: 'scheduled' | 'plan_overdue' | undefined =
     filters.planned_state === 'scheduled' || filters.planned_state === 'plan_overdue'
@@ -363,7 +379,9 @@ export function CalibrationDashboardTab() {
         dataIndex: 'planned_cal_date',
         width: 165,
         render: (v: string | null, record) => {
-          if (!v) return <span className="text-[var(--ant-color-text-tertiary)]">未标记</span>
+          if (!v || record.planned_state === 'none') {
+            return <span className="text-[var(--ant-color-text-tertiary)]">未标记</span>
+          }
           return (
             <Space size={4}>
               <Tag color={record.planned_state === 'plan_overdue' ? 'error' : 'processing'}>
@@ -385,21 +403,30 @@ export function CalibrationDashboardTab() {
         key: 'actions',
         fixed: 'right',
         width: 245,
-        render: (_, record) => (
-          <Space size={4}>
-            <Tooltip
-              title={record.can_schedule ? undefined : '仅本班组维护人、管理员或该方向校准提醒接收人可操作'}
-            >
-              <Button
-                type="link"
-                size="small"
-                icon={<CalendarOutlined />}
-                disabled={!record.can_schedule}
-                onClick={() => setScheduleTarget(record)}
-              >
-                标记安排
-              </Button>
-            </Tooltip>
+        render: (_, record) => {
+          const scheduleBlockedByState =
+            record.due_state === 'unset' || record.due_state === 'not_required'
+          const scheduleDisabled = !record.can_schedule || scheduleBlockedByState
+          const scheduleTooltip = !record.can_schedule
+            ? '仅本班组维护人、管理员或该方向校准提醒接收人可操作'
+            : record.due_state === 'unset'
+              ? '请先维护下次校准日期后再标记已安排校准'
+              : record.due_state === 'not_required'
+                ? '免校准设备无需标记安排'
+                : undefined
+          return (
+            <Space size={4}>
+              <Tooltip title={scheduleTooltip}>
+                <Button
+                  type="link"
+                  size="small"
+                  icon={<CalendarOutlined />}
+                  disabled={scheduleDisabled}
+                  onClick={() => setScheduleTarget(record)}
+                >
+                  标记安排
+                </Button>
+              </Tooltip>
             {canUpdate && record.can_edit ? (
               <Button
                 type="link"
@@ -423,18 +450,19 @@ export function CalibrationDashboardTab() {
                 </Button>
               </Tooltip>
             ) : null}
-            {canPush ? (
-              <Popconfirm
-                title={`向 ${record.equipment_code} 负责人及校准人推送飞书提醒卡片？`}
-                onConfirm={() => void handlePushReminders([record.equipment_id])}
-              >
-                <Button type="link" size="small" icon={<BellOutlined />}>
-                  推送
-                </Button>
-              </Popconfirm>
-            ) : null}
-          </Space>
-        ),
+              {canPush ? (
+                <Popconfirm
+                  title={`向 ${record.equipment_code} 负责人及校准人推送飞书提醒卡片？`}
+                  onConfirm={() => void handlePushReminders([record.equipment_id])}
+                >
+                  <Button type="link" size="small" icon={<BellOutlined />}>
+                    推送
+                  </Button>
+                </Popconfirm>
+              ) : null}
+            </Space>
+          )
+        },
       },
     ],
     [calType, canPush, canUpdate, handleOpenEdit, handlePushReminders],
@@ -616,7 +644,8 @@ export function CalibrationDashboardTab() {
                   type="primary"
                   size="small"
                   icon={<DownloadOutlined />}
-                  href={getQcExportDownloadUrl(exportTaskId)}
+                  loading={downloadingExport}
+                  onClick={() => void handleDownloadExport()}
                 >
                   下载 Excel
                 </Button>

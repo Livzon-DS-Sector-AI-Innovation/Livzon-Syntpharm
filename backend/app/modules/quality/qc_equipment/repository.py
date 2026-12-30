@@ -163,13 +163,14 @@ def _build_ext_state_predicates(
         QcEquipment.need_ext_calibration.is_(False),
     )
     alert = or_(overdue, due_soon)
+    # ISS-27：计划状态与 compute_calibration_state 同构（含 overdue/due_soon/normal，排 retired/免校/unset）
     scheduled = and_(
-        alert,
+        ext_active,
         QcEquipment.ext_planned_cal_date.is_not(None),
         QcEquipment.ext_planned_cal_date >= today,
     )
     plan_overdue = and_(
-        alert,
+        ext_active,
         QcEquipment.ext_planned_cal_date.is_not(None),
         QcEquipment.ext_planned_cal_date < today,
     )
@@ -214,13 +215,14 @@ def _build_int_state_predicates(
         QcEquipment.need_int_calibration.is_(False),
     )
     alert = or_(overdue, due_soon)
+    # ISS-27：计划状态与 compute_calibration_state 同构（含 overdue/due_soon/normal，排 retired/免校/unset）
     scheduled = and_(
-        alert,
+        int_active,
         QcEquipment.int_planned_cal_date.is_not(None),
         QcEquipment.int_planned_cal_date >= today,
     )
     plan_overdue = and_(
-        alert,
+        int_active,
         QcEquipment.int_planned_cal_date.is_not(None),
         QcEquipment.int_planned_cal_date < today,
     )

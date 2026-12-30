@@ -531,7 +531,12 @@ async def _execute_import_parse(
 
             from app.platform.identity.models import User
 
-            user_res = await db.execute(select(User.id, User.name, User.username).where(User.is_deleted.is_(False)))
+            user_res = await db.execute(
+                select(User.id, User.name, User.username).where(
+                    User.is_deleted.is_(False),
+                    User.status == "active",
+                )
+            )
             user_by_name: dict[str, tuple[uuid.UUID, str]] = {}
             for uid, user_name, username in user_res.all():
                 if user_name and user_name.strip():

@@ -52,15 +52,16 @@ import { usePermission } from '@/hooks/usePermission'
 import { usePollingJob, type PollingJobState } from '@/hooks/usePollingJob'
 import { useUrlFilterState } from '@/hooks/useUrlFilterState'
 import {
+  downloadQcExportBlobClient,
   fetchQcEquipmentLocationsClient,
   fetchQcEquipmentSettingsClient,
   fetchQcEquipmentViewClient,
   fetchQcEquipmentsClient,
   fetchQcExportTaskClient,
-  getQcExportDownloadUrl,
 } from '@/lib/api/client/qc-equipment'
 import { PERM } from '@/lib/permissions/codes'
 import { queryKeys } from '@/lib/query/keys'
+import { filenameDateStamp, saveBlob } from '@/lib/utils/download'
 import type {
   QcEquipmentItem,
   QcEquipmentListQuery,
@@ -219,6 +220,20 @@ export function EquipmentLedgerTab() {
   const [exportTaskId, setExportTaskId] = useState<string | null>(null)
   const [exportStartedAt, setExportStartedAt] = useState<number | null>(null)
   const [creatingExport, setCreatingExport] = useState(false)
+  const [downloadingExport, setDownloadingExport] = useState(false)
+
+  const handleDownloadExport = async () => {
+    if (!exportTaskId) return
+    setDownloadingExport(true)
+    try {
+      const blob = await downloadQcExportBlobClient(exportTaskId)
+      saveBlob(blob, exportPolling.result?.file_name || `QC设备台账导出_${filenameDateStamp()}.xlsx`)
+    } catch (err) {
+      showError(err)
+    } finally {
+      setDownloadingExport(false)
+    }
+  }
 
   const listParams = useMemo<QcEquipmentListQuery>(() => {
     const parseTriBool = (v: string) => (v === 'true' ? true : v === 'false' ? false : undefined)
@@ -693,7 +708,8 @@ export function EquipmentLedgerTab() {
                   type="primary"
                   size="small"
                   icon={<DownloadOutlined />}
-                  href={getQcExportDownloadUrl(exportTaskId)}
+                  loading={downloadingExport}
+                  onClick={() => void handleDownloadExport()}
                 >
                   下载 Excel
                 </Button>
