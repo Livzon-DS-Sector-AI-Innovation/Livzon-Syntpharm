@@ -51,7 +51,7 @@ export default function LedgerDetailDrawer({
     <Drawer
       open={open}
       onClose={onClose}
-      width={520}
+      size={520}
       title={title}
       footer={
         <div className="flex justify-between">

@@ -4,9 +4,20 @@
 #
 # 说明: 基础设施层见 docker-compose.uat-infra.yml。两者必须一起传入，
 # 以便 backend 的 depends_on 健康检查条件能够解析到 postgres/redis/minio。
+#
+# 日志轮转：口径与基础栈 docker-compose.yml 一致（50M × 3 份）。
+# 修改说明（PR #314）：仅增加容器日志上限，不改服务、端口、网络或数据卷；
+# 2026-12-29 按评审推荐方案获得修改授权，PR 合并前需由部署负责人确认。
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: 50m
+    max-file: "3"
 
 services:
   migrate:
+    logging: *default-logging
     build:
       context: ./backend
     container_name: uat-migrate
@@ -24,6 +35,7 @@ services:
       - uat-net
 
   backend:
+    logging: *default-logging
     build:
       context: ./backend
     container_name: uat-backend
@@ -55,6 +67,7 @@ services:
   # 独立容器：soffice/ffmpeg/TTS 都是 CPU 重活，放在 API 容器里会拖慢接口响应。
   # 队列在 agent.ppt_video_job 表，靠 FOR UPDATE SKIP LOCKED 抢占，可与 API 分开扩容。
   ppt-video-worker:
+    logging: *default-logging
     build:
       context: ./backend
       dockerfile: Dockerfile.worker
@@ -87,6 +100,7 @@ services:
       - uat-net
 
   edbo-service:
+    logging: *default-logging
     build:
       context: ./backend
       dockerfile: edbo_service/Dockerfile
@@ -98,6 +112,7 @@ services:
       - uat-net
 
   frontend:
+    logging: *default-logging
     build:
       context: ./frontend
       target: runtime
@@ -115,6 +130,7 @@ services:
       - uat-net
 
   nginx:
+    logging: *default-logging
     image: nginx:stable-alpine
     container_name: uat-nginx
     restart: unless-stopped

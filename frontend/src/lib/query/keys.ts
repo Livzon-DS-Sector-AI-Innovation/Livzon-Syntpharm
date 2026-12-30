@@ -213,6 +213,60 @@ export const queryKeys = {
     version ?? null,
   ],
 
+  // 研发 · 反应安全评估项目总览（按搜索词 + 风险等级缓存）
+  researchSafetyOverview: (keyword: string, grade: string): QueryKey => [
+    'research-safety-assessment-overview',
+    keyword || null,
+    grade,
+  ],
+  /** 总览列表失效前缀（新建项目后刷新全部筛选缓存） */
+  researchSafetyOverviewAll: ['research-safety-assessment-overview'] as QueryKey,
+  /** 研发 · 交付物模板 / 安全评估报告母本 */
+  deliverableTemplates: ['deliverable-templates'] as QueryKey,
+  saDeliverableTemplate: ['sa-deliverable-template'] as QueryKey,
+  /** 研发 · 反应安全评估 SDS 列表（按反应） */
+  researchSafetySdsList: (reactionId: string): QueryKey => ['sa-sds-list', reactionId],
+  /** 研发 · 反应安全评估物料快照（按反应） */
+  researchSafetyMaterials: (reactionId: string): QueryKey => ['sa-reaction-materials', reactionId],
+  /** 研发 · 法规清单 */
+  researchSafetyRegulatoryLists: ['sa-regulatory-lists'] as QueryKey,
+  researchSafetyRegulatoryHits: (listId: string | null, keyword: string, page: number): QueryKey => [
+    'sa-regulatory-hits',
+    listId,
+    keyword,
+    page,
+  ],
+  /** 研发 · 疑似重复物料 */
+  researchSafetyMaterialDuplicates: (reactionId: string): QueryKey => [
+    'sa-material-duplicates',
+    reactionId,
+  ],
+  /** 研发 · 历史导出报告 */
+  researchSafetyReportExports: (scope: string, targetId: string, page: number): QueryKey => [
+    'sa-report-exports',
+    scope,
+    targetId,
+    page,
+  ],
+  researchSafetyReportExportsPrefix: (scope: string, targetId: string): QueryKey => [
+    'sa-report-exports',
+    scope,
+    targetId,
+  ],
+  /** 研发 · 后台任务轮询（kind 区分导出/解析/提取等任务） */
+  researchSafetyBackgroundJob: (kind: string, jobId: string | null): QueryKey => [
+    'research-safety-background-job',
+    kind,
+    jobId,
+  ],
+  /** 研发 · 评估进度轮询 */
+  researchSafetyAssessmentJob: (runId: string | null): QueryKey => [
+    'research-safety-assessment-job',
+    runId,
+  ],
+  /** 研发 · 项目级批量评估提交（按项目） */
+  researchSafetyBatchAssess: (projectId: string): QueryKey => ['sa-batch-assess', projectId],
+
   // 系统运维 · 菜单管理 / 权限目录
   menuConfig: ['menu-config'] as QueryKey,
   permissionCatalog: ['permission-catalog'] as QueryKey,
@@ -274,5 +328,4 @@ export const queryKeys = {
   qcStandardDeleteImpact: (standardId: string): QueryKey => ['qc-standard-delete-impact', standardId],
   qcProductDeleteImpact: (productId: string): QueryKey => ['qc-product-delete-impact', productId],
   qcItemAliases: (productId: string): QueryKey => ['qc-item-aliases', productId],
-
 } as const

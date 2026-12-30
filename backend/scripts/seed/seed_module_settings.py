@@ -625,6 +625,14 @@ DEFAULT_SETTINGS = [
         "int",
         "单文件翻译超时时间（分钟，<=0 关闭）",
     ),
+    # 研发 · 反应安全评估（llm_choice：config_id + model_name）
+    (
+        "research",
+        "SA_AI_CONFIG",
+        "",
+        "llm_choice",
+        "反应安全评估（物质命名翻译、工艺描述提取、SDS 解析、放热报告解析、报告正文起草与 HAZOP 分析）所选文本模型配置",
+    ),
 ]
 
 #: 展示元数据：(module, key) -> (中文名, 功能域分组, 是否密钥类, 取值提示)
@@ -732,6 +740,12 @@ SETTING_METADATA: dict[tuple[str, str], tuple[str, str, bool, str | None]] = {
         "JSON：enabled / chat_id / events（flow、ai_done、overdue、weekly、gmp_group）",
     ),
     # ── 研发 · 文档生成 ──
+    ("research", "SA_AI_CONFIG"): (
+        "反应安全评估模型",
+        "AI 模型",
+        False,
+        "从 LLM 配置与可用模型中选择文本模型",
+    ),
     ("research", "DOC_GEN_EXTRACT_MODEL"): ("抽取主模型", "文档生成", False, "跑量用的快模型"),
     ("research", "DOC_GEN_FALLBACK_MODEL"): ("抽取兜底模型", "文档生成", False, "主模型重试仍失败后切换"),
     ("research", "DOC_GEN_FACT_EXTRACT_BATCH_SIZE"): ("事实抽取批大小", "文档生成", False, "每批切片数，≥1 的整数"),

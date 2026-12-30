@@ -2,45 +2,46 @@
 
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
-import { useState,
-  useCallback } from 'react'
-import { useQuery,
-  useQueryClient } from '@tanstack/react-query'
-import {
-  Card,
-  Table,
-  Button,
-  Drawer,
-  Form,
-  Input,
-  Select,
-  Tag,
-  Space,
-  Popconfirm,
-  Switch,
-  Upload,
-} from 'antd'
+import { useState, useCallback } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { Card, Table, Button, Drawer, Form, Input, Select, Tag, Space, Popconfirm, Switch, Upload, Empty } from 'antd'
 import { PlusOutlined, EditOutlined, DeleteOutlined, UploadOutlined, DownloadOutlined, InboxOutlined } from '@ant-design/icons'
-import { fetchDeliverableTemplates } from '@/lib/api/client/research/rd-project'
+import { fetchDeliverableTemplates, fetchSaDeliverableTemplate, saDeliverableTemplateFileUrl } from '@/lib/api/client/research/rd-project'
 import { RdDeliverableTemplate, STAGE_LABELS, DELIVERABLE_TYPES, RdProjectStage } from '@/types/research/rd-project'
+import type { SaReportTemplate } from '@/types/research/safety-assessment'
 import { createDeliverableTemplate, updateDeliverableTemplate, deleteDeliverableTemplate } from '@/actions/research/rd-project'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { uploadSaReportTemplateAction } from '@/actions/research/safety-assessment'
+import { PermissionGate } from '@/components/auth'
+import { useListRefresh } from '@/hooks/useListRefresh'
 import { PERM } from '@/lib/permissions/codes'
+import { queryKeys } from '@/lib/query/keys'
 
 const { TextArea } = Input
+
+function formatFileSize(bytes: number | null | undefined): string {
+  if (!bytes) return '—'
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`
+}
+
+function formatTemplateTime(value: string | null | undefined): string {
+  if (!value) return '—'
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString('zh-CN')
+}
 
 export function DeliverableTemplatePage() {
   const { message: msgApi } = useAppError()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [editingTemplate, setEditingTemplate] = useState<RdDeliverableTemplate | null>(null)
   const [form] = Form.useForm()
-  const queryClient = useQueryClient()
-
+  const refreshList = useListRefresh()
 
   const [batchUploading, setBatchUploading] = useState(false)
 
   const { data: templates = [], isLoading: loading } = useQuery({
-    queryKey: ['deliverable-templates'],
+    queryKey: queryKeys.deliverableTemplates,
     queryFn: async () => {
       try {
         const data = await fetchDeliverableTemplates()
@@ -51,6 +52,43 @@ export function DeliverableTemplatePage() {
       }
     },
   })
+
+  // 反应安全评估报告母本：需求 #255 把它并成交付物类型 safety_assessment，
+  // 记录就在本页这张表里，文件为该记录的键控 .docx 母本。
+  const [saUploading, setSaUploading] = useState(false)
+  const {
+    data: saTemplate,
+    isLoading: saTemplateLoading,
+  } = useQuery<SaReportTemplate | null>({
+    queryKey: queryKeys.saDeliverableTemplate,
+    queryFn: async () => {
+      try {
+        return await fetchSaDeliverableTemplate()
+      } catch {
+        return null
+      }
+    },
+  })
+
+  const handleSaTemplateUpload = useCallback(
+    (file: File) => {
+      if (!saTemplate) return false
+      const formData = new FormData()
+      formData.append('file', file)
+      setSaUploading(true)
+      void uploadSaReportTemplateAction(saTemplate.id, formData).then((result) => {
+        setSaUploading(false)
+        if (!result.ok) {
+          msgApi.error(result.message ?? '母本替换失败')
+          return
+        }
+        msgApi.success('母本已替换')
+        void refreshList([queryKeys.saDeliverableTemplate, queryKeys.deliverableTemplates])
+      })
+      return false
+    },
+    [saTemplate, msgApi, refreshList],
+  )
 
   const handleBatchUpload = useCallback(async (file: File) => {
     setBatchUploading(true)
@@ -65,7 +103,7 @@ export function DeliverableTemplatePage() {
           is_active: true,
         })
         msgApi.success(`模板 "${fileName}" 创建成功`)
-        queryClient.invalidateQueries({ queryKey: ['deliverable-templates'] })
+        void refreshList([queryKeys.deliverableTemplates])
       } catch (err: unknown) {
         msgApi.error(`创建失败: ${formatError(err, "未知错误")}`)
       } finally {
@@ -74,7 +112,7 @@ export function DeliverableTemplatePage() {
     }
     reader.readAsText(file)
     return false
-  }, [queryClient, msgApi])
+  }, [refreshList, msgApi])
 
   const handleExportTemplate = (record: RdDeliverableTemplate) => {
     const md = record.template_content || `# ${record.name}\n\n暂无内容`
@@ -134,7 +172,7 @@ export function DeliverableTemplatePage() {
         msgApi.success('创建成功')
       }
       setDrawerOpen(false)
-      queryClient.invalidateQueries({ queryKey: ['deliverable-templates'] })
+      void refreshList([queryKeys.deliverableTemplates])
     } catch (e: unknown) {
       if (e && typeof e === "object" && "errorFields" in e) return
       msgApi.error(formatError(e, '保存失败'))
@@ -145,7 +183,7 @@ export function DeliverableTemplatePage() {
     try {
     await deleteDeliverableTemplate(id)
     msgApi.success('删除成功')
-      queryClient.invalidateQueries({ queryKey: ['deliverable-templates'] })
+      void refreshList([queryKeys.deliverableTemplates])
     } catch (e: unknown) {
       msgApi.error(formatError(e, '删除失败'))
     }
@@ -213,8 +251,49 @@ export function DeliverableTemplatePage() {
     <div>
       <div style={{ marginBottom: 16 }}>
         <h1 style={{ fontSize: 22, fontWeight: 600, margin: 0 }}>交付物模板管理</h1>
-        <p style={{ color: '#666', margin: '4px 0 0 0' }}>管理各阶段交付物的报告模板，用于 AI 生成报告</p>
+        <p style={{ color: 'var(--text-secondary)', margin: '4px 0 0 0' }}>管理各阶段交付物的报告模板，用于 AI 生成报告</p>
       </div>
+
+      <Card
+        size="small"
+        title="工艺安全评估报告母本（.docx）"
+        style={{ marginBottom: 16 }}
+        loading={saTemplateLoading}
+        extra={
+          <PermissionGate code={PERM.researchDeliverableTemplateUpdate}>
+            <Upload
+              accept=".docx"
+              showUploadList={false}
+              maxCount={1}
+              disabled={saUploading || !saTemplate}
+              beforeUpload={handleSaTemplateUpload}
+            >
+              <Button icon={<UploadOutlined />} loading={saUploading} disabled={!saTemplate}>
+                上传 / 替换母本
+              </Button>
+            </Upload>
+          </PermissionGate>
+        }
+      >
+        {saTemplate ? (
+          <Space size={20} wrap>
+            <span style={{ fontSize: 13 }}>文件名：{saTemplate.file_name || '—'}</span>
+            <span style={{ fontSize: 13 }}>大小：{formatFileSize(saTemplate.file_size)}</span>
+            <span style={{ fontSize: 13 }}>更新时间：{formatTemplateTime(saTemplate.updated_at)}</span>
+            <a href={saDeliverableTemplateFileUrl(saTemplate.id)} target="_blank" rel="noreferrer">
+              <Button size="small" icon={<DownloadOutlined />}>
+                下载母本
+              </Button>
+            </a>
+          </Space>
+        ) : (
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂未取到母本，刷新页面后会自动生成内置母本" />
+        )}
+        <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 12 }}>
+          反应安全评估导出报告时以此母本为准，母本需包含全部占位符（如 <code>{'{{ project_name }}'}</code>），
+          缺占位符会被拒收。母本记录即下方表格里「工艺安全评估报告」类型的模板。
+        </div>
+      </Card>
 
       <Card
         extra={
@@ -248,7 +327,7 @@ export function DeliverableTemplatePage() {
             style={{ padding: '20px 0' }}
           >
             <p className="ant-upload-drag-icon">
-              <InboxOutlined style={{ fontSize: 32, color: '#1677ff' }} />
+              <InboxOutlined style={{ fontSize: 32, color: 'var(--brand-primary)' }} />
             </p>
             <p className="ant-upload-text">点击或拖拽模板文件到此区域上传</p>
             <p className="ant-upload-hint">支持 .md、.txt、.markdown 格式，文件名即为模板名称</p>

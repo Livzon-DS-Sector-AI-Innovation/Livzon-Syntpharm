@@ -24,6 +24,8 @@ from app.core.job_store import JobStore, get_job_state_or_404, start_job
 from app.core.jobs import submit_job
 from app.core.response import DataResponse
 from app.modules.research import service
+from app.modules.research.safety_assessment.api import router as safety_assessment_router
+from app.modules.research.safety_assessment.schemas import TemplateFileInfo as SaTemplateFileInfo
 from app.modules.research.schemas import (
     ConclusionPublishResult,
     ConclusionVersionItem,
@@ -118,10 +120,17 @@ from app.modules.research.schemas import (
 from app.shared.module_api import create_module_router
 from app.shared.module_registry import MODULES_BY_CODE
 from app.shared.schemas import AsyncJobAccepted, AsyncJobAcceptedResponse, PaginationMeta
+from app.shared.sql_utils import LIKE_ESCAPE, contains_pattern
 
 logger = logging.getLogger(__name__)
 
 router = create_module_router(MODULES_BY_CODE["research"])
+# 反应安全评估体量较大，路由单独放子包，避免继续膨胀本文件
+router.include_router(
+    safety_assessment_router,
+    prefix="/safety-assessment",
+    tags=["研发-反应安全评估"],
+)
 
 # 交付物附件目录：由配置派生，不再硬编码 /tmp（容器重启即丢）。
 # 历史版本写在 /tmp 下，读取时保留兜底（LEGACY_UPLOAD_DIR，可置空关闭），避免升级后旧附件直接 404。
@@ -360,7 +369,7 @@ async def delete_ich_record(
     ctx: PermissionContext = Depends(require_permission("research:ich:delete")),
     db: AsyncSession = Depends(get_db),
 ) -> DataResponse[OperationMessage]:
-    await service.delete_ich_record(db, record_id)
+    await service.delete_ich_record(db, record_id, current_user.id)
 
     return DataResponse[OperationMessage](data={"message": "记录已删除"})
 
@@ -1172,11 +1181,11 @@ async def get_routes(
         count_query = count_query.where(RouteDevelopment.status == status)
 
     if keyword:
-        pattern = f"%{keyword}%"
+        pattern = contains_pattern(keyword)
 
         like_filter = or_(
-            RouteDevelopment.name.ilike(pattern),
-            RouteDevelopment.route_no.ilike(pattern),
+            RouteDevelopment.name.ilike(pattern, escape=LIKE_ESCAPE),
+            RouteDevelopment.route_no.ilike(pattern, escape=LIKE_ESCAPE),
         )
 
         query = query.where(like_filter)
@@ -1581,9 +1590,11 @@ async def get_optimizations(
         count_query = count_query.where(ProcessOptimization.status == status)
 
     if keyword:
-        query = query.where(ProcessOptimization.name.ilike(f"%{keyword}%"))
+        pattern = contains_pattern(keyword)
 
-        count_query = count_query.where(ProcessOptimization.name.ilike(f"%{keyword}%"))
+        query = query.where(ProcessOptimization.name.ilike(pattern, escape=LIKE_ESCAPE))
+
+        count_query = count_query.where(ProcessOptimization.name.ilike(pattern, escape=LIKE_ESCAPE))
 
     query = query.order_by(ProcessOptimization.created_at.desc())
 
@@ -3599,6 +3610,67 @@ async def delete_deliverable_template(
     await service.delete_deliverable_template(db, template_id, user_id)
 
     return DataResponse[None](message="删除成功")
+
+
+# ===== 交付物模板 · 键控 docx 母本（反应安全评估报告，需求 #255 决策 13）=====
+
+
+@router.get(
+    "/deliverable-templates/safety-assessment/template",
+    response_model=DataResponse[SaTemplateFileInfo],
+    summary="获取反应安全评估报告母本（无母本时自动播种内置母本）",
+)
+async def get_safety_assessment_template(
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("research:deliverable-template:read")),
+    db: AsyncSession = Depends(get_db),
+) -> DataResponse[SaTemplateFileInfo]:
+    from app.modules.research.safety_assessment.service import report as sa_report_service
+
+    template = await sa_report_service.ensure_template(db)
+    await db.commit()
+    return DataResponse[SaTemplateFileInfo](data=SaTemplateFileInfo.model_validate(template))
+
+
+@router.post(
+    "/deliverable-templates/{template_id}/file",
+    response_model=DataResponse[SaTemplateFileInfo],
+    summary="上传/替换交付物模板母本文件（键控 .docx，必须包含全部占位符）",
+)
+async def upload_deliverable_template_file(
+    template_id: UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("research:deliverable-template:update")),
+    file: UploadFile = File(..., description="键控母本 .docx"),
+    db: AsyncSession = Depends(get_db),
+) -> DataResponse[SaTemplateFileInfo]:
+    from app.modules.research.safety_assessment.service import report as sa_report_service
+
+    data = await sa_report_service.replace_template_file(db, template_id, file, current_user.id)
+    await db.commit()
+    return DataResponse[SaTemplateFileInfo](data=data, message="母本已更新")
+
+
+@router.get(
+    "/deliverable-templates/{template_id}/file",
+    summary="下载交付物模板母本文件",
+)
+async def download_deliverable_template_file(
+    template_id: UUID,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("research:deliverable-template:read")),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    from app.modules.research.safety_assessment.service import report as sa_report_service
+
+    template, content, content_type = await sa_report_service.load_template_file(db, template_id)
+    download_name = template.file_name or "报告母本.docx"
+    # 文件下载需要直接控制响应头，属规范允许绕过 response_model 的场景
+    return Response(
+        content=content,
+        media_type=content_type,
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(download_name)}"},
+    )
 
 
 # ===== AI 报告生成 API =====
