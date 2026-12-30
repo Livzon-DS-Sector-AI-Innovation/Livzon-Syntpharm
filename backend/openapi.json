@@ -86891,6 +86891,65 @@
         }
       }
     },
+    "/api/v1/quality/qc-equipment/equipments/batch-delete": {
+      "post": {
+        "tags": [
+          "\u8d28\u91cf\u7ba1\u7406 - QC\u8bbe\u5907\u53f0\u8d26"
+        ],
+        "summary": "\u7ba1\u7406\u5458\u6279\u91cf\u8f6f\u5220\u9664\u8bef\u5f55\u8bbe\u5907",
+        "operationId": "batch_delete_equipments_api_v1_quality_qc_equipment_equipments_batch_delete_post",
+        "parameters": [
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QcEquipmentBatchDeleteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/QcEquipmentBatchDeleteResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/quality/qc-equipment/equipments/{equipment_id}": {
       "get": {
         "tags": [
@@ -206488,6 +206547,74 @@
           "data"
         ],
         "title": "QcEquipmentActionResponse"
+      },
+      "QcEquipmentBatchDeletePayload": {
+        "properties": {
+          "deleted_count": {
+            "type": "integer",
+            "title": "Deleted Count"
+          },
+          "deleted_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Deleted Codes"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "deleted_count",
+          "deleted_codes",
+          "message"
+        ],
+        "title": "QcEquipmentBatchDeletePayload"
+      },
+      "QcEquipmentBatchDeleteRequest": {
+        "properties": {
+          "equipment_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Equipment Ids",
+            "description": "\u5f85\u8f6f\u5220\u9664\u7684\u8bbe\u5907 ID \u5217\u8868\uff08\u5355\u6b21\u6700\u591a 200 \u6761\uff09"
+          }
+        },
+        "type": "object",
+        "required": [
+          "equipment_ids"
+        ],
+        "title": "QcEquipmentBatchDeleteRequest"
+      },
+      "QcEquipmentBatchDeleteResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/QcEquipmentBatchDeletePayload"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "QcEquipmentBatchDeleteResponse"
       },
       "QcEquipmentCalibrationRecordRequest": {
         "properties": {

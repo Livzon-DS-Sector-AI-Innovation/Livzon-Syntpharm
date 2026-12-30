@@ -24,6 +24,8 @@ from app.modules.quality.qc_equipment.schemas import (
     QcCalibrationDashboardResponse,
     QcEquipmentActionPayload,
     QcEquipmentActionResponse,
+    QcEquipmentBatchDeleteRequest,
+    QcEquipmentBatchDeleteResponse,
     QcEquipmentCalibrationRecordRequest,
     QcEquipmentCreate,
     QcEquipmentDetailResponse,
@@ -192,6 +194,27 @@ async def list_equipments(
         data=payload.model_dump(mode="json"),
         meta={"page": page, "page_size": page_size, "total": total},
     )
+
+
+@router.post(
+    "/equipments/batch-delete",
+    response_model=QcEquipmentBatchDeleteResponse,
+    summary="管理员批量软删除误录设备",
+)
+async def batch_delete_equipments(
+    payload: QcEquipmentBatchDeleteRequest,
+    current_user: RequiredUser,
+    ctx: PermissionContext = Depends(require_permission("quality:qc-equipment:delete")),
+    db: AsyncSession = Depends(get_db),
+) -> Any:
+    result = await ledger_service.batch_soft_delete_equipments(
+        db,
+        equipment_ids=payload.equipment_ids,
+        operator_id=current_user.id,
+        operator_name=_actor_name(current_user),
+    )
+    await db.commit()
+    return build_response(data=result.model_dump(mode="json"), message=result.message)
 
 
 @router.get("/equipments/{equipment_id}", response_model=QcEquipmentDetailResponse, summary="获取单台 QC 设备详情")

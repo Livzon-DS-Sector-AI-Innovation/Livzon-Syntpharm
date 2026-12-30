@@ -472,6 +472,27 @@ async def get_equipment_by_id(
     return (await db.execute(stmt)).scalars().first()
 
 
+async def get_equipments_by_ids(
+    db: AsyncSession,
+    equipment_ids: list[uuid.UUID],
+    *,
+    for_update: bool = False,
+) -> list[QcEquipment]:
+    if not equipment_ids:
+        return []
+    stmt = (
+        select(QcEquipment)
+        .where(
+            QcEquipment.id.in_(equipment_ids),
+            QcEquipment.is_deleted.is_(False),
+        )
+        .order_by(QcEquipment.id.asc())
+    )
+    if for_update:
+        stmt = stmt.with_for_update()
+    return list((await db.execute(stmt)).scalars().all())
+
+
 async def get_equipment_by_code(
     db: AsyncSession,
     equipment_code: str,

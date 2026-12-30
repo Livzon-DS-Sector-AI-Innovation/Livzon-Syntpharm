@@ -25,6 +25,7 @@ import {
 } from 'antd'
 import type { TableColumnsType, TableProps } from 'antd'
 import {
+  DeleteOutlined,
   DownloadOutlined,
   FilterOutlined,
   SettingOutlined,
@@ -33,6 +34,7 @@ import {
 import dayjs from 'dayjs'
 import { useQuery } from '@tanstack/react-query'
 import {
+  batchDeleteQcEquipmentsAction,
   createQcEquipmentExportAction,
   deleteQcEquipmentAction,
   reactivateQcEquipmentAction,
@@ -164,7 +166,7 @@ interface EquipmentLedgerTabProps {
 }
 
 export function EquipmentLedgerTab({ ref }: EquipmentLedgerTabProps = {}) {
-  const { message, showError } = useAppError()
+  const { message, modal, showError } = useAppError()
   const { can, loading: permLoading } = usePermission()
   const isMobile = useIsMobile()
   const refresh = useListRefresh()
@@ -177,6 +179,7 @@ export function EquipmentLedgerTab({ ref }: EquipmentLedgerTabProps = {}) {
 
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [selectedRowKeys, setSelectedRowKeys] = useState<string[]>([])
+  const [batchDeleting, setBatchDeleting] = useState(false)
   const [detailId, setDetailId] = useState<string | null>(null)
   const [formOpen, setFormOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<QcEquipmentItem | null>(null)
@@ -414,6 +417,7 @@ export function EquipmentLedgerTab({ ref }: EquipmentLedgerTabProps = {}) {
     async (item: QcEquipmentItem) => {
       try {
         await deleteQcEquipmentAction(item.id)
+        setSelectedRowKeys((prev) => prev.filter((id) => id !== item.id))
         message.success(`已软删除误录设备 ${item.equipment_code}，编号已释放可复用`)
         await invalidateLedger()
       } catch (err) {
@@ -735,6 +739,65 @@ export function EquipmentLedgerTab({ ref }: EquipmentLedgerTabProps = {}) {
   const items = listQuery.data?.data.items ?? []
   const total = listQuery.data?.meta?.total ?? 0
 
+  const handleBatchDelete = () => {
+    if (selectedRowKeys.length === 0 || batchDeleting) return
+    if (selectedRowKeys.length > 200) {
+      message.warning('单次最多批量删除 200 条设备，请分批操作')
+      return
+    }
+    const selectedIdSet = new Set(selectedRowKeys)
+    const selectedCurrentItems = items.filter((item) => selectedIdSet.has(item.id))
+    const retiredSelected = selectedCurrentItems.filter((item) => item.status === 'retired')
+    if (retiredSelected.length > 0) {
+      const preview = retiredSelected
+        .map((item) => item.equipment_code)
+        .sort()
+        .slice(0, 5)
+        .join('、')
+      const suffix = retiredSelected.length > 5 ? ` 等 ${retiredSelected.length} 台` : ''
+      message.warning(
+        `选中的设备包含退役设备（${preview}${suffix}），退役设备历史数据永久保留且编号不可复用，禁止删除，请取消勾选退役设备后重试`,
+      )
+      return
+    }
+
+    const codePreview = selectedCurrentItems
+      .map((item) => item.equipment_code)
+      .sort()
+      .slice(0, 5)
+      .join('、')
+    const codeDesc =
+      selectedCurrentItems.length === selectedRowKeys.length && codePreview
+        ? `（${codePreview}${selectedRowKeys.length > 5 ? ` 等 ${selectedRowKeys.length} 台` : ''}）`
+        : ''
+
+    modal.confirm({
+      title: `确认批量软删除已勾选的 ${selectedRowKeys.length} 台设备？`,
+      content: `仅限误录清理${codeDesc}：软删除后设备编号将释放可复用，操作将永久记入审计日志；若勾选列表中包含退役设备，整批操作将被拦截。`,
+      okText: '确认批量删除',
+      okButtonProps: { danger: true },
+      cancelText: '取消',
+      onOk: async () => {
+        setBatchDeleting(true)
+        try {
+          const res = await batchDeleteQcEquipmentsAction({ equipment_ids: selectedRowKeys })
+          message.success(res.message || `已软删除 ${res.deleted_count} 台误录设备，编号已释放可复用`)
+          setSelectedRowKeys([])
+          const nextTotal = Math.max(0, total - res.deleted_count)
+          const maxPage = Math.max(1, Math.ceil(nextTotal / filters.page_size))
+          if (filters.page > maxPage) {
+            setFilters({ page: maxPage })
+          }
+          await invalidateLedger()
+        } catch (err) {
+          showError(err)
+        } finally {
+          setBatchDeleting(false)
+        }
+      },
+    })
+  }
+
   return (
     <div className="space-y-4">
       {summary ? (
@@ -875,6 +938,17 @@ export function EquipmentLedgerTab({ ref }: EquipmentLedgerTabProps = {}) {
                 onClick={() => setImportOpen(true)}
               >
                 批量导入
+              </Button>
+            ) : null}
+            {canDelete && selectedRowKeys.length > 0 ? (
+              <Button
+                danger
+                size={isMobile ? 'small' : 'middle'}
+                icon={<DeleteOutlined />}
+                loading={batchDeleting}
+                onClick={handleBatchDelete}
+              >
+                批量删除（{selectedRowKeys.length}）
               </Button>
             ) : null}
           </div>

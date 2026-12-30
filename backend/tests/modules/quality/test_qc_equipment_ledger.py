@@ -24,6 +24,7 @@ from app.modules.quality.qc_equipment.models import (
     QcEquipmentStatus,
 )
 from app.modules.quality.qc_equipment.schemas import (
+    QcEquipmentBatchDeleteRequest,
     QcEquipmentCalibrationRecordRequest,
     QcEquipmentCreate,
     QcEquipmentReactivateRequest,
@@ -1062,3 +1063,117 @@ async def test_id_only_relink_writes_readable_audit_log_iss29(db_session: AsyncS
     assert audits[0].changed_fields[0]["old"] == "未关联系统档案"
     assert audits[0].changed_fields[0]["new"] == "已关联系统档案（张三）"
     assert str(u_owner.id) not in str(audits[0].changed_fields)
+
+
+def test_batch_delete_request_schema_bounds() -> None:
+    """批量删除入参校验：禁止空列表、上限 200 条."""
+    with pytest.raises(ValidationError):
+        QcEquipmentBatchDeleteRequest(equipment_ids=[])
+
+    with pytest.raises(ValidationError):
+        QcEquipmentBatchDeleteRequest(equipment_ids=[uuid.uuid4() for _ in range(201)])
+
+    valid = QcEquipmentBatchDeleteRequest(equipment_ids=[uuid.uuid4() for _ in range(200)])
+    assert len(valid.equipment_ids) == 200
+
+
+async def test_batch_soft_delete_equipments_atomic_and_audit(db_session: AsyncSession) -> None:
+    """批量软删除：去重、按编号排序返回、同批 batch_id 审计、编号释放、退役/缺失全量原子拦截."""
+    u_adm = User(name="批量删除管理员", username=f"bdel_adm_{uuid.uuid4().hex[:6]}")
+    db_session.add(u_adm)
+    await db_session.flush()
+
+    admin_scope = TeamEditScope(
+        is_admin=True,
+        has_active_profile=True,
+        hr_department_ids=frozenset(),
+        department_names=frozenset(),
+        has_update_permission=True,
+    )
+    suffix = uuid.uuid4().hex[:6].upper()
+    code_b = f"QC-BDEL-B-{suffix}"
+    code_a = f"QC-BDEL-A-{suffix}"
+    code_retired = f"QC-BDEL-R-{suffix}"
+
+    eq_b = QcEquipment(equipment_code=code_b, name="误录设备B", status=QcEquipmentStatus.NORMAL.value)
+    eq_a = QcEquipment(equipment_code=code_a, name="误录设备A", status=QcEquipmentStatus.MAINTENANCE.value)
+    eq_retired = QcEquipment(equipment_code=code_retired, name="退役设备", status=QcEquipmentStatus.RETIRED.value)
+    db_session.add_all([eq_b, eq_a, eq_retired])
+    await db_session.flush()
+
+    # 1. 包含退役设备：整批原子拒绝，普通设备不被删除
+    with pytest.raises(BadRequestException, match=code_retired):
+        await ledger_service.batch_soft_delete_equipments(
+            db_session,
+            equipment_ids=[eq_a.id, eq_retired.id],
+            operator_id=u_adm.id,
+            operator_name=u_adm.name,
+        )
+    await db_session.refresh(eq_a)
+    await db_session.refresh(eq_retired)
+    assert eq_a.is_deleted is False
+    assert eq_retired.is_deleted is False
+
+    # 2. 包含不存在 ID：整批原子拒绝，普通设备不被删除
+    with pytest.raises(BadRequestException, match="有 1 台设备不存在或已被删除"):
+        await ledger_service.batch_soft_delete_equipments(
+            db_session,
+            equipment_ids=[eq_a.id, uuid.uuid4()],
+            operator_id=u_adm.id,
+            operator_name=u_adm.name,
+        )
+    await db_session.refresh(eq_a)
+    assert eq_a.is_deleted is False
+
+    # 3. 正常批量软删（传入重复 ID 自动去重）：编号升序返回、逐条写同批 batch_id 审计日志、释放编号可复用
+    result = await ledger_service.batch_soft_delete_equipments(
+        db_session,
+        equipment_ids=[eq_b.id, eq_a.id, eq_b.id],
+        operator_id=u_adm.id,
+        operator_name=u_adm.name,
+    )
+    assert result.deleted_count == 2
+    assert result.deleted_codes == [code_a, code_b]
+
+    await db_session.refresh(eq_a)
+    await db_session.refresh(eq_b)
+    assert eq_a.is_deleted is True
+    assert eq_b.is_deleted is True
+
+    audits = list(
+        (
+            await db_session.execute(
+                select(QcEquipmentAuditLog)
+                .where(
+                    QcEquipmentAuditLog.equipment_id.in_([eq_a.id, eq_b.id]),
+                    QcEquipmentAuditLog.action == "soft_delete",
+                )
+                .order_by(QcEquipmentAuditLog.equipment_code.asc())
+            )
+        )
+        .scalars()
+        .all()
+    )
+    assert len(audits) == 2
+    assert audits[0].batch_id is not None
+    assert audits[0].batch_id == audits[1].batch_id
+    assert "批量软删除" in (audits[0].summary or "")
+
+    # 4. 释放后的编号可重新创建
+    recreated = await ledger_service.create_equipment(
+        db_session,
+        payload=QcEquipmentCreate(equipment_code=code_a, name="重新录入设备A"),
+        operator_id=u_adm.id,
+        operator_name=u_adm.name,
+        scope=admin_scope,
+    )
+    assert recreated.equipment_code == code_a
+
+    # 5. 对已软删除的 ID 再次批量删除被拒绝
+    with pytest.raises(BadRequestException, match="不存在或已被删除"):
+        await ledger_service.batch_soft_delete_equipments(
+            db_session,
+            equipment_ids=[eq_b.id],
+            operator_id=u_adm.id,
+            operator_name=u_adm.name,
+        )

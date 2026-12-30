@@ -6,6 +6,9 @@ import { apiFetch, unwrapResponse } from '@/lib/api/server/base'
 import type {
   QcEquipmentActionPayload,
   QcEquipmentActionResponse,
+  QcEquipmentBatchDeleteInput,
+  QcEquipmentBatchDeletePayload,
+  QcEquipmentBatchDeleteResponse,
   QcEquipmentCalibrationRecordInput,
   QcEquipmentCreateInput,
   QcEquipmentDetailResponse,
@@ -63,6 +66,16 @@ export async function deleteQcEquipment(equipmentId: string): Promise<QcEquipmen
     method: 'DELETE',
   })
   return unwrapResponse(raw) as QcEquipmentActionPayload
+}
+
+export async function batchDeleteQcEquipments(
+  input: QcEquipmentBatchDeleteInput,
+): Promise<QcEquipmentBatchDeletePayload> {
+  const raw = await apiFetch<QcEquipmentBatchDeleteResponse>(`${BASE}/equipments/batch-delete`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+  return unwrapResponse(raw) as QcEquipmentBatchDeletePayload
 }
 
 export async function reactivateQcEquipment(

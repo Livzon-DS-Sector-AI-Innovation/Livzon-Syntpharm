@@ -17503,6 +17503,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quality/qc-equipment/equipments/batch-delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 管理员批量软删除误录设备 */
+        post: operations["batch_delete_equipments_api_v1_quality_qc_equipment_equipments_batch_delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quality/qc-equipment/equipments/{equipment_id}": {
         parameters: {
             query?: never;
@@ -64023,6 +64040,37 @@ export interface components {
              */
             message: string;
             data: components["schemas"]["QcEquipmentActionPayload"];
+        };
+        /** QcEquipmentBatchDeletePayload */
+        QcEquipmentBatchDeletePayload: {
+            /** Deleted Count */
+            deleted_count: number;
+            /** Deleted Codes */
+            deleted_codes: string[];
+            /** Message */
+            message: string;
+        };
+        /** QcEquipmentBatchDeleteRequest */
+        QcEquipmentBatchDeleteRequest: {
+            /**
+             * Equipment Ids
+             * @description 待软删除的设备 ID 列表（单次最多 200 条）
+             */
+            equipment_ids: string[];
+        };
+        /** QcEquipmentBatchDeleteResponse */
+        QcEquipmentBatchDeleteResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["QcEquipmentBatchDeletePayload"];
         };
         /**
          * QcEquipmentCalibrationRecordRequest
@@ -127358,6 +127406,41 @@ export interface operations {
                 };
                 content: {
                     "application/json; charset=utf-8": components["schemas"]["QcEquipmentDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    batch_delete_equipments_api_v1_quality_qc_equipment_equipments_batch_delete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QcEquipmentBatchDeleteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["QcEquipmentBatchDeleteResponse"];
                 };
             };
             /** @description Validation Error */

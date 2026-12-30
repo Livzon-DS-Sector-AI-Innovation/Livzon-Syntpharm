@@ -390,4 +390,88 @@ describe('QC设备台账（/quality/qc-equipment）数据接线与核心交互�
       })
     }
   })
+
+  it('批量删除：未勾选时隐藏，勾选后展示在批量导入右侧、退役行拦截、在用行确认后批量软删并刷新，无删除权限时不渲染', async () => {
+    setTestNavigation({ pathname: '/quality/qc-equipment', search: 'qc_include_retired=true' })
+    const recorder = createRequestRecorder()
+    server.use(
+      ...createSharedAuthHandlers(recorder),
+      ...createQualityHandlers(recorder),
+      mockTypedGet(
+        '/api/v1/hr/directory/departments',
+        () => ({ code: 200, message: 'success', data: { items: [] } }),
+        recorder,
+      ),
+    )
+
+    const { unmount } = renderWithProviders(<QcEquipmentPage />)
+
+    expect(await screen.findByText('QC-011')).toBeInTheDocument()
+    expect(screen.getByText('QC-099')).toBeInTheDocument()
+
+    // 未勾选时不展示批量删除按钮（参考导出勾选按钮）
+    const importBtn = await screen.findByRole('button', { name: /批量导入/ })
+    expect(screen.queryByRole('button', { name: /批量删除/ })).not.toBeInTheDocument()
+
+    const user = userEvent.setup()
+    // 勾选退役设备 QC-099 后展示在批量导入右侧；点击批量删除触发前端前置拦截，不发请求
+    const retiredRow = screen.getByText('QC-099').closest('tr')
+    expect(retiredRow).not.toBeNull()
+    const retiredCheckbox = retiredRow!.querySelector('input[type="checkbox"]') as HTMLInputElement
+    await user.click(retiredCheckbox)
+    const batchDeleteBtn = screen.getByRole('button', { name: /批量删除（1）/ })
+    expect(
+      importBtn.compareDocumentPosition(batchDeleteBtn) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    await user.click(batchDeleteBtn)
+    expect(recorder.byPath('/api/v1/quality/qc-equipment/equipments/batch-delete')).toHaveLength(0)
+
+    // 取消勾选退役设备，改勾选在用设备 QC-011，确认批量删除并触发 POST + 刷新列表
+    await user.click(retiredCheckbox)
+    const activeRow = screen.getByText('QC-011').closest('tr')
+    expect(activeRow).not.toBeNull()
+    const activeCheckbox = activeRow!.querySelector('input[type="checkbox"]') as HTMLInputElement
+    await user.click(activeCheckbox)
+
+    await user.click(screen.getByRole('button', { name: /批量删除（1）/ }))
+    expect(
+      (await screen.findAllByText('确认批量软删除已勾选的 1 台设备？')).length,
+    ).toBeGreaterThanOrEqual(1)
+    await user.click(await screen.findByRole('button', { name: '确认批量删除' }))
+
+    await waitFor(() => {
+      expect(recorder.byPath('/api/v1/quality/qc-equipment/equipments/batch-delete')).toHaveLength(1)
+    })
+    await waitFor(() => {
+      expect(screen.queryByText('QC-011')).not.toBeInTheDocument()
+    })
+    // 删除后勾选清空，批量删除按钮随之隐藏
+    expect(screen.queryByRole('button', { name: /批量删除/ })).not.toBeInTheDocument()
+
+    unmount()
+
+    // 无 quality:qc-equipment:delete 权限时，即使勾选设备也不渲染批量删除按钮
+    recorder.clear()
+    setTestNavigation({ pathname: '/quality/qc-equipment', search: '' })
+    server.use(
+      ...createSharedAuthHandlers(recorder, {
+        isSuperuser: false,
+        permissions: ['quality:qc-equipment:read', 'quality:qc-equipment:import'],
+      }),
+      ...createQualityHandlers(recorder),
+      mockTypedGet(
+        '/api/v1/hr/directory/departments',
+        () => ({ code: 200, message: 'success', data: { items: [] } }),
+        recorder,
+      ),
+    )
+
+    renderWithProviders(<QcEquipmentPage />)
+    expect(await screen.findByText('QC-011')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /批量导入/ })).toBeInTheDocument()
+    const noPermRow = screen.getByText('QC-011').closest('tr')
+    expect(noPermRow).not.toBeNull()
+    await user.click(noPermRow!.querySelector('input[type="checkbox"]') as HTMLInputElement)
+    expect(screen.queryByRole('button', { name: /批量删除/ })).not.toBeInTheDocument()
+  })
 })

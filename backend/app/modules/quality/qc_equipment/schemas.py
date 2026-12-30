@@ -320,6 +320,27 @@ class QcEquipmentActionResponse(BaseModel):
     data: QcEquipmentActionPayload
 
 
+class QcEquipmentBatchDeleteRequest(BaseModel):
+    equipment_ids: list[uuid.UUID] = Field(
+        ...,
+        min_length=1,
+        max_length=200,
+        description="待软删除的设备 ID 列表（单次最多 200 条）",
+    )
+
+
+class QcEquipmentBatchDeletePayload(BaseModel):
+    deleted_count: int
+    deleted_codes: list[str]
+    message: str
+
+
+class QcEquipmentBatchDeleteResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: QcEquipmentBatchDeletePayload
+
+
 # ── 校准到期看板模型 ──────────────────────────────────────────────────
 
 

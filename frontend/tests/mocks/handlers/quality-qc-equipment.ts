@@ -188,7 +188,7 @@ export function createQualityQcEquipmentHandlers(
   recorder?: RequestRecorder,
   overrides: QualityQcEquipmentHandlerOverrides = {},
 ): HttpHandler[] {
-  const allEquipments = overrides.qcEquipments ?? DEFAULT_QC_EQUIPMENTS
+  let allEquipments = [...(overrides.qcEquipments ?? DEFAULT_QC_EQUIPMENTS)]
   const dashItems = overrides.qcDashboardItems ?? DEFAULT_QC_DASHBOARD_ITEMS
   const auditLogs = overrides.qcAuditLogs ?? DEFAULT_QC_AUDIT_LOGS
   const reminderLogs = overrides.qcReminderLogs ?? DEFAULT_QC_REMINDER_LOGS
@@ -546,6 +546,26 @@ export function createQualityQcEquipmentHandlers(
           created_at: '2026-04-06T08:00:00Z',
         },
       }),
+      recorder,
+    ),
+    mockTypedPost(
+      '/api/v1/quality/qc-equipment/equipments/batch-delete',
+      async ({ request }) => {
+        const body = (await request.json()) as Schemas['QcEquipmentBatchDeleteRequest']
+        const uniqueIds = Array.from(new Set(body.equipment_ids ?? []))
+        const targets = allEquipments.filter((e) => uniqueIds.includes(e.id))
+        const deletedCodes = targets.map((e) => e.equipment_code).sort()
+        allEquipments = allEquipments.filter((e) => !uniqueIds.includes(e.id))
+        return {
+          code: 200,
+          message: `已软删除 ${deletedCodes.length} 台误录设备，编号已释放可复用`,
+          data: {
+            deleted_count: deletedCodes.length,
+            deleted_codes: deletedCodes,
+            message: `已软删除 ${deletedCodes.length} 台误录设备，编号已释放可复用`,
+          },
+        }
+      },
       recorder,
     ),
     mockTypedPost(

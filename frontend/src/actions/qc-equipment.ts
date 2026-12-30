@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 
 import {
   batchCreateQcReminderRecipients,
+  batchDeleteQcEquipments,
   confirmQcEquipmentImport,
   createQcEquipment,
   createQcEquipmentExport,
@@ -23,6 +24,8 @@ import {
 } from '@/lib/api/server/qc-equipment'
 import type {
   QcEquipmentActionPayload,
+  QcEquipmentBatchDeleteInput,
+  QcEquipmentBatchDeletePayload,
   QcEquipmentCalibrationRecordInput,
   QcEquipmentCreateInput,
   QcEquipmentItem,
@@ -64,6 +67,14 @@ export async function updateQcEquipmentAction(
 
 export async function deleteQcEquipmentAction(equipmentId: string): Promise<QcEquipmentActionPayload> {
   const res = await deleteQcEquipment(equipmentId)
+  revalidatePath(PAGE_PATH)
+  return res
+}
+
+export async function batchDeleteQcEquipmentsAction(
+  input: QcEquipmentBatchDeleteInput,
+): Promise<QcEquipmentBatchDeletePayload> {
+  const res = await batchDeleteQcEquipments(input)
   revalidatePath(PAGE_PATH)
   return res
 }

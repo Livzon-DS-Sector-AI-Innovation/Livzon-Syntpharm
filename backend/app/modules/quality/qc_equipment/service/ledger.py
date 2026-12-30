@@ -19,6 +19,7 @@ from app.modules.quality.qc_equipment.schemas import (
     CalibrationDueState,
     CalibrationType,
     PlannedState,
+    QcEquipmentBatchDeletePayload,
     QcEquipmentCalibrationRecordRequest,
     QcEquipmentCreate,
     QcEquipmentItem,
@@ -576,6 +577,59 @@ async def soft_delete_equipment(
         summary=f"管理员软删除误录设备 {eq.equipment_code}（{eq.name}），编号已释放",
     )
     await db.flush()
+
+
+async def batch_soft_delete_equipments(
+    db: AsyncSession,
+    *,
+    equipment_ids: list[uuid.UUID],
+    operator_id: uuid.UUID,
+    operator_name: str,
+) -> QcEquipmentBatchDeletePayload:
+    unique_ids = list(dict.fromkeys(equipment_ids))
+    if not unique_ids:
+        raise BadRequestException("请至少选择一台需要删除的设备")
+
+    equipments = await repo.get_equipments_by_ids(db, unique_ids, for_update=True)
+    if len(equipments) != len(unique_ids):
+        missing_count = len(unique_ids) - len(equipments)
+        raise BadRequestException(f"有 {missing_count} 台设备不存在或已被删除，请刷新列表后重试")
+
+    retired_codes = sorted(eq.equipment_code for eq in equipments if eq.status == QcEquipmentStatus.RETIRED.value)
+    if retired_codes:
+        preview = "、".join(retired_codes[:5])
+        if len(retired_codes) > 5:
+            preview = f"{preview} 等 {len(retired_codes)} 台"
+        raise BadRequestException(
+            f"选中的设备包含退役设备（{preview}），退役设备历史数据永久保留且编号不可复用，禁止删除，请取消勾选退役设备后重试"
+        )
+
+    ordered = sorted(equipments, key=lambda eq: eq.equipment_code)
+    batch_id = uuid.uuid4()
+    for eq in ordered:
+        eq.is_deleted = True
+        eq.updated_by = operator_id
+    await db.flush()
+
+    for eq in ordered:
+        record_audit_log(
+            db,
+            action="soft_delete",
+            operator_id=operator_id,
+            operator_name=operator_name,
+            source="web",
+            equipment=eq,
+            batch_id=batch_id,
+            summary=f"管理员批量软删除误录设备 {eq.equipment_code}（{eq.name}），编号已释放",
+        )
+    await db.flush()
+
+    deleted_codes = [eq.equipment_code for eq in ordered]
+    return QcEquipmentBatchDeletePayload(
+        deleted_count=len(deleted_codes),
+        deleted_codes=deleted_codes,
+        message=f"已软删除 {len(deleted_codes)} 台误录设备，编号已释放可复用",
+    )
 
 
 async def mark_calibration_scheduled(
