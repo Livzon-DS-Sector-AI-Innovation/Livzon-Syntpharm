@@ -298,6 +298,46 @@ export function EquipmentLedgerTab({ ref }: EquipmentLedgerTabProps = {}) {
     }
   }, [filters])
 
+  const activeAdvancedFilterCount = useMemo(() => {
+    const singleValues = [
+      listParams.statuses,
+      listParams.equipment_code,
+      listParams.name,
+      listParams.team_dept_id,
+      listParams.location_id,
+      listParams.owner_user_id,
+      listParams.manufacturer,
+      listParams.model_spec,
+      listParams.serial_no,
+      listParams.asset_no,
+      listParams.remarks,
+      listParams.need_ext_calibration,
+      listParams.is_ext_physical_send,
+      listParams.ext_cal_cycle_months,
+      listParams.ext_due_states,
+      listParams.ext_cal_agency,
+      listParams.ext_cal_basis,
+      listParams.ext_cal_params,
+      listParams.need_int_calibration,
+      listParams.int_cal_cycle_months,
+      listParams.int_due_states,
+      listParams.int_cal_basis,
+      listParams.int_cal_params,
+    ]
+    const dateRangePairs: Array<[string | undefined, string | undefined]> = [
+      [listParams.commissioning_from, listParams.commissioning_to],
+      [listParams.last_ext_from, listParams.last_ext_to],
+      [listParams.ext_next_from, listParams.ext_next_to],
+      [listParams.ext_planned_from, listParams.ext_planned_to],
+      [listParams.last_int_from, listParams.last_int_to],
+      [listParams.int_next_from, listParams.int_next_to],
+      [listParams.int_planned_from, listParams.int_planned_to],
+    ]
+    const singleCount = singleValues.filter((v) => v !== undefined).length
+    const rangeCount = dateRangePairs.filter(([from, to]) => Boolean(from || to)).length
+    return singleCount + rangeCount
+  }, [listParams])
+
   const listQuery = useQuery({
     queryKey: queryKeys.qcEquipmentList(listParams),
     queryFn: () => fetchQcEquipmentsClient(listParams),
@@ -776,9 +816,19 @@ export function EquipmentLedgerTab({ ref }: EquipmentLedgerTabProps = {}) {
             <Button
               size={isMobile ? 'small' : 'middle'}
               icon={<FilterOutlined />}
+              color={activeAdvancedFilterCount > 0 ? 'primary' : 'default'}
+              variant={
+                activeAdvancedFilterCount > 0
+                  ? advancedOpen
+                    ? 'outlined'
+                    : 'filled'
+                  : 'outlined'
+              }
+              aria-expanded={advancedOpen}
               onClick={() => setAdvancedOpen((prev) => !prev)}
             >
               {advancedOpen ? '收起高级筛选' : '高级筛选'}
+              {activeAdvancedFilterCount > 0 ? `（${activeAdvancedFilterCount}）` : ''}
             </Button>
             <Button size={isMobile ? 'small' : 'middle'} onClick={handleResetFilters}>
               重置筛选
