@@ -28,6 +28,7 @@ from app.modules.research.safety_assessment.service import prose as prose_servic
 from app.modules.research.safety_assessment.service import reaction as reaction_service
 from app.modules.research.safety_assessment.service import report_project as report_project_service
 from app.modules.research.safety_assessment.service import thermal as thermal_service
+from app.shared.schemas import AsyncJobAccepted, AsyncJobAcceptedResponse
 
 logger = logging.getLogger(__name__)
 
@@ -41,6 +42,8 @@ _PERM_DELETE = "research:safety-assessment:delete"
 PROCESS_EXTRACT_JOB = "safety_assessment_process_extract"
 HEAT_PARSE_JOB = "safety_assessment_heat_report_parse"
 CAS_LOOKUP_JOB = "safety_assessment_cas_lookup"
+PROJECT_REPORT_EXPORT_JOB = "safety_assessment_project_report_export"
+PROSE_DRAFT_JOB = "safety_assessment_report_prose"
 
 
 @router.get("/overview", response_model=schemas.SaOverviewApiResponse, summary="反应安全评估项目总览")
@@ -231,9 +234,13 @@ async def extract_process_substances_api(
             target = await repo.get_reaction(session, reaction_id)
             if target is None:
                 return {"reaction_id": str(reaction_id), "skipped": True}
-            await process_parser.extract_and_store(session, target, user_id)
+            summary = await process_parser.extract_and_store(session, target, user_id)
             await session.commit()
-        return {"reaction_id": str(reaction_id)}
+        return {
+            "reaction_id": str(reaction_id),
+            "added": summary["added"],
+            "skipped": summary["skipped"],
+        }
 
     job_id = await submit_job(PROCESS_EXTRACT_JOB, _runner)
     logger.info(
@@ -367,24 +374,27 @@ async def parse_heat_report_api(
 
 @router.post(
     "/reactions/{reaction_id}/equation/reparse",
-    response_model=schemas.SaEquationReparseApiResponse,
-    summary="重新解析已上传的结构文件（补齐方程式与物料结构式）",
+    response_model=AsyncJobAcceptedResponse,
+    summary="重新解析已上传的结构文件（异步任务）",
 )
 async def reparse_equation_api(
     reaction_id: uuid.UUID,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(_PERM_UPDATE)),
     db: AsyncSession = Depends(get_db),
-) -> schemas.SaEquationReparseApiResponse:
-    data = await file_service.reparse_equation(db, reaction_id, current_user.id)
-    await db.commit()
-    return schemas.SaEquationReparseApiResponse(data=schemas.EquationReparseResult(**data))
+) -> AsyncJobAcceptedResponse:
+    job_id = await file_service.submit_reparse_equation(reaction_id, current_user.id)
+    logger.info(
+        "safety assessment equation reparse submitted",
+        extra={"biz_module": "research", "reaction_id": str(reaction_id), "job_id": str(job_id)},
+    )
+    return AsyncJobAcceptedResponse(data=AsyncJobAccepted(job_id=str(job_id)))
 
 
 @router.post(
     "/projects/{project_id}/report/export",
-    response_model=schemas.SaProjectReportApiResponse,
-    summary="导出项目级报告（默认按公司母本合并各步骤）",
+    response_model=AsyncJobAcceptedResponse,
+    summary="导出项目级报告（异步任务，默认按公司母本合并各步骤）",
 )
 async def export_project_report_api(
     project_id: uuid.UUID,
@@ -395,30 +405,53 @@ async def export_project_report_api(
         description="template=按母本合并（默认）/ summary=汇总表（旧版式）/ merged=合并版（同类项合并，按维度汇总）",
     ),
     db: AsyncSession = Depends(get_db),
-) -> schemas.SaProjectReportApiResponse:
-    data = await report_project_service.export_project_report(db, project_id, current_user.id, layout=layout)
-    await db.commit()
-    return schemas.SaProjectReportApiResponse(data=schemas.ProjectReportResult(**data))
+) -> AsyncJobAcceptedResponse:
+    user_id = current_user.id
+
+    async def _runner(job_id: uuid.UUID) -> dict[str, object]:
+        async with async_session_factory() as session:
+            data = await report_project_service.export_project_report(session, project_id, user_id, layout=layout)
+            await session.commit()
+            return data
+
+    job_id = await submit_job(PROJECT_REPORT_EXPORT_JOB, _runner)
+    logger.info(
+        "safety assessment project report export submitted",
+        extra={
+            "biz_module": "research",
+            "project_id": str(project_id),
+            "layout": layout,
+            "job_id": str(job_id),
+        },
+    )
+    return AsyncJobAcceptedResponse(data=AsyncJobAccepted(job_id=str(job_id)))
 
 
 @router.post(
     "/reactions/{reaction_id}/report/prose",
-    response_model=schemas.SaProseDraftApiResponse,
-    summary="重新起草报告正文（项目介绍 / 结论）",
+    response_model=AsyncJobAcceptedResponse,
+    summary="重新起草报告正文（异步任务）",
 )
 async def draft_report_prose_api(
     reaction_id: uuid.UUID,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(_PERM_READ)),
     db: AsyncSession = Depends(get_db),
-) -> schemas.SaProseDraftApiResponse:
-    drafted = await prose_service.ensure_prose(db, reaction_id, force=True)
-    await db.commit()
-    if drafted is None:
-        raise AppException(status_code=503, message="模型暂时不可用，正文未能起草，报告将沿用规则文案")
-    return schemas.SaProseDraftApiResponse(
-        data=schemas.ProseDraftResult(intro=drafted["intro"], conclusion=drafted["conclusion"])
+) -> AsyncJobAcceptedResponse:
+    async def _runner(job_id: uuid.UUID) -> dict[str, object]:
+        async with async_session_factory() as session:
+            drafted = await prose_service.ensure_prose(session, reaction_id, force=True)
+            await session.commit()
+            if drafted is None:
+                raise AppException(status_code=503, message="模型暂时不可用，正文未能起草，报告将沿用规则文案")
+            return {"intro": drafted["intro"], "conclusion": drafted["conclusion"]}
+
+    job_id = await submit_job(PROSE_DRAFT_JOB, _runner)
+    logger.info(
+        "safety assessment prose draft submitted",
+        extra={"biz_module": "research", "reaction_id": str(reaction_id), "job_id": str(job_id)},
     )
+    return AsyncJobAcceptedResponse(data=AsyncJobAccepted(job_id=str(job_id)))
 
 
 __all__ = ["router"]

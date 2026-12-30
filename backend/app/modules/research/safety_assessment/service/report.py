@@ -424,7 +424,11 @@ def fix_literal_outline_numbering(doc: Any) -> int:
             node.set(qn("w:val"), prefix + match.group(2))
             fixed += 1
     if fixed:
-        logger.info("report: fixed %d literal outline number(s)", fixed)
+        logger.info(
+            "report: fixed %d literal outline number(s)",
+            fixed,
+            extra={"biz_module": "research", "fixed_count": fixed},
+        )
     return fixed
 
 

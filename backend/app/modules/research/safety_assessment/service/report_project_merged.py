@@ -130,7 +130,11 @@ def _align_compat_settings(doc: Any) -> None:
             compat.remove(node)
             removed += 1
     if removed:
-        logger.info("merged report: dropped %d compat switches for WPS table layout", removed)
+        logger.info(
+            "merged report: dropped %d compat switches for WPS table layout",
+            removed,
+            extra={"biz_module": "research", "removed_count": removed},
+        )
 
 
 #: 母本尾部章节（参考文献/附件）里的中文占位符：合并版必须自己填，
@@ -222,7 +226,11 @@ def _open_master_shell(template_bytes: bytes | None) -> tuple[Any, str, str | No
         try:
             doc = Document(io.BytesIO(template_bytes))
         except Exception:  # noqa: BLE001 - 母本损坏不应阻断导出
-            logger.warning("merged report: master template unreadable, use blank document", exc_info=True)
+            logger.warning(
+                "merged report: master template unreadable, use blank document",
+                exc_info=True,
+                extra={"biz_module": "research"},
+            )
             doc = None
 
     if doc is None:
@@ -476,6 +484,11 @@ def _fit_widths(widths: Sequence[float]) -> tuple[float, ...]:
         "merged table wider than page usable width, scaled: %.2fcm -> %.2fcm",
         total,
         sum(scaled),
+        extra={
+            "biz_module": "research",
+            "total_width_cm": round(total, 2),
+            "scaled_width_cm": round(sum(scaled), 2),
+        },
     )
     return scaled
 
@@ -807,7 +820,11 @@ async def _load_master_bytes(db: AsyncSession) -> bytes | None:
         _row, content, _content_type = await report_service.load_template_file(db, template.id)
         return content
     except Exception:  # noqa: BLE001 - 母本不可用不能阻断导出
-        logger.warning("merged report: company template unavailable", exc_info=True)
+        logger.warning(
+            "merged report: company template unavailable",
+            exc_info=True,
+            extra={"biz_module": "research"},
+        )
         return None
 
 

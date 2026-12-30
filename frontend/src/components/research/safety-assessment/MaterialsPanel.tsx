@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState, useTransition } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useAppError } from '@/components/common/AppErrorProvider'
 import {
   Alert,
   Button,
@@ -18,7 +20,6 @@ import {
   Typography,
   Upload,
 } from 'antd'
-import { useAppError } from '@/components/common/AppErrorProvider'
 import { useRouter } from 'next/navigation'
 import type { ColumnsType } from 'antd/es/table'
 import { DeleteOutlined, DownloadOutlined, EditOutlined, ExperimentOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons'
@@ -27,13 +28,19 @@ import {
   applyQuantitiesAction,
   createMaterialAction,
   deleteMaterialAction,
-  fetchDuplicatesAction,
   lookupCasAction,
   previewQuantitiesAction,
   updateMaterialAction,
   uploadSaFileAction,
 } from '@/actions/research/safety-assessment'
-import { fetchReactionSnapshot } from '@/lib/api/client/research/safety-assessment'
+import {
+  fetchMaterialDuplicates,
+  fetchReactionSnapshot,
+  fetchSaBackgroundJob,
+} from '@/lib/api/client/research/safety-assessment'
+import { usePollingJob } from '@/hooks/usePollingJob'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { queryKeys } from '@/lib/query/keys'
 import {
   SA_MATERIAL_ROLE_LABELS,
   SA_MATERIAL_ROLE_OPTIONS,
@@ -56,6 +63,8 @@ interface MaterialsPanelProps {
   canUpdate: boolean
   canDelete: boolean
 }
+
+type DuplicateMember = NonNullable<SaDuplicateGroup['members']>[number]
 
 interface MaterialFormValues {
   role: SaMaterialRole
@@ -114,21 +123,59 @@ export function MaterialsPanel({
 }: MaterialsPanelProps) {
   const { message } = useAppError()
   const router = useRouter()
-  const [rows, setRows] = useState<SaMaterialRead[]>(materials)
-  const [lookingUp, setLookingUp] = useState(false)
-  const alive = useRef(true)
+  const queryClient = useQueryClient()
+  const refreshList = useListRefresh()
+  const materialsKey = queryKeys.researchSafetyMaterials(reactionId)
+  const materialsQuery = useQuery({
+    queryKey: materialsKey,
+    queryFn: async () => (await fetchReactionSnapshot(reactionId)).materials ?? [],
+    initialData: materials,
+    staleTime: 10_000,
+  })
+  const rows = materialsQuery.data
+  const duplicatesQuery = useQuery({
+    queryKey: queryKeys.researchSafetyMaterialDuplicates(reactionId),
+    queryFn: () => fetchMaterialDuplicates(reactionId),
+  })
+  const duplicates = duplicatesQuery.data ?? []
   const [open, setOpen] = useState(false)
+  const [lookupJobId, setLookupJobId] = useState<string | null>(null)
+  const [lookupStartedAt, setLookupStartedAt] = useState<number | null>(null)
+  const [lookupSubmitting, setLookupSubmitting] = useState(false)
+  const handledLookupRef = useRef<string | null>(null)
+
+  const lookupJob = usePollingJob<{ found?: number; not_found?: number }>({
+    jobId: lookupJobId,
+    startedAt: lookupStartedAt,
+    queryKey: queryKeys.researchSafetyBackgroundJob('cas-lookup', lookupJobId),
+    fetchJob: (id) => fetchSaBackgroundJob<{ found?: number; not_found?: number }>(id),
+    pollIntervalMs: 3000,
+    timeoutMs: 120_000,
+  })
 
   useEffect(() => {
-    alive.current = true
-    return () => {
-      alive.current = false
+    if (!lookupJobId || handledLookupRef.current === lookupJobId) return
+    if (lookupJob.phase === 'done') {
+      handledLookupRef.current = lookupJobId
+      const found = lookupJob.result?.found
+      message.success(typeof found === 'number' ? `已补全 ${found} 条物料的 CAS 号` : 'CAS 查询已完成')
+      void refreshList([materialsKey, queryKeys.researchSafetyMaterialDuplicates(reactionId)])
+    } else if (lookupJob.phase === 'failed') {
+      handledLookupRef.current = lookupJobId
+      message.error(`CAS 查询失败：${lookupJob.errorMessage ?? '请稍后重试'}`)
+    } else if (lookupJob.phase === 'unavailable') {
+      handledLookupRef.current = lookupJobId
+      message.error('CAS 查询任务状态已丢失，请重新发起')
+    } else if (lookupJob.phase === 'timeout') {
+      handledLookupRef.current = lookupJobId
+      message.warning('查询耗时较长，请稍后刷新页面查看结果')
     }
-  }, [])
+  }, [lookupJobId, lookupJob.phase, lookupJob.result, lookupJob.errorMessage, materialsKey, message, reactionId, refreshList])
 
+  const lookingUp = lookupSubmitting || lookupJob.phase === 'running'
   const missingCasCount = rows.filter((row) => !(row.cas_number ?? '').trim()).length
 
-  /** 提交后台补 CAS，然后轮询物料表看有多少条补上了（每条物料要 2~4 次外网请求） */
+  /** 提交后台补 CAS，然后由 job 轮询完成后刷新物料快照 */
   /** 删除单条物料（从重复提示里操作时用） */
   async function removeMaterial(materialId: string) {
     const result = await deleteMaterialAction(reactionId, materialId)
@@ -138,6 +185,7 @@ export function MaterialsPanel({
     }
     message.success('已删除该条物料')
     setDupOpen(false)
+    void refreshList([materialsKey, queryKeys.researchSafetyMaterialDuplicates(reactionId)])
     router.refresh()
   }
 
@@ -180,6 +228,7 @@ export function MaterialsPanel({
       }
       message.success(result.message ?? '已写入')
       setQuantitiesOpen(false)
+      void refreshList([materialsKey])
       router.refresh()
     } finally {
       setApplying(false)
@@ -187,8 +236,7 @@ export function MaterialsPanel({
   }
 
   async function handleLookupCas() {
-    setLookingUp(true)
-    const before = rows.filter((row) => (row.cas_number ?? '').trim()).length
+    setLookupSubmitting(true)
     try {
       const result = await lookupCasAction(reactionId)
       if (!result.ok) {
@@ -196,25 +244,15 @@ export function MaterialsPanel({
         return
       }
       message.info(result.message ?? '已提交 CAS 查询')
-
-      for (let attempt = 0; attempt < 40; attempt += 1) {
-        await new Promise((resolve) => setTimeout(resolve, 3000))
-        if (!alive.current) return
-        try {
-          const snapshot = await fetchReactionSnapshot(reactionId)
-          const after = snapshot.materials.filter((row) => (row.cas_number ?? '').trim()).length
-          if (after > before) {
-            setRows(snapshot.materials)
-            message.success(`已补全 ${after - before} 条物料的 CAS 号`)
-            return
-          }
-        } catch {
-          // 轮询失败继续下一次
-        }
+      if (result.jobId) {
+        handledLookupRef.current = null
+        setLookupJobId(result.jobId)
+        setLookupStartedAt(Date.now())
+      } else {
+        void refreshList([materialsKey])
       }
-      message.warning('查询耗时较长，请稍后刷新页面查看结果')
     } finally {
-      setLookingUp(false)
+      setLookupSubmitting(false)
     }
   }
   const [editing, setEditing] = useState<SaMaterialRead | null>(null)
@@ -230,7 +268,6 @@ export function MaterialsPanel({
   const [extracting, setExtracting] = useState(false)
   const [applying, setApplying] = useState(false)
   // 疑似重复物料：只提示，不自动合并（同 CAS 的产物/溶剂是两条有意义的数据）
-  const [duplicates, setDuplicates] = useState<SaDuplicateGroup[]>([])
   const [dupOpen, setDupOpen] = useState(false)
 
   function openCreate() {
@@ -274,7 +311,9 @@ export function MaterialsPanel({
           message.error(result.message ?? '操作失败')
           return
         }
-        setRows((prev) => prev.map((row) => (row.id === editing.id ? result.data : row)))
+        queryClient.setQueryData<SaMaterialRead[]>(materialsKey, (prev) =>
+          (prev ?? []).map((row) => (row.id === editing.id ? result.data : row)),
+        )
         message.success('物料已更新')
       } else {
         const result = await createMaterialAction(reactionId, input)
@@ -282,9 +321,10 @@ export function MaterialsPanel({
           message.error(result.message ?? '操作失败')
           return
         }
-        setRows((prev) => [...prev, result.data])
+        queryClient.setQueryData<SaMaterialRead[]>(materialsKey, (prev) => [...(prev ?? []), result.data])
         message.success('物料已添加')
       }
+      void refreshList([queryKeys.researchSafetyMaterialDuplicates(reactionId)])
       setOpen(false)
       form.resetFields()
     })
@@ -297,7 +337,10 @@ export function MaterialsPanel({
         message.error(result.message ?? '操作失败')
         return
       }
-      setRows((prev) => prev.filter((row) => row.id !== materialId))
+      queryClient.setQueryData<SaMaterialRead[]>(materialsKey, (prev) =>
+        (prev ?? []).filter((row) => row.id !== materialId),
+      )
+      void refreshList([queryKeys.researchSafetyMaterialDuplicates(reactionId)])
       message.success(result.message ?? '物料已删除')
     })
   }
@@ -342,16 +385,6 @@ export function MaterialsPanel({
 
   // Form 在弹窗打开后才挂载，设值必须等挂载完成，否则 antd 会报
   // 「useForm 实例未连接到 Form」；同时 Modal 保持 destroyOnHidden，避免 SSR 渲染 portal。
-  useEffect(() => {
-    let alive = true
-    void fetchDuplicatesAction(reactionId).then((result) => {
-      if (alive && result.ok) setDuplicates(result.groups)
-    })
-    return () => {
-      alive = false
-    }
-  }, [reactionId, rows.length])
-
   useEffect(() => {
     const values = pendingValuesRef.current
     if (!open || !values) return
@@ -675,14 +708,14 @@ export function MaterialsPanel({
                   { title: '角色', dataIndex: 'role_label', width: 100 },
                   {
                     title: '当量 / 质量',
-                    render: (_: unknown, row: SaDuplicateGroup['members'][number]) =>
+                    render: (_: unknown, row: DuplicateMember) =>
                       `${row.equivalents ?? '—'} / ${row.mass ?? '—'}`,
                     width: 140,
                   },
                   {
                     title: '操作',
                     width: 100,
-                    render: (_: unknown, row: SaDuplicateGroup['members'][number]) => (
+                    render: (_: unknown, row: DuplicateMember) => (
                       <Popconfirm
                         title="删除这条物料？"
                         description="只删这一条，另一条保留。"

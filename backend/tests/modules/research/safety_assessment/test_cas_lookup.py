@@ -53,30 +53,24 @@ def test_base_name_strips_parenthesis_suffix() -> None:
 
 
 class _Settings:
-    def __init__(self, allow_direct: bool) -> None:
-        self.CAS_LOOKUP_ALLOW_DIRECT = allow_direct
+    def __init__(self, allow_direct: bool, *, http_proxy: str = "", https_proxy: str = "") -> None:
+        self.RESEARCH_CAS_LOOKUP_ALLOW_DIRECT = allow_direct
+        self.HTTP_PROXY = http_proxy
+        self.HTTPS_PROXY = https_proxy
 
 
 def test_egress_blocked_without_proxy_or_flag(monkeypatch: pytest.MonkeyPatch) -> None:
-    for key in ("HTTP_PROXY", "http_proxy", "HTTPS_PROXY", "https_proxy"):
-        monkeypatch.delenv(key, raising=False)
     monkeypatch.setattr(cas_lookup, "get_settings", lambda: _Settings(False))
-
     assert cas_lookup.egress_mode() == "blocked"
 
 
 def test_egress_direct_when_flag_on(monkeypatch: pytest.MonkeyPatch) -> None:
-    for key in ("HTTP_PROXY", "http_proxy", "HTTPS_PROXY", "https_proxy"):
-        monkeypatch.delenv(key, raising=False)
     monkeypatch.setattr(cas_lookup, "get_settings", lambda: _Settings(True))
-
     assert cas_lookup.egress_mode() == "direct"
 
 
 def test_egress_proxy_takes_precedence(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("HTTPS_PROXY", "http://proxy.local:8080")
-    monkeypatch.setattr(cas_lookup, "get_settings", lambda: _Settings(False))
-
+    monkeypatch.setattr(cas_lookup, "get_settings", lambda: _Settings(False, https_proxy="http://proxy.local:8080"))
     assert cas_lookup.egress_mode() == "proxy"
 
 

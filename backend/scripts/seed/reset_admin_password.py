@@ -6,13 +6,13 @@
 用法（在 backend 容器内执行，工作目录 /app）：
 
     # 1) 只查看状态，不做任何修改（默认即 dry-run）
-    python scripts/ops/reset_admin_password.py --username admin
+    python scripts/seed/reset_admin_password.py --username admin
 
     # 2) 实际重置密码：交互式输入，不回显、不落 shell 历史
-    python scripts/ops/reset_admin_password.py --username admin --apply
+    python scripts/seed/reset_admin_password.py --username admin --apply
 
     # 3) 账号被误删过、或角色丢失导致登录后菜单为空时，顺带恢复超管授权
-    python scripts/ops/reset_admin_password.py --username admin --apply --grant-super-admin
+    python scripts/seed/reset_admin_password.py --username admin --apply --grant-super-admin
 
 改动范围：
 - `identity.users` 一行：密码哈希、强制改密标记、失败计数、锁定时间、软删标记、状态；
@@ -33,7 +33,7 @@ from pathlib import Path
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-# 允许用 `python scripts/ops/reset_admin_password.py` 直接运行：
+# 允许用 `python scripts/seed/reset_admin_password.py` 直接运行：
 # 把 backend 根目录放进 sys.path，否则找不到 app 包（容器内工作目录是 /app）
 _BACKEND_DIR = Path(__file__).resolve().parents[2]
 if str(_BACKEND_DIR) not in sys.path:
@@ -191,7 +191,7 @@ async def main() -> int:
             print("dry-run：未做任何修改")
             print("=" * 60)
             print("  要执行重置，请加 --apply：")
-            print(f"    python scripts/ops/reset_admin_password.py --username {identifier} --apply")
+            print(f"    python scripts/seed/reset_admin_password.py --username {identifier} --apply")
             if not roles:
                 print("  该账号当前没有任何角色，建议同时加 --grant-super-admin")
             return 0

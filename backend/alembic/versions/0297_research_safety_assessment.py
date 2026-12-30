@@ -22,6 +22,11 @@ Create Date: 2026-12-02
 旧的四类 Markdown 模板行为不变。
 
 唯一性约束统一采用「仅未软删行唯一」的部分唯一索引。
+
+跨模块外键：所有 `sa_*` 表沿用 BaseModel 审计列，`created_by` / `updated_by`
+通过可空、无级联删除的外键引用 `identity.users.id`，仅用于记录操作人。
+该设计见 `docs/adr/0009-reaction-safety-assessment-reuses-rd-project.md`
+「跨模块外键」一节，并按 PR #314 评审记录审批。
 """
 
 from collections.abc import Sequence
@@ -167,7 +172,13 @@ def upgrade() -> None:
         sa.Column("molecular_weight", sa.Float(), nullable=True, comment="分子量"),
         sa.Column("equivalents", sa.Float(), nullable=True, comment="当量"),
         sa.Column("mass", sa.Float(), nullable=True, comment="投料质量（g）"),
-        sa.Column("is_limiting", sa.Boolean(), server_default=sa.text("false"), nullable=False, comment="是否限制性底物"),
+        sa.Column(
+            "is_limiting",
+            sa.Boolean(),
+            server_default=sa.text("false"),
+            nullable=False,
+            comment="是否限制性底物",
+        ),
         sa.Column("sort_order", sa.Integer(), server_default="0", nullable=False, comment="展示排序"),
         sa.Column("notes", sa.Text(), nullable=True, comment="备注"),
         sa.CheckConstraint(

@@ -1,7 +1,5 @@
-import { Space } from 'antd'
 import { getCurrentUser } from '@/actions/auth'
-import { RegulatoryPanel } from '@/components/research'
-import { RegulatoryBatchCard } from '@/components/research/safety-assessment/RegulatoryBatchCard'
+import { RegulatoryBatchCard, RegulatoryPanel } from '@/components/research'
 import { NoAccessResult } from '@/components/settings'
 import { fetchSafetyOverview, fetchSaRegulatoryListsAdmin } from '@/lib/api/server/research/safety-assessment'
 import { PERM } from '@/lib/permissions/codes'
@@ -55,10 +53,10 @@ export default async function SafetyAssessmentRegulatoryPage() {
           清单的导入 / 启停 / 删除在「研发管理 → 模块配置 → 法规清单」中操作。
         </p>
       </div>
-      <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 16, width: '100%' }}>
         <RegulatoryBatchCard projects={projects} />
         <RegulatoryPanel lists={lists} />
-      </Space>
+      </div>
     </div>
   )
 }

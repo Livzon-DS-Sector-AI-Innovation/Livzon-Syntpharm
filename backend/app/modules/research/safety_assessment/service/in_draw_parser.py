@@ -345,12 +345,21 @@ def _formula_of(smiles: str, mol: Any) -> str:
         if rebuilt is not None:
             try:
                 return rdMolDescriptors.CalcMolFormula(rebuilt)
-            except Exception:  # noqa: BLE001
-                pass
+            except Exception:  # noqa: BLE001 - 回退到原始分子的式量计算
+                logger.warning(
+                    "in_draw formula calc from smiles failed",
+                    exc_info=True,
+                    extra={"biz_module": "research", "smiles": smiles[:120]},
+                )
     try:
         mol.UpdatePropertyCache(strict=False)
         return rdMolDescriptors.CalcMolFormula(mol)
     except Exception:  # noqa: BLE001
+        logger.warning(
+            "in_draw formula calc failed",
+            exc_info=True,
+            extra={"biz_module": "research", "smiles": smiles[:120]},
+        )
         return ""
 
 
@@ -481,6 +490,7 @@ def _safe_smiles(mol: Any) -> str:
     try:
         return Chem.MolToSmiles(mol)
     except Exception:  # noqa: BLE001
+        logger.warning("in_draw smiles generation failed", exc_info=True, extra={"biz_module": "research"})
         return ""
 
 

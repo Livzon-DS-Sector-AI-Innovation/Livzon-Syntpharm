@@ -51399,7 +51399,7 @@
           "\u7814\u53d1\u7ba1\u7406",
           "\u7814\u53d1-\u53cd\u5e94\u5b89\u5168\u8bc4\u4f30"
         ],
-        "summary": "\u91cd\u65b0\u89e3\u6790\u5df2\u4e0a\u4f20\u7684\u7ed3\u6784\u6587\u4ef6\uff08\u8865\u9f50\u65b9\u7a0b\u5f0f\u4e0e\u7269\u6599\u7ed3\u6784\u5f0f\uff09",
+        "summary": "\u91cd\u65b0\u89e3\u6790\u5df2\u4e0a\u4f20\u7684\u7ed3\u6784\u6587\u4ef6\uff08\u5f02\u6b65\u4efb\u52a1\uff09",
         "operationId": "reparse_equation_api_api_v1_research_safety_assessment_reactions__reaction_id__equation_reparse_post",
         "parameters": [
           {
@@ -51435,7 +51435,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/SaEquationReparseApiResponse"
+                  "$ref": "#/components/schemas/AsyncJobAcceptedResponse"
                 }
               }
             }
@@ -51459,7 +51459,7 @@
           "\u7814\u53d1\u7ba1\u7406",
           "\u7814\u53d1-\u53cd\u5e94\u5b89\u5168\u8bc4\u4f30"
         ],
-        "summary": "\u5bfc\u51fa\u9879\u76ee\u7ea7\u62a5\u544a\uff08\u9ed8\u8ba4\u6309\u516c\u53f8\u6bcd\u672c\u5408\u5e76\u5404\u6b65\u9aa4\uff09",
+        "summary": "\u5bfc\u51fa\u9879\u76ee\u7ea7\u62a5\u544a\uff08\u5f02\u6b65\u4efb\u52a1\uff0c\u9ed8\u8ba4\u6309\u516c\u53f8\u6bcd\u672c\u5408\u5e76\u5404\u6b65\u9aa4\uff09",
         "operationId": "export_project_report_api_api_v1_research_safety_assessment_projects__project_id__report_export_post",
         "parameters": [
           {
@@ -51507,7 +51507,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/SaProjectReportApiResponse"
+                  "$ref": "#/components/schemas/AsyncJobAcceptedResponse"
                 }
               }
             }
@@ -51531,7 +51531,7 @@
           "\u7814\u53d1\u7ba1\u7406",
           "\u7814\u53d1-\u53cd\u5e94\u5b89\u5168\u8bc4\u4f30"
         ],
-        "summary": "\u91cd\u65b0\u8d77\u8349\u62a5\u544a\u6b63\u6587\uff08\u9879\u76ee\u4ecb\u7ecd / \u7ed3\u8bba\uff09",
+        "summary": "\u91cd\u65b0\u8d77\u8349\u62a5\u544a\u6b63\u6587\uff08\u5f02\u6b65\u4efb\u52a1\uff09",
         "operationId": "draft_report_prose_api_api_v1_research_safety_assessment_reactions__reaction_id__report_prose_post",
         "parameters": [
           {
@@ -51567,7 +51567,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/SaProseDraftApiResponse"
+                  "$ref": "#/components/schemas/AsyncJobAcceptedResponse"
                 }
               }
             }
@@ -52454,9 +52454,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Parse Pending Sds Api Api V1 Research Safety Assessment Reactions  Reaction Id  Sds Parse Pending Post"
+                  "$ref": "#/components/schemas/SaSdsParsePendingApiResponse"
                 }
               }
             }
@@ -52774,13 +52772,73 @@
         }
       }
     },
+    "/api/v1/research/safety-assessment/background-jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "\u7814\u53d1\u7ba1\u7406",
+          "\u7814\u53d1-\u53cd\u5e94\u5b89\u5168\u8bc4\u4f30"
+        ],
+        "summary": "\u67e5\u8be2\u53cd\u5e94\u5b89\u5168\u8bc4\u4f30\u540e\u53f0\u4efb\u52a1\u72b6\u6001",
+        "operationId": "get_background_job_api_api_v1_research_safety_assessment_background_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "auth_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Auth Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/AsyncJobStateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/research/safety-assessment/reactions/{reaction_id}/report/export": {
       "post": {
         "tags": [
           "\u7814\u53d1\u7ba1\u7406",
           "\u7814\u53d1-\u53cd\u5e94\u5b89\u5168\u8bc4\u4f30"
         ],
-        "summary": "\u5bfc\u51fa\u53cd\u5e94\u5b89\u5168\u8bc4\u4f30\u62a5\u544a\uff08docx\uff09",
+        "summary": "\u5bfc\u51fa\u53cd\u5e94\u5b89\u5168\u8bc4\u4f30\u62a5\u544a\uff08\u5f02\u6b65\u4efb\u52a1\uff09",
         "operationId": "export_report_api_api_v1_research_safety_assessment_reactions__reaction_id__report_export_post",
         "parameters": [
           {
@@ -52816,7 +52874,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "$ref": "#/components/schemas/SaReportExportApiResponse"
+                  "$ref": "#/components/schemas/AsyncJobAcceptedResponse"
                 }
               }
             }
@@ -53043,11 +53101,7 @@
             "content": {
               "application/json; charset=utf-8": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "boolean"
-                  },
-                  "title": "Response Delete Report Export Api Api V1 Research Safety Assessment Reports Exports  Export Id  Delete"
+                  "$ref": "#/components/schemas/SaReportExportDeleteApiResponse"
                 }
               }
             }
@@ -161976,53 +162030,6 @@
         "title": "EnsureIdentityUserRequest",
         "description": "\u6309 HR \u5458\u5de5\u6863\u6848\u9884\u5efa\uff08\u6216\u590d\u7528\uff09\u5e73\u53f0\u8d26\u53f7\u3002"
       },
-      "EquationReparseResult": {
-        "properties": {
-          "reaction_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Reaction Id"
-          },
-          "equation_text": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Equation Text"
-          },
-          "is_balanced": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Is Balanced"
-          },
-          "substances": {
-            "type": "integer",
-            "title": "Substances",
-            "default": 0
-          },
-          "materials_backfilled": {
-            "type": "integer",
-            "title": "Materials Backfilled",
-            "default": 0
-          }
-        },
-        "type": "object",
-        "required": [
-          "reaction_id"
-        ],
-        "title": "EquationReparseResult",
-        "description": "\u91cd\u65b0\u89e3\u6790\u7ed3\u6784\u6587\u4ef6\u7684\u7ed3\u679c\u3002"
-      },
       "EquipmentCategoryCreate": {
         "properties": {
           "name": {
@@ -206291,36 +206298,6 @@
         "title": "ProjectProgressItem",
         "description": "\u5355\u4e2a\u7814\u53d1\u9879\u76ee\u7684\u8fdb\u5ea6\u7edf\u8ba1\u3002"
       },
-      "ProjectReportResult": {
-        "properties": {
-          "object_key": {
-            "type": "string",
-            "title": "Object Key"
-          },
-          "file_name": {
-            "type": "string",
-            "title": "File Name"
-          },
-          "file_size": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "File Size"
-          }
-        },
-        "type": "object",
-        "required": [
-          "object_key",
-          "file_name"
-        ],
-        "title": "ProjectReportResult",
-        "description": "\u9879\u76ee\u62a5\u544a\u5bfc\u51fa\u7ed3\u679c\u3002"
-      },
       "ProjectResponse": {
         "properties": {
           "id": {
@@ -206926,35 +206903,6 @@
         },
         "type": "object",
         "title": "ProjectUpdateRequest"
-      },
-      "ProseDraftResult": {
-        "properties": {
-          "intro": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Intro"
-          },
-          "conclusion": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Conclusion"
-          }
-        },
-        "type": "object",
-        "title": "ProseDraftResult",
-        "description": "\u62a5\u544a\u6b63\u6587\u8d77\u8349\u7ed3\u679c\u3002"
       },
       "PublishConclusionRequest": {
         "properties": {
@@ -219323,6 +219271,64 @@
         "title": "RegulatoryBatchCheckRequest",
         "description": "\u6279\u91cf\u68c0\u67e5\u8303\u56f4\uff1a\u4e0d\u4f20 project_id \u8868\u793a\u5168\u5e93\u3002"
       },
+      "RegulatoryBatchDetail": {
+        "properties": {
+          "materials": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Materials"
+          },
+          "cas": {
+            "type": "string",
+            "title": "Cas"
+          },
+          "list_id": {
+            "type": "string",
+            "title": "List Id"
+          },
+          "list_name": {
+            "type": "string",
+            "title": "List Name"
+          },
+          "item": {
+            "type": "string",
+            "title": "Item"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cas",
+          "list_id",
+          "list_name",
+          "item"
+        ],
+        "title": "RegulatoryBatchDetail",
+        "description": "\u4e00\u6761\u300c\u7269\u8d28 \u00d7 \u6e05\u5355\u300d\u547d\u4e2d\u660e\u7ec6\u3002"
+      },
       "RegulatoryBatchListRef": {
         "properties": {
           "id": {
@@ -219377,8 +219383,7 @@
           },
           "details": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/RegulatoryBatchDetail"
             },
             "type": "array",
             "title": "Details"
@@ -219549,8 +219554,7 @@
           },
           "skipped": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/RegulatoryImportSkippedItem"
             },
             "type": "array",
             "title": "Skipped"
@@ -219559,6 +219563,25 @@
         "type": "object",
         "title": "RegulatoryImportReportRead",
         "description": "\u5bfc\u5165\u7ed3\u679c\uff1a\u6210\u529f/\u8df3\u8fc7\u6761\u6570\u4e0e\u9010\u884c\u539f\u56e0\u3002"
+      },
+      "RegulatoryImportSkippedItem": {
+        "properties": {
+          "row": {
+            "type": "integer",
+            "title": "Row"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row",
+          "reason"
+        ],
+        "title": "RegulatoryImportSkippedItem",
+        "description": "\u5bfc\u5165\u65f6\u88ab\u8df3\u8fc7\u7684\u884c\u53ca\u539f\u56e0\u3002"
       },
       "RegulatoryListRead": {
         "properties": {
@@ -220544,6 +220567,17 @@
         "type": "object",
         "title": "ReportExportCleanupResult"
       },
+      "ReportExportDeleteResult": {
+        "properties": {
+          "deleted": {
+            "type": "boolean",
+            "title": "Deleted",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "ReportExportDeleteResult"
+      },
       "ReportExportItem": {
         "properties": {
           "id": {
@@ -220658,35 +220692,6 @@
         },
         "type": "object",
         "title": "ReportExportPage"
-      },
-      "ReportExportResponse": {
-        "properties": {
-          "object_key": {
-            "type": "string",
-            "title": "Object Key"
-          },
-          "file_name": {
-            "type": "string",
-            "title": "File Name"
-          },
-          "file_size": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "File Size"
-          }
-        },
-        "type": "object",
-        "required": [
-          "object_key",
-          "file_name"
-        ],
-        "title": "ReportExportResponse"
       },
       "ReportImageRecord": {
         "properties": {
@@ -224404,28 +224409,6 @@
         ],
         "title": "SaDuplicateListApiResponse"
       },
-      "SaEquationReparseApiResponse": {
-        "properties": {
-          "code": {
-            "type": "integer",
-            "title": "Code",
-            "default": 200
-          },
-          "message": {
-            "type": "string",
-            "title": "Message",
-            "default": "success"
-          },
-          "data": {
-            "$ref": "#/components/schemas/EquationReparseResult"
-          }
-        },
-        "type": "object",
-        "required": [
-          "data"
-        ],
-        "title": "SaEquationReparseApiResponse"
-      },
       "SaHeatParseApiResponse": {
         "properties": {
           "code": {
@@ -224623,50 +224606,6 @@
           "data"
         ],
         "title": "SaProcessExtractApiResponse"
-      },
-      "SaProjectReportApiResponse": {
-        "properties": {
-          "code": {
-            "type": "integer",
-            "title": "Code",
-            "default": 200
-          },
-          "message": {
-            "type": "string",
-            "title": "Message",
-            "default": "success"
-          },
-          "data": {
-            "$ref": "#/components/schemas/ProjectReportResult"
-          }
-        },
-        "type": "object",
-        "required": [
-          "data"
-        ],
-        "title": "SaProjectReportApiResponse"
-      },
-      "SaProseDraftApiResponse": {
-        "properties": {
-          "code": {
-            "type": "integer",
-            "title": "Code",
-            "default": 200
-          },
-          "message": {
-            "type": "string",
-            "title": "Message",
-            "default": "success"
-          },
-          "data": {
-            "$ref": "#/components/schemas/ProseDraftResult"
-          }
-        },
-        "type": "object",
-        "required": [
-          "data"
-        ],
-        "title": "SaProseDraftApiResponse"
       },
       "SaQuantityApplyApiResponse": {
         "properties": {
@@ -224882,28 +224821,6 @@
         ],
         "title": "SaRegulatoryListListApiResponse"
       },
-      "SaReportExportApiResponse": {
-        "properties": {
-          "code": {
-            "type": "integer",
-            "title": "Code",
-            "default": 200
-          },
-          "message": {
-            "type": "string",
-            "title": "Message",
-            "default": "success"
-          },
-          "data": {
-            "$ref": "#/components/schemas/ReportExportResponse"
-          }
-        },
-        "type": "object",
-        "required": [
-          "data"
-        ],
-        "title": "SaReportExportApiResponse"
-      },
       "SaReportExportCleanupApiResponse": {
         "properties": {
           "code": {
@@ -224925,6 +224842,28 @@
           "data"
         ],
         "title": "SaReportExportCleanupApiResponse"
+      },
+      "SaReportExportDeleteApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ReportExportDeleteResult"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "SaReportExportDeleteApiResponse"
       },
       "SaReportExportPageApiResponse": {
         "properties": {
@@ -224995,6 +224934,28 @@
           "data"
         ],
         "title": "SaSdsParseApiResponse"
+      },
+      "SaSdsParsePendingApiResponse": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 200
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "success"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SdsParsePendingResult"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "SaSdsParsePendingApiResponse"
       },
       "SaThermalGradingApiResponse": {
         "properties": {
@@ -232177,6 +232138,51 @@
         ],
         "title": "SdsFileRead",
         "description": "SDS \u6587\u4ef6\u53ca\u5176\u89e3\u6790\u72b6\u6001\uff08\u524d\u7aef\u5217\u8868\u7528\uff09\u3002"
+      },
+      "SdsParsePendingItem": {
+        "properties": {
+          "file_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "File Id"
+          },
+          "job_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Job Id"
+          },
+          "file_name": {
+            "type": "string",
+            "title": "File Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file_id",
+          "job_id",
+          "file_name"
+        ],
+        "title": "SdsParsePendingItem",
+        "description": "\u6279\u91cf\u89e3\u6790\u4e2d\u5355\u4e2a\u5df2\u63d0\u4ea4\u7684\u6587\u4ef6\u3002"
+      },
+      "SdsParsePendingResult": {
+        "properties": {
+          "submitted": {
+            "items": {
+              "$ref": "#/components/schemas/SdsParsePendingItem"
+            },
+            "type": "array",
+            "title": "Submitted"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "SdsParsePendingResult",
+        "description": "\u6279\u91cf\u89e3\u6790\u63d0\u4ea4\u7ed3\u679c\u3002"
       },
       "SdsParseResult": {
         "properties": {

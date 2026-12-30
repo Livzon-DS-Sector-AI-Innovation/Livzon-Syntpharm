@@ -9,6 +9,7 @@
  */
 
 import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import {
   Button,
   Checkbox,
@@ -28,6 +29,8 @@ import { useAppError } from '@/components/common/AppErrorProvider'
 import { ClearOutlined, DeleteOutlined, DownloadOutlined, ReloadOutlined } from '@ant-design/icons'
 import { cleanupReportExportsAction, deleteReportExportAction } from '@/actions/research/safety-assessment'
 import { fetchReportExports } from '@/lib/api/client/research/safety-assessment'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { queryKeys } from '@/lib/query/keys'
 import type { SaReportExportItem } from '@/types/research/safety-assessment'
 
 interface ReportHistoryDrawerProps {
@@ -51,10 +54,8 @@ export function ReportHistoryDrawer({
   canDelete,
 }: ReportHistoryDrawerProps) {
   const { message } = useAppError()
-  const [items, setItems] = useState<SaReportExportItem[]>([])
-  const [total, setTotal] = useState(0)
+  const refreshList = useListRefresh()
   const [page, setPage] = useState(1)
-  const [loading, setLoading] = useState(false)
   // 批量清理：按「保留最近 N 条」或「删除 N 天前」两种口径
   const [cleanOpen, setCleanOpen] = useState(false)
   const [cleanMode, setCleanMode] = useState<'keep' | 'days'>('keep')
@@ -63,33 +64,25 @@ export function ReportHistoryDrawer({
   const [removeFiles, setRemoveFiles] = useState(false)
   const [cleaning, setCleaning] = useState(false)
 
-  async function load(nextPage = page) {
-    setLoading(true)
-    try {
-      const data = await fetchReportExports({
-        reactionId: scope === 'reaction' ? targetId : undefined,
-        projectId: scope === 'project' ? targetId : undefined,
-        page: nextPage,
-        pageSize: PAGE_SIZE,
-      })
-      setItems(data.items)
-      setTotal(data.total)
-      setPage(nextPage)
-    } catch (error) {
-      console.warn('历史报告加载失败:', error)
-      message.error('历史报告加载失败')
-    } finally {
-      setLoading(false)
-    }
-  }
+  const exportsQuery = useQuery({
+    queryKey: queryKeys.researchSafetyReportExports(scope, targetId, page),
+    queryFn: () =>
+      fetchReportExports({
+        reaction_id: scope === 'reaction' ? targetId : undefined,
+        project_id: scope === 'project' ? targetId : undefined,
+        page,
+        page_size: PAGE_SIZE,
+      }),
+    enabled: open,
+  })
+  const items = exportsQuery.data?.items ?? []
+  const total = exportsQuery.data?.total ?? 0
+  const currentPage = exportsQuery.data?.page ?? page
+  const loading = exportsQuery.isFetching
 
   useEffect(() => {
-    if (!open) return
-    // 打开抽屉即拉第一页；load 会先把 loading 置真，放到微任务里执行，
-    // 避免在 effect 同步阶段 setState（react-hooks/set-state-in-effect）
-    queueMicrotask(() => void load(1))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, scope, targetId])
+    if (exportsQuery.isError) message.error('历史报告加载失败')
+  }, [exportsQuery.isError, message])
 
   async function remove(id: string) {
     const result = await deleteReportExportAction(id)
@@ -98,26 +91,27 @@ export function ReportHistoryDrawer({
       return
     }
     message.success(result.message ?? '已删除')
-    void load(page)
+    await refreshList([queryKeys.researchSafetyReportExportsPrefix(scope, targetId)])
   }
 
   async function cleanup() {
     setCleaning(true)
     try {
       const result = await cleanupReportExportsAction({
-        project_id: scope === 'project' ? targetId : undefined,
-        reaction_id: scope === 'reaction' ? targetId : undefined,
-        keep_latest: cleanMode === 'keep' ? keepLatest : undefined,
-        before_days: cleanMode === 'days' ? beforeDays : undefined,
+        project_id: scope === 'project' ? targetId : null,
+        reaction_id: scope === 'reaction' ? targetId : null,
+        keep_latest: cleanMode === 'keep' ? keepLatest : 20,
+        before_days: cleanMode === 'days' ? beforeDays : null,
         remove_files: removeFiles,
       })
       if (!result.ok) {
         message.error(result.message ?? '操作失败')
         return
       }
-      message.success(result.message)
+      message.success(result.message ?? '清理完成')
       setCleanOpen(false)
-      void load(1)
+      setPage(1)
+      await refreshList([queryKeys.researchSafetyReportExportsPrefix(scope, targetId)])
     } finally {
       setCleaning(false)
     }
@@ -187,7 +181,7 @@ export function ReportHistoryDrawer({
       title={title ?? (scope === 'project' ? '历史项目报告' : '历史导出报告')}
       extra={
         <Space size={8}>
-          <Button size="small" icon={<ReloadOutlined />} loading={loading} onClick={() => void load(page)}>
+          <Button size="small" icon={<ReloadOutlined />} loading={loading} onClick={() => void exportsQuery.refetch()}>
             刷新
           </Button>
           {canDelete ? (
@@ -213,10 +207,10 @@ export function ReportHistoryDrawer({
             ),
           }}
           pagination={{
-            current: page,
+            current: currentPage,
             pageSize: PAGE_SIZE,
             total,
-            onChange: (next) => void load(next),
+            onChange: (next) => setPage(next),
             showTotal: (count) => `共 ${count} 次导出`,
           }}
         />

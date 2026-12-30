@@ -3,7 +3,7 @@
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
 import { useState, useCallback } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Card, Table, Button, Drawer, Form, Input, Select, Tag, Space, Popconfirm, Switch, Upload, Empty } from 'antd'
 import { PlusOutlined, EditOutlined, DeleteOutlined, UploadOutlined, DownloadOutlined, InboxOutlined } from '@ant-design/icons'
 import { fetchDeliverableTemplates, fetchSaDeliverableTemplate, saDeliverableTemplateFileUrl } from '@/lib/api/client/research/rd-project'
@@ -11,19 +11,21 @@ import { RdDeliverableTemplate, STAGE_LABELS, DELIVERABLE_TYPES, RdProjectStage 
 import type { SaReportTemplate } from '@/types/research/safety-assessment'
 import { createDeliverableTemplate, updateDeliverableTemplate, deleteDeliverableTemplate } from '@/actions/research/rd-project'
 import { uploadSaReportTemplateAction } from '@/actions/research/safety-assessment'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
+import { useListRefresh } from '@/hooks/useListRefresh'
 import { PERM } from '@/lib/permissions/codes'
+import { queryKeys } from '@/lib/query/keys'
 
 const { TextArea } = Input
 
-function formatFileSize(bytes: number | null): string {
+function formatFileSize(bytes: number | null | undefined): string {
   if (!bytes) return '—'
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`
 }
 
-function formatTemplateTime(value: string | null): string {
+function formatTemplateTime(value: string | null | undefined): string {
   if (!value) return '—'
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString('zh-CN')
@@ -34,13 +36,12 @@ export function DeliverableTemplatePage() {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [editingTemplate, setEditingTemplate] = useState<RdDeliverableTemplate | null>(null)
   const [form] = Form.useForm()
-  const queryClient = useQueryClient()
-
+  const refreshList = useListRefresh()
 
   const [batchUploading, setBatchUploading] = useState(false)
 
   const { data: templates = [], isLoading: loading } = useQuery({
-    queryKey: ['deliverable-templates'],
+    queryKey: queryKeys.deliverableTemplates,
     queryFn: async () => {
       try {
         const data = await fetchDeliverableTemplates()
@@ -58,9 +59,8 @@ export function DeliverableTemplatePage() {
   const {
     data: saTemplate,
     isLoading: saTemplateLoading,
-    refetch: refetchSaTemplate,
   } = useQuery<SaReportTemplate | null>({
-    queryKey: ['sa-deliverable-template'],
+    queryKey: queryKeys.saDeliverableTemplate,
     queryFn: async () => {
       try {
         return await fetchSaDeliverableTemplate()
@@ -83,11 +83,11 @@ export function DeliverableTemplatePage() {
           return
         }
         msgApi.success('母本已替换')
-        void refetchSaTemplate()
+        void refreshList([queryKeys.saDeliverableTemplate, queryKeys.deliverableTemplates])
       })
       return false
     },
-    [saTemplate, msgApi, refetchSaTemplate],
+    [saTemplate, msgApi, refreshList],
   )
 
   const handleBatchUpload = useCallback(async (file: File) => {
@@ -103,7 +103,7 @@ export function DeliverableTemplatePage() {
           is_active: true,
         })
         msgApi.success(`模板 "${fileName}" 创建成功`)
-        queryClient.invalidateQueries({ queryKey: ['deliverable-templates'] })
+        void refreshList([queryKeys.deliverableTemplates])
       } catch (err: unknown) {
         msgApi.error(`创建失败: ${formatError(err, "未知错误")}`)
       } finally {
@@ -112,7 +112,7 @@ export function DeliverableTemplatePage() {
     }
     reader.readAsText(file)
     return false
-  }, [queryClient, msgApi])
+  }, [refreshList, msgApi])
 
   const handleExportTemplate = (record: RdDeliverableTemplate) => {
     const md = record.template_content || `# ${record.name}\n\n暂无内容`
@@ -172,7 +172,7 @@ export function DeliverableTemplatePage() {
         msgApi.success('创建成功')
       }
       setDrawerOpen(false)
-      queryClient.invalidateQueries({ queryKey: ['deliverable-templates'] })
+      void refreshList([queryKeys.deliverableTemplates])
     } catch (e: unknown) {
       if (e && typeof e === "object" && "errorFields" in e) return
       msgApi.error(formatError(e, '保存失败'))
@@ -183,7 +183,7 @@ export function DeliverableTemplatePage() {
     try {
     await deleteDeliverableTemplate(id)
     msgApi.success('删除成功')
-      queryClient.invalidateQueries({ queryKey: ['deliverable-templates'] })
+      void refreshList([queryKeys.deliverableTemplates])
     } catch (e: unknown) {
       msgApi.error(formatError(e, '删除失败'))
     }

@@ -2,10 +2,12 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { Alert, Skeleton } from 'antd'
-import { RegulatoryAdminCard } from '@/components/research/safety-assessment/RegulatoryAdminCard'
+import { RegulatoryAdminCard } from '@/components/research'
 import { usePermission } from '@/hooks/usePermission'
+import { useListRefresh } from '@/hooks/useListRefresh'
 import { fetchRegulatoryLists } from '@/lib/api/client/research/safety-assessment'
 import { PERM } from '@/lib/permissions/codes'
+import { queryKeys } from '@/lib/query/keys'
 
 /**
  * 「法规清单（用于反应安全评估）」嵌入研发模块配置页签（需求 #255 决策 10、30）。
@@ -18,10 +20,11 @@ import { PERM } from '@/lib/permissions/codes'
  */
 export default function ResearchSaRegulatorySettings({ embedded = false }: { embedded?: boolean }) {
   const { can, loading: permissionLoading } = usePermission()
+  const refreshList = useListRefresh()
   const canManage = can(PERM.researchSaRegulatoryListCreate)
 
   const listsQuery = useQuery({
-    queryKey: ['sa-regulatory-lists'],
+    queryKey: queryKeys.researchSafetyRegulatoryLists,
     queryFn: () => fetchRegulatoryLists(),
   })
 
@@ -56,7 +59,7 @@ export default function ResearchSaRegulatorySettings({ embedded = false }: { emb
         lists={listsQuery.data ?? []}
         canManage={canManage}
         onChanged={() => {
-          void listsQuery.refetch()
+          void refreshList([queryKeys.researchSafetyRegulatoryLists])
         }}
       />
     </div>

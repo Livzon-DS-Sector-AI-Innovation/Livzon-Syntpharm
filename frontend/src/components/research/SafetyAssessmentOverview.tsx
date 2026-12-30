@@ -15,6 +15,7 @@ import {
 import { createSaProjectAction } from '@/actions/research/safety-assessment'
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { fetchSafetyOverview } from '@/lib/api/client/research/safety-assessment'
+import { useListRefresh } from '@/hooks/useListRefresh'
 import { queryKeys } from '@/lib/query/keys'
 import {
   SA_GRADE_COLORS,
@@ -82,7 +83,7 @@ function ProjectCard({ item }: { item: SaProjectOverviewItem }) {
         </div>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, minHeight: 24 }}>
-          {item.reactions.slice(0, 4).map((reaction) => {
+          {(item.reactions ?? []).slice(0, 4).map((reaction) => {
             const reactionGrade = normalizeGrade(reaction.latest_grade)
             // 免于量热测试的步骤没有等级，但要和「未评估」区分开
             const waived = reaction.thermal_waived && reactionGrade === 'unknown'
@@ -93,8 +94,8 @@ function ProjectCard({ item }: { item: SaProjectOverviewItem }) {
               </Tag>
             )
           })}
-          {item.reactions.length > 4 && <Tag>+{item.reactions.length - 4}</Tag>}
-          {item.reactions.length === 0 && <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>尚未建立反应步骤</span>}
+          {(item.reactions?.length ?? 0) > 4 && <Tag>+{(item.reactions?.length ?? 0) - 4}</Tag>}
+          {(item.reactions?.length ?? 0) === 0 && <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>尚未建立反应步骤</span>}
         </div>
 
         <div
@@ -140,6 +141,7 @@ export function SafetyAssessmentOverview({
   canViewDeliveryTemplates = false,
 }: SafetyAssessmentOverviewProps) {
   const { message } = useAppError()
+  const refreshList = useListRefresh()
   const [searchText, setSearchText] = useState('')
   const [keyword, setKeyword] = useState('')
   const [grade, setGrade] = useState('all')
@@ -181,8 +183,8 @@ export function SafetyAssessmentOverview({
       message.success('项目已创建')
       setCreateOpen(false)
       createForm.resetFields()
-      // 总览数据由 useQuery 持有，创建后主动重取一次，新卡片立即出现
-      await refetch()
+      // 总览数据由 useQuery 持有，创建后失效缓存，新卡片立即出现
+      await refreshList([queryKeys.researchSafetyOverviewAll])
     })
   }
 

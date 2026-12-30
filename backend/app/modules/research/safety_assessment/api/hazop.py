@@ -23,6 +23,7 @@ from app.modules.research.safety_assessment import schemas
 from app.modules.research.safety_assessment.models import SaHazopJob
 from app.modules.research.safety_assessment.service import hazop as hazop_service
 from app.modules.research.safety_assessment.service import overall as overall_service
+from app.shared.schemas import AsyncJobAccepted, AsyncJobAcceptedResponse
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +33,7 @@ _PERM_READ = "research:safety-assessment:read"
 _PERM_UPDATE = "research:safety-assessment:update"
 
 HAZOP_CONTENT_JOB = "safety_assessment_hazop_content"
+HAZOP_GRID_JOB = "safety_assessment_hazop_grid"
 
 #: 档位 → 统计字段
 _BAND_FIELDS = {"很高": "very_high", "高": "high", "中": "medium", "低": "low"}
@@ -156,31 +158,36 @@ async def get_hazop_api(
 
 @router.post(
     "/reactions/{reaction_id}/hazop/grid",
-    response_model=schemas.HazopGenerateApiResponse,
-    summary="生成 HAZOP 网格（确定性，覆盖上一轮）",
+    response_model=AsyncJobAcceptedResponse,
+    summary="生成 HAZOP 网格（异步任务，覆盖上一轮）",
 )
 async def generate_hazop_grid_api(
     reaction_id: uuid.UUID,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(_PERM_UPDATE)),
     db: AsyncSession = Depends(get_db),
-) -> schemas.HazopGenerateApiResponse:
+) -> AsyncJobAcceptedResponse:
     reaction = await repo.get_reaction(db, reaction_id)
     if reaction is None:
         raise AppException(status_code=404, message="反应评估不存在或已删除")
+    user_id = current_user.id
 
-    summary = await hazop_service.generate_grid(db, reaction, str(current_user.id))
-    await db.flush()
-    await overall_service.sync_grade(db, reaction_id)
-    await db.commit()
-    return schemas.HazopGenerateApiResponse(
-        data=schemas.HazopGenerateResult(
-            run_id=uuid.UUID(summary["run_id"]),
-            node_count=summary["node_count"],
-            deviation_count=summary["deviation_count"],
-            applicable_count=summary["applicable_count"],
-        )
+    async def _runner(job_id: uuid.UUID) -> dict[str, object]:
+        async with async_session_factory() as session:
+            target = await repo.get_reaction(session, reaction_id)
+            if target is None:
+                return {"reaction_id": str(reaction_id), "skipped": True}
+            summary = await hazop_service.generate_grid(session, target, str(user_id))
+            await overall_service.sync_grade(session, reaction_id)
+            await session.commit()
+            return summary
+
+    job_id = await submit_job(HAZOP_GRID_JOB, _runner)
+    logger.info(
+        "hazop grid generation submitted",
+        extra={"biz_module": "research", "reaction_id": str(reaction_id), "job_id": str(job_id)},
     )
+    return AsyncJobAcceptedResponse(data=AsyncJobAccepted(job_id=str(job_id)))
 
 
 @router.post(

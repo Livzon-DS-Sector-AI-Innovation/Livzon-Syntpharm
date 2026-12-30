@@ -34,6 +34,8 @@ import {
   importRegulatoryListAction,
   toggleRegulatoryListAction,
 } from '@/actions/research/safety-assessment'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { queryKeys } from '@/lib/query/keys'
 import type { SaRegulatoryImportReport, SaRegulatoryList } from '@/types/research/safety-assessment'
 
 interface RegulatoryAdminCardProps {
@@ -60,6 +62,7 @@ interface UploadFormValues {
 export function RegulatoryAdminCard({ lists, canManage, onChanged }: RegulatoryAdminCardProps) {
   const { message } = useAppError()
   const router = useRouter()
+  const refreshList = useListRefresh()
   const [form] = Form.useForm<UploadFormValues>()
   const [open, setOpen] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -98,6 +101,7 @@ export function RegulatoryAdminCard({ lists, canManage, onChanged }: RegulatoryA
       }
       setReport(result.report)
       message.success(`导入完成：成功 ${result.report.inserted} 条`)
+      await refreshList([queryKeys.researchSafetyRegulatoryLists])
       router.refresh()
       onChanged?.()
     } finally {
@@ -112,6 +116,7 @@ export function RegulatoryAdminCard({ lists, canManage, onChanged }: RegulatoryA
       return
     }
     message.success(result.message ?? '已删除')
+    await refreshList([queryKeys.researchSafetyRegulatoryLists])
     router.refresh()
     onChanged?.()
   }
@@ -123,6 +128,7 @@ export function RegulatoryAdminCard({ lists, canManage, onChanged }: RegulatoryA
       return
     }
     message.success(result.message ?? '已更新')
+    await refreshList([queryKeys.researchSafetyRegulatoryLists])
     router.refresh()
     onChanged?.()
   }
@@ -274,9 +280,9 @@ export function RegulatoryAdminCard({ lists, canManage, onChanged }: RegulatoryA
               report.replaced ? `（覆盖旧条目 ${report.replaced} 条）` : ''
             }`}
             description={
-              report.skipped.length ? (
+              (report.skipped ?? []).length ? (
                 <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
-                  {report.skipped.map((item) => (
+                  {(report.skipped ?? []).map((item) => (
                     <li key={`${item.row}-${item.reason}`}>
                       <Typography.Text type="secondary">第 {item.row} 行：</Typography.Text>
                       {item.reason}

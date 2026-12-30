@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
 import {
   Alert,
   Button,
@@ -28,7 +28,9 @@ import {
   setThermalWaiverAction,
 } from '@/actions/research/safety-assessment'
 import { useRouter } from 'next/navigation'
-import { fetchReactionSnapshot } from '@/lib/api/client/research/safety-assessment'
+import { fetchSaBackgroundJob } from '@/lib/api/client/research/safety-assessment'
+import { usePollingJob } from '@/hooks/usePollingJob'
+import { queryKeys } from '@/lib/query/keys'
 import {
   SA_GRADE_LABELS,
   gbtLevelColor,
@@ -83,11 +85,12 @@ const PARAM_SHORT_LABELS: Record<string, string> = {
 }
 
 function RatingCard({ item }: { item: SaGbtRatingItem }) {
-  const lacking = item.missing_params.length > 0
+  const missingParams = item.missing_params ?? []
+  const lacking = missingParams.length > 0
   return (
     <Card
       size="small"
-      style={{ height: '100%', borderTop: `3px solid ${gbtLevelColor(item.level_index)}`, borderRadius: 8 }}
+      style={{ height: '100%', borderTop: `3px solid ${gbtLevelColor(item.level_index ?? null)}`, borderRadius: 8 }}
       styles={{ body: { padding: 12 } }}
     >
       <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 8 }}>{item.label}</div>
@@ -95,7 +98,7 @@ function RatingCard({ item }: { item: SaGbtRatingItem }) {
         {lacking ? (
           <Tag>缺参数</Tag>
         ) : (
-          <Tag color={gbtLevelTagColor(item.level_index)} style={{ fontSize: 14, paddingInline: 10 }}>
+          <Tag color={gbtLevelTagColor(item.level_index ?? null)} style={{ fontSize: 14, paddingInline: 10 }}>
             {item.level ?? '无法评级'}
           </Tag>
         )}
@@ -109,7 +112,7 @@ function RatingCard({ item }: { item: SaGbtRatingItem }) {
       <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 8, minHeight: 18 }}>{item.basis}</div>
       {lacking && (
         <div style={{ fontSize: 12, color: 'var(--sem-warning)', marginTop: 4 }}>
-          缺少：{item.missing_params.map((key) => PARAM_SHORT_LABELS[key] ?? key).join('、')}
+          缺少：{missingParams.map((key) => PARAM_SHORT_LABELS[key] ?? key).join('、')}
         </div>
       )}
       <div style={{ fontSize: 11, color: 'var(--text-quaternary)', marginTop: 6, lineHeight: 1.5 }}>{item.hint}</div>
@@ -126,15 +129,55 @@ function RatingCard({ item }: { item: SaGbtRatingItem }) {
 export function ThermalPanel({ reactionId, thermal, grading, canUpdate, waived, waiveReason }: ThermalPanelProps) {
   const { message } = useAppError()
   const router = useRouter()
-  const [saved, setSaved] = useState<SaThermalStudyRead | null>(thermal)
+  const [savedOverride, setSavedOverride] = useState<SaThermalStudyRead | null>(null)
+  const saved = savedOverride ?? thermal
   const [result, setResult] = useState<SaGbtThermalResult | null>(grading)
   const [pending, startTransition] = useTransition()
-  const [parsing, setParsing] = useState(false)
+  const [heatJobId, setHeatJobId] = useState<string | null>(null)
+  const [heatStartedAt, setHeatStartedAt] = useState<number | null>(null)
+  const [parsingSubmitting, setParsingSubmitting] = useState(false)
+  const handledParseRef = useRef<string | null>(null)
   const [form] = Form.useForm<ThermalFormValues>()
   // 免量热：没有量热数据时也要能在报告里说清「为什么不做」
   const [waiverOpen, setWaiverOpen] = useState(false)
   const [waiverForm] = Form.useForm<{ waived: boolean; reason?: string }>()
   const [savingWaiver, setSavingWaiver] = useState(false)
+
+  const parseJob = usePollingJob<{ parsed?: Record<string, unknown> }>({
+    jobId: heatJobId,
+    startedAt: heatStartedAt,
+    queryKey: queryKeys.researchSafetyBackgroundJob('heat-report-parse', heatJobId),
+    fetchJob: (id) => fetchSaBackgroundJob<{ parsed?: Record<string, unknown> }>(id),
+    pollIntervalMs: 4000,
+    timeoutMs: 180_000,
+  })
+
+  useEffect(() => {
+    if (!heatJobId || handledParseRef.current === heatJobId) return
+    if (parseJob.phase === 'done') {
+      handledParseRef.current = heatJobId
+      const parsed = parseJob.result?.parsed ?? {}
+      const count = Object.keys(parsed).length
+      if (count > 0) {
+        form.setFieldsValue(parsed as ThermalFormValues)
+        message.success(`已识别 ${count} 个参数，请核对后保存`)
+      } else {
+        message.warning('未从报告中识别到参数，请手工填写')
+      }
+      router.refresh()
+    } else if (parseJob.phase === 'failed') {
+      handledParseRef.current = heatJobId
+      message.error(`识别失败：${parseJob.errorMessage ?? '请稍后重试'}`)
+    } else if (parseJob.phase === 'unavailable') {
+      handledParseRef.current = heatJobId
+      message.error('识别任务状态已丢失，请重新上传')
+    } else if (parseJob.phase === 'timeout') {
+      handledParseRef.current = heatJobId
+      message.warning('识别耗时较长，请稍后刷新页面查看；失败原因会写在放热记录备注里')
+    }
+  }, [heatJobId, parseJob.phase, parseJob.result, parseJob.errorMessage, form, message, router])
+
+  const parsing = parsingSubmitting || parseJob.phase === 'running'
 
   function openWaiver() {
     waiverForm.setFieldsValue({ waived: waived ?? false, reason: waiveReason ?? '' })
@@ -161,7 +204,7 @@ export function ThermalPanel({ reactionId, thermal, grading, canUpdate, waived, 
     }
   }
 
-  const params = saved?.params ?? {}
+  const params = (saved?.params ?? {}) as Partial<SaThermalParams>
   const matrixGrade = normalizeGrade(result?.risk_grade ?? null)
 
   function handleSubmit(values: ThermalFormValues) {
@@ -187,7 +230,7 @@ export function ThermalPanel({ reactionId, thermal, grading, canUpdate, waived, 
         message.error(saveResult.message ?? '操作失败')
         return
       }
-      setSaved(saveResult.data.study)
+      setSavedOverride(saveResult.data.study)
       if (saveResult.data.grading) {
         setResult(saveResult.data.grading)
         message.success('放热参数已保存，评级已更新')
@@ -197,9 +240,9 @@ export function ThermalPanel({ reactionId, thermal, grading, canUpdate, waived, 
     })
   }
 
-  /** 上传放热报告：后端异步识别，前端轮询到参数出现后回填表单 */
+  /** 上传放热报告：后端异步识别，任务完成后回填表单 */
   async function handleParseReport(file: File) {
-    setParsing(true)
+    setParsingSubmitting(true)
     try {
       const formData = new FormData()
       formData.append('file', file)
@@ -209,23 +252,17 @@ export function ThermalPanel({ reactionId, thermal, grading, canUpdate, waived, 
         return
       }
       message.info(submitted.message ?? '已提交识别')
-
-      for (let attempt = 0; attempt < 20; attempt += 1) {
-        await new Promise((resolve) => setTimeout(resolve, 4000))
-        const snapshot = await fetchReactionSnapshot(reactionId)
-        const params = snapshot.thermal?.params ?? null
-        if (params && Object.keys(params).length > 0) {
-          setSaved(snapshot.thermal)
-          form.setFieldsValue(params as ThermalFormValues)
-          const grading = await fetchThermalGradingAction(reactionId)
-          if (grading.ok) setResult(grading.data)
-          message.success(`已识别 ${Object.keys(params).length} 个参数，请核对后保存`)
-          return
-        }
+      if (!submitted.jobId) {
+        router.refresh()
+        return
       }
-      message.warning('识别耗时较长，请稍后刷新页面查看；失败原因会写在放热记录备注里')
+      // 让视图跟随服务端最新放热记录刷新，避免旧的手工保存值盖住识别结果
+      setSavedOverride(null)
+      handledParseRef.current = null
+      setHeatJobId(submitted.jobId)
+      setHeatStartedAt(Date.now())
     } finally {
-      setParsing(false)
+      setParsingSubmitting(false)
     }
   }
 
@@ -310,7 +347,7 @@ export function ThermalPanel({ reactionId, thermal, grading, canUpdate, waived, 
             <span style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>
               风险矩阵结论：
               <Tag color={matrixGrade === 'unknown' ? 'default' : undefined} style={{ marginLeft: 6 }}>
-                {matrixGrade === 'unknown' && result.ratings.find((r) => r.key === 'matrix')?.level == null
+                {matrixGrade === 'unknown' && (result.ratings ?? []).find((r) => r.key === 'matrix')?.level == null
                   ? '参数不足，未形成结论'
                   : SA_GRADE_LABELS[matrixGrade]}
               </Tag>
@@ -321,16 +358,16 @@ export function ThermalPanel({ reactionId, thermal, grading, canUpdate, waived, 
           </div>
 
           <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
-            {result.ratings.map((item) => (
+            {(result.ratings ?? []).map((item) => (
               <Col xs={24} sm={12} lg={8} xxl={4} key={item.key} style={{ minWidth: 0 }}>
                 <RatingCard item={item} />
               </Col>
             ))}
           </Row>
 
-          {result.missing.length > 0 && (
+          {(result.missing ?? []).length > 0 && (
             <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginBottom: 16 }}>
-              尚未录入：{result.missing.join('、')}
+              尚未录入：{(result.missing ?? []).join('、')}
             </div>
           )}
         </>

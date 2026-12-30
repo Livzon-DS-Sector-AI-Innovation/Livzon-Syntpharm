@@ -40,3 +40,9 @@ Accepted
 
 - **没有研发项目就不能建评估**——这是设计上的强约束，需要向用户说明先建项目再评估。
 - 评估与研发项目之间存在外键依赖，删除研发项目时评估数据的处置需要单独约定（当前为软删除，不做级联删除）。
+
+## 跨模块外键
+
+- `research.sa_*`（含 `sa_hazop_*` 与 `sa_report_exports`）沿用 BaseModel 审计列，`created_by` / `updated_by` 可空且通过无级联删除的外键指向 `identity.users.id`，仅用于记录操作人。
+- 相关迁移：`0297_research_safety_assessment.py`、`0298_research_sa_hazop.py`、`0310_sa_comment_align_report_export_fk.py`。
+- 审批记录：PR #314 按评审推荐方案处理，2026-12-29 由任务发起人确认；合并前由架构负责人复核。

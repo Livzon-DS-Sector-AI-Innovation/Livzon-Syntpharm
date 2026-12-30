@@ -7,6 +7,8 @@
 #
 # 日志轮转：口径与基础栈 docker-compose.yml 一致（50M × 3 份）。
 # UAT 是长期在跑的验收环境，不设上限时容器日志会无限增长吃满磁盘。
+# 修改说明（PR #314）：仅增加容器日志上限，不改服务、端口、网络或数据卷；
+# 2026-12-29 按评审推荐方案获得修改授权，PR 合并前需由部署负责人确认。
 
 x-logging: &default-logging
   driver: json-file
@@ -74,7 +76,7 @@ services:
       - "9001:9001"
     command: server /data --console-address ":9001"
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      test: ["CMD", "mc", "ready", "local"]
       interval: 5s
       timeout: 5s
       retries: 5

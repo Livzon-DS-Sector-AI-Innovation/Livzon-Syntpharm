@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { Alert, Button, Card, Col, Empty, Row, Select, Space, Tag, Tooltip, Upload } from 'antd'
@@ -12,7 +12,10 @@ import {
   reparseEquationAction,
   uploadSaFileAction,
 } from '@/actions/research/safety-assessment'
-import { fetchSdsList } from '@/lib/api/client/research/safety-assessment'
+import { fetchSaBackgroundJob, fetchSdsList } from '@/lib/api/client/research/safety-assessment'
+import { useListRefresh } from '@/hooks/useListRefresh'
+import { usePollingJob } from '@/hooks/usePollingJob'
+import { queryKeys } from '@/lib/query/keys'
 import {
   SA_FILE_KIND_LABELS,
   SA_SDS_STATUS_LABELS,
@@ -85,55 +88,113 @@ function UploadRow({ kind, accept, hint, disabled, onPick, extra }: UploadRowPro
 export function FilesPanel({ reaction, initialSds, canUpdate }: FilesPanelProps) {
   const { message } = useAppError()
   const router = useRouter()
+  const refreshList = useListRefresh()
   const [pending, startTransition] = useTransition()
   const [sdsCas, setSdsCas] = useState<string | null>(null)
   const [parsingId, setParsingId] = useState<string | null>(null)
-  const [reparsing, setReparsing] = useState(false)
+  const [reparsingSubmitting, setReparsingSubmitting] = useState(false)
+  const [activeJob, setActiveJob] = useState<{
+    jobId: string
+    kind: 'equation-reparse' | 'equation-upload' | 'sds'
+    startedAt: number
+  } | null>(null)
+  const handledJobRef = useRef<string | null>(null)
 
-  async function handleReparse() {
-    setReparsing(true)
-    try {
-      const result = await reparseEquationAction(reaction.id)
-      if (!result.ok) {
-        message.error(result.message ?? '重新解析失败')
-        return
-      }
-      message.success(result.message ?? '已重新解析')
-      router.refresh()
-    } finally {
-      setReparsing(false)
-    }
-  }
+  const sdsKey = queryKeys.researchSafetySdsList(reaction.id)
+  const materialsKey = queryKeys.researchSafetyMaterials(reaction.id)
 
-  // SDS 列表走客户端查询：解析是异步的，需要能手动刷新看进度
+  // SDS 列表走客户端查询：解析是异步的，手动刷新或任务完成后失效重取
   const sdsQuery = useQuery({
-    queryKey: ['sa-sds-list', reaction.id],
+    queryKey: sdsKey,
     queryFn: () => fetchSdsList(reaction.id),
     initialData: initialSds,
     staleTime: 10_000,
   })
   const sdsList = sdsQuery.data ?? []
 
+  const job = usePollingJob<Record<string, unknown>>({
+    jobId: activeJob?.jobId ?? null,
+    startedAt: activeJob?.startedAt ?? null,
+    queryKey: queryKeys.researchSafetyBackgroundJob(activeJob?.kind ?? 'equation', activeJob?.jobId ?? null),
+    fetchJob: (id) => fetchSaBackgroundJob<Record<string, unknown>>(id),
+    pollIntervalMs: 3000,
+    timeoutMs: 120_000,
+  })
+
+  useEffect(() => {
+    if (!activeJob || handledJobRef.current === activeJob.jobId) return
+    if (job.phase === 'done') {
+      handledJobRef.current = activeJob.jobId
+      if (activeJob.kind === 'sds') {
+        message.success('SDS 解析完成，列表已刷新')
+        void refreshList([sdsKey])
+      } else {
+        const substances = job.result?.substances
+        const backfilled = job.result?.materials_backfilled
+        if (activeJob.kind === 'equation-upload') {
+          message.success(
+            typeof substances === 'number'
+              ? `结构文件解析完成：识别 ${substances} 个物质，补齐 ${typeof backfilled === 'number' ? backfilled : 0} 条结构式`
+              : '结构文件解析完成',
+          )
+        } else {
+          message.success(
+            typeof substances === 'number'
+              ? `已重新解析：识别 ${substances} 个物质，补齐 ${typeof backfilled === 'number' ? backfilled : 0} 条物料结构式`
+              : '已重新解析',
+          )
+        }
+        void refreshList([materialsKey])
+      }
+      router.refresh()
+    } else if (job.phase === 'failed') {
+      handledJobRef.current = activeJob.jobId
+      message.error(`解析失败：${job.errorMessage ?? '请稍后重试'}`)
+      router.refresh()
+    } else if (job.phase === 'unavailable') {
+      handledJobRef.current = activeJob.jobId
+      message.error('解析任务状态已丢失，请重新提交')
+    } else if (job.phase === 'timeout') {
+      handledJobRef.current = activeJob.jobId
+      message.warning('解析仍在后台进行，请稍后刷新页面查看结果')
+    }
+  }, [activeJob, job.phase, job.result, job.errorMessage, materialsKey, message, refreshList, router, sdsKey])
+
+  const reparsing = reparsingSubmitting || (job.phase === 'running' && activeJob?.kind === 'equation-reparse')
+
+  async function handleReparse() {
+    setReparsingSubmitting(true)
+    try {
+      const result = await reparseEquationAction(reaction.id)
+      if (!result.ok || !result.jobId) {
+        message.error(result.ok ? '未返回任务编号' : result.message ?? '重新解析失败')
+        return
+      }
+      handledJobRef.current = null
+      setActiveJob({ jobId: result.jobId, kind: 'equation-reparse', startedAt: Date.now() })
+    } finally {
+      setReparsingSubmitting(false)
+    }
+  }
+
   async function handleParseSds(fileId: string) {
     setParsingId(fileId)
     try {
       const result = await parseSdsAction(reaction.id, fileId)
-      if (!result.ok) {
-        message.error(result.message ?? 'SDS 解析失败')
+      if (!result.ok || !result.jobId) {
+        message.error(result.ok ? '未返回任务编号' : result.message ?? 'SDS 解析失败')
         return
       }
       message.info(result.message ?? '已提交解析')
-      // 解析由后端异步执行，隔一会儿自动刷新一次；也可手动点「刷新」
-      setTimeout(() => {
-        void sdsQuery.refetch()
-      }, 8000)
+      handledJobRef.current = null
+      setActiveJob({ jobId: result.jobId, kind: 'sds', startedAt: Date.now() })
     } finally {
       setParsingId(null)
     }
   }
 
   const casOptions = Array.from(
-    new Set(reaction.materials.map((item) => item.cas_number).filter((value): value is string => Boolean(value))),
+    new Set((reaction.materials ?? []).map((item) => item.cas_number).filter((value): value is string => Boolean(value))),
   ).map((value) => ({ value, label: value }))
 
   function handlePick(kind: SaFileKind, file: File, casNumber?: string | null) {
@@ -153,7 +214,17 @@ export function FilesPanel({ reaction, initialSds, canUpdate }: FilesPanelProps)
         return
       }
       message.success(`${SA_FILE_KIND_LABELS[kind]}已上传`)
-      router.refresh()
+      if (result.data.job_id) {
+        handledJobRef.current = null
+        setActiveJob({
+          jobId: result.data.job_id,
+          kind: kind === 'sds' ? 'sds' : kind === 'equation' ? 'equation-upload' : 'sds',
+          startedAt: Date.now(),
+        })
+      } else {
+        void refreshList([sdsKey, materialsKey])
+        router.refresh()
+      }
     })
   }
 
@@ -333,6 +404,8 @@ export function FilesPanel({ reaction, initialSds, canUpdate }: FilesPanelProps)
             ) : (
               sdsList.map((item) => {
                 const status = normalizeSdsStatus(item.status)
+                const ghsCodes = item.ghs_codes ?? []
+                const hazardStatements = item.hazard_statements ?? []
                 return (
                   <Card key={item.id} size="small" styles={{ body: { padding: 10 } }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
@@ -379,10 +452,10 @@ export function FilesPanel({ reaction, initialSds, canUpdate }: FilesPanelProps)
                             {item.boiling_point && `沸点 ${item.boiling_point}`}
                           </div>
                         )}
-                        {item.hazard_statements.length > 0 && (
-                          <Tooltip title={item.hazard_statements.join('；')}>
+                        {hazardStatements.length > 0 && (
+                          <Tooltip title={hazardStatements.join('；')}>
                             <div style={{ marginTop: 4, color: 'var(--text-tertiary)' }}>
-                              {`${item.ghs_codes.length} 个 GHS 代码 · ${item.hazard_statements.length} 条危害说明`}
+                              {`${ghsCodes.length} 个 GHS 代码 · ${hazardStatements.length} 条危害说明`}
                             </div>
                           </Tooltip>
                         )}

@@ -8,12 +8,14 @@ import uuid
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.database import get_db
+from app.core.database import async_session_factory, get_db
 from app.core.deps import PermissionContext, RequiredUser, require_permission
 from app.core.exceptions import AppException
+from app.core.jobs import submit_job
 from app.modules.research.safety_assessment import repository as repo
 from app.modules.research.safety_assessment import schemas
 from app.modules.research.safety_assessment.service import report as report_service
+from app.shared.schemas import AsyncJobAccepted, AsyncJobAcceptedResponse
 
 logger = logging.getLogger(__name__)
 
@@ -23,21 +25,34 @@ _PERM_EXPORT = "research:safety-assessment:export"
 _PERM_READ = "research:safety-assessment:read"
 _PERM_UPDATE = "research:safety-assessment:update"
 
+EXPORT_REPORT_JOB = "safety_assessment_report_export"
+
 
 @router.post(
     "/reactions/{reaction_id}/report/export",
-    response_model=schemas.SaReportExportApiResponse,
-    summary="导出反应安全评估报告（docx）",
+    response_model=AsyncJobAcceptedResponse,
+    summary="导出反应安全评估报告（异步任务）",
 )
 async def export_report_api(
     reaction_id: uuid.UUID,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(_PERM_EXPORT)),
     db: AsyncSession = Depends(get_db),
-) -> schemas.SaReportExportApiResponse:
-    data = await report_service.export_report(db, reaction_id, current_user.id)
-    await db.commit()
-    return schemas.SaReportExportApiResponse(data=data)
+) -> AsyncJobAcceptedResponse:
+    user_id = current_user.id
+
+    async def _runner(job_id: uuid.UUID) -> dict[str, object]:
+        async with async_session_factory() as session:
+            data = await report_service.export_report(session, reaction_id, user_id)
+            await session.commit()
+            return data.model_dump(mode="json")
+
+    job_id = await submit_job(EXPORT_REPORT_JOB, _runner)
+    logger.info(
+        "safety assessment report export submitted",
+        extra={"biz_module": "research", "reaction_id": str(reaction_id), "job_id": str(job_id)},
+    )
+    return AsyncJobAcceptedResponse(data=AsyncJobAccepted(job_id=str(job_id)))
 
 
 __all__ = ["router"]
@@ -99,6 +114,7 @@ async def cleanup_report_exports_api(
 
 @router.delete(
     "/reports/exports/{export_id}",
+    response_model=schemas.SaReportExportDeleteApiResponse,
     summary="删除一条导出记录（软删，文件保留）",
 )
 async def delete_report_export_api(
@@ -106,11 +122,11 @@ async def delete_report_export_api(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(_PERM_UPDATE)),
     db: AsyncSession = Depends(get_db),
-) -> dict[str, bool]:
+) -> schemas.SaReportExportDeleteApiResponse:
     row = await repo.get_report_export(db, export_id)
     if row is None:
         raise AppException(status_code=404, message="导出记录不存在")
     row.is_deleted = True
     row.updated_by = current_user.id
     await db.commit()
-    return {"deleted": True}
+    return schemas.SaReportExportDeleteApiResponse(data=schemas.ReportExportDeleteResult(deleted=True))

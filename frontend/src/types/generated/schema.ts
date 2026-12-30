@@ -10744,7 +10744,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 重新解析已上传的结构文件（补齐方程式与物料结构式） */
+        /** 重新解析已上传的结构文件（异步任务） */
         post: operations["reparse_equation_api_api_v1_research_safety_assessment_reactions__reaction_id__equation_reparse_post"];
         delete?: never;
         options?: never;
@@ -10761,7 +10761,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 导出项目级报告（默认按公司母本合并各步骤） */
+        /** 导出项目级报告（异步任务，默认按公司母本合并各步骤） */
         post: operations["export_project_report_api_api_v1_research_safety_assessment_projects__project_id__report_export_post"];
         delete?: never;
         options?: never;
@@ -10778,7 +10778,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 重新起草报告正文（项目介绍 / 结论） */
+        /** 重新起草报告正文（异步任务） */
         post: operations["draft_report_prose_api_api_v1_research_safety_assessment_reactions__reaction_id__report_prose_post"];
         delete?: never;
         options?: never;
@@ -11076,6 +11076,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/research/safety-assessment/background-jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询反应安全评估后台任务状态 */
+        get: operations["get_background_job_api_api_v1_research_safety_assessment_background_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/research/safety-assessment/reactions/{reaction_id}/report/export": {
         parameters: {
             query?: never;
@@ -11085,7 +11102,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 导出反应安全评估报告（docx） */
+        /** 导出反应安全评估报告（异步任务） */
         post: operations["export_report_api_api_v1_research_safety_assessment_reactions__reaction_id__report_export_post"];
         delete?: never;
         options?: never;
@@ -44616,31 +44633,6 @@ export interface components {
             employee_profile_id: string;
         };
         /**
-         * EquationReparseResult
-         * @description 重新解析结构文件的结果。
-         */
-        EquationReparseResult: {
-            /**
-             * Reaction Id
-             * Format: uuid
-             */
-            reaction_id: string;
-            /** Equation Text */
-            equation_text?: string | null;
-            /** Is Balanced */
-            is_balanced?: boolean | null;
-            /**
-             * Substances
-             * @default 0
-             */
-            substances: number;
-            /**
-             * Materials Backfilled
-             * @default 0
-             */
-            materials_backfilled: number;
-        };
-        /**
          * EquipmentCategoryCreate
          * @description 创建设备分类请求
          */
@@ -64047,18 +64039,6 @@ export interface components {
              */
             target_filing_date?: string | null;
         };
-        /**
-         * ProjectReportResult
-         * @description 项目报告导出结果。
-         */
-        ProjectReportResult: {
-            /** Object Key */
-            object_key: string;
-            /** File Name */
-            file_name: string;
-            /** File Size */
-            file_size?: number | null;
-        };
         /** ProjectResponse */
         ProjectResponse: {
             /**
@@ -64226,16 +64206,6 @@ export interface components {
              * @default false
              */
             clear_pronunciation_dict: boolean;
-        };
-        /**
-         * ProseDraftResult
-         * @description 报告正文起草结果。
-         */
-        ProseDraftResult: {
-            /** Intro */
-            intro?: string | null;
-            /** Conclusion */
-            conclusion?: string | null;
         };
         /**
          * PublishConclusionRequest
@@ -69269,6 +69239,26 @@ export interface components {
             /** Project Id */
             project_id?: string | null;
         };
+        /**
+         * RegulatoryBatchDetail
+         * @description 一条「物质 × 清单」命中明细。
+         */
+        RegulatoryBatchDetail: {
+            /** Materials */
+            materials?: string[];
+            /** Cas */
+            cas: string;
+            /** List Id */
+            list_id: string;
+            /** List Name */
+            list_name: string;
+            /** Item */
+            item: string;
+            /** Category */
+            category?: string | null;
+            /** Limit */
+            limit?: string | null;
+        };
         /** RegulatoryBatchListRef */
         RegulatoryBatchListRef: {
             /**
@@ -69311,9 +69301,7 @@ export interface components {
              */
             cas_count: number;
             /** Details */
-            details?: {
-                [key: string]: unknown;
-            }[];
+            details?: components["schemas"]["RegulatoryBatchDetail"][];
         };
         /**
          * RegulatoryHitPage
@@ -69410,9 +69398,17 @@ export interface components {
              */
             skipped_total: number;
             /** Skipped */
-            skipped?: {
-                [key: string]: unknown;
-            }[];
+            skipped?: components["schemas"]["RegulatoryImportSkippedItem"][];
+        };
+        /**
+         * RegulatoryImportSkippedItem
+         * @description 导入时被跳过的行及原因。
+         */
+        RegulatoryImportSkippedItem: {
+            /** Row */
+            row: number;
+            /** Reason */
+            reason: string;
         };
         /** RegulatoryListRead */
         RegulatoryListRead: {
@@ -69842,6 +69838,14 @@ export interface components {
              */
             files_removed: number;
         };
+        /** ReportExportDeleteResult */
+        ReportExportDeleteResult: {
+            /**
+             * Deleted
+             * @default true
+             */
+            deleted: boolean;
+        };
         /**
          * ReportExportItem
          * @description 一次报告导出的记录。
@@ -69899,15 +69903,6 @@ export interface components {
              * @default 20
              */
             page_size: number;
-        };
-        /** ReportExportResponse */
-        ReportExportResponse: {
-            /** Object Key */
-            object_key: string;
-            /** File Name */
-            file_name: string;
-            /** File Size */
-            file_size?: number | null;
         };
         /**
          * ReportImageRecord
@@ -71642,20 +71637,6 @@ export interface components {
             /** Data */
             data: components["schemas"]["DuplicateGroupRead"][];
         };
-        /** SaEquationReparseApiResponse */
-        SaEquationReparseApiResponse: {
-            /**
-             * Code
-             * @default 200
-             */
-            code: number;
-            /**
-             * Message
-             * @default success
-             */
-            message: string;
-            data: components["schemas"]["EquationReparseResult"];
-        };
         /** SaHeatParseApiResponse */
         SaHeatParseApiResponse: {
             /**
@@ -71765,34 +71746,6 @@ export interface components {
              */
             message: string;
             data: components["schemas"]["ProcessExtractResult"];
-        };
-        /** SaProjectReportApiResponse */
-        SaProjectReportApiResponse: {
-            /**
-             * Code
-             * @default 200
-             */
-            code: number;
-            /**
-             * Message
-             * @default success
-             */
-            message: string;
-            data: components["schemas"]["ProjectReportResult"];
-        };
-        /** SaProseDraftApiResponse */
-        SaProseDraftApiResponse: {
-            /**
-             * Code
-             * @default 200
-             */
-            code: number;
-            /**
-             * Message
-             * @default success
-             */
-            message: string;
-            data: components["schemas"]["ProseDraftResult"];
         };
         /** SaQuantityApplyApiResponse */
         SaQuantityApplyApiResponse: {
@@ -71924,20 +71877,6 @@ export interface components {
             /** Data */
             data: components["schemas"]["RegulatoryListRead"][];
         };
-        /** SaReportExportApiResponse */
-        SaReportExportApiResponse: {
-            /**
-             * Code
-             * @default 200
-             */
-            code: number;
-            /**
-             * Message
-             * @default success
-             */
-            message: string;
-            data: components["schemas"]["ReportExportResponse"];
-        };
         /** SaReportExportCleanupApiResponse */
         SaReportExportCleanupApiResponse: {
             /**
@@ -71951,6 +71890,20 @@ export interface components {
              */
             message: string;
             data: components["schemas"]["ReportExportCleanupResult"];
+        };
+        /** SaReportExportDeleteApiResponse */
+        SaReportExportDeleteApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["ReportExportDeleteResult"];
         };
         /** SaReportExportPageApiResponse */
         SaReportExportPageApiResponse: {
@@ -71994,6 +71947,20 @@ export interface components {
              */
             message: string;
             data: components["schemas"]["SdsParseResult"];
+        };
+        /** SaSdsParsePendingApiResponse */
+        SaSdsParsePendingApiResponse: {
+            /**
+             * Code
+             * @default 200
+             */
+            code: number;
+            /**
+             * Message
+             * @default success
+             */
+            message: string;
+            data: components["schemas"]["SdsParsePendingResult"];
         };
         /** SaThermalGradingApiResponse */
         SaThermalGradingApiResponse: {
@@ -75140,6 +75107,37 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /**
+         * SdsParsePendingItem
+         * @description 批量解析中单个已提交的文件。
+         */
+        SdsParsePendingItem: {
+            /**
+             * File Id
+             * Format: uuid
+             */
+            file_id: string;
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+            /** File Name */
+            file_name: string;
+        };
+        /**
+         * SdsParsePendingResult
+         * @description 批量解析提交结果。
+         */
+        SdsParsePendingResult: {
+            /** Submitted */
+            submitted?: components["schemas"]["SdsParsePendingItem"][];
+            /**
+             * Skipped
+             * @default 0
+             */
+            skipped: number;
         };
         /**
          * SdsParseResult
@@ -111263,7 +111261,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["SaEquationReparseApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
                 };
             };
             /** @description Validation Error */
@@ -111299,7 +111297,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["SaProjectReportApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
                 };
             };
             /** @description Validation Error */
@@ -111332,7 +111330,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["SaProseDraftApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
                 };
             };
             /** @description Validation Error */
@@ -111792,9 +111790,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": {
-                        [key: string]: unknown;
-                    };
+                    "application/json; charset=utf-8": components["schemas"]["SaSdsParsePendingApiResponse"];
                 };
             };
             /** @description Validation Error */
@@ -111973,6 +111969,39 @@ export interface operations {
             };
         };
     };
+    get_background_job_api_api_v1_research_safety_assessment_background_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: {
+                auth_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobStateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     export_report_api_api_v1_research_safety_assessment_reactions__reaction_id__report_export_post: {
         parameters: {
             query?: never;
@@ -111992,7 +112021,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": components["schemas"]["SaReportExportApiResponse"];
+                    "application/json; charset=utf-8": components["schemas"]["AsyncJobAcceptedResponse"];
                 };
             };
             /** @description Validation Error */
@@ -112096,9 +112125,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json; charset=utf-8": {
-                        [key: string]: boolean;
-                    };
+                    "application/json; charset=utf-8": components["schemas"]["SaReportExportDeleteApiResponse"];
                 };
             };
             /** @description Validation Error */

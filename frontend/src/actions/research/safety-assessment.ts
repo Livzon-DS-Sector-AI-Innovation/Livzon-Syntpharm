@@ -18,10 +18,7 @@ import {
   exportProjectReport,
   exportSaReport,
   uploadSaDeliverableTemplateFile,
-  fetchSaAssessmentJob,
   fetchSaThermalGrading,
-  generateHazopGrid,
-  patchHazopDeviation,
   reparseSaEquation,
   startCasLookup,
   setSaThermalWaiver,
@@ -29,36 +26,36 @@ import {
   submitSaProjectBatchAssess,
   startProcessExtract,
   startSdsParse,
-  submitHazopContent,
   uploadHeatReport,
   updateSaMaterial,
   updateSaReaction,
   uploadSaFile,
   upsertSaThermal,
-  fetchSaMaterialDuplicates,
   fetchSaMaterialQuantities,
   applySaMaterialQuantities,
 } from '@/lib/api/server/research/safety-assessment'
 import type {
+  SaActionResult,
+  SaBatchAssessItem,
   SaFileKind,
-  SaReportTemplate,
-  SaHazopDeviationInput,
   SaGbtThermalResult,
   SaMaterialInput,
-  SaRegulatoryBatchResult,
-  SaRegulatoryImportReport,
-  SaDuplicateGroup,
   SaMaterialRead,
   SaProjectCreateInput,
   SaProjectInfo,
   SaQuantityProposal,
   SaReactionInput,
   SaReactionRead,
+  SaRegulatoryBatchResult,
+  SaRegulatoryImportReport,
+  SaReportTemplate,
   SaThermalParams,
   SaThermalStudyRead,
   SaUploadResult,
-  SaBatchAssessItem,
 } from '@/types/research/safety-assessment'
+import type { components } from '@/types/generated/schema'
+
+type Schemas = components['schemas']
 
 /**
  * 反应安全评估的写操作（Server Actions）。
@@ -71,8 +68,10 @@ import type {
 
 const LIST_PATH = '/research/safety-assessment'
 
-export type SaWriteResult<T> = { ok: true; data: T } | { ok: false; message: string }
-export type SaVoidResult = { ok: true; message?: string } | { ok: false; message: string }
+type SaWriteResult<T> = { ok: true; data: T } | { ok: false; message: string }
+type SaJobActionResult =
+  | { ok: true; message?: string; jobId?: string | null }
+  | { ok: false; message: string }
 
 function toMessage(error: unknown, fallback: string): string {
   if (error instanceof Error && error.message) return error.message
@@ -116,7 +115,7 @@ export async function updateReactionAction(
   }
 }
 
-export async function deleteReactionAction(reactionId: string): Promise<SaVoidResult> {
+export async function deleteReactionAction(reactionId: string): Promise<SaActionResult> {
   try {
     await deleteSaReaction(reactionId)
     revalidatePath(LIST_PATH)
@@ -153,7 +152,7 @@ export async function updateMaterialAction(
   }
 }
 
-export async function deleteMaterialAction(reactionId: string, materialId: string): Promise<SaVoidResult> {
+export async function deleteMaterialAction(reactionId: string, materialId: string): Promise<SaActionResult> {
   try {
     await deleteSaMaterial(reactionId, materialId)
     revalidatePath(LIST_PATH)
@@ -164,7 +163,7 @@ export async function deleteMaterialAction(reactionId: string, materialId: strin
 }
 
 /** 保存放热参数后返回的结果：记录本体 + 重新算出的五项评级 */
-export interface SaThermalSavePayload {
+interface SaThermalSavePayload {
   study: SaThermalStudyRead
   /** 评级计算失败时为 null：参数已保存成功，不应因此回报失败 */
   grading: SaGbtThermalResult | null
@@ -205,32 +204,44 @@ export async function fetchThermalGradingAction(reactionId: string): Promise<SaW
   }
 }
 
-/** 触发物料 CAS 补全（后端异步查 PubChem，前端轮询物料表） */
-export async function lookupCasAction(reactionId: string): Promise<SaVoidResult> {
+/** 触发物料 CAS 补全（后端异步查 PubChem，前端轮询任务状态） */
+export async function lookupCasAction(reactionId: string): Promise<SaJobActionResult> {
   try {
-    await startCasLookup(reactionId)
-    return { ok: true, message: '已提交 CAS 查询，正在逐个查询（每条约 2~5 秒）' }
+    const result = await startCasLookup(reactionId)
+    return {
+      ok: true,
+      message: '已提交 CAS 查询，正在逐个查询（每条约 2~5 秒）',
+      jobId: result.job_id ?? null,
+    }
   } catch (error) {
     return { ok: false, message: toMessage(error, '提交 CAS 查询失败') }
   }
 }
 
-/** 触发工艺描述提取（后端异步执行，前端轮询物料清单是否增加） */
-export async function extractProcessAction(reactionId: string): Promise<SaVoidResult> {
+/** 触发工艺描述提取（后端异步执行，前端轮询任务状态） */
+export async function extractProcessAction(reactionId: string): Promise<SaJobActionResult> {
   try {
-    await startProcessExtract(reactionId)
-    return { ok: true, message: '已提交提取，AI 处理中（约 30~60 秒）' }
+    const result = await startProcessExtract(reactionId)
+    return {
+      ok: true,
+      message: '已提交提取，AI 处理中（约 30~60 秒）',
+      jobId: result.job_id ?? null,
+    }
   } catch (error) {
     return { ok: false, message: toMessage(error, '提交提取失败') }
   }
 }
 
-/** 触发 SDS 解析（后端异步执行，前端稍后刷新列表查看结果） */
-export async function parseSdsAction(reactionId: string, fileId: string): Promise<SaVoidResult> {
+/** 触发 SDS 解析（后端异步执行，前端轮询任务状态） */
+export async function parseSdsAction(reactionId: string, fileId: string): Promise<SaJobActionResult> {
   try {
-    await startSdsParse(reactionId, fileId)
+    const result = await startSdsParse(reactionId, fileId)
     revalidatePath(LIST_PATH)
-    return { ok: true, message: '已提交解析，请稍后刷新查看结果' }
+    return {
+      ok: true,
+      message: result.message ?? '已提交解析，请稍后刷新查看结果',
+      jobId: result.job_id ?? null,
+    }
   } catch (error) {
     return { ok: false, message: toMessage(error, '提交解析失败') }
   }
@@ -264,67 +275,36 @@ export async function uploadSaFileAction(
     return { ok: false, message: toMessage(error, '上传失败') }
   }
 }
-/** 生成 HAZOP 网格（覆盖上一轮） */
-export async function generateHazopGridAction(reactionId: string): Promise<SaVoidResult> {
-  try {
-    const summary = await generateHazopGrid(reactionId)
-    return {
-      ok: true,
-      message: `网格已生成：${summary.node_count} 个节点、${summary.deviation_count} 条偏差（其中 ${summary.applicable_count} 条适用）`,
-    }
-  } catch (error) {
-    return { ok: false, message: toMessage(error, '生成网格失败') }
-  }
-}
 
-/** 提交 HAZOP 内容生成（异步，逐批调用模型） */
-export async function submitHazopContentAction(reactionId: string): Promise<SaVoidResult> {
-  try {
-    await submitHazopContent(reactionId)
-    return { ok: true, message: '已提交内容生成，数百条偏差可能需要几分钟' }
-  } catch (error) {
-    return { ok: false, message: toMessage(error, '提交内容生成失败') }
-  }
-}
-
-/** 人工修订一条 HAZOP 偏差 */
-export async function updateHazopDeviationAction(
-  deviationId: string,
-  payload: SaHazopDeviationInput,
-): Promise<SaVoidResult> {
-  try {
-    await patchHazopDeviation(deviationId, payload)
-    return { ok: true, message: '已保存' }
-  } catch (error) {
-    return { ok: false, message: toMessage(error, '保存失败') }
-  }
-}
-
-export type SaReportExportResult =
-  | { ok: true; objectKey: string; fileName: string }
-  | { ok: false; message: string }
-
-/** 导出报告：只负责生成文件，下载由前端打开附件代理完成 */
-export async function exportReportAction(reactionId: string): Promise<SaReportExportResult> {
+/** 导出报告：提交异步任务，返回 jobId 供前端轮询 */
+export async function exportReportAction(reactionId: string): Promise<SaJobActionResult> {
   try {
     const result = await exportSaReport(reactionId)
-    return { ok: true, objectKey: result.object_key, fileName: result.file_name }
+    return { ok: true, jobId: result.job_id }
   } catch (error) {
     return { ok: false, message: toMessage(error, '导出报告失败') }
   }
 }
 
 /** 上传放热报告 PDF，由后端异步识别 8 个参数 */
-export async function parseHeatReportAction(reactionId: string, formData: FormData): Promise<SaVoidResult> {
+export async function parseHeatReportAction(
+  reactionId: string,
+  formData: FormData,
+): Promise<SaJobActionResult> {
   try {
-    await uploadHeatReport(reactionId, formData)
-    return { ok: true, message: '已提交识别，通常 30~60 秒完成' }
+    const result = await uploadHeatReport(reactionId, formData)
+    revalidatePath(LIST_PATH)
+    return {
+      ok: true,
+      message: '已提交识别，通常 30~60 秒完成',
+      jobId: result.job_id ?? null,
+    }
   } catch (error) {
     return { ok: false, message: toMessage(error, '上传报告失败') }
   }
 }
 
-export type SaTemplateActionResult =
+type SaTemplateActionResult =
   | { ok: true; template: SaReportTemplate }
   | { ok: false; message: string }
 
@@ -347,28 +327,24 @@ export async function uploadSaReportTemplateAction(
   }
 }
 
-/** 重新解析结构文件：回填方程式与物料结构式 */
-export async function reparseEquationAction(reactionId: string): Promise<SaVoidResult> {
+/** 重新解析结构文件：提交异步任务，返回 jobId 供前端轮询 */
+export async function reparseEquationAction(reactionId: string): Promise<SaJobActionResult> {
   try {
     const result = await reparseSaEquation(reactionId)
-    revalidatePath(LIST_PATH)
-    return {
-      ok: true,
-      message: `已重新解析：识别 ${result.substances} 个物质，补齐 ${result.materials_backfilled} 条物料结构式`,
-    }
+    return { ok: true, jobId: result.job_id }
   } catch (error) {
     return { ok: false, message: toMessage(error, '重新解析失败') }
   }
 }
 
-/** 导出项目级报告（全部反应步骤汇总） */
+/** 导出项目级报告（全部反应步骤汇总）：提交异步任务，返回 jobId */
 export async function exportProjectReportAction(
   projectId: string,
   layout: 'template' | 'summary' | 'merged' = 'template',
-): Promise<{ ok: true; objectKey: string; fileName: string } | { ok: false; message: string }> {
+): Promise<SaJobActionResult> {
   try {
     const result = await exportProjectReport(projectId, layout)
-    return { ok: true, objectKey: result.object_key, fileName: result.file_name }
+    return { ok: true, jobId: result.job_id }
   } catch (error) {
     return { ok: false, message: toMessage(error, '导出项目报告失败') }
   }
@@ -387,40 +363,11 @@ export async function runAssessmentAction(
   }
 }
 
-export interface SaAssessmentJobView {
-  status: string
-  stage: string | null
-  stageIndex: number
-  stageTotal: number
-  finished: boolean
-  grade: string | null
-  error: string | null
-}
-
-/** 查询评估进度（供客户端轮询） */
-export async function getAssessmentJobAction(runId: string): Promise<SaAssessmentJobView | null> {
+/** 重新起草报告正文（异步任务，返回 jobId） */
+export async function draftReportProseAction(reactionId: string): Promise<SaJobActionResult> {
   try {
-    const job = await fetchSaAssessmentJob(runId)
-    return {
-      status: job.status,
-      stage: job.stage,
-      stageIndex: job.stage_index,
-      stageTotal: job.stage_total,
-      finished: job.finished,
-      grade: job.grade,
-      error: job.error,
-    }
-  } catch {
-    return null
-  }
-}
-
-/** 重新起草报告正文（模型起草，可能耗时十几秒） */
-export async function draftReportProseAction(reactionId: string): Promise<SaVoidResult> {
-  try {
-    await draftSaReportProse(reactionId)
-    revalidatePath(LIST_PATH)
-    return { ok: true, message: '正文已重新起草，下次导出报告生效' }
+    const result = await draftSaReportProse(reactionId)
+    return { ok: true, jobId: result.job_id }
   } catch (error) {
     return { ok: false, message: toMessage(error, '起草正文失败') }
   }
@@ -456,7 +403,7 @@ export async function importRegulatoryListAction(formData: FormData): Promise<
 }
 
 /** 删除法规清单（软删） */
-export async function deleteRegulatoryListAction(listId: string): Promise<SaVoidResult> {
+export async function deleteRegulatoryListAction(listId: string): Promise<SaActionResult> {
   try {
     await deleteSaRegulatoryList(listId)
     revalidatePath(LIST_PATH)
@@ -468,7 +415,7 @@ export async function deleteRegulatoryListAction(listId: string): Promise<SaVoid
 }
 
 /** 启用 / 停用法规清单 */
-export async function toggleRegulatoryListAction(listId: string, active: boolean): Promise<SaVoidResult> {
+export async function toggleRegulatoryListAction(listId: string, active: boolean): Promise<SaActionResult> {
   try {
     await toggleSaRegulatoryList(listId, active)
     revalidatePath('/research/safety-assessment/regulatory')
@@ -491,7 +438,7 @@ export async function runRegulatoryBatchAction(
 }
 
 /** 删除一条历史导出记录 */
-export async function deleteReportExportAction(exportId: string): Promise<SaVoidResult> {
+export async function deleteReportExportAction(exportId: string): Promise<SaActionResult> {
   try {
     await deleteSaReportExport(exportId)
     return { ok: true, message: '已删除记录（文件保留，可联系管理员恢复）' }
@@ -515,26 +462,14 @@ export async function previewQuantitiesAction(
 /** 应用用户勾选的投料量 */
 export async function applyQuantitiesAction(
   reactionId: string,
-  items: { material_id: string; mass: number | null; equivalents: number | null }[],
-): Promise<SaVoidResult> {
+  items: Schemas['QuantityApplyItem'][],
+): Promise<SaActionResult> {
   try {
     const result = await applySaMaterialQuantities(reactionId, items)
     revalidatePath(LIST_PATH)
     return { ok: true, message: `已写入 ${result.updated} 条物料的投料量` }
   } catch (error) {
     return { ok: false, message: toMessage(error, '写入投料量失败') }
-  }
-}
-
-/** 拉取疑似重复物料（只提示） */
-export async function fetchDuplicatesAction(
-  reactionId: string,
-): Promise<{ ok: true; groups: SaDuplicateGroup[] } | { ok: false; message: string }> {
-  try {
-    const groups = await fetchSaMaterialDuplicates(reactionId)
-    return { ok: true, groups }
-  } catch (error) {
-    return { ok: false, message: toMessage(error, '检测重复物料失败') }
   }
 }
 
@@ -551,13 +486,9 @@ export async function runProjectBatchAssessAction(
 }
 
 /** 批量清理历史导出记录 */
-export async function cleanupReportExportsAction(payload: {
-  project_id?: string
-  reaction_id?: string
-  keep_latest?: number
-  before_days?: number
-  remove_files?: boolean
-}): Promise<{ ok: true; message: string } | { ok: false; message: string }> {
+export async function cleanupReportExportsAction(
+  payload: Schemas['ReportExportCleanupRequest'],
+): Promise<SaActionResult> {
   try {
     const result = await cleanupSaReportExports(payload)
     const suffix = result.files_removed ? `，同时删除 ${result.files_removed} 个文件` : ''
@@ -570,8 +501,8 @@ export async function cleanupReportExportsAction(payload: {
 /** 标记/取消免于量热测试 */
 export async function setThermalWaiverAction(
   reactionId: string,
-  payload: { waived: boolean; reason?: string | null },
-): Promise<SaVoidResult> {
+  payload: Schemas['ThermalWaiverUpdate'],
+): Promise<SaActionResult> {
   try {
     await setSaThermalWaiver(reactionId, payload)
     revalidatePath(LIST_PATH)

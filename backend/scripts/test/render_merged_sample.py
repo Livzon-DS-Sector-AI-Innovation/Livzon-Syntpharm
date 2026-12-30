@@ -5,7 +5,7 @@
     python scripts/test/render_merged_sample.py                 # 渲染全部研发项目
     python scripts/test/render_merged_sample.py 米诺地尔          # 只渲染名字包含关键字的项目
 
-输出：`/tmp/merged-reports/<项目名>.docx`（容器内），再从宿主机 docker cp 出来查看。
+输出：系统临时目录下的 `merged-reports/<项目名>.docx`（容器内），再从宿主机 docker cp 出来查看。
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ import argparse
 import asyncio
 import os
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
@@ -23,7 +24,7 @@ from app.core.database import async_session_factory
 from app.modules.research.models import RdProject
 from app.modules.research.safety_assessment.service import report_project_merged as merged
 
-OUT_DIR = "/tmp/merged-reports"
+OUT_DIR = os.path.join(tempfile.gettempdir(), "merged-reports")
 
 
 async def main(keyword: str | None) -> None:

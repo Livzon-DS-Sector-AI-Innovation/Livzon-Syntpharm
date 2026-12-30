@@ -64,7 +64,12 @@ async def cleanup(dry_run: bool = True) -> int:
                 continue
             changed += 1
             backup.append({"id": str(row[0]), "name": row[1], "notes": row[2] or ""})
-            logger.info("自动备注: %s -> %r", row[1], row[2])
+            logger.info(
+                "自动备注: %s -> %r",
+                row[1],
+                row[2],
+                extra={"biz_module": "research", "material_name": row[1], "material_id": str(row[0])},
+            )
             if dry_run:
                 continue
             await session.execute(update(SaMaterial).where(SaMaterial.id == row[0]).values(notes=None))

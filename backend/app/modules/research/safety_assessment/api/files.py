@@ -221,6 +221,7 @@ async def parse_sds_api(
 
 @router.post(
     "/reactions/{reaction_id}/sds/parse-pending",
+    response_model=schemas.SaSdsParsePendingApiResponse,
     summary="批量解析该反应下尚未解析/解析失败的 SDS",
 )
 async def parse_pending_sds_api(
@@ -228,14 +229,16 @@ async def parse_pending_sds_api(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission(_PERM_UPDATE)),
     db: AsyncSession = Depends(get_db),
-) -> dict[str, object]:
+) -> schemas.SaSdsParsePendingApiResponse:
     rows = await repo.list_sds_of_reaction(db, reaction_id)
     pending = [row for row in rows if (row.parsed or {}).get("status") not in ("done", "succeeded", "parsing")]
-    submitted: list[dict[str, str]] = []
+    submitted: list[schemas.SdsParsePendingItem] = []
     for row in pending:
         job_id = await _submit_sds_parse(db, row, str(current_user.id))
-        submitted.append({"file_id": str(row.id), "job_id": str(job_id), "file_name": row.file_name})
-    return {"submitted": submitted, "skipped": len(rows) - len(pending)}
+        submitted.append(schemas.SdsParsePendingItem(file_id=row.id, job_id=job_id, file_name=row.file_name))
+    return schemas.SaSdsParsePendingApiResponse(
+        data=schemas.SdsParsePendingResult(submitted=submitted, skipped=len(rows) - len(pending))
+    )
 
 
 __all__ = ["router"]

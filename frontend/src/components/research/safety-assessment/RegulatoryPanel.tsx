@@ -6,6 +6,7 @@ import { Alert, Card, Col, Empty, Input, Row, Space, Table, Tag, Typography } fr
 import type { ColumnsType } from 'antd/es/table'
 
 import { fetchRegulatoryHits } from '@/lib/api/client/research/safety-assessment'
+import { queryKeys } from '@/lib/query/keys'
 import type { SaRegulatoryHit, SaRegulatoryList } from '@/types/research/safety-assessment'
 
 const PAGE_SIZE = 20
@@ -34,9 +35,13 @@ export function RegulatoryPanel({ lists }: RegulatoryPanelProps) {
   const [page, setPage] = useState(1)
 
   const hitsQuery = useQuery({
-    queryKey: ['sa-regulatory-hits', activeId, searchText, page],
+    queryKey: queryKeys.researchSafetyRegulatoryHits(activeId, searchText, page),
     queryFn: () =>
-      fetchRegulatoryHits(activeId as string, { keyword: searchText || undefined, page, pageSize: PAGE_SIZE }),
+      fetchRegulatoryHits(activeId as string, {
+        keyword: searchText || undefined,
+        page,
+        page_size: PAGE_SIZE,
+      }),
     enabled: Boolean(activeId),
     placeholderData: (previous) => previous,
   })

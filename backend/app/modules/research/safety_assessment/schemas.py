@@ -783,6 +783,27 @@ class SaSdsParseApiResponse(BaseModel):
     data: SdsParseResult
 
 
+class SdsParsePendingItem(BaseModel):
+    """批量解析中单个已提交的文件。"""
+
+    file_id: uuid.UUID
+    job_id: uuid.UUID
+    file_name: str
+
+
+class SdsParsePendingResult(BaseModel):
+    """批量解析提交结果。"""
+
+    submitted: list[SdsParsePendingItem] = Field(default_factory=list)
+    skipped: int = 0
+
+
+class SaSdsParsePendingApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: SdsParsePendingResult
+
+
 class SaAssessmentSubmitApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
@@ -859,6 +880,13 @@ class SaTemplateFileListApiResponse(BaseModel):
 
 
 # ------------------------------------------------------------------ 法规清单管理
+class RegulatoryImportSkippedItem(BaseModel):
+    """导入时被跳过的行及原因。"""
+
+    row: int
+    reason: str
+
+
 class RegulatoryImportReportRead(BaseModel):
     """导入结果：成功/跳过条数与逐行原因。"""
 
@@ -868,7 +896,7 @@ class RegulatoryImportReportRead(BaseModel):
     inserted: int = 0
     replaced: int = 0
     skipped_total: int = 0
-    skipped: list[dict[str, Any]] = Field(default_factory=list)
+    skipped: list[RegulatoryImportSkippedItem] = Field(default_factory=list)
 
 
 class SaRegulatoryImportApiResponse(BaseModel):
@@ -882,6 +910,18 @@ class RegulatoryBatchListRef(BaseModel):
     name: str
 
 
+class RegulatoryBatchDetail(BaseModel):
+    """一条「物质 × 清单」命中明细。"""
+
+    materials: list[str] = Field(default_factory=list)
+    cas: str
+    list_id: str
+    list_name: str
+    item: str
+    category: str | None = None
+    limit: str | None = None
+
+
 class RegulatoryBatchRow(BaseModel):
     """一个反应在各清单上的命中情况。"""
 
@@ -893,7 +933,7 @@ class RegulatoryBatchRow(BaseModel):
     total: int = 0
     #: 涉及的物质种类数（按 CAS 去重），与 total 的区别要在界面上讲清楚
     cas_count: int = 0
-    details: list[dict[str, Any]] = Field(default_factory=list)
+    details: list[RegulatoryBatchDetail] = Field(default_factory=list)
 
 
 class RegulatoryBatchCheckRead(BaseModel):
@@ -943,6 +983,16 @@ class SaReportExportPageApiResponse(BaseModel):
     code: int = 200
     message: str = "success"
     data: ReportExportPage
+
+
+class ReportExportDeleteResult(BaseModel):
+    deleted: bool = True
+
+
+class SaReportExportDeleteApiResponse(BaseModel):
+    code: int = 200
+    message: str = "success"
+    data: ReportExportDeleteResult
 
 
 # ---------------------------------------------------- 从工艺描述提取投料量/当量

@@ -27,8 +27,9 @@ from app.modules.research.safety_assessment.models import (
     SaThermalStudy,
     SaWasteStream,
 )
-from app.platform.identity.models import User
+from app.platform.identity import public_api as identity_public_api
 from app.shared.base_model import BaseModel
+from app.shared.sql_utils import LIKE_ESCAPE, contains_pattern
 
 _ALIVE_MODELS = (
     SaReaction,
@@ -96,7 +97,7 @@ async def get_project(db: AsyncSession, project_id: uuid.UUID) -> RdProject | No
 async def list_project_ids(db: AsyncSession, keyword: str | None = None) -> Sequence[RdProject]:
     stmt: Select[tuple[RdProject]] = select(RdProject).where(RdProject.is_deleted.is_(False))
     if keyword:
-        stmt = stmt.where(RdProject.name.ilike(f"%{keyword.strip()}%"))
+        stmt = stmt.where(RdProject.name.ilike(contains_pattern(keyword.strip()), escape=LIKE_ESCAPE))
     stmt = stmt.order_by(RdProject.created_at.desc())
     return (await db.execute(stmt)).scalars().all()
 
@@ -294,11 +295,11 @@ async def page_hits_by_list(
     """分页查某份清单的条目；keyword 同时匹配 CAS 号与物质名称。"""
     stmt = select(SaRegulatoryHit).where(SaRegulatoryHit.list_id == list_id, _alive(SaRegulatoryHit))
     if keyword:
-        pattern = f"%{keyword.strip()}%"
+        pattern = contains_pattern(keyword.strip())
         stmt = stmt.where(
             or_(
-                SaRegulatoryHit.cas_number.ilike(pattern),
-                SaRegulatoryHit.material_name.ilike(pattern),
+                SaRegulatoryHit.cas_number.ilike(pattern, escape=LIKE_ESCAPE),
+                SaRegulatoryHit.material_name.ilike(pattern, escape=LIKE_ESCAPE),
             )
         )
 
@@ -356,8 +357,8 @@ async def list_templates(db: AsyncSession, deliverable_type: str) -> Sequence[Rd
 async def get_user_name(db: AsyncSession, user_id: uuid.UUID | None) -> str | None:
     if user_id is None:
         return None
-    stmt = select(User.name).where(User.id == user_id, User.is_deleted.is_(False))
-    return (await db.execute(stmt)).scalar_one_or_none()
+    names = await identity_public_api.resolve_user_names(db, [user_id])
+    return names.get(user_id)
 
 
 # ------------------------------------------------------------------ HAZOP

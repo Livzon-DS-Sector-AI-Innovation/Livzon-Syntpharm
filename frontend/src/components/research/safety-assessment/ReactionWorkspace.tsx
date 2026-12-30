@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
@@ -29,9 +29,14 @@ import {
 import {
   draftReportProseAction,
   exportReportAction,
-  getAssessmentJobAction,
   runAssessmentAction,
 } from '@/actions/research/safety-assessment'
+import {
+  fetchSaAssessmentJobForPolling,
+  fetchSaBackgroundJob,
+} from '@/lib/api/client/research/safety-assessment'
+import { usePollingJob } from '@/hooks/usePollingJob'
+import { queryKeys } from '@/lib/query/keys'
 import {
   SA_GRADE_LABELS,
   SA_GRADE_TAG_COLORS,
@@ -95,39 +100,129 @@ export function ReactionWorkspace({
   const { message } = useAppError()
   const status = normalizeReactionStatus(reaction.status)
   const grade = normalizeGrade(reaction.latest_grade)
+  const materials = reaction.materials ?? []
 
-  const [exporting, setExporting] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
-  const [drafting, setDrafting] = useState(false)
-  const [assessing, setAssessing] = useState(false)
-  const [assessStage, setAssessStage] = useState<string | null>(null)
+  const [equationPreview, setEquationPreview] = useState(false)
 
-  /** 重写报告正文（模型起草项目介绍与结论），十几秒 */
-  async function handleDraftProse() {
-    setDrafting(true)
-    try {
-      const result = await draftReportProseAction(reaction.id)
-      if (!result.ok) {
-        message.error(result.message ?? '操作失败')
+  // 后台任务：导出报告 / 起草正文 / 一键评估；统一交给 usePollingJob 轮询
+  const [exportJobId, setExportJobId] = useState<string | null>(null)
+  const [exportStartedAt, setExportStartedAt] = useState<number | null>(null)
+  const [proseJobId, setProseJobId] = useState<string | null>(null)
+  const [proseStartedAt, setProseStartedAt] = useState<number | null>(null)
+  const [assessRun, setAssessRun] = useState<{ runId: string; startedAt: number } | null>(null)
+  const [exportSubmitting, setExportSubmitting] = useState(false)
+  const [proseSubmitting, setProseSubmitting] = useState(false)
+  const [assessSubmitting, setAssessSubmitting] = useState(false)
+  const handledExportRef = useRef<string | null>(null)
+  const handledProseRef = useRef<string | null>(null)
+  const handledAssessRef = useRef<string | null>(null)
+
+  const exportJob = usePollingJob<{ object_key: string; file_name: string }>({
+    jobId: exportJobId,
+    startedAt: exportStartedAt,
+    queryKey: queryKeys.researchSafetyBackgroundJob('report-export', exportJobId),
+    fetchJob: (id) => fetchSaBackgroundJob<{ object_key: string; file_name: string }>(id),
+  })
+  const proseJob = usePollingJob<Record<string, unknown>>({
+    jobId: proseJobId,
+    startedAt: proseStartedAt,
+    queryKey: queryKeys.researchSafetyBackgroundJob('report-prose', proseJobId),
+    fetchJob: (id) => fetchSaBackgroundJob<Record<string, unknown>>(id),
+  })
+  const assessmentJob = usePollingJob<{ stage: string | null; grade: string | null }>({
+    jobId: assessRun?.runId ?? null,
+    startedAt: assessRun?.startedAt ?? null,
+    queryKey: queryKeys.researchSafetyAssessmentJob(assessRun?.runId ?? null),
+    fetchJob: fetchSaAssessmentJobForPolling,
+    pollIntervalMs: 3000,
+    timeoutMs: 180_000,
+  })
+
+  useEffect(() => {
+    if (!exportJobId || handledExportRef.current === exportJobId) return
+    if (exportJob.phase === 'done') {
+      handledExportRef.current = exportJobId
+      const result = exportJob.result
+      if (!result) {
+        message.error('导出任务完成但没有返回文件信息')
         return
       }
-      message.success(result.message ?? '正文已重新起草')
+      const query = new URLSearchParams({ object_key: result.object_key, file_name: result.file_name })
+      window.open(`/files/safety-assessment?${query.toString()}`, '_blank', 'noopener,noreferrer')
+    } else if (exportJob.phase === 'failed') {
+      handledExportRef.current = exportJobId
+      message.error(`导出失败：${exportJob.errorMessage ?? '请稍后重试'}`)
+    } else if (exportJob.phase === 'unavailable') {
+      handledExportRef.current = exportJobId
+      message.error('导出任务状态已丢失，请重新导出')
+    } else if (exportJob.phase === 'timeout') {
+      handledExportRef.current = exportJobId
+      message.warning('导出耗时较长，请稍后在历史报告中查看结果')
+    }
+  }, [exportJobId, exportJob.phase, exportJob.result, exportJob.errorMessage, message])
+
+  useEffect(() => {
+    if (!proseJobId || handledProseRef.current === proseJobId) return
+    if (proseJob.phase === 'done') {
+      handledProseRef.current = proseJobId
+      message.success('正文已重新起草，下次导出报告生效')
+      router.refresh()
+    } else if (proseJob.phase === 'failed') {
+      handledProseRef.current = proseJobId
+      message.error(`起草正文失败：${proseJob.errorMessage ?? '请稍后重试'}`)
+    } else if (proseJob.phase === 'unavailable') {
+      handledProseRef.current = proseJobId
+      message.error('起草任务状态已丢失，请重新发起')
+    } else if (proseJob.phase === 'timeout') {
+      handledProseRef.current = proseJobId
+      message.warning('正文起草耗时较长，请稍后刷新页面查看')
+    }
+  }, [proseJobId, proseJob.phase, proseJob.errorMessage, message, router])
+
+  useEffect(() => {
+    if (!assessRun || handledAssessRef.current === assessRun.runId) return
+    if (assessmentJob.phase === 'done') {
+      handledAssessRef.current = assessRun.runId
+      message.success('评估已完成，页面将刷新')
+      router.refresh()
+    } else if (assessmentJob.phase === 'failed') {
+      handledAssessRef.current = assessRun.runId
+      message.error(`评估失败：${assessmentJob.errorMessage ?? '请稍后重试'}`)
+    } else if (assessmentJob.phase === 'unavailable') {
+      handledAssessRef.current = assessRun.runId
+      message.error('评估任务状态已丢失，请重新发起评估')
+    } else if (assessmentJob.phase === 'timeout') {
+      handledAssessRef.current = assessRun.runId
+      message.warning('评估仍在后台运行，稍后刷新页面查看结果')
+    }
+  }, [assessRun, assessmentJob.phase, assessmentJob.errorMessage, message, router])
+
+  const exporting = exportSubmitting || exportJob.phase === 'running'
+  const drafting = proseSubmitting || proseJob.phase === 'running'
+  const assessing = assessSubmitting || assessmentJob.phase === 'running'
+  const assessStage = assessmentJob.result?.stage ?? (assessRun ? '排队中' : null)
+
+  /** 重写报告正文（模型起草项目介绍与结论），异步任务 */
+  async function handleDraftProse() {
+    setProseSubmitting(true)
+    try {
+      const result = await draftReportProseAction(reaction.id)
+      if (!result.ok || !result.jobId) {
+        message.error(result.ok ? '未返回任务编号' : result.message ?? '操作失败')
+        return
+      }
+      handledProseRef.current = null
+      setProseJobId(result.jobId)
+      setProseStartedAt(Date.now())
     } finally {
-      setDrafting(false)
+      setProseSubmitting(false)
     }
   }
 
-  /**
-   * 发起一键评估并轮询阶段进度；结束后刷新整页拿最新数据。
-   *
-   * 这里刻意**不复用** `hooks/usePollingJob`：SA 的任务状态接口返回
-   * `{stage, finished, error}`，而该 hook 要求 `{status, result, error}`；
-   * 硬套需要写适配层，且要重新验证 404/超时/失败三种语义，收益不抵风险。
-   * 同一原因：`BatchAssessModal` 要同时跟踪多个 run_id，hook 只支持单任务。
-   */
+  /** 发起一键评估并轮询阶段进度；结束后刷新整页拿最新数据。 */
   async function handleAssess() {
-    setAssessing(true)
-    setAssessStage('排队中')
+    setAssessSubmitting(true)
     try {
       const submitted = await runAssessmentAction(reaction.id)
       if (!submitted.ok) {
@@ -137,43 +232,27 @@ export function ReactionWorkspace({
       if (submitted.reused) {
         message.info('该反应已有评估在运行，正在跟进进度')
       }
-
-      for (let attempt = 0; attempt < 60; attempt += 1) {
-        await new Promise((resolve) => setTimeout(resolve, 3000))
-        const job = await getAssessmentJobAction(submitted.runId)
-        if (!job) continue
-        setAssessStage(job.stage ?? '处理中')
-        if (job.finished) {
-          if (job.error) {
-            message.error(`评估失败：${job.error}`)
-          } else {
-            message.success('评估已完成，页面将刷新')
-            router.refresh()
-          }
-          return
-        }
-      }
-      message.warning('评估仍在后台运行，稍后刷新页面查看结果')
+      handledAssessRef.current = null
+      setAssessRun({ runId: submitted.runId, startedAt: Date.now() })
     } finally {
-      setAssessing(false)
-      setAssessStage(null)
+      setAssessSubmitting(false)
     }
   }
-  const [equationPreview, setEquationPreview] = useState(false)
 
-  /** 导出报告：后端生成 docx，浏览器经附件代理下载（token 在 httpOnly cookie 里） */
+  /** 导出报告：提交异步任务，完成后经附件代理下载 */
   async function handleExport() {
-    setExporting(true)
+    setExportSubmitting(true)
     try {
       const result = await exportReportAction(reaction.id)
-      if (!result.ok) {
-        message.error(result.message ?? '操作失败')
+      if (!result.ok || !result.jobId) {
+        message.error(result.ok ? '未返回任务编号' : result.message ?? '操作失败')
         return
       }
-      const query = new URLSearchParams({ object_key: result.objectKey, file_name: result.fileName })
-      window.open(`/files/safety-assessment?${query.toString()}`, '_blank', 'noopener,noreferrer')
+      handledExportRef.current = null
+      setExportJobId(result.jobId)
+      setExportStartedAt(Date.now())
     } finally {
-      setExporting(false)
+      setExportSubmitting(false)
     }
   }
 
@@ -261,7 +340,7 @@ export function ReactionWorkspace({
       <Card size="small" style={{ marginTop: 12 }} styles={{ body: { padding: 12 } }}>
         <Space size={24} wrap>
           <span style={{ fontSize: 13 }}>
-            物料 <b>{reaction.materials.length}</b> 条
+            物料 <b>{materials.length}</b> 条
           </span>
           <span style={{ fontSize: 13 }}>
             放热参数{' '}
@@ -316,7 +395,7 @@ export function ReactionWorkspace({
         style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}
       >
         <div>
-          <Typography.Title level={4} style={{ margin: 0 }}>
+          <Typography.Title level={1} style={{ margin: 0, fontSize: 22 }}>
             第 {reaction.step_no} 步 · {reaction.step_name}
           </Typography.Title>
           <div style={{ color: 'var(--text-tertiary)', fontSize: 12, marginTop: 4 }}>反应安全评估工作台</div>
@@ -402,11 +481,11 @@ export function ReactionWorkspace({
           {
             key: 'materials',
             forceRender: true,
-            label: `物料${reaction.materials.length > 0 ? ` (${reaction.materials.length})` : ''}`,
+            label: `物料${materials.length > 0 ? ` (${materials.length})` : ''}`,
             children: (
               <MaterialsPanel
                 reactionId={reaction.id}
-                materials={reaction.materials}
+                materials={materials}
                 sdsFiles={sdsFiles}
                 equationText={reaction.equation_text}
                 canCreate={canCreate}
@@ -428,7 +507,7 @@ export function ReactionWorkspace({
             children: (
               <ThermalPanel
                 reactionId={reaction.id}
-                thermal={reaction.thermal}
+                thermal={reaction.thermal ?? null}
                 grading={thermalGrading}
                 canUpdate={canUpdate}
                 waived={reaction.thermal_waived}

@@ -8,7 +8,7 @@
 
 1. **出口白名单**：只允许访问 PubChem 官方两个域名，其余一律拒绝；
 2. **外发需显式许可**：配了 HTTP_PROXY/HTTPS_PROXY，或显式打开
-   `CAS_LOOKUP_ALLOW_DIRECT`，否则直接降级为「未找到」，不会偷偷连公网；
+   `RESEARCH_CAS_LOOKUP_ALLOW_DIRECT`，否则直接降级为「未找到」，不会偷偷连公网；
 3. **节流**：PubChem 是公共免费接口（官方建议 ≤5 请求/秒），这里每次请求间隔
    `THROTTLE_SECONDS`，同名/同 SMILES 结果进进程内缓存，不重复外发。
 
@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import os
 import re
 import uuid
 from typing import Any
@@ -119,24 +118,22 @@ def contains_chinese(text: str) -> bool:
     return bool(_CHINESE_PATTERN.search(text))
 
 
+def _proxy_url() -> str:
+    settings = get_settings()
+    return settings.HTTPS_PROXY or settings.HTTP_PROXY or ""
+
+
 def egress_mode() -> str:
     """proxy / direct / blocked —— 与原有实现保持同一套语义。"""
-    has_proxy = bool(
-        os.environ.get("HTTPS_PROXY")
-        or os.environ.get("https_proxy")
-        or os.environ.get("HTTP_PROXY")
-        or os.environ.get("http_proxy")
-    )
-    if has_proxy:
+    if _proxy_url():
         return "proxy"
-    if get_settings().CAS_LOOKUP_ALLOW_DIRECT:
+    if get_settings().RESEARCH_CAS_LOOKUP_ALLOW_DIRECT:
         return "direct"
     return "blocked"
 
 
 def _client() -> httpx.AsyncClient:
-    proxy = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy")
-    return httpx.AsyncClient(timeout=REQUEST_TIMEOUT, proxy=proxy or None)
+    return httpx.AsyncClient(timeout=REQUEST_TIMEOUT, proxy=_proxy_url() or None)
 
 
 async def _fetch(url: str, purpose: str, identifier: str) -> httpx.Response | None:
@@ -152,7 +149,7 @@ async def _fetch(url: str, purpose: str, identifier: str) -> httpx.Response | No
     mode = egress_mode()
     if mode == "blocked":
         logger.info(
-            "cas egress blocked: 未配置代理且 CAS_LOOKUP_ALLOW_DIRECT 未开启",
+            "cas egress blocked: 未配置代理且 RESEARCH_CAS_LOOKUP_ALLOW_DIRECT 未开启",
             extra={"biz_module": "research", "target": parsed.hostname},
         )
         return None
@@ -394,30 +391,44 @@ async def fill_missing_cas(db: AsyncSession, reaction: SaReaction, user_id: str 
 
     found = 0
     not_found = 0
+    failed = 0
     for row in targets:
-        # 有 CAS 的按 CAS 查（最准）；没有 CAS 但有 SMILES 的按结构查（次准，
-        # 内部代号 C5H11N 这类名称查不到，结构一定查得到）；都没有才退回按名称。
-        if (row.cas_number or "").strip() and (not (row.smiles or "").strip() or not (row.iupac_name or "")):
-            info = await lookup_by_cas(row.cas_number or "")
-        elif (row.smiles or "").strip():
-            info = await lookup_by_smiles(row.smiles or "")
-        else:
-            info = await lookup_by_name(row.name)
-        if info and (info.get("cas_number") or info.get("smiles")):
-            if not (row.cas_number or "").strip() and info.get("cas_number"):
-                row.cas_number = info["cas_number"]
-            if not row.molecular_formula and info.get("molecular_formula"):
-                row.molecular_formula = info["molecular_formula"]
-            if row.molecular_weight is None and info.get("molecular_weight") is not None:
-                row.molecular_weight = info["molecular_weight"]
-            if not row.smiles and info.get("smiles"):
-                row.smiles = str(info["smiles"])[:1000]
-            if not row.iupac_name and info.get("name_en"):
-                row.iupac_name = str(info["name_en"])[:500]
-            row.updated_by = uuid.UUID(user_id) if user_id else None
-            found += 1
-        else:
-            not_found += 1
+        try:
+            # 有 CAS 的按 CAS 查（最准）；没有 CAS 但有 SMILES 的按结构查（次准，
+            # 内部代号 C5H11N 这类名称查不到，结构一定查得到）；都没有才退回按名称。
+            if (row.cas_number or "").strip() and (not (row.smiles or "").strip() or not (row.iupac_name or "")):
+                info = await lookup_by_cas(row.cas_number or "")
+            elif (row.smiles or "").strip():
+                info = await lookup_by_smiles(row.smiles or "")
+            else:
+                info = await lookup_by_name(row.name)
+            if info and (info.get("cas_number") or info.get("smiles")):
+                if not (row.cas_number or "").strip() and info.get("cas_number"):
+                    row.cas_number = info["cas_number"]
+                if not row.molecular_formula and info.get("molecular_formula"):
+                    row.molecular_formula = info["molecular_formula"]
+                if row.molecular_weight is None and info.get("molecular_weight") is not None:
+                    row.molecular_weight = info["molecular_weight"]
+                if not row.smiles and info.get("smiles"):
+                    row.smiles = str(info["smiles"])[:1000]
+                if not row.iupac_name and info.get("name_en"):
+                    row.iupac_name = str(info["name_en"])[:500]
+                row.updated_by = uuid.UUID(user_id) if user_id else None
+                found += 1
+            else:
+                not_found += 1
+        except Exception:  # noqa: BLE001 - 单条物料失败不能中断整个后台任务
+            failed += 1
+            logger.exception(
+                "cas lookup row failed",
+                extra={
+                    "biz_module": "research",
+                    "reaction_id": str(reaction.id),
+                    "material_id": str(getattr(row, "id", "")),
+                    "material_name": getattr(row, "name", None),
+                },
+            )
+            continue
 
     await db.flush()
     logger.info(
@@ -428,6 +439,7 @@ async def fill_missing_cas(db: AsyncSession, reaction: SaReaction, user_id: str 
             "candidates": len(targets),
             "found": found,
             "not_found": not_found,
+            "failed": failed,
             "egress_mode": egress_mode(),
         },
     )

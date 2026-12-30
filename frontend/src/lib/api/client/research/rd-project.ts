@@ -18,7 +18,6 @@ import {
   RdDeliverableTemplate,
   RdTrackConclusionVersion,
 } from '@/types/research/rd-project'
-import type { SaReportTemplate } from '@/types/research/safety-assessment'
 import { apiGet, apiFetchPaginated } from '@/lib/api/client'
 
 type RdProjectsQuery = NonNullable<
@@ -166,8 +165,8 @@ export async function fetchDeliverableTemplates(
  * 母本记录已并入交付物模板（需求 #255 决策 13），类型值为 `safety_assessment`，
  * 权限沿用 `research:deliverable-template:*`。
  */
-export async function fetchSaDeliverableTemplate(): Promise<SaReportTemplate> {
-  return apiGet<SaReportTemplate>(`${API_BASE}/research/deliverable-templates/safety-assessment/template`)
+export async function fetchSaDeliverableTemplate(): Promise<components['schemas']['TemplateFileInfo']> {
+  return apiGet<components['schemas']['TemplateFileInfo']>(`${API_BASE}/research/deliverable-templates/safety-assessment/template`)
 }
 
 /** 母本文件下载地址（后端直接返回附件，cookie 鉴权经前端代理） */

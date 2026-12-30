@@ -472,11 +472,273 @@ export function buildPilotWorkflow(overrides?: Partial<PilotWorkflowSchema>): Pi
   }
 }
 
+export type SaOverviewSchema = components['schemas']['OverviewResponse']
+export type SaReactionReadSchema = components['schemas']['ReactionRead']
+export type SaReactionDetailSchema = components['schemas']['ReactionDetail']
+export type SaMaterialReadSchema = components['schemas']['MaterialRead']
+export type SaThermalGradingSchema = components['schemas']['GbtThermalResult']
+export type SaSdsFileSchema = components['schemas']['SdsFileRead']
+export type SaRegulatoryListSchema = components['schemas']['RegulatoryListRead']
+export type SaRegulatoryHitSchema = components['schemas']['RegulatoryHitRead']
+export type SaRegulatoryHitPageSchema = components['schemas']['RegulatoryHitPage']
+export type SaOverallRatingSchema = components['schemas']['OverallRatingRead']
+export type SaTemplateFileInfoSchema = components['schemas']['TemplateFileInfo']
+export type SaDuplicateGroupSchema = components['schemas']['DuplicateGroupRead']
+
+export function buildSaReactionRead(overrides?: Partial<SaReactionReadSchema>): SaReactionReadSchema {
+  return {
+    id: 'sa-reaction-1',
+    project_id: 'rd-proj-1',
+    step_no: 1,
+    step_name: '缩合反应',
+    equation_text: 'CCO + CCO -> CCOCCO',
+    equation_format: 'cdxml',
+    equation_object_key: null,
+    equation_structure: null,
+    is_balanced: true,
+    balance_message: '已配平',
+    process_description: '加入乙醇与催化剂，保温反应 2 小时。',
+    process_object_key: null,
+    process_file_name: null,
+    status: 'assessed',
+    latest_grade: 'low',
+    latest_run_id: null,
+    assessed_at: '2026-12-20T09:00:00Z',
+    notes: null,
+    created_at: '2026-12-01T08:00:00Z',
+    updated_at: '2026-12-20T09:00:00Z',
+    thermal_waived: false,
+    thermal_waive_reason: null,
+    ...overrides,
+  }
+}
+
+export function buildSaMaterialRead(overrides?: Partial<SaMaterialReadSchema>): SaMaterialReadSchema {
+  return {
+    id: 'sa-material-1',
+    reaction_id: 'sa-reaction-1',
+    role: 'reactant',
+    name: '乙醇',
+    alias: null,
+    cas_number: '64-17-5',
+    molecular_formula: 'C2H6O',
+    molecular_weight: 46.07,
+    equivalents: 1,
+    mass: 100,
+    is_limiting: true,
+    sort_order: 0,
+    notes: null,
+    smiles: 'CCO',
+    iupac_name: 'ethanol',
+    structure: null,
+    regulatory_lists: [],
+    has_sds: false,
+    ...overrides,
+  }
+}
+
+export function buildSaReactionDetail(
+  overrides?: Partial<SaReactionDetailSchema>,
+): SaReactionDetailSchema {
+  return {
+    ...buildSaReactionRead(),
+    materials: [buildSaMaterialRead()],
+    thermal: null,
+    feeding_risks: [],
+    waste_streams: [],
+    latest_run_status: 'succeeded',
+    latest_run_error: null,
+    ...overrides,
+  }
+}
+
+export function buildSaOverview(overrides?: Partial<SaOverviewSchema>): SaOverviewSchema {
+  return {
+    stats: {
+      project_total: 1,
+      reaction_total: 1,
+      high_risk_total: 0,
+      pending_total: 0,
+    },
+    items: [
+      {
+        project_id: 'rd-proj-1',
+        project_name: '奥美拉唑肠溶原料药',
+        cas_number: '73590-58-6',
+        reaction_count: 1,
+        assessed_count: 1,
+        max_grade: 'low',
+        last_assessed_at: '2026-12-20T09:00:00Z',
+        reactions: [buildSaReactionRead()],
+      },
+    ],
+    ...overrides,
+  }
+}
+
+export function buildSaThermalGrading(
+  overrides?: Partial<SaThermalGradingSchema>,
+): SaThermalGradingSchema {
+  return {
+    has_params: false,
+    params: null,
+    ratings: [],
+    risk_grade: null,
+    mtsr_over_mtt: false,
+    missing: [],
+    note: '热释放评级（不含投料风险与 HAZOP）',
+    ...overrides,
+  }
+}
+
+export function buildSaSdsFile(overrides?: Partial<SaSdsFileSchema>): SaSdsFileSchema {
+  return {
+    id: 'sa-sds-1',
+    cas_number: '64-17-5',
+    file_name: '乙醇 SDS.pdf',
+    file_size: 1024,
+    object_key: 'safety-assessment/rd-proj-1/sa-reaction-1/sds.pdf',
+    status: 'done',
+    product_name: '乙醇',
+    signal_word: '危险',
+    ghs_codes: ['H225'],
+    hazard_statements: ['高度易燃液体和蒸气'],
+    physical_state: '液体',
+    is_flammable: true,
+    is_toxic: false,
+    is_corrosive: false,
+    is_explosive: false,
+    flash_point: '12',
+    boiling_point: '78',
+    lel: '3.3',
+    uel: '19',
+    error: null,
+    created_at: '2026-12-10T08:00:00Z',
+    ...overrides,
+  }
+}
+
+export function buildSaRegulatoryList(
+  overrides?: Partial<SaRegulatoryListSchema>,
+): SaRegulatoryListSchema {
+  return {
+    id: 'sa-list-1',
+    code: 'precursor',
+    name: '易制毒化学品',
+    authority: '国务院',
+    version: '2026',
+    description: '易制毒化学品名录',
+    is_active: true,
+    sort_order: 0,
+    source: 'seed',
+    entry_count: 12,
+    ...overrides,
+  }
+}
+
+export function buildSaRegulatoryHit(
+  overrides?: Partial<SaRegulatoryHitSchema>,
+): SaRegulatoryHitSchema {
+  return {
+    id: 'sa-hit-1',
+    list_id: 'sa-list-1',
+    cas_number: '67-64-1',
+    material_name: '丙酮',
+    matched_item: '丙酮',
+    category: '第二类',
+    limit_value: '限量',
+    source: 'seed',
+    ...overrides,
+  }
+}
+
+export function buildSaRegulatoryHitPage(
+  overrides?: Partial<SaRegulatoryHitPageSchema>,
+): SaRegulatoryHitPageSchema {
+  const items = overrides?.items ?? [buildSaRegulatoryHit()]
+  return {
+    items,
+    total: items.length,
+    page: 1,
+    page_size: 20,
+    ...overrides,
+  }
+}
+
+export function buildSaOverallRating(
+  overrides?: Partial<SaOverallRatingSchema>,
+): SaOverallRatingSchema {
+  return {
+    reaction_id: 'sa-reaction-1',
+    overall_grade: 'low',
+    heat_grade: 'low',
+    hazop_grade: null,
+    hazard_level: null,
+    hazop_top_band: null,
+    hazop_counts: {},
+    has_thermal: false,
+    has_hazop: false,
+    hazop_deviations: 0,
+    thermal_waived: false,
+    note: '综合等级 = 热释放（风险矩阵）等级',
+    ...overrides,
+  }
+}
+
+export function buildSaTemplateFileInfo(
+  overrides?: Partial<SaTemplateFileInfoSchema>,
+): SaTemplateFileInfoSchema {
+  return {
+    id: 'sa-template-1',
+    name: '反应安全评估报告模板',
+    deliverable_type: 'safety_assessment',
+    file_name: '反应安全评估报告模板.docx',
+    file_size: 20480,
+    file_object_key: 'safety-assessment/templates/sa-template.docx',
+    updated_at: '2026-12-15T08:00:00Z',
+    ...overrides,
+  }
+}
+
+export function buildSaDuplicateGroup(
+  overrides?: Partial<SaDuplicateGroupSchema>,
+): SaDuplicateGroupSchema {
+  return {
+    key: '64-17-5',
+    cas_number: '64-17-5',
+    name: '乙醇',
+    same_role: true,
+    members: [
+      {
+        id: 'sa-material-1',
+        name: '乙醇',
+        cas_number: '64-17-5',
+        role: 'reactant',
+        role_label: '反应物',
+        mass: 100,
+        equivalents: 1,
+      },
+    ],
+    ...overrides,
+  }
+}
+
 export interface ResearchHandlerOptions {
   auth?: SharedAuthOptions
   statsOverview?: StatsOverviewSchema
   projectProgress?: ProjectProgressItemSchema[]
   deliverableTemplates?: RdDeliverableTemplateSchema[]
+  saTemplate?: SaTemplateFileInfoSchema
+  safetyOverview?: SaOverviewSchema
+  saReactions?: SaReactionReadSchema[]
+  saReactionDetail?: SaReactionDetailSchema
+  saThermalGrading?: SaThermalGradingSchema
+  saSdsFiles?: SaSdsFileSchema[]
+  saRegulatoryLists?: SaRegulatoryListSchema[]
+  saRegulatoryHits?: SaRegulatoryHitSchema[]
+  saRegulatoryHitPage?: SaRegulatoryHitPageSchema
+  saOverallRating?: SaOverallRatingSchema
+  saDuplicateGroups?: SaDuplicateGroupSchema[]
   ichRecords?: IchRecordSchema[]
   ichDetail?: IchRecordSchema
   rdProjects?: RdProjectSchema[]
@@ -505,6 +767,18 @@ export function createResearchHandlers(
   const statsOverview = options.statsOverview ?? buildStatsOverview()
   const projectProgress = options.projectProgress ?? [buildProjectProgressItem()]
   const deliverableTemplates = options.deliverableTemplates ?? [buildDeliverableTemplate()]
+  const saTemplate = options.saTemplate ?? buildSaTemplateFileInfo()
+  const safetyOverview = options.safetyOverview ?? buildSaOverview()
+  const saReactions = options.saReactions ?? [buildSaReactionRead()]
+  const saReactionDetail = options.saReactionDetail ?? buildSaReactionDetail()
+  const saThermalGrading = options.saThermalGrading ?? buildSaThermalGrading()
+  const saSdsFiles = options.saSdsFiles ?? [buildSaSdsFile()]
+  const saRegulatoryLists = options.saRegulatoryLists ?? [buildSaRegulatoryList()]
+  const saRegulatoryHits = options.saRegulatoryHits ?? [buildSaRegulatoryHit()]
+  const saRegulatoryHitPage =
+    options.saRegulatoryHitPage ?? buildSaRegulatoryHitPage({ items: saRegulatoryHits })
+  const saOverallRating = options.saOverallRating ?? buildSaOverallRating()
+  const saDuplicateGroups = options.saDuplicateGroups ?? []
   const ichRecords = options.ichRecords ?? [buildIchRecord()]
   const ichDetail = options.ichDetail ?? ichRecords[0] ?? buildIchRecord()
   const rdProjects = options.rdProjects ?? [buildRdProject()]
@@ -540,6 +814,61 @@ export function createResearchHandlers(
     mockTypedGet(
       '/api/v1/research/deliverable-templates',
       () => ({ code: 200, message: 'success', data: deliverableTemplates }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/research/deliverable-templates/safety-assessment/template',
+      () => ({ code: 200, message: 'success', data: saTemplate }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/research/safety-assessment/overview',
+      () => ({ code: 200, message: 'success', data: safetyOverview }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/research/safety-assessment/projects/{project_id}/reactions',
+      () => ({ code: 200, message: 'success', data: saReactions }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/research/safety-assessment/reactions/{reaction_id}',
+      () => ({ code: 200, message: 'success', data: saReactionDetail }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/research/safety-assessment/reactions/{reaction_id}/thermal/grading',
+      () => ({ code: 200, message: 'success', data: saThermalGrading }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/research/safety-assessment/reactions/{reaction_id}/sds',
+      () => ({ code: 200, message: 'success', data: saSdsFiles }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/research/safety-assessment/reactions/{reaction_id}/regulatory-hits',
+      () => ({ code: 200, message: 'success', data: saRegulatoryHits }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/research/safety-assessment/reactions/{reaction_id}/overall-rating',
+      () => ({ code: 200, message: 'success', data: saOverallRating }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/research/safety-assessment/regulatory/lists',
+      () => ({ code: 200, message: 'success', data: saRegulatoryLists }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/research/safety-assessment/regulatory/lists/{list_id}/hits',
+      () => ({ code: 200, message: 'success', data: saRegulatoryHitPage }),
+      recorder,
+    ),
+    mockTypedGet(
+      '/api/v1/research/safety-assessment/reactions/{reaction_id}/materials/duplicates',
+      () => ({ code: 200, message: 'success', data: saDuplicateGroups }),
       recorder,
     ),
     mockTypedGet(

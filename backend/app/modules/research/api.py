@@ -120,6 +120,7 @@ from app.modules.research.schemas import (
 from app.shared.module_api import create_module_router
 from app.shared.module_registry import MODULES_BY_CODE
 from app.shared.schemas import AsyncJobAccepted, AsyncJobAcceptedResponse, PaginationMeta
+from app.shared.sql_utils import LIKE_ESCAPE, contains_pattern
 
 logger = logging.getLogger(__name__)
 
@@ -368,7 +369,7 @@ async def delete_ich_record(
     ctx: PermissionContext = Depends(require_permission("research:ich:delete")),
     db: AsyncSession = Depends(get_db),
 ) -> DataResponse[OperationMessage]:
-    await service.delete_ich_record(db, record_id)
+    await service.delete_ich_record(db, record_id, current_user.id)
 
     return DataResponse[OperationMessage](data={"message": "记录已删除"})
 
@@ -1180,11 +1181,11 @@ async def get_routes(
         count_query = count_query.where(RouteDevelopment.status == status)
 
     if keyword:
-        pattern = f"%{keyword}%"
+        pattern = contains_pattern(keyword)
 
         like_filter = or_(
-            RouteDevelopment.name.ilike(pattern),
-            RouteDevelopment.route_no.ilike(pattern),
+            RouteDevelopment.name.ilike(pattern, escape=LIKE_ESCAPE),
+            RouteDevelopment.route_no.ilike(pattern, escape=LIKE_ESCAPE),
         )
 
         query = query.where(like_filter)
@@ -1589,9 +1590,11 @@ async def get_optimizations(
         count_query = count_query.where(ProcessOptimization.status == status)
 
     if keyword:
-        query = query.where(ProcessOptimization.name.ilike(f"%{keyword}%"))
+        pattern = contains_pattern(keyword)
 
-        count_query = count_query.where(ProcessOptimization.name.ilike(f"%{keyword}%"))
+        query = query.where(ProcessOptimization.name.ilike(pattern, escape=LIKE_ESCAPE))
+
+        count_query = count_query.where(ProcessOptimization.name.ilike(pattern, escape=LIKE_ESCAPE))
 
     query = query.order_by(ProcessOptimization.created_at.desc())
 

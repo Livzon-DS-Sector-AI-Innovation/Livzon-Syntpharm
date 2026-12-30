@@ -102,6 +102,11 @@ def _substances_from_smiles_part(part: str) -> list[ParsedSubstance]:
         try:
             formula = rdMolDescriptors.CalcMolFormula(mol)
         except Exception:  # noqa: BLE001
+            logger.warning(
+                "cdx formula calc failed",
+                exc_info=True,
+                extra={"biz_module": "research", "smiles": smiles[:120]},
+            )
             formula = ""
         items.append(
             ParsedSubstance(

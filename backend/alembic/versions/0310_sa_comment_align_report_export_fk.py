@@ -12,6 +12,11 @@ Create Date: 2026-12-23
    `identity.users.id` 的外键，模型（BaseModel）是声明了外键的，这里补上。
 
 只动 `research` schema，不涉及数据变更。
+
+跨模块外键：补回 `sa_report_exports.created_by` / `updated_by` 指向
+`identity.users.id` 的外键，均为可空、无级联删除的审计引用。
+该设计见 `docs/adr/0009-reaction-safety-assessment-reuses-rd-project.md`
+「跨模块外键」一节，并按 PR #314 评审记录审批。
 """
 
 from collections.abc import Sequence

@@ -19,6 +19,8 @@ from dotenv import load_dotenv
 from pydantic import AliasChoices, BaseModel, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+logger = logging.getLogger(__name__)
+
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent  # backend/
 _EPHEMERAL_NON_PROD_SECRET_KEY: str | None = None
 
@@ -30,7 +32,11 @@ def _get_env_file() -> str:
     if not env_path.exists():
         env_path = _PROJECT_ROOT / ".env"
     env_file = str(env_path)
-    logging.getLogger(__name__).debug("Loading environment variables from: %s", env_file)
+    logger.debug(
+        "Loading environment variables from: %s",
+        env_file,
+        extra={"biz_module": "core", "env_file": env_file},
+    )
     return env_file
 
 
@@ -148,10 +154,12 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("RESEARCH_EDBO_SERVICE_URL", "EDBO_SERVICE_URL"),
     )
 
-    # 化学品 CAS 号查询（PubChem）的外发开关。
+    # 化学品 CAS 号查询（PubChem）的外发开关与代理（部署配置，按 research 模块前缀）。
     # 默认关：未配置 HTTP_PROXY/HTTPS_PROXY 且未显式开启时，查询直接降级为「未找到」，
     # 不会偷偷连公网；本机/内网环境确认可达后，在 .env 里设为 true。
-    CAS_LOOKUP_ALLOW_DIRECT: bool = False
+    RESEARCH_CAS_LOOKUP_ALLOW_DIRECT: bool = False
+    HTTP_PROXY: str = ""
+    HTTPS_PROXY: str = ""
 
     # MCP — AI Agent server auth keys (deployment credential)
     MCP_AGENT_API_KEYS: str = ""

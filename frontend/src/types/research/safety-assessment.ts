@@ -5,45 +5,25 @@
  */
 
 import { NEUTRAL, SEMANTIC } from '@/lib/design'
-import type { components } from '@/types/generated/schema'
+import type { components, paths } from '@/types/generated/schema'
 
-export type SaRiskGrade = 'low' | 'medium' | 'high' | 'unknown'
+type Schemas = components['schemas']
+type SafetyFilePaths = Extract<
+  keyof paths,
+  `/api/v1/research/safety-assessment/reactions/{reaction_id}/files/${string}`
+>
+
+export type SaRiskGrade = Schemas['ProjectOverviewItem']['max_grade']
 
 /** 总览卡片里的单个反应步骤摘要 */
-export interface SaReactionSummary {
-  id: string
-  step_no: number
-  step_name: string
-  status: string
-  latest_grade: string | null
-  assessed_at: string | null
-  /** 免于量热测试：等级为空时显示「免评估」而不是「未评估」 */
-  thermal_waived?: boolean
-}
+export type SaReactionSummary = Schemas['ReactionSummary']
 
 /** 总览卡片：一个研发项目及其下所有反应评分 */
-export interface SaProjectOverviewItem {
-  project_id: string
-  project_name: string
-  cas_number: string | null
-  reaction_count: number
-  assessed_count: number
-  max_grade: SaRiskGrade
-  last_assessed_at: string | null
-  reactions: SaReactionSummary[]
-}
+export type SaProjectOverviewItem = Schemas['ProjectOverviewItem']
 
-export interface SaOverviewStats {
-  project_total: number
-  reaction_total: number
-  high_risk_total: number
-  pending_total: number
-}
+export type SaOverviewStats = Schemas['OverviewStats']
 
-export interface SaOverviewResponse {
-  stats: SaOverviewStats
-  items: SaProjectOverviewItem[]
-}
+export type SaOverviewResponse = Schemas['OverviewResponse']
 
 /** 等级中文名。未知等级统一显示为「未评估」，避免卡片上出现 unknown。 */
 export const SA_GRADE_LABELS: Record<SaRiskGrade, string> = {
@@ -78,21 +58,23 @@ export function normalizeGrade(value: string | null | undefined): SaRiskGrade {
 /* ------------------------------------------------------------------ 反应 */
 
 /** 反应在项目中的处理状态，对应后端 sa_reactions.status 检查约束 */
-export type SaReactionStatus = 'draft' | 'assessing' | 'assessed' | 'failed'
+export type SaReactionStatus = Schemas['ReactionRead']['status']
 
-export const SA_REACTION_STATUS_LABELS: Record<SaReactionStatus, string> = {
+type ReactionStatusKey = 'draft' | 'assessing' | 'assessed' | 'failed'
+
+export const SA_REACTION_STATUS_LABELS: Record<ReactionStatusKey, string> = {
   draft: '草稿',
   assessing: '评估中',
   assessed: '已评估',
   failed: '评估失败',
 }
 
-export function normalizeReactionStatus(value: string | null | undefined): SaReactionStatus {
+export function normalizeReactionStatus(value: string | null | undefined): ReactionStatusKey {
   if (value === 'assessing' || value === 'assessed' || value === 'failed') return value
   return 'draft'
 }
 
-export const SA_REACTION_STATUS_TAG_COLORS: Record<SaReactionStatus, string> = {
+export const SA_REACTION_STATUS_TAG_COLORS: Record<ReactionStatusKey, string> = {
   draft: 'default',
   assessing: 'processing',
   assessed: 'green',
@@ -100,39 +82,12 @@ export const SA_REACTION_STATUS_TAG_COLORS: Record<SaReactionStatus, string> = {
 }
 
 /** 反应详情，对应后端 `schemas.ReactionRead` */
-export interface SaReactionRead {
-  id: string
-  project_id: string
-  step_no: number
-  step_name: string
-  equation_text: string | null
-  equation_format: string | null
-  /** 结构文件对象键，用于下载原文件 */
-  equation_object_key: string | null
-  /** 方程式结构图（PNG data URI），无 SMILES 时为空 */
-  equation_structure: string | null
-  is_balanced: boolean | null
-  balance_message: string | null
-  process_description: string | null
-  /** 工艺描述原文件对象键，用于下载原文件（历史上传的记录为空） */
-  process_object_key: string | null
-  process_file_name: string | null
-  status: SaReactionStatus
-  latest_grade: string | null
-  latest_run_id: string | null
-  assessed_at: string | null
-  /** 免于量热测试（低热风险步骤不做量热，等级为空但不算「未评估」） */
-  thermal_waived?: boolean
-  thermal_waive_reason?: string | null
-  notes: string | null
-  created_at: string
-  updated_at: string
-}
+export type SaReactionRead = Schemas['ReactionRead']
 
 /* ------------------------------------------------------------------ 物料 */
 
 /** 物料在反应中的角色，对应后端 sa_materials.role 检查约束 */
-export type SaMaterialRole = 'reactant' | 'product' | 'reagent' | 'solvent' | 'catalyst' | 'impurity'
+export type SaMaterialRole = Schemas['MaterialRead']['role']
 
 export const SA_MATERIAL_ROLE_LABELS: Record<SaMaterialRole, string> = {
   reactant: '反应物',
@@ -149,114 +104,26 @@ export const SA_MATERIAL_ROLE_OPTIONS = (Object.keys(SA_MATERIAL_ROLE_LABELS) as
 }))
 
 /** 物料条目，对应后端 `schemas.MaterialRead` */
-export interface SaMaterialRead {
-  alias: string | null
-  id: string
-  reaction_id: string
-  role: SaMaterialRole
-  name: string
-  cas_number: string | null
-  molecular_formula: string | null
-  molecular_weight: number | null
-  equivalents: number | null
-  mass: number | null
-  is_limiting: boolean
-  sort_order: number
-  /** SMILES（结构式来源） */
-  smiles: string | null
-  /** IUPAC 名称 */
-  iupac_name: string | null
-  /** 结构式缩略图（PNG data URI），无 SMILES 时为空 */
-  structure: string | null
-  /** 命中该物料的法规清单名称 */
-  regulatory_lists: string[]
-  /** 人工备注（系统不再自动写入 SMILES 等痕迹） */
-  notes: string | null
-  /** 该 CAS 是否已有 SDS 文件 */
-  has_sds: boolean
-}
+export type SaMaterialRead = Schemas['MaterialRead']
 
 /** 新增/编辑物料时提交的字段（编辑时全部可选） */
-export interface SaMaterialInput {
-  /** 别名：内部代号等，多个用 / 分隔（投料量提取会一起匹配） */
-  alias?: string | null
-  role: SaMaterialRole
-  name: string
-  cas_number?: string | null
-  molecular_formula?: string | null
-  molecular_weight?: number | null
-  equivalents?: number | null
-  mass?: number | null
-  is_limiting?: boolean
-  sort_order?: number
-  notes?: string | null
-  /** SMILES，用于结构式渲染 */
-  smiles?: string | null
-}
+export type SaMaterialInput = Schemas['MaterialUpdate']
 
 /* ------------------------------------------------------------------ 放热参数 */
 
 /** 热释放八参数，对应后端 `schemas.ThermalParams`（单位见字段注释） */
-export interface SaThermalParams {
-  /** 工艺温度 ℃ */
-  tp?: number | null
-  /** 技术原因最高温度 ℃ */
-  mtt?: number | null
-  /** 合成反应最高温度 ℃ */
-  mtsr?: number | null
-  /** 绝热最大反应速率到达时间 h */
-  tmrad?: number | null
-  /** TMRad = 24h 对应温度 ℃ */
-  td24?: number | null
-  /** 绝热温升 K */
-  delta_tad?: number | null
-  /** 反应放热量 J/g */
-  delta_h?: number | null
-  /** 分解放热量 J/g */
-  decomposition_heat?: number | null
-}
+export type SaThermalParams = Schemas['ThermalParams']
 
 /** 放热研究记录，对应后端 `schemas.ThermalStudyRead` */
-export interface SaThermalStudyRead {
-  id: string
-  reaction_id: string
-  file_name: string | null
-  object_key: string | null
-  file_size: number | null
-  params: SaThermalParams | null
-  source: string
-  study_ref: string | null
-  /** 报告中对应页码（报告表4「评估报告页码」列） */
-  report_page: string | null
-  notes: string | null
-  created_at: string
-}
+export type SaThermalStudyRead = Schemas['ThermalStudyRead']
 
 /* ------------------------------------------------------------------ 投料与三废 */
 
 /** 投料环节风险条目（评估时生成，对应 sa_feeding_risks） */
-export interface SaFeedingRisk {
-  id: string
-  run_id: string
-  reaction_id: string
-  step_desc: string | null
-  risk_level: string | null
-  reason: string | null
-  suggestion: string | null
-  source: string | null
-  sort_order: number
-}
+export type SaFeedingRisk = Schemas['FeedingRiskRead']
 
 /** 三废条目（评估时生成，对应 sa_waste_streams） */
-export interface SaWasteStream {
-  id: string
-  run_id: string
-  waste_type: string | null
-  component: string | null
-  amount: string | null
-  handling: string | null
-  sort_order: number
-}
+export type SaWasteStream = Schemas['WasteStreamRead']
 
 /** 三废类别（后端存的英文枚举）→ 中文名 */
 export const SA_WASTE_TYPE_LABELS: Record<string, string> = {
@@ -279,39 +146,27 @@ export function feedingLevelColor(level: string | null | undefined): string {
 }
 
 /** 反应完整详情：基础字段 + 物料清单 + 放热记录 + 投料/三废 */
-export interface SaReactionDetail extends SaReactionRead {
-  /** 免于量热测试（低热风险步骤可不做量热，但要在报告里说明理由） */
-  thermal_waived?: boolean
-  thermal_waive_reason?: string | null
-  materials: SaMaterialRead[]
-  thermal: SaThermalStudyRead | null
-  feeding_risks: SaFeedingRisk[]
-  waste_streams: SaWasteStream[]
-  /** 最近一次运行状态（succeeded/failed/running）；failed 时页面提示重新评估 */
-  latest_run_status?: string | null
-  latest_run_error?: string | null
-}
+export type SaReactionDetail = Schemas['ReactionDetail']
 
 /* ------------------------------------------------------------------ 研发项目 */
 
 /** 安全评估工作台头部需要的研发项目字段（对应后端 `/research/rd-projects/{id}` 的返回） */
-export interface SaProjectInfo {
-  id: string
-  name: string
-  /** 品种名 */
-  api_name: string | null
-  cas_number: string | null
-  molecular_formula: string | null
-  molecular_weight: number | null
-  project_type: string | null
-  /** 当前阶段编码（如 route_dev） */
-  current_stage: string | null
-  status: string | null
-  priority: string | null
-  notes: string | null
-  start_date: string | null
-  target_filing_date: string | null
-}
+export type SaProjectInfo = Pick<
+  Schemas['RdProjectResponse'],
+  | 'id'
+  | 'name'
+  | 'api_name'
+  | 'cas_number'
+  | 'molecular_formula'
+  | 'molecular_weight'
+  | 'project_type'
+  | 'current_stage'
+  | 'status'
+  | 'priority'
+  | 'notes'
+  | 'start_date'
+  | 'target_filing_date'
+>
 
 /** 研发项目阶段编码的中文名；未登记的阶段直接显示原编码 */
 // 与研发主数据模块（types/research/rd-project.ts 的 STAGE_LABELS）保持同一套编码与措辞，
@@ -349,20 +204,10 @@ export const SA_PRIORITY_LABELS: Record<string, string> = {
 }
 
 /** 在安全评估页新建研发项目时提交的字段（写入研发主数据 research.rd_projects） */
-export interface SaProjectCreateInput {
-  name: string
-  api_name: string
-  cas_number?: string | null
-  notes?: string | null
-}
+export type SaProjectCreateInput = Pick<Schemas['RdProjectCreate'], 'name' | 'api_name' | 'cas_number' | 'notes'>
 
 /** 新增/编辑反应时提交的字段 */
-export interface SaReactionInput {
-  step_no: number
-  step_name: string
-  process_description?: string | null
-  notes?: string | null
-}
+export type SaReactionInput = Pick<Schemas['ReactionCreate'], 'step_no' | 'step_name' | 'process_description' | 'notes'>
 
 /** Server Action 统一返回结构：不让异常穿透到客户端组件 */
 export type SaActionResult = { ok: true; message?: string } | { ok: false; message: string }
@@ -370,7 +215,11 @@ export type SaActionResult = { ok: true; message?: string } | { ok: false; messa
 /* ------------------------------------------------------------------ 附件上传 */
 
 /** 四类附件的类型键，对应后端 `/reactions/{id}/files/{kind}` */
-export type SaFileKind = 'equation' | 'thermal-report' | 'process-description' | 'sds'
+export type SaFileKind = {
+  [P in SafetyFilePaths]: P extends `/api/v1/research/safety-assessment/reactions/{reaction_id}/files/${infer Kind}`
+    ? Kind
+    : never
+}[SafetyFilePaths]
 
 export const SA_FILE_KIND_LABELS: Record<SaFileKind, string> = {
   equation: '化学方程式文件',
@@ -380,46 +229,18 @@ export const SA_FILE_KIND_LABELS: Record<SaFileKind, string> = {
 }
 
 /** 上传接口返回，对应后端 `schemas.SaUploadResult` */
-export type SaUploadResult = components['schemas']['SaUploadResult']
+export type SaUploadResult = Schemas['SaUploadResult']
 
 /* ------------------------------------------------------------------ 法规清单 */
 
 /** 法规清单定义（四类） */
-export interface SaRegulatoryList {
-  id: string
-  /** precursor / explosive_precursor / monitored / hazardous */
-  code: string
-  name: string
-  authority: string | null
-  version: string | null
-  description: string | null
-  is_active: boolean
-  sort_order: number
-  /** 条目数（列表页直接展示） */
-  entry_count?: number
-  /** seed=内置名录 / upload=企业上传 */
-  source?: string
-}
+export type SaRegulatoryList = Schemas['RegulatoryListRead']
 
 /** 清单条目 / 命中记录 */
-export interface SaRegulatoryHit {
-  id: string
-  list_id: string
-  cas_number: string
-  material_name: string
-  matched_item: string
-  category: string | null
-  limit_value: string | null
-  source: string
-}
+export type SaRegulatoryHit = Schemas['RegulatoryHitRead']
 
 /** 清单条目分页 */
-export interface SaRegulatoryHitPage {
-  items: SaRegulatoryHit[]
-  total: number
-  page: number
-  page_size: number
-}
+export type SaRegulatoryHitPage = Schemas['RegulatoryHitPage']
 
 /* ------------------------------------------------------------------ SDS 解析 */
 
@@ -446,29 +267,7 @@ export function normalizeSdsStatus(value: string | null | undefined): SaSdsStatu
 }
 
 /** SDS 文件与解析结果，对应后端 `schemas.SdsFileRead` */
-export interface SaSdsFile {
-  id: string
-  cas_number: string | null
-  file_name: string
-  file_size: number | null
-  object_key: string
-  status: string
-  product_name: string | null
-  signal_word: string | null
-  ghs_codes: string[]
-  hazard_statements: string[]
-  physical_state: string | null
-  is_flammable: boolean | null
-  is_toxic: boolean | null
-  is_corrosive: boolean | null
-  is_explosive: boolean | null
-  flash_point: string | null
-  boiling_point: string | null
-  lel: string | null
-  uel: string | null
-  error: string | null
-  created_at: string
-}
+export type SaSdsFile = Schemas['SdsFileRead']
 
 /* ------------------------------------------------------------ GB/T 42300 五项评级 */
 
@@ -476,34 +275,10 @@ export interface SaSdsFile {
 export type SaGbtRatingKey = 'decomposition' | 'severity' | 'likelihood' | 'matrix' | 'hazard'
 
 /** 单项评级，对应后端 `schemas.GbtRatingItem` */
-export interface SaGbtRatingItem {
-  key: SaGbtRatingKey
-  label: string
-  /** 等级文案，如「1级」「I」；参数不足时为 null */
-  level: string | null
-  /** 等级数值（I 记为 1），供配色与排序使用 */
-  level_index: number | null
-  value: number | null
-  unit: string | null
-  hint: string | null
-  basis: string | null
-  /** 该项评级缺少的参数键 */
-  missing_params: string[]
-}
+export type SaGbtRatingItem = Schemas['GbtRatingItem']
 
 /** 热释放维度的五项评级结果，对应后端 `schemas.GbtThermalResult` */
-export interface SaGbtThermalResult {
-  has_params: boolean
-  params: Record<string, number> | null
-  ratings: SaGbtRatingItem[]
-  /** 由风险矩阵映射的风险色 */
-  risk_grade: SaRiskGrade | null
-  /** MTSR > MTT：存在冲料（二次反应）风险 */
-  mtsr_over_mtt: boolean
-  /** 全部缺失的参数键 */
-  missing: string[]
-  note: string
-}
+export type SaGbtThermalResult = Schemas['GbtThermalResult']
 
 /** 等级 1~5 对应的功能色（1 级最轻 → 5 级最重）；中间档用语义色按比例混出来，保证五档可区分 */
 export const GBT_LEVEL_COLORS: readonly string[] = [
@@ -531,223 +306,37 @@ export function gbtLevelTagColor(levelIndex: number | null): string {
   if (levelIndex == null) return 'default'
   return GBT_LEVEL_TAG_COLORS[Math.min(Math.max(levelIndex, 1), GBT_LEVEL_TAG_COLORS.length) - 1]
 }
-/* ------------------------------------------------------------------ HAZOP */
-
-/** 一个阶段的判断（得分与档位由后端按风险矩阵现算） */
-export interface SaHazopStage {
-  likelihood: number | null
-  severity: string | null
-  score: number | null
-  band: string | null
-}
-
-/** HAZOP 偏差单元格 */
-export interface SaHazopDeviation {
-  id: string
-  node_id: string
-  parameter: string
-  guide_word: string
-  deviation_text: string
-  applicable: boolean
-  causes: string | null
-  consequences: string | null
-  existing_safeguards: string | null
-  recommendation: string | null
-  original: SaHazopStage
-  reduced: SaHazopStage
-  suggested: SaHazopStage
-  edited: boolean
-}
-
-/** HAZOP 节点（一道工序） */
-export interface SaHazopNode {
-  id: string
-  step_index: number
-  operation: string | null
-  design_intent: string | null
-  source_passage: string | null
-  deviations: SaHazopDeviation[]
-}
-
-/** 按档位统计 */
-export interface SaHazopBandStats {
-  very_high: number
-  high: number
-  medium: number
-  low: number
-  unknown: number
-}
-
-/** 整张 HAZOP 网格 */
-export interface SaHazopGrid {
-  nodes: SaHazopNode[]
-  node_count: number
-  deviation_count: number
-  applicable_count: number
-  stats: SaHazopBandStats
-}
-
-/** 人工修订提交体（只传改动的字段） */
-export interface SaHazopDeviationInput {
-  causes?: string | null
-  consequences?: string | null
-  existing_safeguards?: string | null
-  recommendation?: string | null
-  original_likelihood?: number | null
-  original_severity?: string | null
-  reduced_likelihood?: number | null
-  reduced_severity?: string | null
-  suggested_likelihood?: number | null
-  suggested_severity?: string | null
-}
-
-/** 档位 → 标签颜色 */
-export function hazopBandColor(band: string | null | undefined): string {
-  if (band === '很高') return 'red'
-  if (band === '高') return 'volcano'
-  if (band === '中') return 'gold'
-  if (band === '低') return 'green'
-  return 'default'
-}
-
-export const HAZOP_SEVERITIES = ['A', 'B', 'C', 'D', 'E'] as const
-
 /* ------------------------------------------------------------------ 综合评价 */
 
 /** 反应级综合评价：热释放(风险矩阵) 与 HAZOP 取更差 */
-export interface SaOverallRating {
-  reaction_id: string
-  /** low / medium / high / unknown */
-  overall_grade: string
-  heat_grade: string | null
-  hazop_grade: string | null
-  /** 工艺危险度 1~5 级，单独展示，不并入综合等级 */
-  hazard_level: string | null
-  hazop_top_band: string | null
-  hazop_counts: Record<string, number>
-  has_thermal: boolean
-  has_hazop: boolean
-  /** 免于量热测试 */
-  thermal_waived?: boolean
-  hazop_deviations: number
-  note: string
-}
+export type SaOverallRating = Schemas['OverallRatingRead']
 
 /* ------------------------------------------------------------------ 报告模板 */
 
 /** 报告母本信息，对应后端 TemplateFileInfo */
-export interface SaReportTemplate {
-  id: string
-  name: string
-  deliverable_type: string
-  file_name: string | null
-  file_size: number | null
-  file_object_key: string | null
-  updated_at: string | null
-}
+export type SaReportTemplate = Schemas['TemplateFileInfo']
 
 /* ---------------------------------------------------------- 法规清单管理 */
 
 /** 导入校验报告：成功多少、跳过多少、每行原因 */
-export interface SaRegulatoryImportReport {
-  list_id: string | null
-  list_name: string
-  mode: string
-  inserted: number
-  replaced: number
-  skipped_total: number
-  skipped: { row: number; reason: string }[]
-}
+export type SaRegulatoryImportReport = Schemas['RegulatoryImportReportRead']
 
 /** 批量检查结果：反应 × 清单命中矩阵 */
-export interface SaRegulatoryBatchRow {
-  reaction_id: string
-  step_no: number
-  step_name: string
-  counts: Record<string, number>
-  /** 命中组合数（物质 × 清单） */
-  total: number
-  /** 涉及的物质种类数（按 CAS 去重） */
-  cas_count: number
-  details: {
-    materials: string[]
-    cas: string
-    list_id: string
-    list_name: string
-    item: string
-    category: string | null
-    limit: string | null
-  }[]
-}
+export type SaRegulatoryBatchRow = Schemas['RegulatoryBatchRow']
 
-export interface SaRegulatoryBatchResult {
-  lists: { id: string; name: string }[]
-  rows: SaRegulatoryBatchRow[]
-  totals: Record<string, number>
-}
+export type SaRegulatoryBatchResult = Schemas['RegulatoryBatchCheckRead']
 
 /* ---------------------------------------------------------- 历史导出报告 */
 
-export interface SaReportExportItem {
-  id: string
-  /** reaction=单反应报告 / project=项目汇总报告 */
-  scope: string
-  project_id: string
-  reaction_id: string | null
-  step_name: string | null
-  file_name: string
-  object_key: string
-  file_size: number | null
-  template_name: string | null
-  created_at: string
-}
+export type SaReportExportItem = Schemas['ReportExportItem']
 
-export interface SaReportExportPage {
-  items: SaReportExportItem[]
-  total: number
-  page: number
-  page_size: number
-}
+export type SaReportExportPage = Schemas['ReportExportPage']
 
 /** 一条「从工艺描述提取的投料量」建议 */
-export interface SaQuantityProposal {
-  material_id: string
-  name: string
-  role: string
-  current_mass: number | null
-  current_equivalents: number | null
-  mass: number | null
-  equivalents: number | null
-  volume: string | null
-  snippet: string
-  fillable: boolean
-}
+export type SaQuantityProposal = Schemas['QuantityProposalRead']
 
 /** 一组疑似重复的物料 */
-export interface SaDuplicateGroup {
-  key: string
-  cas_number: string | null
-  name: string
-  /** 角色一致说明大概率是真重复；不一致时要人工判断 */
-  same_role: boolean
-  members: {
-    id: string
-    name: string
-    cas_number: string | null
-    role: string
-    role_label: string
-    mass: number | null
-    equivalents: number | null
-  }[]
-}
+export type SaDuplicateGroup = Schemas['DuplicateGroupRead']
 
 /** 批量评估里的一步 */
-export interface SaBatchAssessItem {
-  reaction_id: string
-  step_no: number
-  step_name: string
-  run_id: string | null
-  job_id: string | null
-  reused: boolean
-  error: string | null
-}
+export type SaBatchAssessItem = Schemas['BatchAssessItem']

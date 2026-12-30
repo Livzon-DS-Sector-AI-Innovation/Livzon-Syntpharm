@@ -15,6 +15,11 @@ hazop_nodes / hazop_deviations / hazop_jobs 三张表）：
 
 与原系统的字段差异：主键改为 UUID、补 BaseModel 审计列；原 step_index/run_id
 保留（run_id 记录本次生成批次，便于将来做版本对比）。
+
+跨模块外键：`sa_hazop_*` 表沿用 BaseModel 审计列，`created_by` / `updated_by`
+通过可空、无级联删除的外键引用 `identity.users.id`，仅用于记录操作人。
+该设计见 `docs/adr/0009-reaction-safety-assessment-reuses-rd-project.md`
+「跨模块外键」一节，并按 PR #314 评审记录审批。
 """
 
 from collections.abc import Sequence

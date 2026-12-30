@@ -1801,6 +1801,11 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ),
     ApiBindingDef("research:safety-assessment:read", "GET", "/api/v1/research/safety-assessment/jobs/{run_id}"),
     ApiBindingDef(
+        "research:safety-assessment:read",
+        "GET",
+        "/api/v1/research/safety-assessment/background-jobs/{job_id}",
+    ),
+    ApiBindingDef(
         "research:safety-assessment:read", "GET", "/api/v1/research/safety-assessment/reactions/{reaction_id}/runs"
     ),
     ApiBindingDef("research:safety-assessment:read", "GET", "/api/v1/research/safety-assessment/runs/{run_id}"),

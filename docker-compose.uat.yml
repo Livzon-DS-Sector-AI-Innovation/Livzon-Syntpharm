@@ -6,6 +6,8 @@
 # 以便 backend 的 depends_on 健康检查条件能够解析到 postgres/redis/minio。
 #
 # 日志轮转：口径与基础栈 docker-compose.yml 一致（50M × 3 份）。
+# 修改说明（PR #314）：仅增加容器日志上限，不改服务、端口、网络或数据卷；
+# 2026-12-29 按评审推荐方案获得修改授权，PR 合并前需由部署负责人确认。
 
 x-logging: &default-logging
   driver: json-file

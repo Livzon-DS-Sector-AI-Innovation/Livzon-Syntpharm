@@ -39,6 +39,9 @@ import {
   deleteReactionAction,
   exportProjectReportAction,
 } from '@/actions/research/safety-assessment'
+import { fetchSaBackgroundJob } from '@/lib/api/client/research/safety-assessment'
+import { usePollingJob } from '@/hooks/usePollingJob'
+import { queryKeys } from '@/lib/query/keys'
 import {
   SA_GRADE_LABELS,
   SA_GRADE_TAG_COLORS,
@@ -77,28 +80,64 @@ interface ReactionFormValues {
  * （工艺描述先用文本录入），文件解析在「文件」页签完成。
  */
 export function ProjectReactionsPanel({ project, reactions, canCreate, canDelete }: ProjectReactionsPanelProps) {
-  const [exporting, setExporting] = useState(false)
+  const { message } = useAppError()
+  const router = useRouter()
   const [historyOpen, setHistoryOpen] = useState(false)
   const [batchOpen, setBatchOpen] = useState(false)
+  const [exportJobId, setExportJobId] = useState<string | null>(null)
+  const [exportStartedAt, setExportStartedAt] = useState<number | null>(null)
+  const [exportSubmitting, setExportSubmitting] = useState(false)
+  const handledExportRef = useRef<string | null>(null)
 
-  /** 导出项目报告：后端生成 docx，浏览器经附件代理下载 */
-  async function handleExportProject(layout: 'template' | 'summary' | 'merged' = 'template') {
-    setExporting(true)
-    try {
-      const result = await exportProjectReportAction(project.id, layout)
-      if (!result.ok) {
-        message.error(result.message ?? '操作失败')
+  const exportJob = usePollingJob<{ object_key: string; file_name: string }>({
+    jobId: exportJobId,
+    startedAt: exportStartedAt,
+    queryKey: queryKeys.researchSafetyBackgroundJob('project-report-export', exportJobId),
+    fetchJob: (id) => fetchSaBackgroundJob<{ object_key: string; file_name: string }>(id),
+  })
+
+  useEffect(() => {
+    if (!exportJobId || handledExportRef.current === exportJobId) return
+    if (exportJob.phase === 'done') {
+      handledExportRef.current = exportJobId
+      const result = exportJob.result
+      if (!result) {
+        message.error('导出任务完成但没有返回文件信息')
         return
       }
-      const query = new URLSearchParams({ object_key: result.objectKey, file_name: result.fileName })
+      const query = new URLSearchParams({ object_key: result.object_key, file_name: result.file_name })
       window.open(`/files/safety-assessment?${query.toString()}`, '_blank', 'noopener,noreferrer')
+    } else if (exportJob.phase === 'failed') {
+      handledExportRef.current = exportJobId
+      message.error(`导出项目报告失败：${exportJob.errorMessage ?? '请稍后重试'}`)
+    } else if (exportJob.phase === 'unavailable') {
+      handledExportRef.current = exportJobId
+      message.error('导出任务状态已丢失，请重新导出')
+    } else if (exportJob.phase === 'timeout') {
+      handledExportRef.current = exportJobId
+      message.warning('导出耗时较长，请稍后在历史报告中查看结果')
+    }
+  }, [exportJobId, exportJob.phase, exportJob.result, exportJob.errorMessage, message])
+
+  const exporting = exportSubmitting || exportJob.phase === 'running'
+
+  /** 导出项目报告：提交异步任务，完成后经附件代理下载 */
+  async function handleExportProject(layout: 'template' | 'summary' | 'merged' = 'template') {
+    setExportSubmitting(true)
+    try {
+      const result = await exportProjectReportAction(project.id, layout)
+      if (!result.ok || !result.jobId) {
+        message.error(result.ok ? '未返回任务编号' : result.message ?? '操作失败')
+        return
+      }
+      handledExportRef.current = null
+      setExportJobId(result.jobId)
+      setExportStartedAt(Date.now())
     } finally {
-      setExporting(false)
+      setExportSubmitting(false)
     }
   }
 
-  const { message } = useAppError()
-  const router = useRouter()
   const [rows, setRows] = useState<SaReactionRead[]>(reactions)
   const [open, setOpen] = useState(false)
   const [pending, startTransition] = useTransition()
@@ -235,7 +274,7 @@ export function ProjectReactionsPanel({ project, reactions, canCreate, canDelete
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
         <div>
-          <Typography.Title level={4} style={{ margin: 0 }}>
+          <Typography.Title level={1} style={{ margin: 0, fontSize: 22 }}>
             {project.name}
           </Typography.Title>
           <div style={{ color: 'var(--text-tertiary)', fontSize: 12, marginTop: 4 }}>

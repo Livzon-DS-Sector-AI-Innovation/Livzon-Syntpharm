@@ -33,6 +33,8 @@ logger = logging.getLogger(__name__)
 MODULE = "research"
 #: 放热报告上传后的自动识别任务名
 HEAT_PARSE_JOB = "safety_assessment_heat_report_parse"
+#: 结构文件上传/重新解析任务名
+STRUCTURE_PARSE_JOB = "safety_assessment_equation_parse"
 
 KEY_PREFIX = "safety-assessment"
 
@@ -152,14 +154,37 @@ async def attach_structure_file(
     reaction.equation_object_key = result.object_key
     reaction.equation_format = guess_equation_format(result.file_name)
     reaction.updated_by = user_id
-
-    # 上传即解析：结构文件的价值就在方程式与配平结论，只存不解析等于没上传。
-    # 解析失败不回滚上传（文件已落盘），把原因写进 balance_message 交给人看。
-    parsed = _apply_equation_result(reaction, reaction.equation_format, content, reaction_id)
-    if parsed is not None and parsed.substances:
-        await _sync_materials_from_equation(db, reaction_id, parsed.substances, user_id)
     await db.flush()
-    return result
+    # 先提交再派发后台任务：解析在独立会话里读反应行，只 flush 会读不到。
+    await db.commit()
+
+    async def _runner(job_id: uuid.UUID) -> dict[str, object]:
+        async with async_session_factory() as session:
+            target = await repo.get_reaction(session, reaction_id)
+            if target is None:
+                return {"reaction_id": str(reaction_id), "skipped": True}
+            parsed = _apply_equation_result(target, target.equation_format, content, reaction_id)
+            backfilled = 0
+            if parsed is not None and parsed.substances:
+                backfilled = await _sync_materials_from_equation(session, reaction_id, parsed.substances, user_id)
+            await session.commit()
+            return {
+                "reaction_id": str(reaction_id),
+                "substances": len(parsed.substances) if parsed is not None else 0,
+                "materials_backfilled": backfilled,
+            }
+
+    job_id = await submit_job(STRUCTURE_PARSE_JOB, _runner)
+    logger.info(
+        "safety assessment equation parse submitted",
+        extra={
+            "biz_module": "research",
+            "reaction_id": str(reaction_id),
+            "job_id": str(job_id),
+            "object_key": result.object_key,
+        },
+    )
+    return result.model_copy(update={"job_id": job_id})
 
 
 async def reparse_equation(db: AsyncSession, reaction_id: uuid.UUID, user_id: uuid.UUID | None) -> dict[str, Any]:
@@ -202,6 +227,24 @@ async def reparse_equation(db: AsyncSession, reaction_id: uuid.UUID, user_id: uu
         "substances": len(parsed.substances),
         "materials_backfilled": backfilled,
     }
+
+
+async def submit_reparse_equation(reaction_id: uuid.UUID, user_id: uuid.UUID | None) -> uuid.UUID:
+    """把「重新解析结构文件」提交为后台任务，返回任务 id。"""
+    async with async_session_factory() as session:
+        reaction = await repo.get_reaction(session, reaction_id)
+        if reaction is None:
+            raise AppException(status_code=404, message="反应评估不存在或已删除")
+        if not (reaction.equation_object_key or "").strip():
+            raise AppException(status_code=400, message="该反应还没有上传结构文件，请先在「文件」页签上传")
+
+    async def _runner(job_id: uuid.UUID) -> dict[str, object]:
+        async with async_session_factory() as session:
+            data = await reparse_equation(session, reaction_id, user_id)
+            await session.commit()
+            return data
+
+    return await submit_job(STRUCTURE_PARSE_JOB, _runner)
 
 
 async def _sync_materials_from_equation(

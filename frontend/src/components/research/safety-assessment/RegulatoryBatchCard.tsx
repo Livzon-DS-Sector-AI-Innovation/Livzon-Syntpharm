@@ -22,6 +22,8 @@ interface RegulatoryBatchCardProps {
 
 const ALL = '__all__'
 
+type BatchRow = NonNullable<SaRegulatoryBatchResult['rows']>[number]
+
 export function RegulatoryBatchCard({ projects }: RegulatoryBatchCardProps) {
   const { message } = useAppError()
   const [scope, setScope] = useState<string>(ALL)
@@ -37,8 +39,9 @@ export function RegulatoryBatchCard({ projects }: RegulatoryBatchCardProps) {
         return
       }
       setResult(outcome.result)
-      const hit = outcome.result.rows.filter((row) => row.total > 0).length
-      message.success(`检查完成：${outcome.result.rows.length} 个反应，其中 ${hit} 个命中管制物质`)
+      const rows = outcome.result.rows ?? []
+      const hit = rows.filter((row) => row.total > 0).length
+      message.success(`检查完成：${rows.length} 个反应，其中 ${hit} 个命中管制物质`)
     } finally {
       setRunning(false)
     }
@@ -46,10 +49,12 @@ export function RegulatoryBatchCard({ projects }: RegulatoryBatchCardProps) {
 
   function exportCsv() {
     if (!result) return
-    const header = ['步骤', '反应名称', ...result.lists.map((item) => item.name), '合计']
+    const lists = result.lists ?? []
+    const rows = result.rows ?? []
+    const header = ['步骤', '反应名称', ...lists.map((item) => item.name), '合计']
     const lines = [header.join(',')]
-    for (const row of result.rows) {
-      const counts = result.lists.map((item) => row.counts[item.id] ?? 0)
+    for (const row of rows) {
+      const counts = lists.map((item) => row.counts?.[item.id] ?? 0)
       lines.push([`第${row.step_no}步`, row.step_name, ...counts, row.total].map(csvCell).join(','))
     }
     const blob = new Blob([`\ufeff${lines.join('\n')}`], { type: 'text/csv;charset=utf-8' })
@@ -73,8 +78,8 @@ export function RegulatoryBatchCard({ projects }: RegulatoryBatchCardProps) {
       title: item.name,
       key: item.id,
       width: 120,
-      render: (_: unknown, row: SaRegulatoryBatchResult['rows'][number]) => {
-        const count = row.counts[item.id] ?? 0
+      render: (_: unknown, row: BatchRow) => {
+        const count = row.counts?.[item.id] ?? 0
         if (!count) return <span style={{ color: 'var(--text-quaternary)' }}>—</span>
         return <Tag color="volcano">{count} 种</Tag>
       },
@@ -83,7 +88,7 @@ export function RegulatoryBatchCard({ projects }: RegulatoryBatchCardProps) {
       title: '命中 / 涉及物质',
       dataIndex: 'total',
       width: 130,
-      render: (value: number, row: SaRegulatoryBatchResult['rows'][number]) =>
+      render: (value: number, row: BatchRow) =>
         value ? (
           <span>
             <strong>{value}</strong> 条
@@ -124,23 +129,23 @@ export function RegulatoryBatchCard({ projects }: RegulatoryBatchCardProps) {
             type="info"
             showIcon
             style={{ marginBottom: 12 }}
-            message={`检查范围：${scope === ALL ? '全库' : (projects.find((p) => p.id === scope)?.name ?? scope)} ｜ 反应 ${result.rows.length} 个 ｜ 清单 ${result.lists.length} 份`}
+            message={`检查范围：${scope === ALL ? '全库' : (projects.find((p) => p.id === scope)?.name ?? scope)} ｜ 反应 ${(result.rows ?? []).length} 个 ｜ 清单 ${(result.lists ?? []).length} 份`}
             description="各清单列的数字是该反应命中该清单的物质种类数（同一 CAS 只算一种）；最右列「N 条 / M 种」中，N = 物质×清单 的命中组合数，M = 涉及的物质种类数。命中依据是物料 CAS 号，CAS 缺失的物料不参与比对。"
           />
           <Table
             size="small"
             rowKey="reaction_id"
-            dataSource={result.rows}
+            dataSource={result.rows ?? []}
             columns={columns}
             pagination={false}
             scroll={{ x: 'max-content' }}
             expandable={{
-              rowExpandable: (row) => row.details.length > 0,
+              rowExpandable: (row) => (row.details ?? []).length > 0,
               expandedRowRender: (row) => (
                 <Table
                   size="small"
                   rowKey={(item) => `${item.cas}-${item.list_id}`}
-                  dataSource={row.details}
+                  dataSource={row.details ?? []}
                   pagination={false}
                   columns={[
                     {
