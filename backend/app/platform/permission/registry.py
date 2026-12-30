@@ -118,6 +118,7 @@ PLATFORM_PERMISSIONS: tuple[PermissionDef, ...] = (
 PLATFORM_DOMAIN_LABEL = "平台管理"
 
 RESOURCE_LABELS: dict[str, str] = {
+    "setting": "模块设置",
     # 每个业务模块各有一个 `<module>:module:read`（菜单可见性 + 页面准入），
     # 资源码统一为 "module"，这里叫「模块准入」，避免资源节点显示成重复的模块名或英文码
     "module": "模块准入",
@@ -220,6 +221,7 @@ RESOURCE_LABELS: dict[str, str] = {
     "quality:label-verification": "标签复核",
     "quality:material-report": "原料报告单",
     "quality:problem": "问题管理",
+    "quality:qc-equipment": "QC设备台账",
     "quality:qc-report": "质量检验台账",
     "quality:reagent": "试剂管理",
     "quality:reagent-reminder": "试剂提醒",
@@ -346,8 +348,33 @@ MODULE_ADMIN_PERMISSIONS: tuple[PermissionDef, ...] = tuple(
     for module in BUSINESS_MODULES
 )
 
-# 管理入口码集合：岗位角色不得包含其中任何一项
-ADMIN_ENTRY_CODES: frozenset[str] = frozenset(p.code for p in MODULE_ADMIN_PERMISSIONS)
+# ── 模块设置权限码（每个业务模块自有设置表）────────────────────────
+# 仅模块负责人 / 模块代表内置角色持有，岗位角色不可勾选。
+MODULE_SETTING_PERMISSIONS: tuple[PermissionDef, ...] = tuple(
+    perm
+    for module in BUSINESS_MODULES
+    for perm in (
+        PermissionDef(
+            code=f"{module.code}:setting:read",
+            name=f"{module.name} - 查看模块设置",
+            module=module.code,
+            resource="setting",
+            action="read",
+            description="查看本模块运行时设置、功能模型选择与只读模型目录（仅模块负责人/模块代表内置角色持有）",
+        ),
+        PermissionDef(
+            code=f"{module.code}:setting:update",
+            name=f"{module.name} - 修改模块设置",
+            module=module.code,
+            resource="setting",
+            action="update",
+            description="修改本模块运行时设置、功能模型选择与飞书配置（仅模块负责人/模块代表内置角色持有）",
+        ),
+    )
+)
+
+# 管理入口与模块设置码集合：岗位角色不得包含其中任何一项
+ADMIN_ENTRY_CODES: frozenset[str] = frozenset(p.code for p in (MODULE_ADMIN_PERMISSIONS + MODULE_SETTING_PERMISSIONS))
 
 
 # ── 业务模块细粒度权限码：safety（安全管理）───────────────────
@@ -995,6 +1022,14 @@ QUALITY_PERMISSIONS: tuple[PermissionDef, ...] = (
     PermissionDef("quality:cpv:import", "持续工艺确认(CPV) - 导入", "quality", "cpv", "import"),
     PermissionDef("quality:cpv:read", "持续工艺确认(CPV) - 查看", "quality", "cpv", "read"),
     PermissionDef("quality:cpv:update", "持续工艺验证(CPV) - 编辑", "quality", "cpv", "update"),
+    PermissionDef("quality:qc-equipment:approve", "QC设备台账 - 全局管理", "quality", "qc-equipment", "approve"),
+    PermissionDef("quality:qc-equipment:create", "QC设备台账 - 新增", "quality", "qc-equipment", "create"),
+    PermissionDef("quality:qc-equipment:delete", "QC设备台账 - 删除", "quality", "qc-equipment", "delete"),
+    PermissionDef("quality:qc-equipment:export", "QC设备台账 - 导出", "quality", "qc-equipment", "export"),
+    PermissionDef("quality:qc-equipment:import", "QC设备台账 - 导入", "quality", "qc-equipment", "import"),
+    PermissionDef("quality:qc-equipment:read", "QC设备台账 - 查看", "quality", "qc-equipment", "read"),
+    PermissionDef("quality:qc-equipment:submit", "QC设备台账 - 推送提醒", "quality", "qc-equipment", "submit"),
+    PermissionDef("quality:qc-equipment:update", "QC设备台账 - 编辑", "quality", "qc-equipment", "update"),
     PermissionDef("quality:qc-report:create", "质量检验台账 - 新增", "quality", "qc-report", "create"),
     PermissionDef("quality:qc-report:delete", "质量检验台账 - 删除", "quality", "qc-report", "delete"),
     PermissionDef("quality:qc-report:export", "质量检验台账 - 导出", "quality", "qc-report", "export"),
@@ -1397,6 +1432,7 @@ ALL_PERMISSIONS: tuple[PermissionDef, ...] = (
     PLATFORM_PERMISSIONS
     + BUSINESS_MODULE_PERMISSIONS
     + MODULE_ADMIN_PERMISSIONS
+    + MODULE_SETTING_PERMISSIONS
     + SAFETY_PERMISSIONS
     + RESEARCH_PERMISSIONS
     + WAREHOUSE_PERMISSIONS
@@ -1472,12 +1508,21 @@ ALL_BUILTIN_ROLES: tuple[RoleDef, ...] = PLATFORM_ROLES + MODULE_BUILTIN_ROLES
 # 两者的区别不在权限集合，而在**任命关系**：负责人由系统管理员任命，
 # 代表由本模块负责人任命；模块负责人不能被本模块其他人移除。
 # 权限集合严格限定在本模块内，不夹带任何平台级码：授权页的选人下拉只要求登录。
+def _module_admin_codes_of(module_code: str) -> tuple[str, ...]:
+    """某模块的管理员专属码（入口码 + 模块设置读写码）。"""
+    return (
+        admin_entry_code(module_code),
+        f"{module_code}:setting:read",
+        f"{module_code}:setting:update",
+    )
+
+
 BUILTIN_ROLE_PERMISSIONS: dict[str, tuple[str, ...]] = {
     role_code: codes
     for module in BUSINESS_MODULES
     for role_code, codes in (
-        (f"{module.code}:owner", _business_codes_of(module.code) + (admin_entry_code(module.code),)),
-        (f"{module.code}:delegate", _business_codes_of(module.code) + (admin_entry_code(module.code),)),
+        (f"{module.code}:owner", _business_codes_of(module.code) + _module_admin_codes_of(module.code)),
+        (f"{module.code}:delegate", _business_codes_of(module.code) + _module_admin_codes_of(module.code)),
     )
 }
 
@@ -1522,14 +1567,26 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("platform:llm-config:manage", "POST", "/api/v1/llm/configs"),
     ApiBindingDef("platform:llm-config:manage", "PUT", "/api/v1/llm/configs/{config_id}"),
     ApiBindingDef("platform:llm-config:manage", "DELETE", "/api/v1/llm/configs/{config_id}"),
-    ApiBindingDef("platform:llm-config:manage", "POST", "/api/v1/llm/configs/test"),
-    # 模块运行时配置
-    ApiBindingDef("platform:module-setting:read", "GET", "/api/v1/module-settings"),
-    ApiBindingDef("platform:module-setting:read", "GET", "/api/v1/module-settings/{module}/{key}"),
-    ApiBindingDef("platform:module-setting:manage", "POST", "/api/v1/module-settings"),
-    ApiBindingDef("platform:module-setting:manage", "PUT", "/api/v1/module-settings/batch"),
-    ApiBindingDef("platform:module-setting:manage", "PUT", "/api/v1/module-settings/{module}/{key}"),
-    ApiBindingDef("platform:module-setting:manage", "DELETE", "/api/v1/module-settings/{module}/{key}"),
+    ApiBindingDef("platform:llm-config:manage", "POST", "/api/v1/llm/configs/{config_id}/probe-models"),
+    ApiBindingDef("platform:llm-config:manage", "GET", "/api/v1/llm/configs/{config_id}/references"),
+    # 平台运行时配置（core.platform_settings）
+    ApiBindingDef("platform:config:read", "GET", "/api/v1/platform-settings"),
+    ApiBindingDef("platform:config:read", "GET", "/api/v1/platform-settings/{module}/{key}"),
+    ApiBindingDef("platform:config:manage", "POST", "/api/v1/platform-settings"),
+    ApiBindingDef("platform:config:manage", "PUT", "/api/v1/platform-settings/batch"),
+    ApiBindingDef("platform:config:manage", "PUT", "/api/v1/platform-settings/{module}/{key}"),
+    ApiBindingDef("platform:config:manage", "DELETE", "/api/v1/platform-settings/{module}/{key}"),
+    # 各业务模块自有设置表（13 模块 × 4 路由）
+    *(
+        binding
+        for module in BUSINESS_MODULES
+        for binding in (
+            ApiBindingDef(f"{module.code}:setting:read", "GET", f"/api/v1/{module.code}/settings"),
+            ApiBindingDef(f"{module.code}:setting:read", "GET", f"/api/v1/{module.code}/settings/llm-catalog"),
+            ApiBindingDef(f"{module.code}:setting:update", "PUT", f"/api/v1/{module.code}/settings/batch"),
+            ApiBindingDef(f"{module.code}:setting:update", "PUT", f"/api/v1/{module.code}/settings/{{key}}"),
+        )
+    ),
     # 操作记录
     ApiBindingDef("platform:audit:read", "GET", "/api/v1/audit/logs"),
     # Livzon 助手飞书配置与通讯录同步
@@ -3253,6 +3310,55 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("quality:instrument:approve", "POST", "/api/v1/quality/instrument/{instrument_id}/approve"),
     ApiBindingDef("quality:instrument:create", "POST", "/api/v1/quality/instrument/{instrument_id}/deactivate"),
     ApiBindingDef("quality:instrument:submit", "POST", "/api/v1/quality/instrument/{instrument_id}/submit"),
+    ApiBindingDef("quality:qc-equipment:read", "GET", "/api/v1/quality/qc-equipment/audit-logs"),
+    ApiBindingDef("quality:qc-equipment:read", "GET", "/api/v1/quality/qc-equipment/dashboard"),
+    ApiBindingDef("quality:qc-equipment:read", "GET", "/api/v1/quality/qc-equipment/equipments"),
+    ApiBindingDef("quality:qc-equipment:create", "POST", "/api/v1/quality/qc-equipment/equipments"),
+    ApiBindingDef("quality:qc-equipment:delete", "POST", "/api/v1/quality/qc-equipment/equipments/batch-delete"),
+    ApiBindingDef("quality:qc-equipment:read", "GET", "/api/v1/quality/qc-equipment/equipments/{equipment_id}"),
+    ApiBindingDef("quality:qc-equipment:update", "PUT", "/api/v1/quality/qc-equipment/equipments/{equipment_id}"),
+    ApiBindingDef("quality:qc-equipment:delete", "DELETE", "/api/v1/quality/qc-equipment/equipments/{equipment_id}"),
+    ApiBindingDef(
+        "quality:qc-equipment:read",
+        "POST",
+        "/api/v1/quality/qc-equipment/equipments/{equipment_id}/calibration-record",
+    ),
+    ApiBindingDef(
+        "quality:qc-equipment:approve",
+        "POST",
+        "/api/v1/quality/qc-equipment/equipments/{equipment_id}/reactivate",
+    ),
+    ApiBindingDef(
+        "quality:qc-equipment:read",
+        "POST",
+        "/api/v1/quality/qc-equipment/equipments/{equipment_id}/schedule",
+    ),
+    ApiBindingDef("quality:qc-equipment:export", "POST", "/api/v1/quality/qc-equipment/exports"),
+    ApiBindingDef("quality:qc-equipment:export", "GET", "/api/v1/quality/qc-equipment/exports/{export_id}"),
+    ApiBindingDef("quality:qc-equipment:export", "GET", "/api/v1/quality/qc-equipment/exports/{export_id}/download"),
+    ApiBindingDef("quality:qc-equipment:import", "POST", "/api/v1/quality/qc-equipment/imports/upload"),
+    ApiBindingDef("quality:qc-equipment:import", "GET", "/api/v1/quality/qc-equipment/imports/{batch_id}"),
+    ApiBindingDef("quality:qc-equipment:import", "POST", "/api/v1/quality/qc-equipment/imports/{batch_id}/confirm"),
+    ApiBindingDef(
+        "quality:qc-equipment:import",
+        "GET",
+        "/api/v1/quality/qc-equipment/imports/{batch_id}/failed-export",
+    ),
+    ApiBindingDef("quality:qc-equipment:import", "GET", "/api/v1/quality/qc-equipment/imports/{batch_id}/rows"),
+    ApiBindingDef("quality:qc-equipment:read", "GET", "/api/v1/quality/qc-equipment/locations"),
+    ApiBindingDef("quality:qc-equipment:read", "GET", "/api/v1/quality/qc-equipment/recipients"),
+    ApiBindingDef("quality:qc-equipment:approve", "POST", "/api/v1/quality/qc-equipment/recipients"),
+    ApiBindingDef("quality:qc-equipment:approve", "POST", "/api/v1/quality/qc-equipment/recipients/batch"),
+    ApiBindingDef("quality:qc-equipment:approve", "PUT", "/api/v1/quality/qc-equipment/recipients/{recipient_id}"),
+    ApiBindingDef("quality:qc-equipment:approve", "DELETE", "/api/v1/quality/qc-equipment/recipients/{recipient_id}"),
+    ApiBindingDef("quality:qc-equipment:read", "GET", "/api/v1/quality/qc-equipment/reminders/logs"),
+    ApiBindingDef("quality:qc-equipment:submit", "POST", "/api/v1/quality/qc-equipment/reminders/push"),
+    ApiBindingDef("quality:qc-equipment:read", "GET", "/api/v1/quality/qc-equipment/settings"),
+    ApiBindingDef("quality:qc-equipment:approve", "PUT", "/api/v1/quality/qc-equipment/settings"),
+    ApiBindingDef("quality:qc-equipment:read", "GET", "/api/v1/quality/qc-equipment/template"),
+    ApiBindingDef("quality:qc-equipment:read", "GET", "/api/v1/quality/qc-equipment/view"),
+    ApiBindingDef("quality:qc-equipment:read", "PUT", "/api/v1/quality/qc-equipment/view"),
+    ApiBindingDef("quality:qc-equipment:read", "DELETE", "/api/v1/quality/qc-equipment/view"),
     ApiBindingDef("quality:ipqc:create", "POST", "/api/v1/quality/ipqc/inspections"),
     ApiBindingDef("quality:ipqc:read", "GET", "/api/v1/quality/ipqc/inspections"),
     ApiBindingDef("quality:ipqc:read", "GET", "/api/v1/quality/ipqc/inspections/{inspection_id}"),
@@ -4208,6 +4314,9 @@ EXEMPT_ROUTES: tuple[tuple[str, str], ...] = (
     # 飞书审批完成回调：由飞书服务器发起，不可能携带用户 JWT，
     # 鉴权改为「verification token + 签名校验」（见 hr/api.py 的回调校验）。
     ("POST", "/api/v1/hr/webhook/feishu-approval"),
+    # Livzon 助手飞书交互卡片 HTTP 回调：由飞书服务器发起，不可能携带用户 JWT，
+    # 鉴权改为「Encrypt Key 签名 + Verification Token 校验」（见 identity/api.py）。
+    ("POST", "/api/v1/identity/feishu/card-callback"),
     # 访问记录上报：所有登录用户都会产生页面访问，不挂权限码；
     # 查询与导出在 api_bindings 里挂 platform:audit:read。
     ("POST", "/api/v1/audit/access-events"),

@@ -1,23 +1,17 @@
 'use client'
 
+import { useState } from 'react'
+import { Alert, Button, Empty, Modal, Switch, Tag, Typography } from 'antd'
+import { batchUpdateModuleSettings } from '@/actions/module-settings'
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
-import { useState } from 'react'
-import { Alert,
-  Button,
-  Empty,
-  Modal,
-  Switch,
-  Tag,
-  Typography,
-} from 'antd'
-import { batchUpdateModuleSettings } from '@/actions/module-settings'
 import type { ModuleSetting, ModuleSettingBatchResult } from '@/types/module-settings'
 import { isBoolEnabled, settingGroup, settingTitle } from './runtimeSettingsMeta'
 
 const { Text } = Typography
 
 interface BatchToggleModalProps {
+  moduleCode: string
   settings: ModuleSetting[]
   onClose: () => void
   onSaved: () => void
@@ -25,12 +19,13 @@ interface BatchToggleModalProps {
 
 /**
  * 批量启停布尔配置：一次请求提交所有改动项，失败项逐条返回原因。
- *
- * 只提交被改动的项，避免把没碰的配置也写一遍 updated_by。
- * 组件由父级按需挂载（`{open && <BatchToggleModal/>}`），
- * 因此草稿用 useState 初始化即可，不需要在 effect 里同步 props。
  */
-export default function BatchToggleModal({ settings, onClose, onSaved }: BatchToggleModalProps) {
+export default function BatchToggleModal({
+  moduleCode,
+  settings,
+  onClose,
+  onSaved,
+}: BatchToggleModalProps) {
   const { message } = useAppError()
   const [draft, setDraft] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {}
@@ -51,14 +46,14 @@ export default function BatchToggleModal({ settings, onClose, onSaved }: BatchTo
     }
     setSaving(true)
     try {
-      const result = await batchUpdateModuleSettings({
+      const outcome = await batchUpdateModuleSettings(moduleCode, {
         items: changed.map((setting) => ({
-          module: setting.module,
           key: setting.key,
           value: draft[setting.key] ? 'true' : 'false',
+          clear_secret: false,
         })),
       })
-      setResult(result)
+      setResult(outcome)
       onSaved()
     } catch (error) {
       message.error(formatError(error, '批量保存失败'))
@@ -98,7 +93,7 @@ export default function BatchToggleModal({ settings, onClose, onSaved }: BatchTo
       width="min(720px, calc(100vw - 24px))"
     >
       {result ? (
-        <BatchOutcome result={result} />
+        <BatchOutcome result={result} settings={settings} />
       ) : settings.length === 0 ? (
         <Empty description="本模块没有开关类配置" />
       ) : (
@@ -127,7 +122,9 @@ export default function BatchToggleModal({ settings, onClose, onSaved }: BatchTo
                         </Tag>
                       )}
                     </div>
-                    <div className="truncate font-mono text-[length:var(--fs-caption)] text-[var(--color-steel)]">{setting.key}</div>
+                    <div className="truncate font-mono text-[length:var(--fs-caption)] text-[var(--color-steel)]">
+                      {setting.key}
+                    </div>
                   </div>
                   <Switch
                     checked={value}
@@ -144,7 +141,14 @@ export default function BatchToggleModal({ settings, onClose, onSaved }: BatchTo
 }
 
 /** 批量结果：成功数 + 失败项逐条原因 */
-function BatchOutcome({ result }: { result: ModuleSettingBatchResult }) {
+function BatchOutcome({
+  result,
+  settings,
+}: {
+  result: ModuleSettingBatchResult
+  settings: ModuleSetting[]
+}) {
+  const labelByKey = new Map(settings.map((s) => [s.key, settingTitle(s)]))
   return (
     <>
       <Alert
@@ -152,16 +156,16 @@ function BatchOutcome({ result }: { result: ModuleSettingBatchResult }) {
         showIcon
         title={
           result.failed.length
-            ? `成功 ${result.succeeded.length} 项，失败 ${result.failed.length} 项`
-            : `成功 ${result.succeeded.length} 项`
+            ? `成功 ${result.updated} 项，失败 ${result.failed.length} 项`
+            : `成功 ${result.updated} 项`
         }
         className="mb-3"
       />
       {result.failed.length > 0 && (
         <ul className="max-h-[300px] space-y-1 overflow-auto text-[length:var(--fs-body)]">
           {result.failed.map((item) => (
-            <li key={`${item.module}:${item.key}`}>
-              <Text code>{item.label || item.key}</Text>：{item.reason}
+            <li key={item.key}>
+              <Text code>{labelByKey.get(item.key) || item.key}</Text>：{item.reason}
             </li>
           ))}
         </ul>

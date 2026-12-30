@@ -25,14 +25,21 @@ _settings = get_settings()
 
 
 class EnergyBitableSync:
-    """从飞书多维表格同步能源数据。"""
+    """从飞书多维表格同步能源数据（每次热读 energy.module_settings）。"""
 
     def __init__(self) -> None:
         self.client = FeishuClient()
-        self.app_token = _settings.feishu.energy.app_token
-        self.workshop_table_id = _settings.feishu.energy.workshop_table_id
-        self.monthly_table_id = _settings.feishu.energy.monthly_table_id
+        self.app_token = ""
+        self.workshop_table_id = ""
+        self.monthly_table_id = ""
         self._alias_map: dict[str, str] | None = None
+
+    async def _load_config(self) -> None:
+        from app.shared.module_settings import get_secret_setting, get_setting
+
+        self.app_token = await get_secret_setting("energy", "FEISHU_ENERGY_APP_TOKEN", "")
+        self.workshop_table_id = await get_setting("energy", "FEISHU_ENERGY_WORKSHOP_TABLE_ID", "")
+        self.monthly_table_id = await get_setting("energy", "FEISHU_ENERGY_MONTHLY_TABLE_ID", "")
 
     async def _get_alias_map(self) -> dict[str, str]:
         if self._alias_map is None:
@@ -41,6 +48,7 @@ class EnergyBitableSync:
 
     async def list_tables(self) -> list[dict[str, Any]]:
         """获取多维表格中的所有数据表（自动分页）。"""
+        await self._load_config()
         path = f"/bitable/v1/apps/{self.app_token}/tables"
         all_tables: list[dict[str, Any]] = []
         page_token = None

@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.core.config_api import router as module_settings_router
+from app.core.config_api import router as platform_settings_router
 from app.core.llm.api import router as llm_router
 from app.modules.administration import router as administration_router
 from app.modules.agent import router as agent_router
@@ -36,6 +36,7 @@ from app.modules.quality import (
 )
 from app.modules.quality.ai.logs_api import router as ai_logs_router
 from app.modules.quality.label_verification import router as label_verification_router
+from app.modules.quality.qc_equipment.api import router as qc_equipment_router
 from app.modules.quality.qc_report import router as qc_report_router
 from app.modules.quality.qms.material_report_api import router as material_report_router
 from app.modules.quality.sop_ai import router as sop_ai_router
@@ -53,6 +54,7 @@ from app.platform.audit.api import router as audit_router
 from app.platform.identity.api import (
     auth_router,
     dept_router,
+    feishu_callback_router,
     feishu_config_router,
     login_log_router,
     personnel_router,
@@ -64,6 +66,8 @@ from app.platform.system import router as system_router
 from app.platform.system.menu_api import router as system_menu_router
 from app.platform.system.ops_api import router as system_ops_router
 from app.platform.workbench.api import router as workbench_router
+from app.shared.module_registry import BUSINESS_MODULES
+from app.shared.module_settings.router_factory import create_module_settings_router
 
 api_router = APIRouter()
 
@@ -73,6 +77,7 @@ api_router.include_router(personnel_router, prefix="/identity", tags=["人员名
 api_router.include_router(auth_router, prefix="/identity", tags=["认证"])
 api_router.include_router(sync_router, prefix="/identity", tags=["飞书同步"])
 api_router.include_router(feishu_config_router, prefix="/identity", tags=["Livzon 飞书配置"])
+api_router.include_router(feishu_callback_router, prefix="/identity", tags=["飞书回调"])
 api_router.include_router(login_log_router, prefix="/identity", tags=["登录记录"])
 api_router.include_router(system_router, prefix="/system", tags=["系统"])
 api_router.include_router(system_ops_router, prefix="/system", tags=["系统运维"])
@@ -121,6 +126,7 @@ api_router.include_router(capa_router, prefix="/quality", tags=["质量管理 - 
 api_router.include_router(cpv_router, prefix="/quality", tags=["质量管理 - CPV"])
 # 质量检验台账（检验管理 > 质量检验）
 api_router.include_router(qc_report_router, prefix="/quality/qc-report", tags=["质量管理 - 质量检验"])
+api_router.include_router(qc_equipment_router, prefix="/quality/qc-equipment", tags=["质量管理 - QC设备台账"])
 api_router.include_router(sop_ai_router, prefix="/quality/sop-ai", tags=["SOP AI"])
 api_router.include_router(ai_logs_router, prefix="/quality/ai", tags=["质量管理 - AI 交互日志"])
 api_router.include_router(label_verification_router, prefix="/quality", tags=["质量管理 - 标签复核"])
@@ -170,4 +176,11 @@ api_router.include_router(
 
 api_router.include_router(agent_router, prefix="/agent", tags=["智能体"])
 api_router.include_router(llm_router, tags=["LLM配置"])
-api_router.include_router(module_settings_router, tags=["模块配置"])
+api_router.include_router(platform_settings_router, tags=["平台配置"])
+
+# 全部 13 个业务模块统一挂载 `/api/v1/{module}/settings*`（机制共享、数据归属各自 schema）
+for _biz_module in BUSINESS_MODULES:
+    api_router.include_router(
+        create_module_settings_router(_biz_module.code),
+        prefix=f"/{_biz_module.code}",
+    )

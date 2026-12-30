@@ -103,7 +103,7 @@ class FeishuApprovalClient:
 
     @classmethod
     async def from_session(cls, session: AsyncSession) -> FeishuApprovalClient:
-        """Resolve credentials: hr.system_settings -> settings.feishu.hr -> FeishuAuth(platform)."""
+        """Resolve credentials: hr.module_settings -> FeishuAuth(platform)."""
         try:
             app_id, app_secret = await load_hr_bot_credentials(session)
             if app_id and app_secret:
@@ -114,14 +114,6 @@ class FeishuApprovalClient:
             )
 
         settings = get_settings()
-        hr_creds = settings.feishu.hr.credentials
-        if hr_creds.app_id and hr_creds.app_secret:
-            return cls(
-                app_id=hr_creds.app_id,
-                app_secret=hr_creds.app_secret,
-                credential_source="settings_feishu_hr",
-            )
-
         platform_creds = settings.feishu.platform
         if platform_creds.app_id and platform_creds.app_secret:
             return cls(

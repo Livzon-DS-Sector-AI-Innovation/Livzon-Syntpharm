@@ -28,8 +28,8 @@ from .deviation_flow import HandlerRef
 
 logger = logging.getLogger(__name__)
 
-MODULE = "quality-deviation"
-SETTING_KEY = "NOTIFY"
+MODULE = "quality"
+SETTING_KEY = "DEVIATION_NOTIFY"
 DETAIL_PATH = "/quality/deviation/{ledger_id}"
 #: 详情页审批区锚点（``ReviewCard`` 的 ``id="review"``），点开即定位到待审批操作
 REVIEW_ANCHOR = "#review"
@@ -98,7 +98,7 @@ async def load_notify_settings() -> NotifySettings:
     try:
         payload = json.loads(raw)
     except json.JSONDecodeError:
-        logger.warning("deviation notify setting is not json", extra={"app_module": "quality"})
+        logger.exception("deviation notify setting is not json", extra={"app_module": "quality"})
         return NotifySettings(events={key: True for key in _EVENT_KEYS})
     if not isinstance(payload, dict):
         return NotifySettings(events={key: True for key in _EVENT_KEYS})

@@ -274,16 +274,27 @@ confidence 表示识别置信度（0-1之间）。
         operator: str = "system",
     ) -> dict[str, Any]:
         """AI识别试剂标签图片"""
-        from app.modules.quality.ai.minimax_util import get_vision_util
+        from app.core.llm import LLMFeatureConfigError, llm_client
+        from app.modules.quality.ai import prepare_vision_image_urls
+        from app.shared.module_settings import resolve_feature_llm
 
-        vision_util = get_vision_util()
+        choice = await resolve_feature_llm(
+            "quality",
+            "REAGENT_LABEL_OCR_AI_CONFIG",
+            feature_label="试剂标签识别",
+            expected_type="vision",
+            db=self.session,
+        )
 
-        # 调用MiniMax VL模型识别图片
         ai_response = None
         try:
-            ai_response = await vision_util.recognize_image(
-                image_urls=image_urls,
-                prompt=self.SYSTEM_PROMPT_REAGENT_LABEL,
+            image_data_urls = prepare_vision_image_urls(image_urls)
+            ai_response = await llm_client.chat_vision(
+                text_prompt=self.SYSTEM_PROMPT_REAGENT_LABEL,
+                image_urls=image_data_urls,
+                config_id=choice.config_id,
+                model_name=choice.model_name,
+                feature_name=choice.feature_name,
             )
 
             # 解析AI响应
@@ -358,6 +369,8 @@ confidence 表示识别置信度（0-1之间）。
 
             return result  # type: ignore[no-any-return]
 
+        except LLMFeatureConfigError:
+            raise
         except Exception as e:
             # 保存错误日志
             safe_print(f"[DEBUG] AI识别异常: {str(e)[:100]}")

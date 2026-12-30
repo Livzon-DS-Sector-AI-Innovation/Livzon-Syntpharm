@@ -102,13 +102,22 @@ class BitableClient:
 
 
 class FeishuBitableSync:
-    """Sync HR data to Feishu Bitable."""
+    """Sync HR data to Feishu Bitable (hot-reads `hr.module_settings`)."""
 
     def __init__(self) -> None:
-        self.bitable = BitableClient(app_token=_settings.feishu.hr_bitable.app_token)
-        self.employee_table = _settings.feishu.hr_bitable.employee_table_id
-        self.department_table = _settings.feishu.hr_bitable.department_table_id
-        self.approval_table = _settings.feishu.hr_bitable.approval_table_id
+        self.bitable = BitableClient(app_token="")
+        self.employee_table = ""
+        self.department_table = ""
+        self.approval_table = ""
+
+    async def _refresh_config(self) -> None:
+        from app.shared.module_settings import get_secret_setting, get_setting
+
+        app_token = await get_secret_setting("hr", "FEISHU_BITABLE_APP_TOKEN", "")
+        self.bitable = BitableClient(app_token=app_token)
+        self.employee_table = await get_setting("hr", "FEISHU_BITABLE_EMPLOYEE_TABLE_ID", "")
+        self.department_table = await get_setting("hr", "FEISHU_BITABLE_DEPARTMENT_TABLE_ID", "")
+        self.approval_table = await get_setting("hr", "FEISHU_BITABLE_APPROVAL_TABLE_ID", "")
 
     def _is_enabled(self) -> bool:
         return bool(self.bitable.app_token)
@@ -116,6 +125,7 @@ class FeishuBitableSync:
     # ─── Department ───
 
     async def sync_department_created(self, dept: dict[str, Any]) -> None:
+        await self._refresh_config()
         if not self._is_enabled() or not self.department_table:
             return
         fields = {

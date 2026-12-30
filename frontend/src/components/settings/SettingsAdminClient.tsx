@@ -6,14 +6,14 @@ import { PERM } from '@/lib/permissions/codes'
 import AgentSkillManagementClient from './AgentSkillManagementClient'
 import FeishuSettingsClient from './FeishuSettingsClient'
 import LLMConfigClient from './LLMConfigClient'
+import PlatformSettingsClient from './PlatformSettingsClient'
 import { SettingsPageHeader } from './SettingsPageHeader'
 import { PageContainer } from '@/components/ui'
 
 /**
- * 系统设置：平台级配置（LLM / 飞书 / Livzon Skill）。
+ * 系统设置：平台级配置（LLM 模型目录 / 平台运行参数 / 登录飞书设置 / Livzon Skill）。
  *
- * 用户管理、登录记录、权限管理、系统运维都已拆成左侧独立菜单项，
- * 各自在页面（RSC）里做权限守卫，这里只留平台配置类。
+ * 业务模块自有设置（含 AI 功能模型选择、业务飞书凭证与运行参数）均归属各自模块的「模块配置」页。
  */
 export default function SettingsAdminClient() {
   // 注意：hook 必须写在任何 early return 之前。
@@ -24,7 +24,7 @@ export default function SettingsAdminClient() {
       <PageContainer variant="list">
         <SettingsPageHeader
           title="系统配置"
-          description="统一 LLM 模型配置、飞书设置与 Livzon Skill。用户与权限相关功能见左侧对应菜单。"
+          description="统一维护平台级 LLM 模型目录、平台运行参数与登录飞书设置；业务模块配置请进入对应模块的「模块配置」页。"
         />
         <div className="flex justify-center py-16">
           <Spin />
@@ -33,13 +33,25 @@ export default function SettingsAdminClient() {
     )
   }
 
+  const canReadLlm = can(PERM.llmConfigRead) || can(PERM.configRead)
+  const canReadPlatform = can(PERM.configRead)
+
   const items = [
-    ...(can(PERM.configRead)
+    ...(canReadLlm
       ? [
           {
             key: 'llm',
             label: 'LLM 模型配置',
             children: <LLMConfigClient embedded />,
+          },
+        ]
+      : []),
+    ...(canReadPlatform
+      ? [
+          {
+            key: 'platform-runtime',
+            label: '平台运行参数',
+            children: <PlatformSettingsClient />,
           },
           {
             key: 'feishu',
@@ -47,13 +59,11 @@ export default function SettingsAdminClient() {
             children: <FeishuSettingsClient />,
           },
           {
-            // 待后端接入：后端 agent 模块已在迁移 0035_drop_agent_tables 中下线，
-            // /api/v1/agent/skills 已不存在（进入会 404），故 Tab 置灰且不挂载子组件。
-            // 后端恢复后把 disabled 去掉即可，其余代码不用动。
+            // 待后端接入：/api/v1/agent/skills 暂未恢复，保留置灰占位。
             key: 'agent-skills',
             disabled: true,
             label: (
-              <Tooltip title="功能待后端接入：原 agent 模块已下线，接口恢复后自动开放">
+              <Tooltip title="功能待后端接入：原 agent skill 接口恢复后自动开放">
                 Livzon Skill（待后端接入）
               </Tooltip>
             ),
@@ -67,7 +77,7 @@ export default function SettingsAdminClient() {
     <PageContainer variant="list">
       <SettingsPageHeader
         title="系统配置"
-        description="统一 LLM 模型配置、飞书设置与 Livzon Skill。用户与权限相关功能见左侧对应菜单。"
+        description="统一维护平台级 LLM 模型目录、平台运行参数与登录飞书设置；业务模块配置请进入对应模块的「模块配置」页。"
       />
       <Tabs defaultActiveKey={items[0]?.key} items={items} />
     </PageContainer>

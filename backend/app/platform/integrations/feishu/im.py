@@ -102,14 +102,14 @@ def build_callback_card_content(
     return json.dumps(card, ensure_ascii=False)
 
 
-def build_callback_status_card_content(
+def build_callback_status_card_dict(
     *,
     title: str,
     markdown: str,
     status_text: str,
     header_template: str = "green",
-) -> str:
-    card: dict[str, Any] = {
+) -> dict[str, Any]:
+    return {
         "config": {"wide_screen_mode": True},
         "header": {
             "template": header_template,
@@ -121,7 +121,170 @@ def build_callback_status_card_content(
             {"tag": "markdown", "content": status_text},
         ],
     }
-    return json.dumps(card, ensure_ascii=False)
+
+
+def build_callback_status_card_content(
+    *,
+    title: str,
+    markdown: str,
+    status_text: str,
+    header_template: str = "green",
+) -> str:
+    return json.dumps(
+        build_callback_status_card_dict(
+            title=title,
+            markdown=markdown,
+            status_text=status_text,
+            header_template=header_template,
+        ),
+        ensure_ascii=False,
+    )
+
+
+def build_callback_status_card_v2_dict(
+    *,
+    title: str,
+    markdown: str,
+    status_text: str,
+    header_template: str = "green",
+) -> dict[str, Any]:
+    """构造飞书 Card JSON 2.0 状态回写卡片（供 card.action.trigger 原地刷新使用）."""
+    return {
+        "schema": "2.0",
+        "config": {"update_multi": True},
+        "header": {
+            "template": header_template,
+            "title": {"tag": "plain_text", "content": title},
+        },
+        "body": {
+            "direction": "vertical",
+            "elements": [
+                {"tag": "markdown", "content": markdown},
+                {"tag": "hr"},
+                {"tag": "markdown", "content": status_text},
+            ],
+        },
+    }
+
+
+def build_form_callback_card_dict(
+    *,
+    title: str,
+    markdown: str,
+    action_id: str,
+    action_key: str,
+    submit_label: str = "标记已安排校准",
+    date_field_name: str = "planned_date",
+    date_placeholder: str = "请选择计划校准日期",
+    note_field_name: str = "planned_note",
+    note_placeholder: str = "选填：备注说明（如送检机构/联系人）",
+    form_name: str = "qc_calibration_schedule_form",
+    header_template: str = "orange",
+    detail_url: str | None = None,
+) -> dict[str, Any]:
+    """构造纯飞书 Card JSON 2.0 表单交互卡片（支持卡片内直选日期提交回调并原地刷新）."""
+    form_elements: list[dict[str, Any]] = [
+        {
+            "tag": "date_picker",
+            "name": date_field_name,
+            "required": True,
+            "placeholder": {"tag": "plain_text", "content": date_placeholder},
+        },
+        {
+            "tag": "input",
+            "name": note_field_name,
+            "required": False,
+            "placeholder": {"tag": "plain_text", "content": note_placeholder},
+        },
+        {
+            "tag": "button",
+            "name": "submit_btn",
+            "text": {"tag": "plain_text", "content": submit_label},
+            "type": "primary",
+            "form_action_type": "submit",
+            "behaviors": [
+                {
+                    "type": "callback",
+                    "value": {
+                        "action_id": action_id,
+                        "action_key": action_key,
+                    },
+                }
+            ],
+        },
+    ]
+    body_elements: list[dict[str, Any]] = [
+        {"tag": "markdown", "content": markdown},
+        {"tag": "hr"},
+        {
+            "tag": "form",
+            "name": form_name,
+            "elements": form_elements,
+        },
+    ]
+    if detail_url:
+        body_elements.append(
+            {
+                "tag": "button",
+                "text": {"tag": "plain_text", "content": "打开 QC 设备台账"},
+                "type": "default",
+                "behaviors": [
+                    {
+                        "type": "open_url",
+                        "default_url": detail_url,
+                        "pc_url": "",
+                        "ios_url": "",
+                        "android_url": "",
+                    }
+                ],
+            }
+        )
+    return {
+        "schema": "2.0",
+        "config": {"update_multi": True},
+        "header": {
+            "template": header_template,
+            "title": {"tag": "plain_text", "content": title},
+        },
+        "body": {
+            "direction": "vertical",
+            "elements": body_elements,
+        },
+    }
+
+
+def build_form_callback_card_content(
+    *,
+    title: str,
+    markdown: str,
+    action_id: str,
+    action_key: str,
+    submit_label: str = "标记已安排校准",
+    date_field_name: str = "planned_date",
+    date_placeholder: str = "请选择计划校准日期",
+    note_field_name: str = "planned_note",
+    note_placeholder: str = "选填：备注说明（如送检机构/联系人）",
+    form_name: str = "qc_calibration_schedule_form",
+    header_template: str = "orange",
+    detail_url: str | None = None,
+) -> str:
+    return json.dumps(
+        build_form_callback_card_dict(
+            title=title,
+            markdown=markdown,
+            action_id=action_id,
+            action_key=action_key,
+            submit_label=submit_label,
+            date_field_name=date_field_name,
+            date_placeholder=date_placeholder,
+            note_field_name=note_field_name,
+            note_placeholder=note_placeholder,
+            form_name=form_name,
+            header_template=header_template,
+            detail_url=detail_url,
+        ),
+        ensure_ascii=False,
+    )
 
 
 async def send_feishu_message(

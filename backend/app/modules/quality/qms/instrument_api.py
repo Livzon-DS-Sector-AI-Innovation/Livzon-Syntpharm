@@ -777,8 +777,25 @@ async def post(  # noqa: F811
 4. 确保提取的信息准确无误，符合制药行业GMP管理的严谨要求
 5. 只返回JSON格式，不要有其他文字"""
 
+        from app.core.llm.exceptions import LLMFeatureConfigError
+        from app.shared.module_settings import resolve_feature_llm
+
+        choice = await resolve_feature_llm(
+            "quality",
+            "INSTRUMENT_OCR_AI_CONFIG",
+            feature_label="仪器校准识别",
+            expected_type="vision",
+        )
         try:
-            result = await llm_client.chat_vision(prompt, [image_data_url])
+            result = await llm_client.chat_vision(
+                prompt,
+                [image_data_url],
+                config_id=choice.config_id,
+                model_name=choice.model_name,
+                feature_name=choice.feature_name,
+            )
+        except LLMFeatureConfigError:
+            raise
         except Exception as exc:
             logger.exception("仪器标签识别失败", extra={"biz_module": "quality", "user_id": uid})
             raise RuntimeError("识别失败，请稍后重试") from exc

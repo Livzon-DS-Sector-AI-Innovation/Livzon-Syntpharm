@@ -106,6 +106,17 @@ async def test_generate_ai_analysis_available_at_review_stage(
             "capa_suggestion": "AI CAPA",
         }
 
+    async def fake_resolve(*_args: Any, **_kwargs: Any) -> Any:
+        from app.shared.module_settings import ResolvedLLMChoice
+
+        return ResolvedLLMChoice(
+            config_id="cfg-dev-1",
+            model_name="default",
+            feature_name="偏差台账 AI 分析",
+            config_type="text",
+        )
+
+    monkeypatch.setattr("app.shared.module_settings.resolve_feature_llm", fake_resolve)
     monkeypatch.setattr(llm_client, "chat_json", fake_chat_json)
     investigator = uuid.uuid4()
     row = _row_ledger(status=LedgerStatus.PENDING_QA_REVIEW.value, handler_ids=[investigator])

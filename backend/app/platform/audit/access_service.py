@@ -22,7 +22,6 @@ from fastapi import Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import get_settings
 from app.core.database import async_session_factory
 from app.core.redis import redis_client
 from app.platform.audit.access_models import (
@@ -175,7 +174,7 @@ async def allow_by_rate_limit(user_id: uuid.UUID) -> bool:
         if count == 1:
             await redis_client.expire(key, _RATE_LIMIT_KEY_TTL)
     except Exception:
-        logger.warning("访问记录限流计数失败，降级放行", extra={"biz_module": "audit"})
+        logger.exception("访问记录限流计数失败，降级放行", extra={"biz_module": "audit"})
         return True
     return count <= RATE_LIMIT_PER_MINUTE
 
@@ -269,7 +268,9 @@ async def record_access_event_best_effort(
 
     典型场景：响应已生成、异常即将抛出，用请求 session 写会被回滚，因此必须新开会话。
     """
-    if not get_settings().ACCESS_EVENT_TRACKING_ENABLED:
+    from app.shared.module_settings import get_platform_bool_setting
+
+    if not await get_platform_bool_setting("audit", "ACCESS_EVENT_TRACKING_ENABLED", default=True):
         return
 
     try:

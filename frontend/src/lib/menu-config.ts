@@ -248,6 +248,12 @@ export const moduleMenus: ModuleMenu[] = [
           { key: "instrument-records", label: "校准记录", path: "/quality/instrument/records" },
         ],
       },
+      // ── QC设备台账 ──
+      {
+        key: "qc-equipment",
+        label: "QC设备台账",
+        path: "/quality/qc-equipment",
+      },
       // ── 物料管理 ──
       {
         key: "material-mgmt",
@@ -505,6 +511,7 @@ export const moduleMenus: ModuleMenu[] = [
     children: [
       { key: "agent-overview", label: "能力概览", path: "/agent" },
       { key: "ppt-videos", label: "PPT 配音视频", path: "/agent/ppt-videos" },
+      { key: "agent-settings", label: "模块配置", path: "/agent/settings" },
     ],
   },
 
