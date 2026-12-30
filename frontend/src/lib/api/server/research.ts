@@ -62,6 +62,12 @@ type ProjectPilotStudyCreate = Omit<components['schemas']['RdPilotStudyCreate'],
 type ProjectProcessValidationCreate = Omit<components['schemas']['RdProcessValidationCreate'], 'project_id'>
 type ProjectRegistrationFilingCreate = Omit<components['schemas']['RdRegistrationFilingCreate'], 'project_id'>
 
+/**
+ * 文件上传统一走 apiFetchData：自动注入 auth_token 与客户端上下文头，
+ * 且 apiFetch 已识别 FormData 并跳过 Content-Type（由 fetch 自动设置 boundary）；
+ * apiFetchData 负责拆信封，直接返回业务 data。
+ * 直接裸 fetch 会因缺少鉴权头被后端返回 401。
+ */
 async function postFormData<T>(url: string, formData: FormData): Promise<T> {
   return apiFetchData<T>(url, {
     method: 'POST',
@@ -91,9 +97,26 @@ export async function deleteDeliverable(id: string) {
   })
 }
 
-export async function uploadDeliverableFile(deliverableId: string, formData: FormData) {
-  return postFormData<components['schemas']['DeliverableUploadResult']>(
+type DeliverableUploadResult = components['schemas']['DeliverableUploadResult']
+
+export async function uploadDeliverableFile(
+  deliverableId: string,
+  formData: FormData,
+): Promise<DeliverableUploadResult> {
+  return postFormData<DeliverableUploadResult>(
     `${getApiBaseUrl()}/api/v1/research/rd-stage-deliverables/${deliverableId}/upload`,
+    formData,
+  )
+}
+
+/**
+ * 创建交付物并上传附件（一步到位）。
+ * 用于「创建交付物」弹窗内直接上传 PDF / Word 的场景：
+ * 一次请求完成建记录 + 存附件。
+ */
+export async function createDeliverableWithUpload(formData: FormData): Promise<DeliverableUploadResult> {
+  return postFormData<DeliverableUploadResult>(
+    `${getApiBaseUrl()}/api/v1/research/rd-stage-deliverables/upload`,
     formData,
   )
 }

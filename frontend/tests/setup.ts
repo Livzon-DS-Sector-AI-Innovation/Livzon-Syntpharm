@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup, configure } from '@testing-library/react'
+import { useSyncExternalStore } from 'react'
 import { afterAll, afterEach, beforeAll, vi } from 'vitest'
 import { server } from './mocks/server'
 
@@ -15,8 +16,48 @@ process.env.API_BASE_URL = 'http://localhost:3000'
 
 const testCookies = new Map<string, string>([['auth_token', 'test-auth-token']])
 let testPathname = '/'
-let testSearchParams = new URLSearchParams()
 let testParams: Record<string, string> = {}
+
+// ── URL 变更订阅 ──
+// Next App Router 的 `useSearchParams` 会跟随 `history.replaceState` / `pushState` 同步；
+// 静态 mock 会让「筛选条件回链 URL」的组件读不到自己刚写入的参数
+// （例如列表页回车搜索：输入框改了，但 filters 仍是旧值）。
+// 这里用极简外部 store 复刻「URL 变化 → 订阅者重渲染」这一条链路。
+const urlListeners = new Set<() => void>()
+let urlSnapshot = ''
+
+function readUrlSnapshot(): string {
+  if (typeof window === 'undefined') return ''
+  return `${window.location.pathname}?${window.location.search}`
+}
+
+function notifyUrlListeners(): void {
+  const next = readUrlSnapshot()
+  if (next === urlSnapshot) return
+  urlSnapshot = next
+  urlListeners.forEach((listener) => listener())
+}
+
+function subscribeUrl(listener: () => void): () => void {
+  urlListeners.add(listener)
+  return () => {
+    urlListeners.delete(listener)
+  }
+}
+
+if (typeof window !== 'undefined') {
+  const originalReplaceState = window.history.replaceState.bind(window.history)
+  const originalPushState = window.history.pushState.bind(window.history)
+  window.history.replaceState = (...args: Parameters<History['replaceState']>) => {
+    originalReplaceState(...args)
+    notifyUrlListeners()
+  }
+  window.history.pushState = (...args: Parameters<History['pushState']>) => {
+    originalPushState(...args)
+    notifyUrlListeners()
+  }
+  window.addEventListener('popstate', notifyUrlListeners)
+}
 
 export function setTestCookie(name: string, value: string | null): void {
   if (value === null) {
@@ -32,8 +73,15 @@ export function setTestNavigation(options: {
   params?: Record<string, string>
 }): void {
   if (options.pathname !== undefined) testPathname = options.pathname
-  if (options.search !== undefined) testSearchParams = new URLSearchParams(options.search)
   if (options.params !== undefined) testParams = { ...options.params }
+  // 同步到地址栏：`useSearchParams` 以 window.location 为唯一来源，
+  // 不同步的话「首屏带筛选参数」的用例会读不到参数。
+  if (typeof window !== 'undefined') {
+    const query = options.search ?? window.location.search.replace(/^\?/, '')
+    const pathname = options.pathname ?? window.location.pathname
+    window.history.replaceState(null, '', `${pathname}${query ? `?${query}` : ''}`)
+    urlSnapshot = readUrlSnapshot()
+  }
 }
 
 vi.mock('next/headers', () => ({
@@ -67,7 +115,17 @@ vi.mock('next/navigation', () => ({
     prefetch: vi.fn(),
   }),
   usePathname: () => testPathname,
-  useSearchParams: () => testSearchParams,
+  // 与真实 Next 一致：URL 变化（replaceState / pushState / popstate）时返回新的 searchParams，
+  // 否则「筛选回链 URL」的组件读不到自己刚写入的参数。
+  useSearchParams: () => {
+    const search = useSyncExternalStore(
+      subscribeUrl,
+      () => readUrlSnapshot(),
+      () => readUrlSnapshot(),
+    )
+    const query = search.includes('?') ? search.slice(search.indexOf('?') + 1) : ''
+    return new URLSearchParams(query)
+  },
   useParams: () => testParams,
   useServerInsertedHTML: () => {},
   redirect: (url: string) => {
@@ -174,8 +232,12 @@ afterEach(async () => {
   testCookies.clear()
   testCookies.set('auth_token', 'test-auth-token')
   testPathname = '/'
-  testSearchParams = new URLSearchParams()
   testParams = {}
+  // 复位地址栏与 URL 订阅快照，避免用例之间互相污染
+  if (typeof window !== 'undefined') {
+    window.history.replaceState(null, '', '/')
+    urlSnapshot = readUrlSnapshot()
+  }
 })
 
 afterAll(() => {

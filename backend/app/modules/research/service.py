@@ -631,12 +631,12 @@ STAGE_ORDER = [
 ]
 
 STAGE_NAMES = {
-    "initiation": "立项",
+    "initiation": "立项管理",
     "route_dev": "打通路线",
     "optimization": "工艺优化",
     "pilot": "中试研究",
     "validation": "工艺验证",
-    "filing": "申报资料",
+    "filing": "注册申报",
 }
 
 # 软门条件定义

@@ -30,6 +30,8 @@ export interface CapturedRequest {
   method: string
   pathname: string
   searchParams: URLSearchParams
+  /** 写操作（POST/PUT）的 JSON 请求体，便于断言提交字段 */
+  body?: Record<string, unknown>
 }
 
 export interface RequestRecorder {
@@ -53,6 +55,18 @@ export interface TypedResolverContext {
   url: URL
   params: Record<string, string | readonly string[] | undefined>
   request: Request
+}
+
+/** 读取写操作的 JSON 请求体；非 JSON 或空体返回 undefined。 */
+async function readJsonBody(request: Request): Promise<Record<string, unknown> | undefined> {
+  const raw = await request.text()
+  if (!raw) return undefined
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    return typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : undefined
+  } catch {
+    return undefined
+  }
 }
 
 function toMswPath(openApiPath: string): string {
@@ -97,6 +111,7 @@ export function mockTypedPost<P extends keyof paths>(
       method: request.method,
       pathname: url.pathname,
       searchParams: url.searchParams,
+      body: await readJsonBody(request),
     })
     const body = await resolver({ url, params, request })
     return HttpResponse.json(body as Record<string, unknown>, {
@@ -117,6 +132,7 @@ export function mockTypedPut<P extends keyof paths>(
       method: request.method,
       pathname: url.pathname,
       searchParams: url.searchParams,
+      body: await readJsonBody(request),
     })
     const body = await resolver({ url, params, request })
     return HttpResponse.json(body as Record<string, unknown>, {

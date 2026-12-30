@@ -268,10 +268,13 @@ async def create_rd_project(db: AsyncSession, data: dict[str, Any]) -> RdProject
 
 
 async def update_rd_project(db: AsyncSession, project: RdProject, data: dict[str, Any]) -> RdProject:
-    """更新 RdProject"""
+    """更新 RdProject
+
+    调用方（service）已用 ``exclude_unset=True`` 过滤，dict 中出现的键即为显式提交，
+    因此 ``None`` 表示「清空该字段」，必须写入而不是跳过。
+    """
     for key, value in data.items():
-        if value is not None:
-            setattr(project, key, value)
+        setattr(project, key, value)
     await db.flush()
     await db.refresh(project)
     return project
