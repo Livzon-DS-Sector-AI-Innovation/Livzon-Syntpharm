@@ -124,7 +124,7 @@ describe('hr 培训台账与通知/签到表单页面数据接线（#128）', ()
     })
   })
 
-  it('TrainingNotificationPage (/hr/training/notification)：拉取部门与带 dept URL 参数时自动拉取讲师员工并回填主题', async () => {
+  it('TrainingNotificationPage (/hr/training/notification)：拉取部门并回填 URL 参数主题（培训师走 PersonSelect）', async () => {
     const recorder = createRequestRecorder()
     setTestNavigation({
       search: 'dept=%E8%B4%A8%E9%87%8F%E4%BF%9D%E8%AF%81%E9%83%A8&subject=%E5%81%8F%E5%B7%AE%E8%B0%83%E6%9F%A5%E5%9F%B9%E8%AE%AD&method=%E9%9D%A2%E6%8E%88',
@@ -153,12 +153,9 @@ describe('hr 培训台账与通知/签到表单页面数据接线（#128）', ()
       expect(deptReqs[0].searchParams.get('page_size')).toBe('100')
     })
 
-    await waitFor(() => {
-      const empReqs = recorder.byPath('/api/v1/hr/employees')
-      expect(empReqs).toHaveLength(1)
-      expect(empReqs[0].searchParams.get('department')).toBe('质量保证部')
-      expect(empReqs[0].searchParams.get('page_size')).toBe('200')
-    })
+    // 培训师已改为统一 PersonSelect（不再按部门拉取全量员工下拉）
+    expect(screen.getByText('培训师')).toBeInTheDocument()
+    expect(recorder.byPath('/api/v1/hr/employees')).toHaveLength(0)
   })
 
   it('SignInSheetPage (/hr/training/sign-in)：挂载并发拉取部门列表与员工列表', async () => {

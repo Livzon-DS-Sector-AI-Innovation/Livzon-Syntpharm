@@ -19,6 +19,7 @@ import {
   FileTextOutlined
 } from '@ant-design/icons'
 import { generateOnboardingEvaluation } from '@/actions/hr'
+import PersonSelect from '@/components/common/PersonSelect'
 
 export default function OnboardingEvaluationClient() {
   const { message } = useAppError()
@@ -145,9 +146,10 @@ export default function OnboardingEvaluationClient() {
             <Form.Item
               name="employee_name"
               label="员工姓名"
-              rules={[{ required: true, message: '请填写员工姓名' }]}
+              rules={[{ required: true, message: '请选择员工' }]}
+              getValueFromEvent={(person: { name?: string } | null) => person?.name ?? ''}
             >
-              <Input placeholder="请输入员工姓名" />
+              <PersonSelect placeholder="搜索姓名选择员工" />
             </Form.Item>
 
             <Form.Item name="gender" label="性别">
@@ -268,16 +270,28 @@ export default function OnboardingEvaluationClient() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6">
-            <Form.Item name="dept_manager" label="部门负责人姓名">
-              <Input placeholder="姓名" />
+            <Form.Item
+              name="dept_manager"
+              label="部门负责人姓名"
+              getValueFromEvent={(person: { name?: string } | null) => person?.name ?? ''}
+            >
+              <PersonSelect placeholder="搜索姓名选择部门负责人" />
             </Form.Item>
 
-            <Form.Item name="hr_manager" label="人事行政部负责人姓名">
-              <Input placeholder="姓名" />
+            <Form.Item
+              name="hr_manager"
+              label="人事行政部负责人姓名"
+              getValueFromEvent={(person: { name?: string } | null) => person?.name ?? ''}
+            >
+              <PersonSelect placeholder="搜索姓名选择人事负责人" />
             </Form.Item>
 
-            <Form.Item name="qa_manager" label="质量管理负责人姓名">
-              <Input placeholder="姓名" />
+            <Form.Item
+              name="qa_manager"
+              label="质量管理负责人姓名"
+              getValueFromEvent={(person: { name?: string } | null) => person?.name ?? ''}
+            >
+              <PersonSelect placeholder="搜索姓名选择质量负责人" />
             </Form.Item>
           </div>
 

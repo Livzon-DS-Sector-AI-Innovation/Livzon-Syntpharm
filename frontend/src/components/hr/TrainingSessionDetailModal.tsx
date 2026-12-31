@@ -18,6 +18,7 @@ import {
 import dayjs from 'dayjs'
 import { useQuery } from '@tanstack/react-query'
 import { fetchDepartments, searchEmployees } from '@/lib/api/client/hr'
+import PersonSelect from '@/components/common/PersonSelect'
 import { createTrainingSession, updateTrainingSession, sendTrainingSessionSelectTasksAction } from '@/actions/hr'
 import type { TrainingSessionExtended as TrainingSession, TrainingSessionCreateInput, TrainingSessionUpdateInput } from '@/types/hr'
 
@@ -305,8 +306,12 @@ export default function TrainingSessionDetailModal({
               <Input placeholder="请输入培训地点" />
             </Form.Item>
 
-            <Form.Item name="trainer" label="培训师">
-              <Input placeholder="请输入培训师姓名" />
+            <Form.Item
+              name="trainer"
+              label="培训师"
+              getValueFromEvent={(person: { name?: string } | null) => person?.name ?? ''}
+            >
+              <PersonSelect placeholder="搜索姓名选择培训师" />
             </Form.Item>
 
             <Form.Item name="training_method" label="培训方式">

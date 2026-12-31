@@ -18,6 +18,7 @@ import {Card,
   Statistic,
   Descriptions,
 } from 'antd'
+import PersonSelect from '@/components/common/PersonSelect'
 import {CheckCircleOutlined, ExpandOutlined} from '@ant-design/icons'
 import type { ScaleUpStudy, ScaleUpBatch, DOEExperiment, LabConfirmationStudy } from '@/types/research'
 import { AIFileParser } from './AIFileParser'
@@ -266,8 +267,13 @@ export function ModuleScaleUp({ optimizationId, doeExperiment: _doeExperiment, l
 
                 <Row gutter={16}>
                   <Col span={12}>
-                    <Form.Item name="operator" label="操作人" rules={[{ required: true }]}>
-                      <Input />
+                    <Form.Item
+                      name="operator"
+                      label="操作人"
+                      rules={[{ required: true }]}
+                      getValueFromEvent={(person: { name?: string } | null) => person?.name ?? ''}
+                    >
+                      <PersonSelect placeholder="搜索姓名选择操作人" />
                     </Form.Item>
                   </Col>
                   <Col span={12}>

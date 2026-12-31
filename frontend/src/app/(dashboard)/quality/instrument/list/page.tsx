@@ -26,6 +26,7 @@ import {
   Divider,
   InputNumber,
 } from 'antd'
+import PersonSelect from '@/components/common/PersonSelect'
 import type { TableColumnsType } from 'antd'
 import {
   PlusOutlined,
@@ -655,6 +656,7 @@ export default function InstrumentListPage() {
         location: values.location,
         category: values.category,
         manufacture_date: values.manufacture_date?.format('YYYY-MM-DD'),
+        responsible_id: values.responsible_id,
         responsible_name: values.responsible_name,
         is_active: true,
         remark: values.remark,
@@ -1166,8 +1168,18 @@ export default function InstrumentListPage() {
                     ))}
                   </Select>
                 </Form.Item>
-                <Form.Item name="responsible_name" label="使用负责人">
-                  <Input placeholder="请输入负责人" />
+                <Form.Item
+                  name="responsible_id"
+                  label="使用负责人"
+                  getValueFromEvent={(person: { id: string } | null) => person?.id ?? null}
+                >
+                  <PersonSelect
+                    placeholder="搜索姓名选择负责人"
+                    onChange={(person) => createForm.setFieldsValue({ responsible_name: person?.name ?? '' })}
+                  />
+                </Form.Item>
+                <Form.Item name="responsible_name" hidden>
+                  <Input />
                 </Form.Item>
                 <Form.Item name="manufacture_date" label="出厂日期">
                   <DatePicker style={{ width: '100%' }} />

@@ -67,6 +67,7 @@ import {
   unlockIPQCBatch,
 } from '@/actions/quality'
 import { DataUnavailable } from '@/components/common/DataUnavailable'
+import PersonSelect from '@/components/common/PersonSelect'
 
 const { RangePicker } = DatePicker
 const { Text: _Text } = Typography
@@ -856,8 +857,22 @@ export default function IPQCPage() {
               </Form.Item>
             </Col>
             <Col span={8}>
-              <Form.Item name="inspector_name" label="检验员">
-                <Input placeholder="检验员姓名" />
+              <Form.Item
+                name="inspector_id"
+                label="检验员"
+                getValueFromEvent={(person: { id: string } | null) => person?.id ?? null}
+              >
+                <PersonSelect
+                  placeholder="搜索姓名选择检验员"
+                  label={editingRecord?.inspector_name}
+                  onChange={(person) => {
+                    const f = editingRecord ? editForm : form
+                    f.setFieldsValue({ inspector_name: person?.name ?? '' })
+                  }}
+                />
+              </Form.Item>
+              <Form.Item name="inspector_name" hidden>
+                <Input />
               </Form.Item>
             </Col>
             <Col span={8}>

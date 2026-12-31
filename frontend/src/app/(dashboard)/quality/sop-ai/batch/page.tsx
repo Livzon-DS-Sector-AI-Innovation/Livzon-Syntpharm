@@ -7,7 +7,6 @@ import React, { useState } from 'react'
 import {
   Card,
   Form,
-  Input,
   Button,
   Upload,
   Space,
@@ -25,6 +24,7 @@ import {
   InboxOutlined,
 } from '@ant-design/icons'
 import { batchCheck } from '@/actions/sop-ai'
+import PersonSelect from '@/components/common/PersonSelect'
 import {BatchCheckResult as BatchResultType} from '@/types/sop-ai'
 
 const { Title, Text, Paragraph } = Typography
@@ -148,8 +148,12 @@ export default function SopAiBatchPage(_props: SopAiBatchPageProps) {
             </Dragger>
           </Form.Item>
 
-          <Form.Item label="操作人" name="operator">
-            <Input placeholder="请输入操作人账号" />
+          <Form.Item
+            label="操作人"
+            name="operator"
+            getValueFromEvent={(person: { name?: string } | null) => person?.name ?? ''}
+          >
+            <PersonSelect placeholder="搜索姓名选择操作人" />
           </Form.Item>
 
           <Form.Item>

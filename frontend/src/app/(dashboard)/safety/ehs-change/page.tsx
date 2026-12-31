@@ -24,6 +24,7 @@ import {
   Badge,
   Timeline,
 } from 'antd'
+import PersonSelect from '@/components/common/PersonSelect'
 import {
   PlusOutlined,
   EditOutlined,
@@ -571,8 +572,12 @@ export default function EhsChangePage() {
               <Input placeholder="装置/单元" style={{ width: 160 }} />
             </Form.Item>
           </Space>
-          <Form.Item name="applicant_name" label="申请人">
-            <Input placeholder="申请人姓名" style={{ width: 200 }} />
+          <Form.Item
+            name="applicant_name"
+            label="申请人"
+            getValueFromEvent={(person: { name?: string } | null) => person?.name ?? ''}
+          >
+            <PersonSelect placeholder="搜索姓名选择申请人" />
           </Form.Item>
 
           <Title level={5} className="mb-3 mt-4">变更详情</Title>

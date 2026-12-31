@@ -22,6 +22,7 @@ import {
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { generateTrainingEvaluation } from '@/actions/hr'
+import PersonSelect from '@/components/common/PersonSelect'
 
 export default function TrainingEvaluationClient() {
   const { message } = useAppError()
@@ -273,8 +274,12 @@ export default function TrainingEvaluationClient() {
           </Form.Item>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6">
-            <Form.Item name="organizer" label="培训组织人">
-              <Input placeholder="请输入组织人姓名" />
+            <Form.Item
+              name="organizer"
+              label="培训组织人"
+              getValueFromEvent={(person: { name?: string } | null) => person?.name ?? ''}
+            >
+              <PersonSelect placeholder="搜索姓名选择组织人" />
             </Form.Item>
 
             <Form.Item name="organizer_date" label="组织日期">

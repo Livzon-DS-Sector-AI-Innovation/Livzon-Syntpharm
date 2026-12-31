@@ -54,6 +54,7 @@ import {
   RECTIFICATION_STATUS_OPTIONS,
 } from '@/types/safety'
 import dayjs from 'dayjs'
+import PersonSelect from '@/components/common/PersonSelect'
 
 const { Text } = Typography
 
@@ -531,8 +532,22 @@ export default function SafetyCheckPage() {
           </Row>
           <Row gutter={16}>
             <Col span={12}>
-              <Form.Item name="inspector_name" label="检查人">
-                <Input placeholder="请输入检查人姓名" />
+              <Form.Item
+                name="inspector"
+                label="检查人"
+                getValueFromEvent={(person: { id: string } | null) => person?.id ?? null}
+              >
+                <PersonSelect
+                  placeholder="搜索姓名选择检查人"
+                  label={editingRecord?.inspector_name}
+                  onChange={(person) => {
+                    const f = editingRecord ? editForm : form
+                    f.setFieldsValue({ inspector_name: person?.name ?? '' })
+                  }}
+                />
+              </Form.Item>
+              <Form.Item name="inspector_name" hidden>
+                <Input />
               </Form.Item>
             </Col>
             <Col span={12}>

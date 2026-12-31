@@ -63,6 +63,7 @@ import {
   CERTIFICATE_STATUS_OPTIONS,
 } from '@/types/safety'
 import dayjs from 'dayjs'
+import PersonSelect from '@/components/common/PersonSelect'
 
 export default function TrainingPage() {
   const { message } = useAppError()
@@ -815,8 +816,22 @@ export default function TrainingPage() {
           </Row>
           <Row gutter={16}>
             <Col span={12}>
-              <Form.Item name="trainer_name" label="讲师">
-                <Input placeholder="请输入讲师姓名" />
+              <Form.Item
+                name="trainer"
+                label="讲师"
+                getValueFromEvent={(person: { id: string } | null) => person?.id ?? null}
+              >
+                <PersonSelect
+                  placeholder="搜索姓名选择讲师"
+                  label={editingRecord?.trainer_name}
+                  onChange={(person) => {
+                    const f = editingRecord ? editForm : form
+                    f.setFieldsValue({ trainer_name: person?.name ?? '' })
+                  }}
+                />
+              </Form.Item>
+              <Form.Item name="trainer_name" hidden>
+                <Input />
               </Form.Item>
             </Col>
             <Col span={12}>
@@ -880,11 +895,21 @@ export default function TrainingPage() {
               initialValues={{ attendance: true }}
             >
               <Form.Item
-                name="employee_name"
+                name="employee_id"
                 label="姓名"
-                rules={[{ required: true, message: '请输入姓名' }]}
+                rules={[{ required: true, message: '请选择员工' }]}
+                getValueFromEvent={(person: { id: string } | null) => person?.id ?? null}
               >
-                <Input placeholder="员工姓名" style={{ width: 100 }} />
+                <PersonSelect
+                  placeholder="搜索姓名选择员工"
+                  label={editingRecordItem?.employee_name}
+                  onChange={(person) => {
+                    recordForm.setFieldsValue({ employee_name: person?.name ?? '' })
+                  }}
+                />
+              </Form.Item>
+              <Form.Item name="employee_name" hidden>
+                <Input />
               </Form.Item>
               <Form.Item name="department" label="部门">
                 <Input placeholder="部门" style={{ width: 100 }} />

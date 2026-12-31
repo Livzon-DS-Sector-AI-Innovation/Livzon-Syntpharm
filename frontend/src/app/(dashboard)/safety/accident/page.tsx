@@ -54,6 +54,7 @@ import {
   ACCIDENT_STATUS_OPTIONS,
 } from '@/types/safety'
 import dayjs from 'dayjs'
+import PersonSelect from '@/components/common/PersonSelect'
 
 
 export default function AccidentPage() {
@@ -625,8 +626,22 @@ export default function AccidentPage() {
           </Form.Item>
           <Row gutter={16}>
             <Col span={12}>
-              <Form.Item name="reported_by_name" label="报告人">
-                <Input placeholder="请输入报告人姓名" />
+              <Form.Item
+                name="reported_by"
+                label="报告人"
+                getValueFromEvent={(person: { id: string } | null) => person?.id ?? null}
+              >
+                <PersonSelect
+                  placeholder="搜索姓名选择报告人"
+                  label={editingRecord?.reported_by_name}
+                  onChange={(person) => {
+                    const f = editingRecord ? editForm : form
+                    f.setFieldsValue({ reported_by_name: person?.name ?? '' })
+                  }}
+                />
+              </Form.Item>
+              <Form.Item name="reported_by_name" hidden>
+                <Input />
               </Form.Item>
             </Col>
             <Col span={12}>
