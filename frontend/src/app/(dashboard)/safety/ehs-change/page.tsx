@@ -25,6 +25,7 @@ import {
   Timeline,
 } from 'antd'
 import PersonSelect from '@/components/common/PersonSelect'
+import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
 import {
   PlusOutlined,
   EditOutlined,
@@ -566,7 +567,7 @@ export default function EhsChangePage() {
               <Select options={CHANGE_DURATION_OPTIONS} style={{ width: 140 }} />
             </Form.Item>
             <Form.Item name="department" label="申请部门">
-              <Input placeholder="部门" style={{ width: 140 }} />
+              <DepartmentTreeSelect valueField="name" placeholder="请选择申请部门" />
             </Form.Item>
             <Form.Item name="location_unit" label="所在单元/装置">
               <Input placeholder="装置/单元" style={{ width: 160 }} />

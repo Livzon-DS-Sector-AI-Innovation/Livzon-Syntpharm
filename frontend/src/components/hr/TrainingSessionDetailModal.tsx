@@ -19,6 +19,7 @@ import dayjs from 'dayjs'
 import { useQuery } from '@tanstack/react-query'
 import { fetchDepartments, searchEmployees } from '@/lib/api/client/hr'
 import PersonSelect from '@/components/common/PersonSelect'
+import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
 import { createTrainingSession, updateTrainingSession, sendTrainingSessionSelectTasksAction } from '@/actions/hr'
 import type { TrainingSessionExtended as TrainingSession, TrainingSessionCreateInput, TrainingSessionUpdateInput } from '@/types/hr'
 
@@ -319,7 +320,7 @@ export default function TrainingSessionDetailModal({
             </Form.Item>
 
             <Form.Item name="issuer_department" label="落款部门">
-              <Input placeholder="默认为主办部门" />
+              <DepartmentTreeSelect valueField="name" placeholder="默认为主办部门" />
             </Form.Item>
 
             <Form.Item name="issue_date" label="落款日期">

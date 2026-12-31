@@ -19,6 +19,7 @@ import {
   Col,
   Typography,
 } from 'antd'
+import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
 import type { ColumnsType } from 'antd/es/table'
 import { PlusOutlined, SearchOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -212,7 +213,7 @@ export default function SpecialOpsPersonnelPanel() {
           </Row>
           <Row gutter={16}>
             <Col span={12}>
-              <Form.Item name="department" label="部门"><Input placeholder="部门" /></Form.Item>
+              <Form.Item name="department" label="部门"><DepartmentTreeSelect valueField="name" placeholder="部门" /></Form.Item>
             </Col>
             <Col span={12}>
               <Form.Item name="certificate_type" label="证书类型" rules={[{ required: true }]}>

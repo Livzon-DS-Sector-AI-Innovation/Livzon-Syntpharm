@@ -20,6 +20,7 @@ import {
   Typography,
 } from 'antd'
 import PersonSelect from '@/components/common/PersonSelect'
+import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
 import type { ColumnsType } from 'antd/es/table'
 import {
   PlusOutlined,
@@ -248,7 +249,7 @@ export default function DailyRiskReportPanel() {
       <Row gutter={16}>
         <Col span={12}>
           <Form.Item name="department" label="报备部门">
-            <Input placeholder="请输入报备部门" />
+            <DepartmentTreeSelect valueField="name" placeholder="请选择报备部门" />
           </Form.Item>
         </Col>
         <Col span={12}>

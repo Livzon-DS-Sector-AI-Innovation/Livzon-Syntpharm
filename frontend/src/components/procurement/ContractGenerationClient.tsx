@@ -16,6 +16,7 @@ import {
   Space,
   Tag,
 } from 'antd'
+import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
 import {
   DeleteOutlined,
   DownloadOutlined,
@@ -629,7 +630,7 @@ export function ContractGenerationClient({
                       )}
                       {(category === 'consumables' || category === 'hardware') && (
                         <Form.Item name={[field.name, 'department']} label="部门">
-                          <Input />
+                          <DepartmentTreeSelect valueField="name" placeholder="请选择部门" />
                         </Form.Item>
                       )}
                       <Form.Item

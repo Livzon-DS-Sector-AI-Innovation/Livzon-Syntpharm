@@ -55,6 +55,7 @@ import {
 } from '@/types/safety'
 import dayjs from 'dayjs'
 import PersonSelect from '@/components/common/PersonSelect'
+import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
 
 
 export default function AccidentPage() {
@@ -596,7 +597,7 @@ export default function AccidentPage() {
             </Col>
             <Col span={8}>
               <Form.Item name="department" label="发生部门">
-                <Input placeholder="请输入发生部门" />
+                <DepartmentTreeSelect valueField="name" placeholder="请选择发生部门" />
               </Form.Item>
             </Col>
           </Row>

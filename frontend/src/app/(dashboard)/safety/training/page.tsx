@@ -64,6 +64,7 @@ import {
 } from '@/types/safety'
 import dayjs from 'dayjs'
 import PersonSelect from '@/components/common/PersonSelect'
+import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
 
 export default function TrainingPage() {
   const { message } = useAppError()
@@ -836,7 +837,7 @@ export default function TrainingPage() {
             </Col>
             <Col span={12}>
               <Form.Item name="department" label="培训部门">
-                <Input placeholder="请输入培训部门" />
+                <DepartmentTreeSelect valueField="name" placeholder="请选择培训部门" />
               </Form.Item>
             </Col>
           </Row>
@@ -912,7 +913,7 @@ export default function TrainingPage() {
                 <Input />
               </Form.Item>
               <Form.Item name="department" label="部门">
-                <Input placeholder="部门" style={{ width: 100 }} />
+                <DepartmentTreeSelect valueField="name" placeholder="部门" />
               </Form.Item>
               <Form.Item name="position" label="岗位">
                 <Input placeholder="岗位" style={{ width: 100 }} />
@@ -971,7 +972,7 @@ export default function TrainingPage() {
         >
           <Form form={batchRecordForm} layout="vertical">
             <Form.Item name="department" label="部门">
-              <Input placeholder="统一部门（可选）" />
+              <DepartmentTreeSelect valueField="name" placeholder="统一部门（可选）" allowClear />
             </Form.Item>
             <Form.Item
               name="employee_names"

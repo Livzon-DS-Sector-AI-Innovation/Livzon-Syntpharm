@@ -55,6 +55,7 @@ import {
 } from '@/types/safety'
 import dayjs from 'dayjs'
 import PersonSelect from '@/components/common/PersonSelect'
+import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
 
 const { Text } = Typography
 
@@ -526,7 +527,7 @@ export default function SafetyCheckPage() {
             </Col>
             <Col span={12}>
               <Form.Item name="department" label="检查部门">
-                <Input placeholder="请输入检查部门" />
+                <DepartmentTreeSelect valueField="name" placeholder="请选择检查部门" />
               </Form.Item>
             </Col>
           </Row>
