@@ -449,6 +449,7 @@ export default function AccidentPage() {
 
   return (
     <div className="p-6">
+      <h1 className="sr-only">事故管理</h1>
       <Card
         title="事故管理"
         extra={

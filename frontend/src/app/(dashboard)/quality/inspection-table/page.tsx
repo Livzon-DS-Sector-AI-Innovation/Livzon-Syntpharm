@@ -223,6 +223,7 @@ export default function InspectionTableListPage() {
 
   return (
     <div style={{ padding: 24 }}>
+      <h1 className="sr-only">原料检验数据表</h1>
       <Card
         title="原料检验数据表"
         extra={

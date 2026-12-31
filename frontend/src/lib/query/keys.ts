@@ -55,6 +55,9 @@ export const queryKeys = {
     params.length > 0 ? ['equipment-personnel', ...params] : ['equipment-personnel'],
   equipmentInspectionTasks: (...params: unknown[]): QueryKey =>
     params.length > 0 ? ['equipment-inspection-tasks', ...params] : ['equipment-inspection-tasks'],
+  equipmentWorkOrderMaterials: (workOrderId: string): QueryKey => ['equipment-work-order-materials', workOrderId],
+  equipmentInspectionHistory: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['equipment-inspection-history', ...params] : ['equipment-inspection-history'],
 
   // 研发 · 统计与研究项
   researchStats: ['research-stats'] as QueryKey,
@@ -66,6 +69,10 @@ export const queryKeys = {
         : ['research-tracks', projectId, trackTypeFilter],
   researchTrackDetail: (trackId?: string | null): QueryKey =>
     trackId ? ['track-detail', trackId] : ['track-detail'],
+  rdProjects: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['rd-projects', ...params] : ['rd-projects'],
+  materialReportTemplates: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['material-report-templates', ...params] : ['material-report-templates'],
 
   // 质量 · 静态数据（标准品 / 培养基 / 液相对照品 / 色谱柱 / 贮存条件 / 总览）
   staticDataList: (tabKey?: string, ...params: unknown[]): QueryKey =>

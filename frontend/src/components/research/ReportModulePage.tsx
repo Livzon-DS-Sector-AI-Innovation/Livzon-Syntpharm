@@ -2,37 +2,33 @@
 
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
-import { useState,
-  useEffect } from 'react'
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import {
   Card,
   Select,
   Empty,
 } from 'antd'
 import { fetchRdProjects } from '@/lib/api/client/research/rd-project'
-import { RdProject } from '@/types/research/rd-project'
+import { queryKeys } from '@/lib/query/keys'
 import { ReportPage } from './ReportPage'
 
 export function ReportModulePage() {
   const { message: msgApi } = useAppError()
-  const [projects, setProjects] = useState<RdProject[]>([])
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
 
-  useEffect(() => {
-    const loadProjects = async () => {
-      setLoading(true)
+  const { data: projectsData, isLoading: loading } = useQuery({
+    queryKey: queryKeys.rdProjects(100),
+    queryFn: async () => {
       try {
-        const result = await fetchRdProjects({ page_size: 100 })
-        setProjects(result.items)
+        return await fetchRdProjects({ page_size: 100 })
       } catch (e: unknown) {
         msgApi.error(formatError(e, '加载项目列表失败'))
-      } finally {
-        setLoading(false)
+        throw e
       }
-    }
-    loadProjects()
-  }, [msgApi])
+    },
+  })
+  const projects = projectsData?.items ?? []
 
   return (
     <div>

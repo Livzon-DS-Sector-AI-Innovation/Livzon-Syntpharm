@@ -1,12 +1,5 @@
 'use client'
-import { formatError } from '@/lib/errors'
-
-import { useAppError } from '@/components/common/AppErrorProvider'
-import {
-  useEffect,
-  useCallback,
-  useMemo,
-  useState } from 'react'
+import { useMemo } from 'react'
 import {
   Table,
   DatePicker,
@@ -18,6 +11,8 @@ import dayjs from 'dayjs'
 import { useInspectionStore } from '@/stores/inspection'
 import { fetchInspectionHistory } from '@/lib/api/client/inspection'
 import { fetchPersonnelList } from '@/lib/api/client/equipment-personnel'
+import { queryKeys } from '@/lib/query/keys'
+import { useQuery } from '@tanstack/react-query'
 import { pillSuccess, pillError, pillTab, linkPrimary} from '@/components/equipment/shared/shared-styles'
 import type { InspectionTask, InspectionOverallResult } from '@/types/inspection'
 import type { Personnel } from '@/types/equipment-personnel'
@@ -29,40 +24,38 @@ interface Props {
 }
 
 export function InspectionHistoryTab({ equipments }: Props) {
-  const { message } = useAppError()
   const {
-    historyItems, historyTotal, historyPage, historyPageSize, historyLoading,
+    historyPage, historyPageSize,
     historyDateFrom, historyDateTo, historyEquipmentId, historyResult,
-    setHistoryItems, setHistoryTotal, setHistoryLoading, setHistoryPage, setHistoryPageSize,
+    setHistoryPage, setHistoryPageSize,
     setHistoryDateFrom, setHistoryDateTo, setHistoryEquipmentId, setHistoryResult,
     openHistoryDetail,
   } = useInspectionStore()
 
-  const load = useCallback(async () => {
-    setHistoryLoading(true)
-    try {
-      const res = await fetchInspectionHistory({
+  const { data: historyData, isLoading: historyLoading } = useQuery({
+    queryKey: queryKeys.equipmentInspectionHistory(
+      historyPage, historyPageSize, historyDateFrom, historyDateTo, historyEquipmentId, historyResult,
+    ),
+    queryFn: () =>
+      fetchInspectionHistory({
         date_from: historyDateFrom || undefined,
         date_to: historyDateTo || undefined,
         equipment_id: historyEquipmentId || undefined,
         result: (historyResult as InspectionOverallResult) || undefined,
         page: historyPage, page_size: historyPageSize,
-      })
-      setHistoryItems(res.items)
-      setHistoryTotal(res.total)
-    } catch (err: unknown) {
-      message.error(formatError(err, '加载失败'))
-    } finally { setHistoryLoading(false) }
-  }, [historyDateFrom, historyDateTo, historyEquipmentId, historyResult, historyPage, historyPageSize, setHistoryItems, setHistoryTotal, setHistoryLoading, message])
+      }),
+  })
+  const historyItems = historyData?.items ?? []
+  const historyTotal = historyData?.total ?? 0
 
-  const [personnel, setPersonnel] = useState<Personnel[]>([])
-
-  useEffect(() => { load() }, [load])
-
-  // 加载人员配置列表作为巡检人过滤选项（与 InspectionTaskDrawer 保持一致）
-  useEffect(() => {
-    fetchPersonnelList({}).then(r => setPersonnel(r.items.filter((p: { is_active: boolean }) => p.is_active))).catch(() => {})
-  }, [])
+  const { data: personnelData } = useQuery({
+    queryKey: queryKeys.equipmentPersonnel(),
+    queryFn: () => fetchPersonnelList({}),
+  })
+  const personnel: Personnel[] = useMemo(
+    () => (personnelData?.items ?? []).filter((p) => p.is_active),
+    [personnelData],
+  )
 
   const typeFilters = useMemo(() => [
     { text: '线路巡检', value: '线路巡检' },

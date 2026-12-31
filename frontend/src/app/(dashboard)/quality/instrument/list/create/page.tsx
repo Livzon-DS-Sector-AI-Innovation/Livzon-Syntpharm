@@ -186,6 +186,7 @@ export default function CreateInstrumentPage() {
 
   return (
     <div style={{ padding: 24 }}>
+      <h1 className="sr-only">新增仪器</h1>
       <Card
         title={
           <Space>

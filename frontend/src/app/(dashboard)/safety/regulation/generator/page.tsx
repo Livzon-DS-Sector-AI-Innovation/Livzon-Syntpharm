@@ -39,7 +39,7 @@ export default function SopGeneratorPage() {
     <div style={{ padding: '24px 28px' }}>
       {/* Page Title Header */}
       <div style={{ marginBottom: 24 }}>
-        <h2
+        <h1
           style={{
             fontSize: 22,
             fontWeight: 600,
@@ -50,7 +50,7 @@ export default function SopGeneratorPage() {
           }}
         >
           操规标准化生成
-        </h2>
+        </h1>
         <p style={{ fontSize: 14, color: '#787671', margin: 0, lineHeight: 1.5 }}>
           上传旧版操规初稿 · AI自动分析工艺步骤 · 生成9章标准化安全操作规程
         </p>

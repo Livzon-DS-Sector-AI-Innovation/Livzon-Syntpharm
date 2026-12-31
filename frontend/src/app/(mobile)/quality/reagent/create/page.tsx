@@ -691,7 +691,7 @@ export default function MobileReagentCreatePage() {
         <Button type="text" icon={<LeftOutlined />} onClick={() => router.back()}>
           返回
         </Button>
-        <span style={{ fontSize: '16px', fontWeight: 600 }}>新建试剂</span>
+        <h1 style={{ fontSize: '16px', fontWeight: 600, margin: 0 }}>新建试剂</h1>
         <div style={{ width: '60px' }} />
       </div>
 

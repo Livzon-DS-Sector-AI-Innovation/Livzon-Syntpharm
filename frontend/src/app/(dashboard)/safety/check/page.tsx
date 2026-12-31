@@ -407,6 +407,7 @@ export default function SafetyCheckPage() {
 
   return (
     <div className="p-6">
+      <h1 className="sr-only">安全检查</h1>
       <Card
         title="安全检查"
         extra={

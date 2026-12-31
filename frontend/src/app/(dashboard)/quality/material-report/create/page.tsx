@@ -2,8 +2,10 @@
 import { useAppError } from '@/components/common/AppErrorProvider'
 
 import { formatError } from '@/lib/errors'
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useQuery } from '@tanstack/react-query'
+import { queryKeys } from '@/lib/query/keys'
 import {
   Card,
   Form,
@@ -43,24 +45,23 @@ export default function CreateReportPage() {
   const router = useRouter()
   const [form] = Form.useForm()
   const [loading, setLoading] = useState(false)
-  const [templates, setTemplates] = useState<TemplateListItem[]>([])
+  const { data: templatesData } = useQuery({
+    queryKey: queryKeys.materialReportTemplates(),
+    queryFn: async () => {
+      try {
+        const result = await getTemplates({ is_active: true, page: 1, page_size: 100 })
+        return result.data?.items || []
+      } catch (_error) {
+        message.error('获取模板列表失败')
+        return []
+      }
+    },
+  })
+  const templates: TemplateListItem[] = templatesData ?? []
   const [selectedTemplate, setSelectedTemplate] = useState<TemplateResponse | null>(null)
   const [tableColumns, setTableColumns] = useState<TemplateColumnConfig[]>([])
   const [tableData, setTableData] = useState<TableRow[]>([])
   const [_reportId, setReportId] = useState<string | null>(null)
-
-  // 加载模板列表
-  useEffect(() => {
-    const fetchTemplates = async () => {
-      try {
-        const result = await getTemplates({ is_active: true, page: 1, page_size: 100 })
-        setTemplates(result.data?.items || [])
-      } catch (_error) {
-        message.error('获取模板列表失败')
-      }
-    }
-    void fetchTemplates()
-  }, [message])
 
   // 选择模板后加载字段配置
   const handleTemplateChange = async (templateId: string) => {
@@ -195,6 +196,7 @@ export default function CreateReportPage() {
 
   return (
     <div style={{ padding: 24 }}>
+      <h1 className="sr-only">新建报告单</h1>
       <Card
         title="新建报告单"
         extra={

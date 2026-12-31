@@ -220,6 +220,7 @@ export default function TemplateListPage() {
 
   return (
     <div style={{ padding: 24 }}>
+      <h1 className="sr-only">Word模板管理</h1>
       <Card
         title="Word模板管理"
         extra={

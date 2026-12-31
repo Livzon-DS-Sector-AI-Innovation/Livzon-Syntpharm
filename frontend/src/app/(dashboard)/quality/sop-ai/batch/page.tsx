@@ -114,6 +114,7 @@ export default function SopAiBatchPage(_props: SopAiBatchPageProps) {
 
   return (
     <div className="sop-ai-batch-page">
+      <h1 className="sr-only">批量巡检</h1>
       <Card>
         <Title level={4}>批量巡检</Title>
         <Paragraph type="secondary">

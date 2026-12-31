@@ -36,7 +36,8 @@ import type {
   DeviationInvestigationDraftInput,
   DeviationInvestigationInput,
   DeviationInvestigationSubmitInput,
-  DeviationJobState,
+  DeviationJobActionResult,
+  DeviationLedgerActionResult,
   DeviationLedgerBatchStatusInput,
   DeviationLedgerCreateInput,
   DeviationLedgerDetail,
@@ -693,12 +694,6 @@ export async function updateDocCheckProblem(problemId: string, payload: componen
 
 // ============ 偏差台账 Actions ============
 
-export interface DeviationLedgerActionResult {
-  code: number
-  message: string
-  data: DeviationLedgerDetail | null
-}
-
 /** 新建偏差：成功后刷新看盘与台账两个页面数据 */
 export async function createDeviationLedger(
   input: DeviationLedgerCreateInput,
@@ -746,12 +741,6 @@ export async function updateDeviationLedger(
   input: DeviationLedgerUpdateInput,
 ): Promise<DeviationLedgerActionResult> {
   return runDeviationAction(id, () => QualityServer.fetchUpdateDeviationLedger(id, input), '偏差信息保存失败')
-}
-
-export interface DeviationJobActionResult {
-  code: number
-  message: string
-  data: DeviationJobState | null
 }
 
 /** 提交 AI 分析任务：大模型耗时不可控，接口只返回 job_id，结果由轮询获取 */

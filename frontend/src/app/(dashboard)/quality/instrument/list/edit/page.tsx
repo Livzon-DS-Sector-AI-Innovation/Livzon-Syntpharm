@@ -173,6 +173,7 @@ export default function EditInstrumentPage() {
 
   return (
     <div style={{ padding: 24 }}>
+      <h1 className="sr-only">编辑仪器</h1>
       <Card
         title={
           <Space>

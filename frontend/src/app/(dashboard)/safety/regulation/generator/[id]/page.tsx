@@ -47,6 +47,7 @@ export default function SopDetailPage() {
   if (loading) {
     return (
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '80vh' }}>
+        <h1 className="sr-only">操规生成</h1>
         <Spin size="large" tip="加载操规内容..." />
       </div>
     )
@@ -75,6 +76,7 @@ export default function SopDetailPage() {
       position: 'absolute',
       top: 0, left: 0, right: 0, bottom: 0,
     }}>
+      <h1 className="sr-only">操规生成</h1>
       <SopContentEditor
         key={`${regData.regulationId}-${regData.regulationName}`}
         regulationId={regData.regulationId}
