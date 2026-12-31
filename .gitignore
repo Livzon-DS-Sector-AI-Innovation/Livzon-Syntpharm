@@ -39,6 +39,7 @@ fix-any-types.sh
 fix-any.log
 lint-output.txt
 .env.local
+.local-dev-logs/
 
 # ai files
 # .codebuddy 下的计划与截图属本地数据，不进仓库；skills 需随仓库共享（团队项目级技能）

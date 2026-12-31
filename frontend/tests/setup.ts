@@ -18,6 +18,15 @@ let testPathname = '/'
 let testSearchParams = new URLSearchParams()
 let testParams: Record<string, string> = {}
 
+/** useSearchParams 的订阅者：URL 变化后通知组件重渲染 */
+const searchParamsSubscribers = new Set<(params: URLSearchParams) => void>()
+
+function notifySearchParamsChanged() {
+  for (const listener of [...searchParamsSubscribers]) {
+    listener(testSearchParams)
+  }
+}
+
 export function setTestCookie(name: string, value: string | null): void {
   if (value === null) {
     testCookies.delete(name)
@@ -32,7 +41,10 @@ export function setTestNavigation(options: {
   params?: Record<string, string>
 }): void {
   if (options.pathname !== undefined) testPathname = options.pathname
-  if (options.search !== undefined) testSearchParams = new URLSearchParams(options.search)
+  if (options.search !== undefined) {
+    testSearchParams = new URLSearchParams(options.search)
+    notifySearchParamsChanged()
+  }
   if (options.params !== undefined) testParams = { ...options.params }
 }
 
@@ -57,26 +69,42 @@ vi.mock('next/cache', () => ({
   revalidateTag: vi.fn(),
 }))
 
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({
-    push: vi.fn(),
-    replace: vi.fn(),
-    refresh: vi.fn(),
-    back: vi.fn(),
-    forward: vi.fn(),
-    prefetch: vi.fn(),
-  }),
-  usePathname: () => testPathname,
-  useSearchParams: () => testSearchParams,
-  useParams: () => testParams,
-  useServerInsertedHTML: () => {},
-  redirect: (url: string) => {
-    throw new Error(`NEXT_REDIRECT:${url}`)
-  },
-  notFound: () => {
-    throw new Error('NEXT_NOT_FOUND')
-  },
-}))
+vi.mock('next/navigation', async () => {
+  // useUrlFilterState 用 history.replaceState 写筛选 URL，Next App Router 会把该调用
+  // 同步进 useSearchParams。这里用订阅者复刻同一同步：replaceState 后通知订阅者，
+  // useSearchParams 返回新对象 → 组件重渲染 → 筛选条与地址栏保持一致。
+  const React = await vi.importActual<typeof import('react')>('react')
+  return {
+    useRouter: () => ({
+      push: vi.fn(),
+      replace: vi.fn(),
+      refresh: vi.fn(),
+      back: vi.fn(),
+      forward: vi.fn(),
+      prefetch: vi.fn(),
+    }),
+    usePathname: () => testPathname,
+    useSearchParams: () => {
+      const [params, setParams] = React.useState(testSearchParams)
+      React.useEffect(() => {
+        const listener = (next: URLSearchParams) => setParams(next)
+        searchParamsSubscribers.add(listener)
+        return () => {
+          searchParamsSubscribers.delete(listener)
+        }
+      }, [])
+      return params
+    },
+    useParams: () => testParams,
+    useServerInsertedHTML: () => {},
+    redirect: (url: string) => {
+      throw new Error(`NEXT_REDIRECT:${url}`)
+    },
+    notFound: () => {
+      throw new Error('NEXT_NOT_FOUND')
+    },
+  }
+})
 
 // ── jsdom / Ant Design 浏览器环境 polyfill ──
 
@@ -99,6 +127,22 @@ if (typeof window !== 'undefined') {
 
   const originalGetComputedStyle = window.getComputedStyle.bind(window)
   window.getComputedStyle = (elt: Element, _pseudoElt?: string | null) => originalGetComputedStyle(elt)
+
+  // useUrlFilterState 用 history.replaceState 写筛选 URL，Next App Router 会把它
+  // 同步进 useSearchParams。测试里 next/navigation 已被 mock 成静态 searchParams，
+  // 这里复刻同一同步，否则「地址栏已变、筛选条未变」会漂移。
+  const originalReplaceState = window.history.replaceState.bind(window.history)
+  window.history.replaceState = ((
+    state: unknown,
+    title: string,
+    url?: string | URL | null,
+  ) => {
+    const href = url == null ? '' : String(url)
+    const queryIndex = href.indexOf('?')
+    testSearchParams = new URLSearchParams(queryIndex >= 0 ? href.slice(queryIndex + 1) : '')
+    notifySearchParamsChanged()
+    return originalReplaceState(state, title, url)
+  }) as typeof window.history.replaceState
 }
 
 class MockResizeObserver implements ResizeObserver {

@@ -28,15 +28,34 @@ export type StageTransitionCheck = components['schemas']['StageTransitionCheckRe
 export type StageTransitionResult = components['schemas']['StageTransitionResult']
 
 export const STAGE_LABELS: Record<RdProjectStage, string> = {
-  initiation: '立项',
+  initiation: '立项管理',
   route_dev: '打通路线',
   optimization: '工艺优化',
   pilot: '中试研究',
   validation: '工艺验证',
-  filing: '申报资料',
+  filing: '注册申报',
 }
 
 export const STAGE_ORDER: RdProjectStage[] = ['initiation', 'route_dev', 'optimization', 'pilot', 'validation', 'filing']
+
+/** 研发阶段选项（表单下拉与列表筛选共用，取值域与后端 current_stage 一致） */
+export const STAGE_OPTIONS: { value: RdProjectStage; label: string }[] = STAGE_ORDER.map((value) => ({
+  value,
+  label: STAGE_LABELS[value],
+}))
+
+export const STATUS_LABELS: Record<RdProjectStatus, string> = {
+  initiation: '未启动',
+  active: '进行中',
+  completed: '已完成',
+  on_hold: '已暂停',
+  terminated: '已终止',
+}
+
+/** 项目状态选项（表单下拉与列表筛选共用，取值域与后端 RdProjectStatus 一致） */
+export const STATUS_OPTIONS: { value: RdProjectStatus; label: string }[] = (
+  ['initiation', 'active', 'completed', 'on_hold', 'terminated'] as RdProjectStatus[]
+).map((value) => ({ value, label: STATUS_LABELS[value] }))
 
 export const TRACK_TYPE_LABELS: Record<RdTrackType, string> = {
   impurity: '杂质研究',

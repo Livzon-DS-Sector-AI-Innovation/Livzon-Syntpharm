@@ -21,7 +21,7 @@ import {
 import { ArrowRightOutlined, PlusOutlined } from '@ant-design/icons'
 import {
   RdProject, RdProjectStage,
-  STAGE_LABELS, STAGE_ORDER,
+  STAGE_LABELS, STAGE_ORDER, STATUS_LABELS,
 } from '@/types/research/rd-project'
 import {fetchMilestones, fetchStages, } from '@/lib/api/client/research/rd-project'
 import { ProcessValidationPage } from './ProcessValidationPage'
@@ -29,7 +29,7 @@ import { RegistrationFilingPage } from './RegistrationFilingPage'
 import { StageDeliverablesTab } from './StageDeliverablesTab'
 import dayjs from 'dayjs'
 import {createMilestone, doTransition} from '@/actions/research/rd-project'
-import { PermissionGate } from '@/components/auth'
+import { PermissionGate } from '@/components/auth/PermissionGate'
 import { PERM } from '@/lib/permissions/codes'
 
 interface Props { project: RdProject }
@@ -139,7 +139,7 @@ export function ProjectDetailPage({ project }: Props) {
               <Tag style={{ color: stageCfg.color, background: stageCfg.bg, border: 'none', fontWeight: 600 }}>{STAGE_LABELS[project.current_stage as keyof typeof STAGE_LABELS] || project.current_stage}</Tag>
             </Descriptions.Item>
             <Descriptions.Item label="状态">
-              <Tag style={{ color: statusCfg.color, background: statusCfg.bg, border: 'none' }}>{project.status}</Tag>
+              <Tag style={{ color: statusCfg.color, background: statusCfg.bg, border: 'none' }}>{STATUS_LABELS[project.status as keyof typeof STATUS_LABELS] || project.status}</Tag>
             </Descriptions.Item>
             <Descriptions.Item label="总体进度">{project.overall_progress != null ? `${project.overall_progress}%` : '-'}</Descriptions.Item>
             <Descriptions.Item label="开始日期">{project.start_date || '-'}</Descriptions.Item>

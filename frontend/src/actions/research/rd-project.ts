@@ -11,7 +11,6 @@ import {
 } from '@/lib/validation/schemas'
 
 import {
-  RdProject,
   RdMilestone,
   RdStageRecord,
   RdResearchTrack,
@@ -55,6 +54,8 @@ import {
   fetchResearchJob as fetchResearchJobApi,
 } from '@/lib/api/server/research'
 
+type RdProjectCreateInput = components['schemas']['RdProjectCreate']
+type RdProjectUpdateInput = components['schemas']['RdProjectUpdate']
 type RdExperimentLogCreate = Omit<components['schemas']['RdExperimentLogCreate'], 'project_id'>
 type RdExperimentLogUpdate = components['schemas']['RdExperimentLogUpdate']
 type RdReportCreate = Omit<components['schemas']['RdReportCreate'], 'project_id'>
@@ -67,13 +68,13 @@ type RdRegistrationFilingCreate = Omit<components['schemas']['RdRegistrationFili
 type RdRegistrationFilingUpdate = components['schemas']['RdRegistrationFilingUpdate']
 
 // Projects
-export async function createRdProject(data: Partial<RdProject>) {
+export async function createRdProject(data: RdProjectCreateInput) {
   const result = await createRdProjectApi(data)
   revalidatePath('/research')
   return result
 }
 
-export async function updateRdProject(id: string, data: Partial<RdProject>) {
+export async function updateRdProject(id: string, data: RdProjectUpdateInput) {
   const result = await updateRdProjectApi(id, data)
   revalidatePath('/research')
   return result

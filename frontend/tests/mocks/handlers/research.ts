@@ -1,6 +1,6 @@
-import type { HttpHandler } from 'msw'
+import { http, HttpResponse, type HttpHandler } from 'msw'
 import type { components } from '@/types/generated/schema'
-import { mockTypedGet, type RequestRecorder } from '../../utils/typed-msw'
+import { mockTypedGet, mockTypedPost, mockTypedPut, type RequestRecorder } from '../../utils/typed-msw'
 import { createSharedAuthHandlers, type SharedAuthOptions } from './shared'
 
 export type StatsOverviewSchema = components['schemas']['StatsOverviewResponse']
@@ -759,6 +759,50 @@ export interface ResearchHandlerOptions {
   pilotWorkflowDetail?: PilotWorkflowSchema
 }
 
+/**
+ * 阶段交付物附件上传 handlers（multipart/form-data 不走 JSON 类型化 helper）。
+ * 同时记录请求，便于数据接线测试断言 FormData 字段与上传路径。
+ */
+function uploadHandlers(recorder?: RequestRecorder): HttpHandler[] {
+  return [
+    http.post('/api/v1/research/rd-stage-deliverables/upload', ({ request }) => {
+      const url = new URL(request.url)
+      recorder?.requests.push({
+        method: request.method,
+        pathname: url.pathname,
+        searchParams: url.searchParams,
+      })
+      return HttpResponse.json({
+        code: 200,
+        message: 'success',
+        data: {
+          file_url: '/api/v1/research/rd-stage-deliverables/deliverable-1/download',
+          file_name: 'upload.pdf',
+          file_size: 0,
+          deliverable_id: 'deliverable-1',
+        },
+      })
+    }),
+    http.post('/api/v1/research/rd-stage-deliverables/:deliverable_id/upload', ({ request, params }) => {
+      const url = new URL(request.url)
+      recorder?.requests.push({
+        method: request.method,
+        pathname: url.pathname,
+        searchParams: url.searchParams,
+      })
+      return HttpResponse.json({
+        code: 200,
+        message: 'success',
+        data: {
+          file_url: `/api/v1/research/rd-stage-deliverables/${params.deliverable_id}/download`,
+          file_name: 'upload.docx',
+          file_size: 0,
+        },
+      })
+    }),
+  ]
+}
+
 /** 研发管理（research）类型化 MSW handlers（全部基于 `@/types/generated/schema`）。 */
 export function createResearchHandlers(
   recorder?: RequestRecorder,
@@ -909,6 +953,17 @@ export function createResearchHandlers(
       () => ({ code: 200, message: 'success', data: rdProjectDetail }),
       recorder,
     ),
+    // 新建 / 更新研发项目：写操作的请求体由 recorder 捕获，用于断言提交字段（如 status）
+    mockTypedPost(
+      '/api/v1/research/rd-projects',
+      () => ({ code: 200, message: '创建成功', data: rdProjectDetail }),
+      recorder,
+    ),
+    mockTypedPut(
+      '/api/v1/research/rd-projects/{project_id}',
+      () => ({ code: 200, message: '更新成功', data: rdProjectDetail }),
+      recorder,
+    ),
     mockTypedGet(
       '/api/v1/research/projects/{project_id}/milestones',
       () => ({ code: 200, message: 'success', data: milestones }),
@@ -949,6 +1004,8 @@ export function createResearchHandlers(
       () => ({ code: 200, message: 'success', data: filings }),
       recorder,
     ),
+    // 阶段交付物附件上传（一步创建上传 / 覆盖上传）
+    ...uploadHandlers(recorder),
     mockTypedGet(
       '/api/v1/research/rd-stage-deliverables',
       ({ url }) => ({
