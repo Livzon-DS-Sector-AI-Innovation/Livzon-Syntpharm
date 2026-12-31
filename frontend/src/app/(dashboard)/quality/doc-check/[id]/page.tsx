@@ -45,6 +45,7 @@ import {
   CheckItemType,
 } from '@/types/doc-check'
 import { confirmDocCheckRecord, updateDocCheckProblem } from '@/actions/quality'
+import { fetchDocCheckDetail, fetchDocCheckExportUrl } from '@/lib/api/client/quality-doc-check'
 
 // 风险颜色映射
 const RISK_COLORS: Record<RiskLevel, string> = {
@@ -98,16 +99,13 @@ export default function DocCheckDetailPage({ params }: PageProps) {
   const { data: checkDetail, isLoading: loading, refetch: loadDetail } = useQuery({
     queryKey: ['doc-check-detail', resolvedParams.id],
     queryFn: async () => {
-      const response = await fetch(
-        `/api/v1/quality/records/${resolvedParams.id}`
-      )
-      const data = await response.json()
-
-      if (data.code === 200) {
-        return data.data as CheckMainDetail
+      try {
+        const data = await fetchDocCheckDetail(resolvedParams.id)
+        return data as CheckMainDetail | null
+      } catch (error) {
+        message.error(formatError(error, '加载详情失败'))
+        return null
       }
-      message.error(formatError({ message: data.message }, '加载详情失败'))
-      return null
     },
   })
 
@@ -151,20 +149,11 @@ export default function DocCheckDetailPage({ params }: PageProps) {
     try {
       message.loading({ content: '正在生成报告...', key: 'export' })
 
-      const response = await fetch(
-        `/api/v1/quality/export/${checkDetail.id}?format=pdf`
-      )
-
-      const data = await response.json()
-
-      if (data.code === 200) {
-        window.open(data.data.download_url, '_blank')
-        message.success({ content: '报告生成成功', key: 'export' })
-      } else {
-        message.error({ content: data.message || '生成失败', key: 'export' })
-      }
-    } catch (_error) {
-      message.error({ content: '生成失败', key: 'export' })
+      const data = await fetchDocCheckExportUrl(checkDetail.id, 'pdf')
+      window.open(data.download_url, '_blank')
+      message.success({ content: '报告生成成功', key: 'export' })
+    } catch (error) {
+      message.error({ content: formatError(error, '生成失败'), key: 'export' })
     }
   }
 

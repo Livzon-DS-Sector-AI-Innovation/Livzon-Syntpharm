@@ -28,7 +28,7 @@ interface Props {
 export function InspectionRoutesTab({ templates: _templates, equipments: _equipments }: Props) {
   const { message, modal } = useAppError()
   const {
-    routes, routesTotal, routesPage, routesPageSize, routesLoading, routesKeyword, routesRefreshKey: _routesRefreshKey,
+    routes, routesTotal, routesPage, routesPageSize, routesLoading, routesKeyword, routesRefreshKey,
     setRoutes, setRoutesTotal, setRoutesLoading, setRoutesPage, setRoutesPageSize, setRoutesKeyword,
     openRouteDrawer, openRouteEquipmentDrawer, openScheduleDrawer,
   } = useInspectionStore()
@@ -46,7 +46,8 @@ export function InspectionRoutesTab({ templates: _templates, equipments: _equipm
     } finally { setRoutesLoading(false) }
   }, [routesKeyword, routesPage, routesPageSize, setRoutes, setRoutesTotal, setRoutesLoading, message])
 
-  useEffect(() => { load() }, [load])
+  // routesRefreshKey 在路线新建/编辑/保存设备配置后递增，依赖它才会重新取数
+  useEffect(() => { load() }, [load, routesRefreshKey])
 
   const handleDelete = useCallback((r: InspectionRoute) => {
     modal.confirm({

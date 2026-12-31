@@ -24,7 +24,7 @@ import {
   DELIVERABLE_STATUS_LABELS,
 } from '@/types/research/rd-project'
 import { createDeliverable } from '@/actions/research/deliverables'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { PERM } from '@/lib/permissions/codes'
 
 interface Props {

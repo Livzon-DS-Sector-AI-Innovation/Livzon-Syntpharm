@@ -24,6 +24,8 @@ import {
   Badge,
   Timeline,
 } from 'antd'
+import PersonSelect from '@/components/common/PersonSelect'
+import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
 import {
   PlusOutlined,
   EditOutlined,
@@ -565,14 +567,18 @@ export default function EhsChangePage() {
               <Select options={CHANGE_DURATION_OPTIONS} style={{ width: 140 }} />
             </Form.Item>
             <Form.Item name="department" label="申请部门">
-              <Input placeholder="部门" style={{ width: 140 }} />
+              <DepartmentTreeSelect valueField="name" placeholder="请选择申请部门" />
             </Form.Item>
             <Form.Item name="location_unit" label="所在单元/装置">
               <Input placeholder="装置/单元" style={{ width: 160 }} />
             </Form.Item>
           </Space>
-          <Form.Item name="applicant_name" label="申请人">
-            <Input placeholder="申请人姓名" style={{ width: 200 }} />
+          <Form.Item
+            name="applicant_name"
+            label="申请人"
+            getValueFromEvent={(person: { name?: string } | null) => person?.name ?? ''}
+          >
+            <PersonSelect placeholder="搜索姓名选择申请人" />
           </Form.Item>
 
           <Title level={5} className="mb-3 mt-4">变更详情</Title>

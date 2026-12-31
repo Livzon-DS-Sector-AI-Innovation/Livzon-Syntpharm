@@ -23,7 +23,7 @@ import {
 } from '@/types/research/rd-project'
 import { fetchRdProjects } from '@/lib/api/client/research/rd-project'
 import { createRdProject, deleteRdProject } from '@/actions/research/rd-project'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { PERM } from '@/lib/permissions/codes'
 
 interface Props {

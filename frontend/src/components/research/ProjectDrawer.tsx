@@ -12,11 +12,12 @@ import {
   DatePicker,
   Button,
 } from 'antd'
+import PersonSelect from '@/components/common/PersonSelect'
 import dayjs from 'dayjs'
 import { useResearchStore } from '@/stores/research'
 import { ResearchProjectStage, ResearchProjectStatus } from '@/types/research'
 import { createResearchProject, updateResearchProject } from '@/actions/research'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { PERM } from '@/lib/permissions/codes'
 
 const { TextArea } = Input
@@ -127,8 +128,12 @@ export function ProjectDrawer({ onRefresh }: ProjectDrawerProps) {
             <Select options={statusOptions} />
           </Form.Item>
         </div>
-        <Form.Item name="leader" label="负责人">
-          <Input placeholder="请输入负责人" />
+        <Form.Item
+          name="leader"
+          label="负责人"
+          getValueFromEvent={(person: { name?: string } | null) => person?.name ?? ''}
+        >
+          <PersonSelect placeholder="搜索姓名选择负责人" />
         </Form.Item>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
           <Form.Item name="start_date" label="开始日期">

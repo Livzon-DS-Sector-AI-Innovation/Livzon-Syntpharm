@@ -23,7 +23,7 @@ import {
 } from '@/types/pilot-workflow'
 import { fetchPilotWorkflows } from '@/lib/api/client/pilot-workflow'
 import { deletePilotWorkflow } from '@/actions/research'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { PERM } from '@/lib/permissions/codes'
 
 const statusColors: Record<PilotWorkflowStatus, string> = {

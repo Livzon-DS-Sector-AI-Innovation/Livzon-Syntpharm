@@ -22,7 +22,7 @@ import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons'
 import { fetchValidations } from '@/lib/api/client/research/rd-project'
 import { RdProcessValidation } from '@/types/research/rd-project'
 import { createValidation, updateValidation } from '@/actions/research/rd-project'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { PERM } from '@/lib/permissions/codes'
 
 interface Props { projectId: string }

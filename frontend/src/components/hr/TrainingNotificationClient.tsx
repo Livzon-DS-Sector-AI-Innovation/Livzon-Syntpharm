@@ -24,6 +24,8 @@ import {
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useQuery } from '@tanstack/react-query'
+import PersonSelect from '@/components/common/PersonSelect'
+import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
 import {
   fetchDepartments,
   fetchEmployees,
@@ -95,11 +97,6 @@ export default function TrainingNotificationClient() {
       mountedRef.current = false
     }
   }, [])
-  const [trainerDept, setTrainerDept] = useState<string | undefined>(() => {
-    const dept = searchParams.get('dept')
-    return dept ? decodeURIComponent(dept) : undefined
-  })
-
   const { data: departments = [] } = useQuery<{ value: string; label: string }[]>({
     queryKey: ['hr-departments-options'],
     queryFn: async () => {
@@ -108,18 +105,6 @@ export default function TrainingNotificationClient() {
     },
   })
 
-  const { data: trainerEmployees = [] } = useQuery<{ value: string; label: string }[]>({
-    queryKey: ['hr-trainer-employees', { trainerDept }],
-    queryFn: async () => {
-      if (!trainerDept) return []
-      const res = await fetchEmployees({ department: trainerDept, page_size: 200 })
-      return (res.data || []).map((e: Employee) => ({
-        value: e.name,
-        label: `${e.name} (${e.employee_number || ''})`,
-      }))
-    },
-    enabled: !!trainerDept,
-  })
 
   // 从年度计划跳转过来时，自动填入
   useEffect(() => {
@@ -458,17 +443,12 @@ export default function TrainingNotificationClient() {
               <Input placeholder="请输入培训地点" />
             </Form.Item>
 
-            <Form.Item name="trainer" label="培训师">
-              <Select
-                showSearch
-                placeholder="选择培训师"
-                options={trainerEmployees}
-                className="w-full"
-                onChange={(_value) => {
-                  const dept = departments.find(d => d.value === form.getFieldValue('department'))
-                  if (dept) setTrainerDept(dept.value)
-                }}
-              />
+            <Form.Item
+              name="trainer"
+              label="培训师"
+              getValueFromEvent={(person: { name?: string } | null) => person?.name ?? ''}
+            >
+              <PersonSelect placeholder="搜索姓名选择培训师" />
             </Form.Item>
 
             <Form.Item name="training_method" label="培训方式">
@@ -480,7 +460,7 @@ export default function TrainingNotificationClient() {
             </Form.Item>
 
             <Form.Item name="issuer_department" label="落款部门">
-              <Input placeholder="默认为主办部门" />
+              <DepartmentTreeSelect valueField="name" placeholder="默认为主办部门" />
             </Form.Item>
 
             <Form.Item name="issue_date" label="落款日期">

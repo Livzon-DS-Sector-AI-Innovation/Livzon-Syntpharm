@@ -299,6 +299,20 @@ export type DeviationDeleteResult = components['schemas']['DeleteResultData']
 export type DeviationMemberOptionResult = components['schemas']['MemberOptionListData']
 export type DeviationJobState = components['schemas']['AsyncJobState']
 
+/** Server Action「偏差台账写操作」统一回执（与 actions/quality.ts 的 runDeviationAction 对应）。 */
+export interface DeviationLedgerActionResult {
+  code: number
+  message: string
+  data: DeviationLedgerDetail | null
+}
+
+/** Server Action「偏差 AI 任务」统一回执。 */
+export interface DeviationJobActionResult {
+  code: number
+  message: string
+  data: DeviationJobState | null
+}
+
 /** 台账查询参数：直接取后端生成类型，避免与 OpenAPI 契约漂移 */
 export type DeviationLedgerFilters = NonNullable<
   operations['list_ledger_api_v1_quality_deviation_ledger_get']['parameters']['query']

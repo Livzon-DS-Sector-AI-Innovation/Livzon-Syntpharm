@@ -13,7 +13,7 @@ import { Form,
   Space,
 } from 'antd'
 import { createPilotWorkflow } from '@/actions/research'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { PERM } from '@/lib/permissions/codes'
 
 const EQUIPMENT_TYPES = [

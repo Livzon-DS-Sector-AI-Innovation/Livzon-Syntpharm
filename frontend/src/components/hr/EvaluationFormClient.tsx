@@ -13,6 +13,7 @@ import { Card,
   Button,
   Alert,
 } from 'antd'
+import PersonSelect from '@/components/common/PersonSelect'
 import { DownloadOutlined } from '@ant-design/icons'
 import EvaluationPreview from '@/components/hr/EvaluationPreview'
 import { apiGet } from '@/lib/api/client'
@@ -147,7 +148,13 @@ export default function EvaluationFormClient() {
             <Form.Item name="subject" label="培训内容" rules={[{required:true}]}><Input /></Form.Item>
             <Form.Item name="training_date" label="培训日期" rules={[{required:true}]}><Input placeholder="如 2026-06-25" /></Form.Item>
             <Form.Item name="training_method" label="培训方式"><Select options={METHODS.map(m=>({value:m.v,label:m.l}))} /></Form.Item>
-            <Form.Item name="trainer" label="培训师"><Input /></Form.Item>
+            <Form.Item
+              name="trainer"
+              label="培训师"
+              getValueFromEvent={(person: { name?: string } | null) => person?.name ?? ''}
+            >
+              <PersonSelect placeholder="搜索姓名选择培训师" />
+            </Form.Item>
             <Form.Item name="trainee_names" label="培训对象"><Input.TextArea rows={2} placeholder="部门/班组/人员，逗号分隔" /></Form.Item>
             <Form.Item name="assessment_method" label="考核方式"><Select options={ASSESSMENT.map(a=>({value:a.v,label:a.l}))} /></Form.Item>
           </div>

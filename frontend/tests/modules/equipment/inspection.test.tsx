@@ -77,4 +77,32 @@ describe('equipment/inspection/page.tsx（设备巡检）数据接线测试', ()
       ).toBeGreaterThanOrEqual(1)
     })
   })
+
+  it('Render Entry：路线新建/保存后 triggerRoutesRefresh 递增刷新键，页面重新请求路线列表', async () => {
+    const user = userEvent.setup()
+    const recorder = createRequestRecorder()
+    server.use(...createEquipmentHandlers(recorder))
+
+    renderWithProviders(
+      <InspectionPage
+        initialTemplates={[]}
+        initialEquipments={[]}
+        initialCategories={[]}
+        initialLocations={[]}
+      />,
+    )
+
+    await user.click(screen.getByRole('tab', { name: /巡检线路/ }))
+    expect(await screen.findByText('101合成车间日常巡检路线')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(recorder.byPath('/api/v1/equipment/inspection/routes')).toHaveLength(1)
+    })
+
+    // 模拟路线抽屉保存成功后触发刷新（InspectionRouteDrawer / InspectionRouteEquipmentDrawer 的行为）
+    useInspectionStore.getState().triggerRoutesRefresh()
+
+    await waitFor(() => {
+      expect(recorder.byPath('/api/v1/equipment/inspection/routes')).toHaveLength(2)
+    })
+  })
 })

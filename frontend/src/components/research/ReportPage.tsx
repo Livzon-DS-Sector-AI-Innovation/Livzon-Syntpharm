@@ -26,7 +26,7 @@ import { deleteReport } from '@/actions/research/modules'
 import type { components } from '@/types/generated/schema'
 type RdReportCreate = Omit<components['schemas']['RdReportCreate'], 'project_id'>
 import { createReport, updateReport } from '@/actions/research/rd-project'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { PERM } from '@/lib/permissions/codes'
 import {
   RdReport, RdReportType, RdReportStatus,

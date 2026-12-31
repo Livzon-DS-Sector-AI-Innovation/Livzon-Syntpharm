@@ -182,6 +182,7 @@ export default function ContractorPage() {
 
   return (
     <div className="p-6">
+      <h1 className="sr-only">承包商管理</h1>
       <Card
         title="承包商管理"
         extra={<Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>新建承包商</Button>}

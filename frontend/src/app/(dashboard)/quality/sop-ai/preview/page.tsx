@@ -2,6 +2,7 @@
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
 import type { UploadFile } from 'antd'
+import PersonSelect from '@/components/common/PersonSelect'
 
 interface UploadFileWithPath extends UploadFile {
   originFileObj?: UploadFile['originFileObj'] & { path?: string }
@@ -130,8 +131,12 @@ export default function SopAiPreviewPage(_props: SopAiPreviewPageProps) {
             <Input placeholder="请输入文件名" />
           </Form.Item>
 
-          <Form.Item label="操作人" name="operator">
-            <Input placeholder="请输入操作人账号" />
+          <Form.Item
+            label="操作人"
+            name="operator"
+            getValueFromEvent={(person: { name?: string } | null) => person?.name ?? ''}
+          >
+            <PersonSelect placeholder="搜索姓名选择操作人" />
           </Form.Item>
 
           <Form.Item>

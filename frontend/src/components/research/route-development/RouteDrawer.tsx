@@ -3,7 +3,7 @@
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { Drawer, Form, Input, Select, Button, Space } from 'antd'
 import { createRouteAction, updateRouteAction } from '@/actions/research'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { PERM } from '@/lib/permissions/codes'
 import {RouteCreate, RouteUpdate, RouteDevelopment} from '@/types/research'
 import dayjs from 'dayjs'

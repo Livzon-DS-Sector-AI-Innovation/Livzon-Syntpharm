@@ -1,5 +1,6 @@
 'use client'
 
+import PersonSelect from '@/components/common/PersonSelect'
 import { useAppError } from '@/components/common/AppErrorProvider'
 import {
   useState } from 'react'
@@ -274,9 +275,10 @@ export function ModuleLabConfirmation({
           <Form.Item
             name="operator"
             label="操作人"
-            rules={[{ required: true, message: '请输入操作人' }]}
+            rules={[{ required: true, message: '请选择操作人' }]}
+            getValueFromEvent={(person: { name?: string } | null) => person?.name ?? ''}
           >
-            <Input placeholder="操作人姓名" />
+            <PersonSelect placeholder="搜索姓名选择操作人" />
           </Form.Item>
 
           <Form.Item

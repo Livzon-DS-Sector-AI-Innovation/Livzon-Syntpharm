@@ -20,6 +20,7 @@ import {
   Table,
   Tag,
 } from 'antd'
+import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
 import type { TableProps } from 'antd'
 import {
   DeleteOutlined,
@@ -47,7 +48,7 @@ import {
   purchaseStatusColors,
   purchaseStatusLabels,
 } from './purchaseRequestConstants'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { PERM } from '@/lib/permissions/codes'
 
 type PurchaseRequestFormClientProps = {
@@ -379,9 +380,9 @@ export function PurchaseRequestFormClient({
               name="request_department"
               label="申购部门"
               className="mb-0"
-              rules={[{ required: true, message: '请输入申购部门' }]}
+              rules={[{ required: true, message: '请选择申购部门' }]}
             >
-              <Input placeholder="例如：102一车间" />
+              <DepartmentTreeSelect valueField="name" placeholder="请选择申购部门" />
             </Form.Item>
             <Form.Item
               name="request_date"

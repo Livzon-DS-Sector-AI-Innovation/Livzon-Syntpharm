@@ -15,7 +15,7 @@ import {
 import { ReloadOutlined } from '@ant-design/icons'
 
 import { regeneratePageImages } from '@/actions/agent/ppt-video'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { fetchPageImagesStatus } from '@/lib/api/client/agent'
 import { PERM } from '@/lib/permissions/codes'
 import {

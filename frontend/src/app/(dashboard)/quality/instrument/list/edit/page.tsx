@@ -16,6 +16,7 @@ import {
   Space,
   Spin,
 } from 'antd'
+import PersonSelect from '@/components/common/PersonSelect'
 import {
   ArrowLeftOutlined,
   SaveOutlined,
@@ -126,6 +127,7 @@ export default function EditInstrumentPage() {
         location: values.location,
         category: values.category,
         manufacture_date: values.manufacture_date?.format('YYYY-MM-DD'),
+        responsible_id: values.responsible_id,
         responsible_name: values.responsible_name,
         remark: values.remark,
       }
@@ -173,6 +175,7 @@ export default function EditInstrumentPage() {
 
   return (
     <div style={{ padding: 24 }}>
+      <h1 className="sr-only">编辑仪器</h1>
       <Card
         title={
           <Space>
@@ -242,8 +245,19 @@ export default function EditInstrumentPage() {
               </Form.Item>
             </Col>
             <Col span={8}>
-              <Form.Item name="responsible_name" label="使用负责人">
-                <Input placeholder="请输入负责人" />
+              <Form.Item
+                name="responsible_id"
+                label="使用负责人"
+                getValueFromEvent={(person: { id: string } | null) => person?.id ?? null}
+              >
+                <PersonSelect
+                  placeholder="搜索姓名选择负责人"
+                  label={instrument?.responsible_name}
+                  onChange={(person) => form.setFieldsValue({ responsible_name: person?.name ?? '' })}
+                />
+              </Form.Item>
+              <Form.Item name="responsible_name" hidden>
+                <Input />
               </Form.Item>
             </Col>
             <Col span={8}>

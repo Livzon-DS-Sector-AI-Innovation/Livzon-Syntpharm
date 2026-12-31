@@ -18,6 +18,7 @@ import { FileTextOutlined, DownloadOutlined, PrinterOutlined, EyeOutlined } from
 import dayjs from 'dayjs'
 import { useQuery } from '@tanstack/react-query'
 import { Employee } from '@/types/hr'
+import PersonSelect from '@/components/common/PersonSelect'
 import { fetchDepartments, fetchEmployees } from '@/lib/api/client/hr'
 import { generateTrainingSignInSheet } from '@/actions/hr'
 
@@ -157,8 +158,12 @@ export default function SignInSheetClient() {
               <Input placeholder="如：安全生产规范培训" />
             </Form.Item>
 
-            <Form.Item name="instructor" label="授课人">
-              <Input placeholder="请输入授课人姓名" />
+            <Form.Item
+              name="instructor"
+              label="授课人"
+              getValueFromEvent={(person: { name?: string } | null) => person?.name ?? ''}
+            >
+              <PersonSelect placeholder="搜索姓名选择授课人" />
             </Form.Item>
 
             <Form.Item name="location" label="培训地点">

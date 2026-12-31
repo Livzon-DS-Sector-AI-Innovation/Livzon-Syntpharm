@@ -35,7 +35,7 @@ import {
 } from '@/types/pilot-workflow'
 import { fetchPilotWorkflow } from '@/lib/api/client/pilot-workflow'
 import { startPilotWorkflow, approvePilotWorkflowStep, uploadPilotWorkflowDocument, deletePilotWorkflow } from '@/actions/research'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { PERM } from '@/lib/permissions/codes'
 
 const { Text } = Typography

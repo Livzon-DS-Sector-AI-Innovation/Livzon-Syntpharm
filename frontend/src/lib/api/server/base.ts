@@ -16,7 +16,7 @@ export function getApiBaseUrl(): string {
   
   throw new Error(
     'API_BASE_URL environment variable is not set. ' +
-    'Please set it to the backend API base URL (e.g., http://localhost:8000 for development).'
+    'Please set it to the backend API base URL (e.g., the internal API service address for development).'
   )
 }
 

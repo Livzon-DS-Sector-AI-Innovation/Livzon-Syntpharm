@@ -223,6 +223,7 @@ export default function SopAiRecordsPage(_props: SopAiRecordsPageProps) {
 
   return (
     <div className="sop-ai-records-page">
+      <h1 className="sr-only">校验记录台账</h1>
       <Card>
         <Title level={4}>校验记录台账</Title>
         <Paragraph type="secondary">

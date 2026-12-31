@@ -434,6 +434,7 @@ export default function InspectionStandardsPage() {
 
   return (
     <div className="p-6">
+      <h1 className="sr-only">检验标准维护</h1>
       <Card
         title="检验标准维护"
         extra={

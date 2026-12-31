@@ -12,6 +12,7 @@ import { Table,
   Form,
   Popconfirm,
 } from 'antd'
+import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
 import { PlusOutlined, SearchOutlined, DeleteOutlined, EditOutlined } from '@ant-design/icons'
 import { DevelopmentNotice } from '@/components/administration'
 import { fetchGiftRequisitions } from '@/lib/api/client/administration/gift-requisition'
@@ -201,7 +202,7 @@ export default function RequisitionPage() {
             <Input type="number" />
           </Form.Item>
           <Form.Item name="department" label="费用所属部门">
-            <Input />
+            <DepartmentTreeSelect valueField="name" placeholder="请选择部门" />
           </Form.Item>
           <Form.Item name="item_name" label="领用名称" rules={[{ required: true, message: '请输入领用名称' }]}>
             <Input />

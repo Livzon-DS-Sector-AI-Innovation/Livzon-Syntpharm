@@ -25,6 +25,8 @@ import {
   Col,
   Switch,
 } from 'antd'
+import PersonSelect from '@/components/common/PersonSelect'
+import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
 import type { ColumnsType } from 'antd/es/table'
 import {
   SearchOutlined, PlusOutlined,
@@ -368,7 +370,7 @@ export default function SpecialOpsReportPanel() {
         </Col>
         <Col span={8}>
           <Form.Item name="department" label="报备部门">
-            <Input placeholder="部门" style={{ borderRadius: 8 }} />
+            <DepartmentTreeSelect valueField="name" placeholder="请选择报备部门" />
           </Form.Item>
         </Col>
         <Col span={8}>
@@ -379,8 +381,12 @@ export default function SpecialOpsReportPanel() {
       </Row>
       <Row gutter={16}>
         <Col span={12}>
-          <Form.Item name="applicant_name" label="报备申请人">
-            <Input placeholder="报备申请人" style={{ borderRadius: 8 }} />
+          <Form.Item
+            name="applicant_name"
+            label="报备申请人"
+            getValueFromEvent={(person: { name?: string } | null) => person?.name ?? ''}
+          >
+            <PersonSelect placeholder="搜索姓名选择报备申请人" />
           </Form.Item>
         </Col>
       </Row>

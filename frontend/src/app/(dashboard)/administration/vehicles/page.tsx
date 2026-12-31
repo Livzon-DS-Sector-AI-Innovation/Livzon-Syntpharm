@@ -17,6 +17,7 @@ import { Button,
   Card,
   Empty,
 } from 'antd'
+import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
 import { PlusOutlined, SearchOutlined, DeleteOutlined, EditOutlined, UploadOutlined, ImportOutlined, DownloadOutlined } from '@ant-design/icons'
 import { DevelopmentNotice } from '@/components/administration'
 import { fetchVehicles } from '@/lib/api/client/administration/vehicle'
@@ -311,7 +312,7 @@ export default function VehiclePage() {
             <Input />
           </Form.Item>
           <Form.Item name="owner_department" label="所属部门">
-            <Input />
+            <DepartmentTreeSelect valueField="name" placeholder="请选择所属部门" />
           </Form.Item>
           <Form.Item label="车辆照片">
             <Upload

@@ -32,7 +32,7 @@ import {
 import { fetchInvoiceRecognitionRecords } from '@/lib/api/client/procurement'
 import { isPresentDecimal, sumMoney, sumQuantity } from '@/components/procurement/utils/decimal'
 import type { InvoiceLineItem, InvoiceRecognitionRecordResponse } from '@/types/procurement'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { PERM } from '@/lib/permissions/codes'
 
 const { Dragger } = Upload

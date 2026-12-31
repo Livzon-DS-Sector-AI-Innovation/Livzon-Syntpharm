@@ -33,7 +33,7 @@ import PptUploadModal from './PptUploadModal'
 import VideoPreviewModal from './VideoPreviewModal'
 import { deletePptVideoProject } from '@/actions/agent/ppt-video'
 import { fetchPptVideoProjects } from '@/lib/api/client/agent'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { PERM } from '@/lib/permissions/codes'
 import {
   LANGUAGE_LABEL,

@@ -32,7 +32,7 @@ import {
   CheckConfig,
   FILE_TYPE_OPTIONS,
 } from '@/types/doc-check'
-import { uploadDocCheckFile } from '@/lib/api/client/quality-doc-check'
+import { uploadDocCheckFile, fetchDocCheckProgress } from '@/lib/api/client/quality-doc-check'
 import { startDocCheck } from '@/actions/quality'
 
 const { Dragger } = Upload
@@ -181,34 +181,27 @@ export default function DocCheckNewPage() {
 
     pollRef.current = setInterval(async () => {
       try {
-        const response = await fetch(
-          `/api/v1/quality/check/${tid}/progress`
-        )
-        const data = await response.json()
+        const progressData = await fetchDocCheckProgress(tid)
+        setCheckProgress(progressData.progress)
+        setCurrentStep(progressData.current_step)
 
-        if (data.code === 200) {
-          const progressData = data.data
-          setCheckProgress(progressData.progress)
-          setCurrentStep(progressData.current_step)
-
-          if (progressData.status === 'completed') {
-            if (pollRef.current) {
-              clearInterval(pollRef.current)
-            }
-            setChecking(false)
-            message.success({ content: 'AI预审完成，即将跳转到详情页...', key: 'check' })
-            // 跳转到详情页
-            setTimeout(() => {
-              router.push(`/quality/doc-check/${tid}`)
-            }, 1500)
-          } else if (progressData.status === 'failed') {
-            if (pollRef.current) {
-              clearInterval(pollRef.current)
-            }
-            setChecking(false)
-            setCheckError(progressData.message || '校验失败')
-            message.error({ content: '校验失败', key: 'check' })
+        if (progressData.status === 'completed') {
+          if (pollRef.current) {
+            clearInterval(pollRef.current)
           }
+          setChecking(false)
+          message.success({ content: 'AI预审完成，即将跳转到详情页...', key: 'check' })
+          // 跳转到详情页
+          setTimeout(() => {
+            router.push(`/quality/doc-check/${tid}`)
+          }, 1500)
+        } else if (progressData.status === 'failed') {
+          if (pollRef.current) {
+            clearInterval(pollRef.current)
+          }
+          setChecking(false)
+          setCheckError('校验失败')
+          message.error({ content: '校验失败', key: 'check' })
         }
       } catch (error) {
         console.error('获取进度失败:', error)

@@ -1,10 +1,11 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Table, Empty } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { MaterialRecord } from '@/types/equipment/generated-bridge'
 import { fetchWorkOrderMaterialsClient } from '@/lib/api/client/equipment'
+import { queryKeys } from '@/lib/query/keys'
 
 const columns: ColumnsType<MaterialRecord> = [
   {
@@ -37,25 +38,10 @@ interface MaterialRecordTableProps {
 }
 
 export function MaterialRecordTable({ workOrderId }: MaterialRecordTableProps) {
-  const [materials, setMaterials] = useState<MaterialRecord[]>([])
-  const [loading, setLoading] = useState(false)
-
-  useEffect(() => {
-    let cancelled = false
-    const load = async () => {
-      setLoading(true)
-      try {
-        const data = await fetchWorkOrderMaterialsClient(workOrderId)
-        if (!cancelled) setMaterials(data)
-      } catch {
-        if (!cancelled) setMaterials([])
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-    load()
-    return () => { cancelled = true }
-  }, [workOrderId])
+  const { data: materials = [], isLoading: loading } = useQuery({
+    queryKey: queryKeys.equipmentWorkOrderMaterials(workOrderId),
+    queryFn: () => fetchWorkOrderMaterialsClient(workOrderId),
+  })
 
   if (!loading && materials.length === 0) {
     return <Empty description="暂无领料记录" />

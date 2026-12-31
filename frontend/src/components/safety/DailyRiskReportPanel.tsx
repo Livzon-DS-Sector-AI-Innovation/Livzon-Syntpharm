@@ -19,6 +19,8 @@ import {
   Col,
   Typography,
 } from 'antd'
+import PersonSelect from '@/components/common/PersonSelect'
+import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
 import type { ColumnsType } from 'antd/es/table'
 import {
   PlusOutlined,
@@ -247,7 +249,7 @@ export default function DailyRiskReportPanel() {
       <Row gutter={16}>
         <Col span={12}>
           <Form.Item name="department" label="报备部门">
-            <Input placeholder="请输入报备部门" />
+            <DepartmentTreeSelect valueField="name" placeholder="请选择报备部门" />
           </Form.Item>
         </Col>
         <Col span={12}>
@@ -263,8 +265,12 @@ export default function DailyRiskReportPanel() {
           </Form.Item>
         </Col>
         <Col span={12}>
-          <Form.Item name="responsible_person" label="负责人">
-            <Input placeholder="负责人" />
+          <Form.Item
+            name="responsible_person"
+            label="负责人"
+            getValueFromEvent={(person: { name?: string } | null) => person?.name ?? ''}
+          >
+            <PersonSelect placeholder="搜索姓名选择负责人" />
           </Form.Item>
         </Col>
       </Row>
@@ -305,13 +311,21 @@ export default function DailyRiskReportPanel() {
       </Row>
       <Row gutter={16}>
         <Col span={12}>
-          <Form.Item name="applicant_name" label="申请人">
-            <Input placeholder="申请人" />
+          <Form.Item
+            name="applicant_name"
+            label="申请人"
+            getValueFromEvent={(person: { name?: string } | null) => person?.name ?? ''}
+          >
+            <PersonSelect placeholder="搜索姓名选择申请人" />
           </Form.Item>
         </Col>
         <Col span={12}>
-          <Form.Item name="approver_name" label="审批人">
-            <Input placeholder="审批人" />
+          <Form.Item
+            name="approver_name"
+            label="审批人"
+            getValueFromEvent={(person: { name?: string } | null) => person?.name ?? ''}
+          >
+            <PersonSelect placeholder="搜索姓名选择审批人" />
           </Form.Item>
         </Col>
       </Row>

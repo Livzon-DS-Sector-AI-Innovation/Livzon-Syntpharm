@@ -17,6 +17,7 @@ import {Card,
   Upload,
   UploadFile,
 } from 'antd'
+import PersonSelect from '@/components/common/PersonSelect'
 import { UploadOutlined, RobotOutlined, WarningOutlined, CheckCircleOutlined, PlusOutlined, FileTextOutlined } from '@ant-design/icons'
 import type { ExperimentRecord, ExperimentPlan } from '@/types/research'
 
@@ -254,7 +255,14 @@ export function ModuleTrial({ routeId, selectedRouteName, experimentPlan, initia
           <Card size="small" style={{ marginBottom: 16, backgroundColor: '#fafafa' }}>
             <Form form={form} layout="inline">
               <Form.Item name="title" label="标题" rules={[{ required: true }]}><Input placeholder="实验标题" /></Form.Item>
-              <Form.Item name="operator" label="操作人" rules={[{ required: true }]}><Input placeholder="操作人" /></Form.Item>
+              <Form.Item
+                name="operator"
+                label="操作人"
+                rules={[{ required: true }]}
+                getValueFromEvent={(person: { name?: string } | null) => person?.name ?? ''}
+              >
+                <PersonSelect placeholder="搜索姓名选择操作人" />
+              </Form.Item>
               <Form.Item name="date" label="日期" rules={[{ required: true }]}><DatePicker /></Form.Item>
               <Form.Item name="status" label="状态" initialValue="completed">
                 <Select style={{ width: 100 }} options={[

@@ -21,7 +21,7 @@ import {Card,
 import { ExperimentOutlined, FileTextOutlined, DownloadOutlined, EditOutlined, SaveOutlined, CheckCircleOutlined } from '@ant-design/icons'
 import type { CandidateRoute, ExperimentPlan } from '@/types/research'
 import { updateRouteAction } from '@/actions/research/route-development'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { PERM } from '@/lib/permissions/codes'
 
 interface ModuleResearchProps {

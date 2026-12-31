@@ -2,6 +2,7 @@
 import { formatError } from '@/lib/errors'
 
 import { useAppError } from '@/components/common/AppErrorProvider'
+import PersonSelect from '@/components/common/PersonSelect'
 import {
   useState } from 'react'
 import dayjs from 'dayjs'
@@ -41,7 +42,7 @@ import {
   purchaseStatusColors,
   purchaseStatusLabels,
 } from './purchaseRequestConstants'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { PERM } from '@/lib/permissions/codes'
 
 type PurchaseApprovalClientProps = {
@@ -394,9 +395,10 @@ export function PurchaseApprovalClient({
           <Form.Item
             name="approver_name"
             label="审批人姓名"
-            rules={[{ required: true, message: '请输入审批人姓名' }]}
+            rules={[{ required: true, message: '请选择审批人' }]}
+            getValueFromEvent={(person: { name?: string } | null) => person?.name ?? ''}
           >
-            <Input />
+            <PersonSelect placeholder="搜索姓名选择审批人" />
           </Form.Item>
           <Form.Item
             name="opinion"

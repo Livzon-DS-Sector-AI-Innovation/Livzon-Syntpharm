@@ -21,7 +21,7 @@ import {PlayCircleOutlined, UploadOutlined, FilePdfOutlined, DeleteOutlined} fro
 import { RouteWorkflowPage } from './RouteWorkflowPage'
 import { fetchRoutes } from '@/lib/api/client/research'
 import { createRouteAction, deleteRouteAction } from '@/actions/research/route-development'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { PERM } from '@/lib/permissions/codes'
 import { RouteDevelopment, RouteStatus, WorkflowModule } from '@/types/research'
 import type { UploadFile } from 'antd/es/upload/interface'

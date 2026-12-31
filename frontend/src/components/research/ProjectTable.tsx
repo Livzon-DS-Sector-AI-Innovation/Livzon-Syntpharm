@@ -15,7 +15,7 @@ import { EditOutlined, DeleteOutlined, SearchOutlined } from '@ant-design/icons'
 import { ResearchProject, ResearchProjectStage, ResearchProjectStatus } from '@/types/research'
 import { useResearchStore } from '@/stores/research'
 import { deleteResearchProject } from '@/actions/research'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { PERM } from '@/lib/permissions/codes'
 
 const stageConfig: Record<ResearchProjectStage, { color: string; bgColor: string }> = {

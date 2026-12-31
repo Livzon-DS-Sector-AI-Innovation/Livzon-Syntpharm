@@ -54,6 +54,8 @@ import {
   RECTIFICATION_STATUS_OPTIONS,
 } from '@/types/safety'
 import dayjs from 'dayjs'
+import PersonSelect from '@/components/common/PersonSelect'
+import DepartmentTreeSelect from '@/components/common/DepartmentTreeSelect'
 
 const { Text } = Typography
 
@@ -407,6 +409,7 @@ export default function SafetyCheckPage() {
 
   return (
     <div className="p-6">
+      <h1 className="sr-only">安全检查</h1>
       <Card
         title="安全检查"
         extra={
@@ -524,14 +527,28 @@ export default function SafetyCheckPage() {
             </Col>
             <Col span={12}>
               <Form.Item name="department" label="检查部门">
-                <Input placeholder="请输入检查部门" />
+                <DepartmentTreeSelect valueField="name" placeholder="请选择检查部门" />
               </Form.Item>
             </Col>
           </Row>
           <Row gutter={16}>
             <Col span={12}>
-              <Form.Item name="inspector_name" label="检查人">
-                <Input placeholder="请输入检查人姓名" />
+              <Form.Item
+                name="inspector"
+                label="检查人"
+                getValueFromEvent={(person: { id: string } | null) => person?.id ?? null}
+              >
+                <PersonSelect
+                  placeholder="搜索姓名选择检查人"
+                  label={editingRecord?.inspector_name}
+                  onChange={(person) => {
+                    const f = editingRecord ? editForm : form
+                    f.setFieldsValue({ inspector_name: person?.name ?? '' })
+                  }}
+                />
+              </Form.Item>
+              <Form.Item name="inspector_name" hidden>
+                <Input />
               </Form.Item>
             </Col>
             <Col span={12}>

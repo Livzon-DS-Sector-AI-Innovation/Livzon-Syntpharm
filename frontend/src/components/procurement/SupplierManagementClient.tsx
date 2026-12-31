@@ -25,7 +25,7 @@ import {
 import { importSupplierTable } from '@/actions/procurement'
 import { fetchSuppliers } from '@/lib/api/client/procurement'
 import type { SupplierListResponse, SupplierResponse } from '@/types/procurement'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { PERM } from '@/lib/permissions/codes'
 
 const { Dragger } = Upload

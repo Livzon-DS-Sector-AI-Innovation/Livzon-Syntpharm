@@ -4,6 +4,7 @@ export default function VehicleRequestPage() {
 
   return (
     <div className="flex flex-col min-h-screen">
+      <h1 className="sr-only">用车申请</h1>
       {/* 飞书表单嵌入 */}
       <div className="flex-1 px-6 py-4">
         <iframe
