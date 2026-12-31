@@ -23,7 +23,7 @@ import {
 } from '@ant-design/icons'
 import { generateProcurementContract } from '@/actions/procurement'
 import type { ContractCategory, ContractGenerateRequest } from '@/types/procurement'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { PERM } from '@/lib/permissions/codes'
 
 type ContractGenerationClientProps = {

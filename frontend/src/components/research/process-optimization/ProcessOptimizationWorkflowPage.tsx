@@ -23,7 +23,7 @@ import { ModuleScaleUp } from './ModuleScaleUp'
 import { ModuleLabConfirmation } from './ModuleLabConfirmation'
 import { ModuleReport } from './ModuleReport'
 import { updateOptimizationAction } from '@/actions/research/process-optimization'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { PERM } from '@/lib/permissions/codes'
 import type {
   OptimizationModule,

@@ -41,7 +41,7 @@ import type {
   WarehouseFeishuConnectivityResult,
   WarehouseFeishuTable,
 } from '@/types/warehouse'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { PERM } from '@/lib/permissions/codes'
 
 const { Text } = Typography

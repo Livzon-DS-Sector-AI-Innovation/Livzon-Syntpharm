@@ -41,7 +41,7 @@ import {
   purchaseStatusColors,
   purchaseStatusLabels,
 } from './purchaseRequestConstants'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { PERM } from '@/lib/permissions/codes'
 
 type PurchaseApprovalClientProps = {

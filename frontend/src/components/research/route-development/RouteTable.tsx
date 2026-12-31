@@ -5,7 +5,7 @@ import { Table, Button, Space, Tag, Popconfirm } from 'antd'
 import { EditOutlined, DeleteOutlined, EyeOutlined } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import { deleteRouteAction } from '@/actions/research'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { PERM } from '@/lib/permissions/codes'
 import { RouteDevelopment, RouteStatus } from '@/types/research'
 

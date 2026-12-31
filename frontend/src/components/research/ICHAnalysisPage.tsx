@@ -32,8 +32,9 @@ import { StepGroupCard } from './StepGroupCard'
 import { ControlStrategy } from './ControlStrategy'
 import { TestingRecommendations } from './TestingRecommendations'
 import { analyzeICHFile, deleteICHRecord } from '@/actions/research'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { PERM } from '@/lib/permissions/codes'
+import { fetchIchRecord, fetchIchRecords } from '@/lib/api/client/research/ich'
 
 const { Text } = Typography
 const { Option: _Option } = Select
@@ -154,17 +155,22 @@ export function ICHAnalysisPage() {
 
   const { data: historyData, isLoading: historyLoading } = useQuery({
     queryKey: ['ich-history', historyPage],
-    queryFn: async () => {
-      const res = await fetch(`/api/v1/research/ich/records?page=${historyPage}&page_size=10`)
-      const data = await res.json()
-      if (data.code === 200) {
-        return { items: data.data || [], total: data.meta?.total || 0 }
-      }
-      return { items: [], total: 0 }
-    },
+    queryFn: () => fetchIchRecords({ page: historyPage, page_size: 10 }),
   })
 
-  const history = historyData?.items || []
+  const history: HistoryRecord[] = (historyData?.items || []).map((record) => {
+    const q3d = record.q3d_result as unknown as Q3DResult | null | undefined
+    const q3c = record.q3c_result as unknown as Q3CResult | null | undefined
+    return {
+      id: record.id,
+      filename: record.filename,
+      llm_used: record.llm_used,
+      q3c_total: q3c?.total_solvents ?? 0,
+      q3d_total: q3d?.total_elements ?? 0,
+      q3d_needs_assessment: q3d?.needs_assessment ?? 0,
+      created_at: record.created_at ?? '',
+    }
+  })
   const historyTotal = historyData?.total || 0
 
   // Upload + analyze
@@ -187,15 +193,12 @@ export function ICHAnalysisPage() {
   const viewRecord = async (recordId: string) => {
     setLoading(true)
     try {
-      const res = await fetch(`/api/v1/research/ich/records/${recordId}`)
-      const data = await res.json()
-      if (data.code === 200) {
-        setResult({
-          id: data.data.id,
-          q3d: data.data.q3d_result,
-          q3c: data.data.q3c_result,
-        })
-      }
+      const data = await fetchIchRecord(recordId)
+      setResult({
+        id: data.id,
+        q3d: data.q3d_result as unknown as Q3DResult,
+        q3c: data.q3c_result as unknown as Q3CResult,
+      })
     } catch (_error) {
       message.error('加载记录失败')
     } finally {

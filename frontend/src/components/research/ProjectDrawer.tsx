@@ -16,7 +16,7 @@ import dayjs from 'dayjs'
 import { useResearchStore } from '@/stores/research'
 import { ResearchProjectStage, ResearchProjectStatus } from '@/types/research'
 import { createResearchProject, updateResearchProject } from '@/actions/research'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { PERM } from '@/lib/permissions/codes'
 
 const { TextArea } = Input

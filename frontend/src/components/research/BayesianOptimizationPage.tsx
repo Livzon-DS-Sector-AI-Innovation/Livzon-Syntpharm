@@ -28,7 +28,7 @@ import {
   ThunderboltOutlined
 } from '@ant-design/icons'
 import { runEDBOOptimize, generateReactionScope } from '@/actions/research'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { PERM } from '@/lib/permissions/codes'
 
 const { Title, Text } = Typography

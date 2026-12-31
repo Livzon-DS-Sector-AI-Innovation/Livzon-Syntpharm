@@ -21,7 +21,7 @@ import type { WorkflowModule, CandidateRoute, ExperimentRecord, DimensionAssessm
 import type { RouteDevelopment } from '@/types/research/route-development'
 import { fetchRouteById } from '@/lib/api/client/research'
 import { updateRouteAction } from '@/actions/research/route-development'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { PERM } from '@/lib/permissions/codes'
 
 interface RouteWorkflowPageProps {

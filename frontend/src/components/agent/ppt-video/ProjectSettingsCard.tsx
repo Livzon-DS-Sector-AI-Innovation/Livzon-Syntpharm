@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { Button, Tag, Typography } from 'antd'
 import { RobotOutlined, SwapOutlined } from '@ant-design/icons'
 
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { PERM } from '@/lib/permissions/codes'
 import {
   PROJECT_STATUS_LABEL,

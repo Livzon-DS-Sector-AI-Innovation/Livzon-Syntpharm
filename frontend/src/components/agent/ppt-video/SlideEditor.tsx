@@ -37,7 +37,7 @@ import {
   rewriteScripts,
   saveSlideScript,
 } from '@/actions/agent/ppt-video'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { waitForPptVideoJob } from '@/lib/api/client/agent'
 import { usePptVideoRevisionPolling } from '@/hooks/usePptVideoRevisionPolling'
 import { PERM } from '@/lib/permissions/codes'

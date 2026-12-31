@@ -31,7 +31,7 @@ import {
 } from '@/types/research/rd-project'
 import dayjs from 'dayjs'
 import { createInitiation, updateInitiation } from '@/actions/research/rd-project'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { PERM } from '@/lib/permissions/codes'
 
 

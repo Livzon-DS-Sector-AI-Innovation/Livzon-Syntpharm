@@ -17,7 +17,7 @@ import {PlayCircleOutlined, DeleteOutlined, PlusOutlined} from '@ant-design/icon
 import { ProcessOptimizationWorkflowPage } from './ProcessOptimizationWorkflowPage'
 import { fetchOptimizations } from '@/lib/api/client/research'
 import { createOptimizationAction, deleteOptimizationAction } from '@/actions/research/process-optimization'
-import { PermissionGate } from '@/components/auth/PermissionGate'
+import { PermissionGate } from '@/components/auth'
 import { PERM } from '@/lib/permissions/codes'
 
 import {ProcessOptimization, OptimizationStatus, OptimizationModule} from '@/types/research'
