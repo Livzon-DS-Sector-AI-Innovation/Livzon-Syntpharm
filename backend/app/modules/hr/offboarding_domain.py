@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config_model import ModuleSetting
+from app.modules.hr.settings_model import HrModuleSetting
 
 logger = logging.getLogger(__name__)
 
@@ -304,11 +304,10 @@ def _parse_str_list(raw: str | None, default: list[str]) -> list[str]:
 
 
 async def load_offboarding_config(session: AsyncSession) -> OffboardingRuntimeConfig:
-    """Load HR offboarding runtime configuration from ``core.module_settings``."""
-    stmt = select(ModuleSetting.key, ModuleSetting.value).where(
-        ModuleSetting.module == "hr",
-        ModuleSetting.key.like("offboarding.%"),
-        ModuleSetting.is_deleted.is_(False),
+    """Load HR offboarding runtime configuration from ``hr.module_settings``."""
+    stmt = select(HrModuleSetting.key, HrModuleSetting.value).where(
+        HrModuleSetting.key.like("offboarding.%"),
+        HrModuleSetting.is_deleted.is_(False),
     )
     rows = (await session.execute(stmt)).all()
     values: dict[str, str] = {str(k): str(v) for k, v in rows}

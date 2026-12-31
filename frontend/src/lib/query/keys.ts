@@ -21,6 +21,29 @@ export const queryKeys = {
   // 模块配置 · 仪器提醒
   reminderConfigs: ['reminder-configs'] as QueryKey,
 
+  // 质量 · QC 设备台账
+  qcEquipmentList: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['qc-equipment-list', ...params] : ['qc-equipment-list'],
+  qcEquipmentDetail: (id?: string | null): QueryKey =>
+    id ? ['qc-equipment-detail', id] : ['qc-equipment-detail'],
+  qcEquipmentDashboard: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['qc-equipment-dashboard', ...params] : ['qc-equipment-dashboard'],
+  qcEquipmentAuditLogs: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['qc-equipment-audit-logs', ...params] : ['qc-equipment-audit-logs'],
+  qcEquipmentReminderLogs: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['qc-equipment-reminder-logs', ...params] : ['qc-equipment-reminder-logs'],
+  qcEquipmentRecipients: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['qc-equipment-recipients', ...params] : ['qc-equipment-recipients'],
+  qcEquipmentView: ['qc-equipment-view'] as QueryKey,
+  qcEquipmentLocations: ['qc-equipment-locations'] as QueryKey,
+  qcEquipmentSettings: ['qc-equipment-settings'] as QueryKey,
+  qcEquipmentImportBatch: (batchId?: string | null): QueryKey =>
+    batchId ? ['qc-equipment-import-batch', batchId] : ['qc-equipment-import-batch'],
+  qcEquipmentImportRows: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['qc-equipment-import-rows', ...params] : ['qc-equipment-import-rows'],
+  qcEquipmentExportTask: (exportId?: string | null): QueryKey =>
+    exportId ? ['qc-equipment-export-task', exportId] : ['qc-equipment-export-task'],
+
   // 模块配置 · HR 系统设置
   hrSystemSettings: ['hr-system-settings'] as QueryKey,
   hrDepartureRecords: (...params: unknown[]): QueryKey =>
@@ -41,7 +64,10 @@ export const queryKeys = {
   // 模块配置 · 权限 / 运行时配置
   permissionTree: ['permission-tree'] as QueryKey,
   permissionRoles: ['permission-roles'] as QueryKey,
+  llmConfigs: ['llm-configs'] as QueryKey,
+  platformSettings: ['platform-settings'] as QueryKey,
   moduleSettings: (moduleCode: string): QueryKey => ['module-settings', moduleCode],
+  moduleLlmCatalog: (moduleCode: string): QueryKey => ['module-llm-catalog', moduleCode],
   moduleRoles: (moduleCode: string): QueryKey => ['module-roles', moduleCode],
   moduleGrants: (moduleCode: string): QueryKey => ['module-grants', moduleCode],
 

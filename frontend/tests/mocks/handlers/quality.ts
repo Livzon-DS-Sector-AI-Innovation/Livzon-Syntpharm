@@ -12,14 +12,20 @@ import {
   createQualityDocsStaticHandlers,
   type QualityDocsStaticHandlerOverrides,
 } from './quality-docs-static'
+import {
+  createQualityQcEquipmentHandlers,
+  type QualityQcEquipmentHandlerOverrides,
+} from './quality-qc-equipment'
 
 export * from './quality-core'
 export * from './quality-qms'
 export * from './quality-docs-static'
+export * from './quality-qc-equipment'
 
 export type QualityHandlerOverrides = QualityCoreHandlerOverrides &
   QualityQmsHandlerOverrides &
-  QualityDocsStaticHandlerOverrides
+  QualityDocsStaticHandlerOverrides &
+  QualityQcEquipmentHandlerOverrides
 
 export function createQualityHandlers(
   recorder?: RequestRecorder,
@@ -29,5 +35,6 @@ export function createQualityHandlers(
     ...createQualityCoreHandlers(recorder, overrides),
     ...createQualityQmsHandlers(recorder, overrides),
     ...createQualityDocsStaticHandlers(recorder, overrides),
+    ...createQualityQcEquipmentHandlers(recorder, overrides),
   ]
 }

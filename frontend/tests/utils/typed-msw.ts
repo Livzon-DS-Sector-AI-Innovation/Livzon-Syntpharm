@@ -18,7 +18,11 @@ export type PostResponse200<P extends keyof paths> = paths[P] extends {
   post: { responses: { 200: { content: infer C } } }
 }
   ? JsonContent<C>
-  : never
+  : paths[P] extends {
+        post: { responses: { 201: { content: infer C } } }
+      }
+    ? JsonContent<C>
+    : never
 
 export type PutResponse200<P extends keyof paths> = paths[P] extends {
   put: { responses: { 200: { content: infer C } } }
@@ -58,21 +62,24 @@ export interface TypedResolverContext {
 }
 
 /**
- * 克隆 request，使 body 可以被重复读取。
+ * 安全读取 JSON 请求体（通过 `request.clone()`，不消费原 `request` 的一次性流）。
  *
- * Request 的 body 是一次性流：一旦被 text()/json() 消费，再次读取会抛
- * "Body is unusable: Body has already been read"。写操作的 handler 需要
- * 先捕获请求体（供 recorder 断言提交字段），resolver 里又可能自己读一次，
- * 因此这里用已读出的原始文本重新构造一个可重复读取的 request。
+ * 写操作 handler 需要先捕获请求体供 recorder 断言提交字段，resolver 里又可能自己
+ * 读一次 `request.json()` / `request.formData()`；对非 JSON（如 multipart/form-data
+ * 文件上传）跳过读取，避免破坏或阻塞流。
  */
-function cloneRequestWithBody(request: Request, rawBody: string): Request {
-  return new Request(request.url, {
-    method: request.method,
-    headers: request.headers,
-    body: rawBody,
-    // @ts-expect-error MSW 提供的 Request 需要 duplex 才能带 body
-    duplex: 'half',
-  })
+async function tryReadJsonBody(request: Request): Promise<Record<string, unknown> | undefined> {
+  const contentType = request.headers.get('content-type') ?? ''
+  if (contentType && !contentType.includes('application/json') && !contentType.includes('text/plain')) {
+    return undefined
+  }
+  try {
+    const rawBody = await request.clone().text()
+    const parsed: unknown = rawBody ? JSON.parse(rawBody) : undefined
+    return typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : undefined
+  } catch {
+    return undefined
+  }
 }
 
 function toMswPath(openApiPath: string): string {
@@ -110,27 +117,20 @@ export function mockTypedPost<P extends keyof paths>(
   path: P,
   resolver: (ctx: TypedResolverContext) => PostResponse200<P> | Promise<PostResponse200<P>>,
   recorder?: RequestRecorder,
+  status = 200,
 ): HttpHandler {
   return http.post(toMswPath(String(path)), async ({ request, params }) => {
     const url = new URL(request.url)
-    const rawBody = await request.text()
-    let parsedBody: Record<string, unknown> | undefined
-    try {
-      const parsed: unknown = rawBody ? JSON.parse(rawBody) : undefined
-      parsedBody =
-        typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : undefined
-    } catch {
-      parsedBody = undefined
-    }
+    const parsedBody = await tryReadJsonBody(request)
     recorder?.requests.push({
       method: request.method,
       pathname: url.pathname,
       searchParams: url.searchParams,
       body: parsedBody,
     })
-    const body = await resolver({ url, params, request: cloneRequestWithBody(request, rawBody) })
+    const body = await resolver({ url, params, request })
     return HttpResponse.json(body as Record<string, unknown>, {
-      status: 200,
+      status,
       headers: { 'Content-Type': 'application/json; charset=utf-8' },
     })
   })
@@ -140,27 +140,20 @@ export function mockTypedPut<P extends keyof paths>(
   path: P,
   resolver: (ctx: TypedResolverContext) => PutResponse200<P> | Promise<PutResponse200<P>>,
   recorder?: RequestRecorder,
+  status = 200,
 ): HttpHandler {
   return http.put(toMswPath(String(path)), async ({ request, params }) => {
     const url = new URL(request.url)
-    const rawBody = await request.text()
-    let parsedBody: Record<string, unknown> | undefined
-    try {
-      const parsed: unknown = rawBody ? JSON.parse(rawBody) : undefined
-      parsedBody =
-        typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : undefined
-    } catch {
-      parsedBody = undefined
-    }
+    const parsedBody = await tryReadJsonBody(request)
     recorder?.requests.push({
       method: request.method,
       pathname: url.pathname,
       searchParams: url.searchParams,
       body: parsedBody,
     })
-    const body = await resolver({ url, params, request: cloneRequestWithBody(request, rawBody) })
+    const body = await resolver({ url, params, request })
     return HttpResponse.json(body as Record<string, unknown>, {
-      status: 200,
+      status,
       headers: { 'Content-Type': 'application/json; charset=utf-8' },
     })
   })

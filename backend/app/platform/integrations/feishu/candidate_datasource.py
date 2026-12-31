@@ -54,12 +54,18 @@ def _extract_attachments(value: Any) -> list[dict[str, Any]]:
 
 
 class CandidateBitableDataSource:
-    """Candidate datasource backed by Feishu Bitable."""
+    """Candidate datasource backed by Feishu Bitable (hot-reads `hr.module_settings`)."""
 
     def __init__(self) -> None:
-        # 配置已统一收敛到 Settings.feishu.hr_bitable（旧的平铺属性名已移除）
-        app_token = _settings.feishu.hr_bitable.candidate_app_token
-        table_id = _settings.feishu.hr_bitable.candidate_table_id
+        self._ds = BitableDataSource(app_token="", table_id="")
+        self.client = self._ds.client
+        self.table_id = ""
+
+    async def _refresh_config(self) -> None:
+        from app.shared.module_settings import get_secret_setting, get_setting
+
+        app_token = await get_secret_setting("hr", "FEISHU_BITABLE_CANDIDATE_APP_TOKEN", "")
+        table_id = await get_setting("hr", "FEISHU_BITABLE_CANDIDATE_TABLE_ID", "")
         self._ds = BitableDataSource(app_token=app_token, table_id=table_id)
         self.client = self._ds.client
         self.table_id = table_id
@@ -67,6 +73,7 @@ class CandidateBitableDataSource:
     # ─── Internal raw API ───
 
     async def _query(self, page_size: int = 500) -> list[dict[str, Any]]:
+        await self._refresh_config()
         return await self._ds.query(page_size=page_size)
 
     # ─── Public query API ───
@@ -78,6 +85,7 @@ class CandidateBitableDataSource:
 
     async def update_recommendation_level(self, record_id: str, level: str) -> None:
         """Update recommendation level in Feishu Bitable."""
+        await self._refresh_config()
         await self._ds.update(
             record_id=record_id,
             fields={"推荐等级": level},

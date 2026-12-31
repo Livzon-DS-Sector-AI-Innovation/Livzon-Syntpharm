@@ -9,10 +9,13 @@ import logging
 import re
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
-from typing import Any
+from typing import Any, Literal
 
 from app.core.llm.client import llm_client
+from app.core.llm.config import list_system_catalog
+from app.core.llm.exceptions import LLMFeatureConfigError
 from app.modules.environment.prompts import GAS_REPORT_PROMPT, LDAR_REPORT_PROMPT, WATER_REPORT_PROMPT
+from app.shared.module_settings import resolve_feature_llm
 
 logger = logging.getLogger(__name__)
 
@@ -175,6 +178,38 @@ def validate_pdf_bytes(data: bytes, mime_type: str | None) -> None:
         raise ValueError("文件内容不是有效的 PDF 检测报告，请检查文件格式")
 
 
+async def resolve_env_llm(
+    config_type: Literal["text", "vision"],
+    setting_key: str,
+    feature_label: str,
+) -> tuple[str, str]:
+    """Resolve ``(config_id, model_name)`` for environment AI tasks.
+
+    Prefers explicit ``environment.module_settings`` feature selection, falling back
+    to the first available model in the system LLM catalog for ``config_type``.
+    """
+    try:
+        choice = await resolve_feature_llm(
+            "environment",
+            setting_key,
+            feature_label=feature_label,
+            expected_type=config_type,
+        )
+        return choice.config_id, choice.model_name
+    except LLMFeatureConfigError:
+        pass
+
+    for item in await list_system_catalog(config_type):
+        models = item.get("available_models")
+        cid = str(item.get("id") or "").strip()
+        if cid and isinstance(models, list) and models:
+            return cid, str(models[0])
+
+    if config_type == "vision":
+        raise LLMFeatureConfigError.vision_not_configured(feature_label)
+    raise LLMFeatureConfigError.not_configured(feature_label)
+
+
 async def extract_report_json(data: bytes, report_type: str) -> tuple[dict[str, Any], str]:
     """Extract structured JSON from a detection report PDF.
 
@@ -189,11 +224,18 @@ async def extract_report_json(data: bytes, report_type: str) -> tuple[dict[str, 
 
     if total_chars >= _MIN_TEXT_CHARS:
         try:
+            config_id, model_name = await resolve_env_llm("text", "ENV_REPORT_TEXT_AI_CONFIG", "环保检测报告识别")
             messages: list[dict[str, Any]] = [
                 {"role": "system", "content": prompt},
                 {"role": "user", "content": f"以下是检测报告提取文本：\n\n{full_text[:30000]}"},
             ]
-            parsed = await llm_client.chat_json(messages, expected_keys=["is_detection_report"])
+            parsed = await llm_client.chat_json(
+                messages,
+                config_id=config_id,
+                model_name=model_name,
+                expected_keys=["is_detection_report"],
+                feature_name="环保检测报告识别",
+            )
             return parsed, "text"
         except Exception as exc:  # noqa: BLE001 — 文本通道失败时尝试视觉通道兜底
             logger.warning(
@@ -208,9 +250,13 @@ async def extract_report_json(data: bytes, report_type: str) -> tuple[dict[str, 
     if not image_urls:
         raise ValueError("PDF 页面无法渲染为图像，无法识别")
 
+    config_id, model_name = await resolve_env_llm("vision", "ENV_REPORT_VISION_AI_CONFIG", "环保检测报告视觉识别")
     parsed = await llm_client.chat_vision_json(
         prompt,
         image_urls,
+        config_id=config_id,
+        model_name=model_name,
         expected_keys=["is_detection_report"],
+        feature_name="环保检测报告视觉识别",
     )
     return parsed, "vision"

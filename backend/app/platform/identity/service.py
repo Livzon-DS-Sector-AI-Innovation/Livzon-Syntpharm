@@ -7,6 +7,7 @@ import hmac
 import json
 import logging
 import secrets
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from hashlib import pbkdf2_hmac
 from hmac import compare_digest
@@ -303,16 +304,20 @@ async def _effective_feishu_credentials(
         )
     except RuntimeError as exc:
         raise _secret_runtime_error(exc) from exc
+    from app.shared.module_settings import get_platform_setting
+
+    platform_root = await get_platform_setting("identity", "FEISHU_SYNC_ROOT_DEPT_ID", "", db=db)
+    platform_member = await get_platform_setting("identity", "FEISHU_SYNC_MEMBER_DEPT_ID", "", db=db)
     root_id = (
         (payload.sync_root_department_id if payload else None)
         or (stored.sync_root_department_id if stored else None)
-        or settings.feishu.platform.sync_root_dept_id
+        or platform_root
         or "0"
     )
     member_id = (
         (payload.sync_member_department_id if payload else None)
         or (stored.sync_member_department_id if stored else None)
-        or settings.feishu.platform.sync_member_dept_id
+        or platform_member
         or root_id
     )
     if not app_id or not app_secret:
@@ -1206,12 +1211,14 @@ def _callback_payload_token(payload: dict[str, Any]) -> str | None:
 
 def _extract_callback_action(
     payload: dict[str, Any],
-) -> tuple[str | None, str | None, str | None]:
+) -> tuple[str | None, str | None, str | None, dict[str, Any]]:
     event = payload.get("event") if isinstance(payload.get("event"), dict) else payload
     action = event.get("action") if isinstance(event, dict) else None
     value = action.get("value") if isinstance(action, dict) else None
     action_id = value.get("action_id") if isinstance(value, dict) else None
     action_key = value.get("action_key") if isinstance(value, dict) else None
+    form_value_raw = action.get("form_value") if isinstance(action, dict) else None
+    form_value: dict[str, Any] = form_value_raw if isinstance(form_value_raw, dict) else {}
     operator = event.get("operator") if isinstance(event, dict) else None
     open_id = None
     if isinstance(operator, dict):
@@ -1223,7 +1230,153 @@ def _extract_callback_action(
         action_id if isinstance(action_id, str) else None,
         action_key if isinstance(action_key, str) else None,
         open_id if isinstance(open_id, str) else None,
+        form_value,
     )
+
+
+# 业务模块飞书交互卡片回调处理器注册表（平台层不反向 import 业务模块）
+_FEISHU_CARD_ACTION_HANDLERS: dict[str, Callable[..., Awaitable[dict[str, Any]]]] = {}
+
+
+def register_feishu_card_action_handler(
+    biz_type: str,
+    handler: Callable[..., Awaitable[dict[str, Any]]],
+) -> None:
+    """Register an async card-action handler for a specific ``business_ref['biz_type']``."""
+    _FEISHU_CARD_ACTION_HANDLERS[biz_type] = handler
+
+
+async def send_livzon_feishu_form_callback_card(
+    db: AsyncSession,
+    *,
+    user_ids: list[UUID],
+    title: str,
+    markdown: str,
+    header_template: str = "orange",
+    action_key: str = "schedule_calibration",
+    action_label: str = "标记已安排校准",
+    business_ref: dict[str, Any] | None = None,
+    expires_days: int = 90,
+    detail_url: str | None = None,
+) -> dict[str, Any]:
+    """向指定用户发送带表单控件的 Livzon 助手交互卡片（支持自定义有效期与回调分发）."""
+    from app.platform.integrations.feishu.im import (
+        build_form_callback_card_content,
+        send_feishu_message,
+    )
+    from app.platform.integrations.feishu.utils import get_tenant_access_token
+
+    settings = get_settings()
+    config = await _feishu_config_repo.get_active(db)
+    if config is None or (
+        not config.card_callback_verification_token and not settings.LIVZON_FEISHU_CARD_CALLBACK_WS_ENABLED
+    ):
+        raise BadRequestException(
+            "Livzon 助手飞书交互卡片回调未配置。HTTP 回调需要 Verification Token；"
+            "开发环境可开启长连接 LIVZON_FEISHU_CARD_CALLBACK_WS_ENABLED=true。"
+        )
+    app_id, app_secret = await _active_livzon_feishu_credentials(db)
+    token = await get_tenant_access_token(
+        app_id,
+        app_secret,
+        cache_key=f"livzon-assistant:{app_id}",
+    )
+
+    results: list[dict[str, Any]] = []
+    expires_at = datetime.now(UTC) + timedelta(days=max(1, expires_days))
+
+    for user_id in _dedupe_user_ids(user_ids):
+        user = await _repo.get_by_id(db, user_id)
+        if user is None:
+            results.append(_empty_message_result(user_id, "本地用户不存在"))
+            continue
+        if not user.feishu_open_id:
+            results.append(
+                {
+                    "user_id": str(user.id),
+                    "name": user.name,
+                    "feishu_open_id": None,
+                    "card_id": None,
+                    "status": "failed",
+                    "message_id": None,
+                    "error_code": None,
+                    "error_message": "用户缺少 feishu_open_id，请先同步通讯录",
+                }
+            )
+            continue
+
+        card_id = f"livzon-{secrets.token_hex(12)}"
+        action = await _feishu_card_action_repo.create(
+            db,
+            message_id=None,
+            card_id=card_id,
+            local_user_id=user.id,
+            recipient_open_id=user.feishu_open_id,
+            business_ref=business_ref,
+            action_key=action_key,
+            action_label=action_label,
+            expires_at=expires_at,
+        )
+        content = build_form_callback_card_content(
+            title=title,
+            markdown=markdown,
+            action_id=str(action.id),
+            action_key=action_key,
+            submit_label=action_label,
+            header_template=header_template,
+            detail_url=detail_url,
+        )
+        try:
+            sent = await send_feishu_message(
+                tenant_access_token=token,
+                receive_id=user.feishu_open_id,
+                receive_id_type="open_id",
+                msg_type="interactive",
+                content=content,
+            )
+        except Exception as exc:
+            logger.exception("Livzon Feishu form callback card send failed: user_id=%s", user.id)
+            results.append(
+                {
+                    "user_id": str(user.id),
+                    "name": user.name,
+                    "feishu_open_id": user.feishu_open_id,
+                    "card_id": card_id,
+                    "status": "failed",
+                    "message_id": None,
+                    "error_code": None,
+                    "error_message": str(exc),
+                    "message_form": "interactive_form_card",
+                }
+            )
+            continue
+        await _feishu_card_action_repo.set_message_id_for_card(
+            db,
+            card_id=card_id,
+            message_id=sent.message_id,
+        )
+        results.append(
+            {
+                "user_id": str(user.id),
+                "name": user.name,
+                "feishu_open_id": user.feishu_open_id,
+                "card_id": card_id,
+                "status": "sent" if sent.ok else "failed",
+                "message_id": sent.message_id,
+                "error_code": sent.code if not sent.ok else None,
+                "error_message": sent.error_message if not sent.ok else None,
+                "message_form": "interactive_form_card",
+            }
+        )
+
+    success_count = sum(1 for item in results if item["status"] == "sent")
+    return {
+        "message_form": "interactive_form_card",
+        "total": len(results),
+        "success_count": success_count,
+        "failed_count": len(results) - success_count,
+        "results": results,
+    }
 
 
 async def handle_livzon_feishu_card_callback(
@@ -1277,14 +1430,29 @@ async def handle_livzon_feishu_card_action_event(
     HTTP callbacks validate verification token/signature before calling this.
     WebSocket callbacks are authenticated by the Feishu long-connection channel.
     """
-    action_id, action_key, clicked_open_id = _extract_callback_action(payload)
+    action_id, action_key, clicked_open_id, form_value = _extract_callback_action(payload)
     if not action_id or not action_key:
         raise BadRequestException("飞书回调缺少 action_id")
-    action = await _feishu_card_action_repo.get_pending_by_id(db, action_id)
+    action = await _feishu_card_action_repo.get_by_id_for_update(db, action_id)
     if action is None:
         return {"toast": {"type": "warning", "content": "操作不存在或已删除"}}
     if action.action_key != action_key:
         raise BadRequestException("飞书回调动作不匹配")
+
+    biz_ref = action.business_ref if isinstance(action.business_ref, dict) else {}
+    biz_type = biz_ref.get("biz_type") if isinstance(biz_ref.get("biz_type"), str) else None
+    handler = _FEISHU_CARD_ACTION_HANDLERS.get(biz_type) if biz_type else None
+
+    # 业务处理器强制身份校验（防转发代点，保 ALCOA+ 归属真实）
+    if handler is not None:
+        if not clicked_open_id or (action.recipient_open_id and clicked_open_id != action.recipient_open_id):
+            return {
+                "toast": {
+                    "type": "warning",
+                    "content": "仅限原提醒接收人本人操作，禁止转发代填",
+                }
+            }
+
     now = datetime.now(UTC)
     if action.expires_at and action.expires_at < now:
         action.status = "expired"
@@ -1299,8 +1467,52 @@ async def handle_livzon_feishu_card_action_event(
         _write_card_action_audit(db, action=action)
         await db.flush()
         return {"toast": {"type": "warning", "content": "该操作已过期"}}
+
+    if action.status == "superseded":
+        reason = (action.callback_summary or {}).get("reason") or "该设备已由同事安排校准，无需重复提交"
+        if handler is not None:
+            resp = await handler(
+                db,
+                action=action,
+                clicked_open_id=clicked_open_id,
+                form_value=form_value,
+                superseded_reason=str(reason),
+            )
+            return resp
+        return {"toast": {"type": "info", "content": str(reason)}}
+
     if action.status != "pending":
         return {"toast": {"type": "info", "content": "该操作已处理"}}
+
+    if handler is not None:
+        outcome = await handler(
+            db,
+            action=action,
+            clicked_open_id=clicked_open_id,
+            form_value=form_value,
+            superseded_reason=None,
+        )
+        if outcome.get("keep_pending"):
+            return {"toast": outcome.get("toast") or {"type": "warning", "content": "请检查填写内容后重试"}}
+        action.status = str(outcome.get("new_status") or "processed")
+        action.clicked_open_id = clicked_open_id
+        action.executed_at = now
+        action.callback_summary = {
+            "action_id": action_id,
+            "action_key": action_key,
+            "clicked_open_id": clicked_open_id,
+            "form_value": form_value,
+            "status": action.status,
+            "summary": outcome.get("summary"),
+        }
+        _write_card_action_audit(db, action=action)
+        await db.flush()
+        result_payload: dict[str, Any] = {
+            "toast": outcome.get("toast") or {"type": "success", "content": f"已记录：{action.action_label}"},
+        }
+        if isinstance(outcome.get("card"), dict):
+            result_payload["card"] = outcome["card"]
+        return result_payload
 
     action.status = _callback_action_status(action_key)
     action.clicked_open_id = clicked_open_id
@@ -1469,7 +1681,7 @@ async def handle_oauth_callback(
         try:
             token_data = await oauth.exchange_code(code, include_redirect_uri=False)
         except Exception as exc:
-            logger.warning("免登预授权码 v2 兑换失败，回退 authen/v1/access_token: %s", exc)
+            logger.exception("免登预授权码 v2 兑换失败，回退 authen/v1/access_token: %s", exc)
             token_data = await oauth.exchange_preauth_code(code)
     else:
         token_data = await oauth.exchange_code(code)
@@ -1582,12 +1794,12 @@ async def handle_oauth_callback(
     user.last_login_at = datetime.now(UTC)
     await db.commit()
 
-    # 4. Generate JWT
-    token = generate_jwt(user)
+    # 4. Generate JWT (hot-reads JWT_EXPIRE_SECONDS from core.platform_settings)
+    token = await issue_jwt(user, db)
     return user, token
 
 
-def generate_jwt(user: User) -> str:
+def generate_jwt(user: User, *, expire_seconds: int = 86400) -> str:
     """Generate a JWT token for the given user.
 
     含 `jti`（token 唯一 ID）：会话管理据此在 Redis 索引 / 吊销（踢下线）。
@@ -1601,9 +1813,17 @@ def generate_jwt(user: User) -> str:
         "auth_source": user.auth_source,
         "jti": str(uuid4()),
         "iat": now,
-        "exp": now + timedelta(seconds=settings.JWT_EXPIRE_SECONDS),
+        "exp": now + timedelta(seconds=expire_seconds),
     }
     return jwt.encode(payload, settings.SECRET_KEY, algorithm="HS256")
+
+
+async def issue_jwt(user: User, db: AsyncSession | None = None) -> str:
+    """热读取 `core.platform_settings` 中的 `JWT_EXPIRE_SECONDS` 并签发 JWT。"""
+    from app.shared.module_settings import get_platform_int_setting
+
+    expire_seconds = await get_platform_int_setting("identity", "JWT_EXPIRE_SECONDS", default=86400, db=db)
+    return generate_jwt(user, expire_seconds=max(60, expire_seconds))
 
 
 async def ensure_identity_user(db: AsyncSession, employee_profile_id: UUID) -> User:
@@ -1691,14 +1911,13 @@ async def get_or_create_e2e_user(db: AsyncSession) -> User:
     return user
 
 
-def lockout_policy() -> tuple[int, int]:
-    """登录失败锁定策略：(最大失败次数, 锁定秒数)。
+async def get_lockout_policy(db: AsyncSession | None = None) -> tuple[int, int]:
+    """热读取 `core.platform_settings` 中的登录失败锁定策略：(最大失败次数, 锁定秒数)。"""
+    from app.shared.module_settings import get_platform_int_setting
 
-    从配置读取（`LOGIN_MAX_FAILURES` / `LOGIN_LOCKOUT_SECONDS`），默认 5 次 / 900 秒，
-    与原硬编码一致；运维可只改环境变量调整，不需要改代码。
-    """
-    settings = get_settings()
-    return settings.LOGIN_MAX_FAILURES, settings.LOGIN_LOCKOUT_SECONDS
+    max_failures = await get_platform_int_setting("identity", "LOGIN_MAX_FAILURES", default=5, db=db)
+    lockout_seconds = await get_platform_int_setting("identity", "LOGIN_LOCKOUT_SECONDS", default=900, db=db)
+    return max(1, max_failures), max(60, lockout_seconds)
 
 
 async def authenticate_local_user(db: AsyncSession, *, username: str, password: str) -> tuple[User, str]:
@@ -1710,7 +1929,7 @@ async def authenticate_local_user(db: AsyncSession, *, username: str, password: 
     if user.locked_until is not None and user.locked_until > now:
         raise AppException(status_code=423, message="登录失败次数过多，账号已临时锁定，请稍后再试")
 
-    max_failures, lockout_seconds = lockout_policy()
+    max_failures, lockout_seconds = await get_lockout_policy(db)
     if not verify_password(password, user.password_hash):
         user.failed_login_attempts = (user.failed_login_attempts or 0) + 1
         if user.failed_login_attempts >= max_failures:
@@ -1726,7 +1945,7 @@ async def authenticate_local_user(db: AsyncSession, *, username: str, password: 
     user.locked_until = None
     user.last_login_at = now
     await db.flush()
-    return user, generate_jwt(user)
+    return user, await issue_jwt(user, db)
 
 
 # 飞书身份字段（绑定/解绑时整体搬迁或清空）
@@ -1979,6 +2198,7 @@ async def bootstrap_local_users() -> None:
                         "引导账号 %s 创建失败（唯一约束冲突），跳过该条",
                         username,
                         extra={"bootstrap_username": username},
+                        exc_info=True,
                     )
                     logger.exception(
                         "Bootstrap user create failed, rolled back to savepoint: %s",

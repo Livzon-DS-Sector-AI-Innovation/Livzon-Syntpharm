@@ -21,7 +21,6 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 # Import models to ensure tables are registered
 from sqlalchemy import select
 
-from app.core.config_model import ModuleSetting
 from app.core.database import async_session_factory
 from app.platform.identity.models import User  # noqa: F401
 
@@ -635,6 +634,20 @@ DEFAULT_SETTINGS = [
         "string",
         "槽车溶剂表业务字段到飞书字段名的映射（JSON）",
     ),
+    # 质量管理 - QC 设备台账校准提醒配置
+    ("quality", "QC_EQUIPMENT_EXT_REMIND_DAYS", "30", "int", "QC设备非实物送外（现场外校）提前提醒天数"),
+    ("quality", "QC_EQUIPMENT_EXT_PHYSICAL_REMIND_DAYS", "60", "int", "QC设备实物需送外校准提前提醒天数"),
+    ("quality", "QC_EQUIPMENT_INT_REMIND_DAYS", "30", "int", "QC设备内部校准提前提醒天数"),
+    ("quality", "QC_EQUIPMENT_REMINDER_ENABLED", "true", "bool", "QC设备校准到期自动推送总开关"),
+    ("quality", "QC_EQUIPMENT_DAILY_REMIND_TIME", "09:00", "string", "QC设备每日定时扫描推送时间（Asia/Shanghai）"),
+    ("quality", "QC_EQUIPMENT_OVERDUE_REPEAT_FREQ", "weekly_mon", "string", "QC设备超期未闭环再次自动催办频次"),
+    (
+        "quality",
+        "QC_EQUIPMENT_CYCLE_DEVIATION_WARN_DAYS",
+        "15",
+        "int",
+        "QC设备下次校准日期与周期推算偏差提示阈值（天）",
+    ),
     # Platform-level AI settings
     (
         "core",
@@ -847,6 +860,49 @@ SETTING_METADATA: dict[tuple[str, str], tuple[str, str, bool, str | None]] = {
         False,
         "填 LLM 配置名称（系统配置 → AI 模型里的名称）或 id；留空用全局默认活跃配置。"
         "影响物质命名翻译、工艺描述提取、SDS 解析、放热报告解析与报告正文起草。",
+    ),
+    # ── 质量 · QC 设备台账校准提醒 ──
+    ("quality", "QC_EQUIPMENT_EXT_REMIND_DAYS"): (
+        "QC设备非实物送外提前提醒天数",
+        "通知与提醒",
+        False,
+        "可选 7 / 15 / 30 / 60 / 90",
+    ),
+    ("quality", "QC_EQUIPMENT_EXT_PHYSICAL_REMIND_DAYS"): (
+        "QC设备实物送外提前提醒天数",
+        "通知与提醒",
+        False,
+        "可选 7 / 15 / 30 / 60 / 90",
+    ),
+    ("quality", "QC_EQUIPMENT_INT_REMIND_DAYS"): (
+        "QC设备内部校准提前提醒天数",
+        "通知与提醒",
+        False,
+        "可选 7 / 15 / 30 / 60 / 90",
+    ),
+    ("quality", "QC_EQUIPMENT_REMINDER_ENABLED"): (
+        "QC设备校准自动提醒开关",
+        "通知与提醒",
+        False,
+        "true / false",
+    ),
+    ("quality", "QC_EQUIPMENT_DAILY_REMIND_TIME"): (
+        "QC设备每日提醒时间",
+        "通知与提醒",
+        False,
+        "HH:MM，如 09:00（Asia/Shanghai）",
+    ),
+    ("quality", "QC_EQUIPMENT_OVERDUE_REPEAT_FREQ"): (
+        "QC设备超期再催频次",
+        "通知与提醒",
+        False,
+        "daily / every_3_days / weekly_mon",
+    ),
+    ("quality", "QC_EQUIPMENT_CYCLE_DEVIATION_WARN_DAYS"): (
+        "QC设备周期偏差提示阈值(天)",
+        "通知与提醒",
+        False,
+        "≥1 的整数，默认 15",
     ),
     # ── 研发 · 文档生成 ──
     ("research", "DOC_GEN_EXTRACT_MODEL"): ("抽取主模型", "文档生成", False, "跑量用的快模型"),
@@ -1087,34 +1143,87 @@ def _guess_secret(key: str) -> bool:
     return any(token in upper for token in _SECRET_TOKENS)
 
 
-async def seed_settings():
-    """Seed default module settings into the database (missing rows only)."""
-    async with async_session_factory() as session:
-        # Check which settings already exist
-        result = await session.execute(select(ModuleSetting.module, ModuleSetting.key))
-        existing = set((row.module, row.key) for row in result.fetchall())
+_PLATFORM_DOMAINS = frozenset({"identity", "audit", "system", "menu", "permission"})
+_OBSOLETE_KEYS = frozenset(
+    {
+        ("safety", "SAFETY_AI_TEXT_MODEL"),
+        ("safety", "SAFETY_AI_VISION_MODEL"),
+        ("core", "LLM_MODEL"),
+        ("core", "AI_VISION_MODEL"),
+        ("hr", "AI_MODEL"),
+    }
+)
+_MODULE_TARGET_MAP = {
+    "regulatory_tracker": "registration",
+    "docx_translator": "registration",
+    "dossier_writer": "registration",
+    "quality-deviation": "quality",
+}
 
+
+async def seed_settings():
+    """Seed default settings into `core.platform_settings` or each `{module}.module_settings`."""
+    from app.core.config_model import PlatformSetting
+    from app.shared.module_settings.base import ensure_module_settings_loaded, get_module_settings_model
+
+    ensure_module_settings_loaded()
+    async with async_session_factory() as session:
+        platform_rows = await session.execute(select(PlatformSetting.module, PlatformSetting.key))
+        existing_platform = {(row.module, row.key) for row in platform_rows.fetchall()}
+
+        existing_by_mod: dict[str, set[str]] = {}
         added = 0
         skipped = 0
 
         for module, key, value, value_type, description in DEFAULT_SETTINGS:
-            if (module, key) in existing:
+            if (module, key) in _OBSOLETE_KEYS:
                 skipped += 1
                 continue
-
             meta = SETTING_METADATA.get((module, key))
-            setting = ModuleSetting(
-                module=module,
-                key=key,
-                value=value,
-                value_type=value_type,
-                description=description,
-                label=meta[0] if meta else None,
-                group_name=meta[1] if meta else None,
-                is_secret=meta[2] if meta else _guess_secret(key),
-                value_hint=meta[3] if meta else None,
+            if module in _PLATFORM_DOMAINS:
+                if (module, key) in existing_platform:
+                    skipped += 1
+                    continue
+                session.add(
+                    PlatformSetting(
+                        module=module,
+                        key=key,
+                        value=value,
+                        value_type=value_type,
+                        description=description,
+                        label=meta[0] if meta else None,
+                        group_name=meta[1] if meta else None,
+                        is_secret=meta[2] if meta else _guess_secret(key),
+                        value_hint=meta[3] if meta else None,
+                    )
+                )
+                existing_platform.add((module, key))
+                added += 1
+                continue
+
+            target_mod = _MODULE_TARGET_MAP.get(module, module)
+            model_cls = get_module_settings_model(target_mod)
+            if target_mod not in existing_by_mod:
+                mod_rows = await session.execute(select(model_cls.key))
+                existing_by_mod[target_mod] = {row[0] for row in mod_rows.fetchall()}
+
+            target_key = "DEVIATION_NOTIFY" if (module == "quality-deviation" and key == "NOTIFY") else key
+            if target_key in existing_by_mod[target_mod]:
+                skipped += 1
+                continue
+            session.add(
+                model_cls(
+                    key=target_key,
+                    value=value,
+                    value_type=value_type,
+                    description=description,
+                    label=meta[0] if meta else None,
+                    group_name=meta[1] if meta else None,
+                    is_secret=meta[2] if meta else _guess_secret(target_key),
+                    value_hint=meta[3] if meta else None,
+                )
             )
-            session.add(setting)
+            existing_by_mod[target_mod].add(target_key)
             added += 1
 
         await session.commit()
@@ -1123,18 +1232,20 @@ async def seed_settings():
 
 
 async def backfill_metadata() -> None:
-    """幂等回填展示元数据。
+    """幂等回填 `core.platform_settings` 与各 `{module}.module_settings` 的展示元数据。"""
+    from app.core.config_model import PlatformSetting
+    from app.shared.module_settings.base import get_registered_module_settings_models
 
-    只更新已登记的键，且只动 ``label / group_name / is_secret / value_hint``；
-    不插行、不覆盖 ``value`` 与 ``description``，可反复执行。
-    """
     async with async_session_factory() as session:
-        result = await session.execute(select(ModuleSetting).where(~ModuleSetting.is_deleted))
-        settings = result.scalars().all()
-
         updated = 0
         guessed_secret = 0
-        for setting in settings:
+        scanned = 0
+
+        platform_rows = list(
+            (await session.execute(select(PlatformSetting).where(~PlatformSetting.is_deleted))).scalars().all()
+        )
+        for setting in platform_rows:
+            scanned += 1
             meta = SETTING_METADATA.get((setting.module, setting.key))
             if meta is not None:
                 label, group_name, is_secret, value_hint = meta
@@ -1149,17 +1260,36 @@ async def backfill_metadata() -> None:
                     setting.is_secret = is_secret
                     setting.value_hint = value_hint
                     updated += 1
-                continue
-
-            # 未登记的键：只做「向更安全方向」的启发式标记，绝不把已标记的密钥改回 false
-            if not setting.is_secret and _guess_secret(setting.key):
+            elif not setting.is_secret and _guess_secret(setting.key):
                 setting.is_secret = True
                 guessed_secret += 1
+
+        for mod_code, model_cls in get_registered_module_settings_models().items():
+            rows = list((await session.execute(select(model_cls).where(~model_cls.is_deleted))).scalars().all())
+            for setting in rows:
+                scanned += 1
+                meta = SETTING_METADATA.get((mod_code, setting.key))
+                if meta is not None:
+                    label, group_name, is_secret, value_hint = meta
+                    if (
+                        setting.label != label
+                        or setting.group_name != group_name
+                        or setting.is_secret != is_secret
+                        or setting.value_hint != value_hint
+                    ):
+                        setting.label = label
+                        setting.group_name = group_name
+                        setting.is_secret = is_secret
+                        setting.value_hint = value_hint
+                        updated += 1
+                elif not setting.is_secret and _guess_secret(setting.key):
+                    setting.is_secret = True
+                    guessed_secret += 1
 
         await session.commit()
         print(
             f"✓ Backfilled metadata for {updated} settings, "
-            f"guessed {guessed_secret} secret keys, {len(settings)} rows scanned"
+            f"guessed {guessed_secret} secret keys, {scanned} rows scanned"
         )
 
 

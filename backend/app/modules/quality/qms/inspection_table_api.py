@@ -72,7 +72,7 @@ async def post(
         data = json.loads(body)
         logger.info(f"Parsed JSON: {data}")
     except json.JSONDecodeError as e:
-        logger.error(f"JSON decode error: {e}")
+        logger.exception(f"JSON decode error: {e}")
         raise AppException(status_code=400, message=f"Invalid JSON: {e}")
 
     # 手动验证数据
@@ -277,8 +277,10 @@ async def post(  # noqa: F811
     import shutil
     from pathlib import Path
 
-    from app.modules.quality.ai.minimax_util import get_vision_util
+    from app.core.llm import llm_client
+    from app.modules.quality.ai import prepare_vision_image_urls
     from app.modules.quality.qms.inspection_table_service import InspectionTableService
+    from app.shared.module_settings import resolve_feature_llm
 
     # 获取数据表配置
     service = InspectionTableService(session)
@@ -334,13 +336,22 @@ async def post(  # noqa: F811
 4. 如果是数字字段，只保留数字部分
 5. 返回的JSON必须可以被Python/JS解析"""
 
+    choice = await resolve_feature_llm(
+        "quality",
+        "INSPECTION_TABLE_OCR_AI_CONFIG",
+        feature_label="检验表识别",
+        expected_type="vision",
+        db=session,
+    )
     try:
-        # 调用 AI 识别
-        vision_util = get_vision_util()
-        result = await vision_util.recognize_image(
-            image_urls=[f"/uploads/inspection/{saved_filename}"],
-            prompt=prompt,
+        image_data_urls = prepare_vision_image_urls([f"/uploads/inspection/{saved_filename}"])
+        result = await llm_client.chat_vision(
+            text_prompt=prompt,
+            image_urls=image_data_urls,
+            config_id=choice.config_id,
+            model_name=choice.model_name,
             max_tokens=4096,
+            feature_name=choice.feature_name,
         )
 
         logger.info(f"AI recognition result: {result}")
@@ -356,8 +367,8 @@ async def post(  # noqa: F811
             else:
                 recognized_data = json.loads(result)
         except json.JSONDecodeError as e:
-            logger.error(f"Failed to parse AI response as JSON: {e}")
-            logger.error(f"Raw response: {result}")
+            logger.exception(f"Failed to parse AI response as JSON: {e}")
+            logger.exception(f"Raw response: {result}")
             raise AppException(status_code=500, message=f"AI返回格式解析失败: {str(e)}")
 
         return InspectionStandardApiResponse(
@@ -383,8 +394,10 @@ async def post(  # noqa: F811
     import uuid
     from pathlib import Path
 
-    from app.modules.quality.ai.minimax_util import get_vision_util
+    from app.core.llm import llm_client
+    from app.modules.quality.ai import prepare_vision_image_urls
     from app.modules.quality.qms.inspection_table_service import InspectionTableService
+    from app.shared.module_settings import resolve_feature_llm
 
     # 获取数据表配置
     service = InspectionTableService(session)
@@ -459,14 +472,23 @@ async def post(  # noqa: F811
 7. 如果是数字字段，只保留数字部分
 8. 返回的JSON必须可以被Python/JS解析"""
 
+    choice = await resolve_feature_llm(
+        "quality",
+        "INSPECTION_TABLE_OCR_AI_CONFIG",
+        feature_label="检验表识别",
+        expected_type="vision",
+        db=session,
+    )
     try:
-        # 调用 AI 识别（一次性传入所有图片）
         logger.info(f"[DEBUG] Calling AI with {len(image_urls)} images")
-        vision_util = get_vision_util()
-        result = await vision_util.recognize_image(
-            image_urls=image_urls,
-            prompt=prompt,
+        image_data_urls = prepare_vision_image_urls(image_urls)
+        result = await llm_client.chat_vision(
+            text_prompt=prompt,
+            image_urls=image_data_urls,
+            config_id=choice.config_id,
+            model_name=choice.model_name,
             max_tokens=8192,
+            feature_name=choice.feature_name,
         )
 
         logger.info(f"[DEBUG] AI recognition result length: {len(result) if result else 0}")
@@ -481,8 +503,8 @@ async def post(  # noqa: F811
             else:
                 recognized_data = json.loads(result)
         except json.JSONDecodeError as e:
-            logger.error(f"Failed to parse AI response as JSON: {e}")
-            logger.error(f"Raw response: {result}")
+            logger.exception(f"Failed to parse AI response as JSON: {e}")
+            logger.exception(f"Raw response: {result}")
             raise AppException(status_code=500, message=f"AI返回格式解析失败: {str(e)}")
 
         return InspectionStandardApiResponse(
@@ -494,13 +516,13 @@ async def post(  # noqa: F811
         )
 
     except ValueError as e:
-        logger.error(f"ValueError in multiple recognition: {e}")
+        logger.exception(f"ValueError in multiple recognition: {e}")
         raise AppException(status_code=400, message=str(e))
     except Exception as e:
-        logger.error(f"Unexpected error in multiple recognition: {e}")
+        logger.exception(f"Unexpected error in multiple recognition: {e}")
         import traceback
 
-        logger.error(f"Traceback: {traceback.format_exc()}")
+        logger.exception(f"Traceback: {traceback.format_exc()}")
         raise AppException(status_code=500, message=f"服务器内部错误: {str(e)}")
 
 

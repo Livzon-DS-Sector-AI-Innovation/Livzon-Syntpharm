@@ -9,13 +9,14 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.llm import llm_client
+from app.core.llm import LLMFeatureConfigError, llm_client
 from app.modules.hr.analysis_schemas import (
     TurnoverAnalysisResponse,
     TurnoverMetrics,
     TurnoverRawData,
 )
 from app.modules.hr.models import DepartureRecord, EmployeeProfile, OnboardingRecord
+from app.shared.module_settings import resolve_feature_llm
 
 logger = logging.getLogger(__name__)
 
@@ -271,9 +272,21 @@ class TurnoverAnalysisService:
         if _TURNOVER_SYSTEM_PROMPT:
             messages.insert(0, {"role": "system", "content": _TURNOVER_SYSTEM_PROMPT})
 
+        choice = await resolve_feature_llm(
+            "hr",
+            "TURNOVER_ANALYSIS_AI_CONFIG",
+            feature_label="人员流失率分析",
+            expected_type="text",
+        )
+
         async def _consume() -> str:
             content_parts: list[str] = []
-            async for chunk in llm_client.stream_chat(messages=messages):
+            async for chunk in llm_client.stream_chat(
+                messages=messages,
+                config_id=choice.config_id,
+                model_name=choice.model_name,
+                feature_name=choice.feature_name,
+            ):
                 if chunk.get("type") == "content":
                     content_parts.append(chunk.get("text", ""))
             return "".join(content_parts)
@@ -283,6 +296,8 @@ class TurnoverAnalysisService:
             full_text = await asyncio.wait_for(_consume(), timeout=20)
             return TurnoverAnalysisService._parse_ai_response(full_text)
 
+        except LLMFeatureConfigError:
+            raise
         except Exception:
             # AI 不可用 / 超时：降级为纯统计摘要，并把原因写进日志（不能静默吞掉）
             logger.warning("流失率 AI 分析失败，降级为统计摘要", exc_info=True)

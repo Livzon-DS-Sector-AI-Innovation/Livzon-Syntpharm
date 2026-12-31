@@ -25,6 +25,12 @@ from app.platform.permission import models as _permission_models  # noqa: F401
 from app.api.router import api_router
 from app.core.config import get_settings
 from app.core.exceptions import AppException
+from app.core.llm.exceptions import (
+    LLMFeatureConfigError,
+    LLMOutputError,
+    LLMProviderError,
+    LLMRateLimitError,
+)
 from app.core.response import error_response
 from app.platform.audit import AuditMiddleware
 from app.platform.audit.access_service import record_denied_access
@@ -174,10 +180,6 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     register_feishu_event_handlers()
 
-    from app.modules.equipment.scheduler import (
-        maintenance_plan_loop,
-        timeout_scan_loop,
-    )
     from app.platform.identity.scheduler import (
         member_sync_loop,
     )
@@ -185,9 +187,15 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # regulatory_tracker 的调度引擎由其 background worker（regulatory_tracker.scheduler）
     # 负责初始化并运行；energy 采集由其 background worker（energy.__init__）负责启动。
     # 这里不再重复启动，避免定时任务被执行两遍。
-    maintenance_plan_task = asyncio.create_task(_run_bg_coro("maintenance_plan_loop", maintenance_plan_loop()))
-    timeout_task = asyncio.create_task(_run_bg_coro("timeout_scan_loop", timeout_scan_loop()))
     member_task = asyncio.create_task(_run_bg_coro("member_sync_loop", member_sync_loop()))
+
+    # 设备模块维护计划自动生成 + 工单超时扫描：走统一 SchedulerEngine
+    try:
+        from app.modules.equipment.scheduler import register as register_equipment_scheduler
+
+        register_equipment_scheduler()
+    except Exception:
+        logger.exception("设备模块定时任务注册失败", extra={"biz_module": "app.main", "stage": "equipment_scheduler"})
 
     # 审计日志过期清理：走 SchedulerEngine（可在「系统运维 → 定时任务」里看到并开关）
     try:
@@ -204,14 +212,16 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         register_hr_org_sync()
     except Exception:
         logger.exception("HR 组织架构同步任务注册失败", extra={"biz_module": "app.main", "stage": "hr_org_sync"})
-
     # HR 离职流程定时任务（5m 增量同步 / 每日 01:00 对账 / 每小时催办）
     try:
         from app.modules.hr.offboarding_scheduler import register as register_hr_offboarding_scheduler
 
         register_hr_offboarding_scheduler()
     except Exception:
-        logger.exception("HR 离职流程定时任务注册失败")
+        logger.exception(
+            "HR 离职流程定时任务注册失败",
+            extra={"biz_module": "app.main", "stage": "hr_offboarding_scheduler"},
+        )
 
     # Start reagent reminder scheduler
     try:
@@ -242,6 +252,26 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         register_sop_ai_scheduler()
     except Exception:
         logger.exception("SOP AI 定时任务注册失败", extra={"biz_module": "app.main", "stage": "sop_ai_scheduler"})
+
+    # QC 设备台账：注册飞书卡片回调处理器 + SchedulerEngine 校准到期提醒定时任务
+    try:
+        from app.modules.quality.qc_equipment.scheduled import register as register_qc_equipment_scheduler
+        from app.modules.quality.qc_equipment.service.feishu_card import (
+            register_card_action_handler as register_qc_equipment_card_handler,
+        )
+
+        register_qc_equipment_card_handler()
+        register_qc_equipment_scheduler()
+    except Exception:
+        logger.exception(
+            "QC 设备台账调度/卡片处理器注册失败",
+            extra={"biz_module": "app.main", "stage": "qc_equipment"},
+        )
+
+    # 校验全部 13 个业务模块的 module_settings ORM 模型已注册（保障 LLM 删除影响扫描不漏模块）
+    from app.shared.module_settings import assert_all_module_settings_registered
+
+    assert_all_module_settings_registered()
 
     # ── 平台级飞书 WebSocket 长连接 ──
     # 正常启动时已由 platform.feishu_ws background worker 统一启停；
@@ -275,19 +305,6 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
             extra={"biz_module": "app.main", "stage": "warehouse_inbound_scheduler"},
         )
 
-    # ── 生产产量记录飞书推送失败自动重试（每 5 分钟，上限 MAX_SYNC_RETRIES 次）──
-    try:
-        from app.modules.production.product.product_sync_scheduler import (
-            register as register_product_sync_retry,
-        )
-
-        register_product_sync_retry()
-    except Exception:
-        logger.exception(
-            "产量记录飞书推送重试定时任务注册失败",
-            extra={"biz_module": "app.main", "stage": "product_sync_retry"},
-        )
-
     # ── 环保管理定时任务（活性炭每日 09:00 提醒 / 危废每 10 分钟对账）──
     try:
         from app.modules.environment.scheduler import register as register_environment_scheduler
@@ -307,29 +324,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
         register_product_sync_retry()
     except Exception:
-        logger.exception("产量记录飞书推送重试定时任务注册失败")
-
-    # ── 生产产量记录飞书推送失败自动重试（每 5 分钟，上限 MAX_SYNC_RETRIES 次）──
-    try:
-        from app.modules.production.product.product_sync_scheduler import (
-            register as register_product_sync_retry,
+        logger.exception(
+            "产量记录飞书推送重试定时任务注册失败",
+            extra={"biz_module": "app.main", "stage": "product_sync_retry"},
         )
 
-        register_product_sync_retry()
-    except Exception:
-        logger.exception("产量记录飞书推送重试定时任务注册失败")
-
-    # ── 设备模块飞书 WebSocket 长连接（独立交互机器人，原生 WebSocket） ──
-    equipment_ws_task: asyncio.Task[None] | None = None
-    if settings.feishu.equipment.credentials.app_id and settings.feishu.equipment.credentials.app_secret:
-        from app.modules.equipment.feishu.ws_client import start_equipment_ws
-
-        equipment_ws_task = asyncio.create_task(_run_bg_coro("equipment_ws", start_equipment_ws()))
-
-    # ── 安全模块专属飞书事件订阅（WebSocket 长连接，独立应用凭据）──
-    from app.modules.safety.feishu.event_client import start_ws
-
-    asyncio.create_task(_run_bg_coro("safety_feishu_ws", start_ws()))
+    # 设备模块与安全模块飞书 WebSocket 均已由各自模块的 register_background_worker 托管启停与热重连。
 
     # ── 环保模块专属飞书事件订阅（危废群消息 & 多维表格变更）──
     from app.modules.environment.feishu_sync import start_env_ws
@@ -383,7 +383,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
                 if asyncio.iscoroutine(result):
                     await asyncio.wait_for(result, timeout=5)
             except (TimeoutError, asyncio.CancelledError):
-                logger.warning(
+                logger.exception(
                     "Worker %s stop timed out",
                     worker.name,
                     extra={"biz_module": "app.main", "worker_name": worker.name},
@@ -392,19 +392,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     logger.info("Shutdown complete", extra={"biz_module": "app.main", "stage": "shutdown"})
 
-    # 停止设备模块 WebSocket
-    if equipment_ws_task:
-        from app.modules.equipment.feishu.ws_client import stop_equipment_ws
-
-        await stop_equipment_ws()
-        equipment_ws_task.cancel()
-
     from app.modules.warehouse.ws_client import stop_ws as stop_warehouse_ws
 
     await stop_warehouse_ws()
 
-    maintenance_plan_task.cancel()
-    timeout_task.cancel()
     member_task.cancel()
 
     # 停止平台级飞书 WebSocket
@@ -612,6 +603,64 @@ async def integrity_error_handler(request: Request, exc: IntegrityError) -> JSON
         message="数据完整性错误",
         detail=msg,
         status_code=400,
+    )
+
+
+@app.exception_handler(LLMFeatureConfigError)
+async def llm_feature_config_error_handler(request: Request, exc: LLMFeatureConfigError) -> JSONResponse:
+    """AI 功能未选模型/所选模型已不可用/视觉模型未配置：明确业务错误（HTTP 400，非 500）。"""
+    logger.warning(
+        "LLM feature config error on %s %s: feature=%s reason=%s",
+        request.method,
+        request.url.path,
+        exc.feature_name,
+        exc.reason,
+    )
+    return error_response(
+        message=exc.message,
+        detail=exc.reason,
+        status_code=400,
+    )
+
+
+@app.exception_handler(LLMRateLimitError)
+async def llm_rate_limit_error_handler(request: Request, exc: LLMRateLimitError) -> JSONResponse:
+    return error_response(
+        message="AI 服务请求过于频繁，请稍后重试",
+        detail=exc.message,
+        status_code=429,
+    )
+
+
+@app.exception_handler(LLMProviderError)
+async def llm_provider_error_handler(request: Request, exc: LLMProviderError) -> JSONResponse:
+    logger.exception(
+        "LLM provider error on %s %s: status=%s msg=%s",
+        request.method,
+        request.url.path,
+        exc.status_code,
+        exc.message,
+        exc_info=exc,
+    )
+    return error_response(
+        message=exc.message or "AI 上游服务暂时不可用，请稍后重试",
+        status_code=502,
+    )
+
+
+@app.exception_handler(LLMOutputError)
+async def llm_output_error_handler(request: Request, exc: LLMOutputError) -> JSONResponse:
+    logger.exception(
+        "LLM output parse error on %s %s: %s",
+        request.method,
+        request.url.path,
+        exc.message,
+        exc_info=exc,
+    )
+    return error_response(
+        message="AI 返回内容解析失败，请稍后重试",
+        detail=exc.message,
+        status_code=502,
     )
 
 

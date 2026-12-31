@@ -162,11 +162,13 @@ async def draft_prose(facts: dict[str, Any]) -> dict[str, str] | None:
         {"role": "user", "content": USER_TEMPLATE.format(facts=_format_facts(facts))},
     ]
     try:
+        config_id, model_name = await llm_config.resolve_llm_choice()
         raw = await llm_client.chat_json(
             messages,
+            config_id=config_id,
+            model_name=model_name,
             expected_keys=None,
-            temperature=0.3,
-            config_id=await llm_config.resolve_config_id(),
+            feature_name=llm_config.FEATURE_LABEL,
         )
     except LLMError as error:
         logger.warning(

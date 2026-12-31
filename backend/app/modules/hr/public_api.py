@@ -525,3 +525,168 @@ async def search_profile_open_ids(session: AsyncSession, keyword: str, *, limit:
         .limit(limit)
     )
     return [row[0] for row in result.all() if row[0]]
+
+
+async def get_user_department_scope(
+    session: AsyncSession,
+    *,
+    feishu_open_id: str,
+) -> dict[str, Any]:
+    """按飞书 open_id 查询在册员工所属部门及其全部下级子部门范围（只读）.
+
+    返回 ``{has_active_profile, hr_department_ids, feishu_department_ids, department_names}``，
+    供业务模块做「仅可编辑本班组及下级」fail-closed 数据范围校验。
+    """
+    if not feishu_open_id:
+        return {
+            "has_active_profile": False,
+            "hr_department_ids": set(),
+            "feishu_department_ids": set(),
+            "department_names": set(),
+        }
+
+    profile_res = await session.execute(
+        select(EmployeeProfile).where(
+            EmployeeProfile.open_id == feishu_open_id,
+            EmployeeProfile.is_deleted.is_(False),
+            EmployeeProfile.is_current.is_(True),
+        )
+    )
+    profile = profile_res.scalars().first()
+    if profile is None:
+        return {
+            "has_active_profile": False,
+            "hr_department_ids": set(),
+            "feishu_department_ids": set(),
+            "department_names": set(),
+        }
+
+    seed_feishu_ids: list[str] = [d for d in (profile.department_ids or []) if isinstance(d, str) and d]
+    dept_names: set[str] = {n.strip() for n in (profile.department_names or []) if isinstance(n, str) and n.strip()}
+    if not seed_feishu_ids:
+        return {
+            "has_active_profile": True,
+            "hr_department_ids": set(),
+            "feishu_department_ids": set(),
+            "department_names": dept_names,
+        }
+
+    dept_res = await session.execute(
+        select(HrDepartment).where(
+            HrDepartment.is_deleted.is_(False),
+            HrDepartment.status_is_deleted.is_(False),
+        )
+    )
+    all_depts = list(dept_res.scalars().all())
+    by_feishu_id: dict[str, HrDepartment] = {}
+    children_map: dict[str, list[HrDepartment]] = {}
+    for dept in all_depts:
+        if dept.feishu_department_id:
+            by_feishu_id[dept.feishu_department_id] = dept
+        if dept.parent_feishu_department_id:
+            children_map.setdefault(dept.parent_feishu_department_id, []).append(dept)
+
+    hr_ids: set[UUID] = set()
+    feishu_ids: set[str] = set()
+    queue: list[str] = list(seed_feishu_ids)
+    while queue:
+        fid = queue.pop(0)
+        if fid in feishu_ids:
+            continue
+        feishu_ids.add(fid)
+        matched_dept = by_feishu_id.get(fid)
+        if matched_dept is not None:
+            hr_ids.add(matched_dept.id)
+            if matched_dept.name and matched_dept.name.strip():
+                dept_names.add(matched_dept.name.strip())
+        for child in children_map.get(fid, ()):
+            if child.feishu_department_id and child.feishu_department_id not in feishu_ids:
+                queue.append(child.feishu_department_id)
+
+    return {
+        "has_active_profile": True,
+        "hr_department_ids": hr_ids,
+        "feishu_department_ids": feishu_ids,
+        "department_names": dept_names,
+    }
+
+
+async def list_visible_department_options(session: AsyncSession) -> list[dict[str, Any]]:
+    """返回活跃部门列表（id/name/feishu_department_id/parent_feishu_department_id），供跨模块名称→ID 匹配."""
+    result = await session.execute(
+        select(HrDepartment)
+        .where(
+            HrDepartment.is_deleted.is_(False),
+            HrDepartment.status_is_deleted.is_(False),
+        )
+        .order_by(HrDepartment.order, HrDepartment.name)
+    )
+    return [
+        {
+            "id": row.id,
+            "name": row.name,
+            "feishu_department_id": row.feishu_department_id,
+            "parent_feishu_department_id": row.parent_feishu_department_id,
+        }
+        for row in result.scalars().all()
+    ]
+
+
+def _build_department_children_map(all_depts: list[HrDepartment]) -> dict[str, list[HrDepartment]]:
+    children_map: dict[str, list[HrDepartment]] = {}
+    for dept in all_depts:
+        parent_fid = (dept.parent_feishu_department_id or "").strip()
+        if parent_fid:
+            children_map.setdefault(parent_fid, []).append(dept)
+    return children_map
+
+
+def _collect_subtree_ids_for_root(
+    root: HrDepartment,
+    children_map: dict[str, list[HrDepartment]],
+) -> set[UUID]:
+    root_fid = (root.feishu_department_id or "").strip()
+    if not root_fid:
+        return {root.id}
+
+    result_ids: set[UUID] = {root.id}
+    visited: set[str] = {root_fid}
+    queue: list[str] = [root_fid]
+    while queue:
+        fid = queue.pop(0)
+        for child in children_map.get(fid, ()):
+            result_ids.add(child.id)
+            child_fid = (child.feishu_department_id or "").strip()
+            if child_fid and child_fid not in visited:
+                visited.add(child_fid)
+                queue.append(child_fid)
+    return result_ids
+
+
+async def build_department_subtree_map(session: AsyncSession) -> dict[UUID, set[UUID]]:
+    """单次查询构建全部活跃部门到「自身及全部后代部门 UUID 集合」的映射（防空飞书 ID 误展开与环路）."""
+    dept_res = await session.execute(
+        select(HrDepartment).where(
+            HrDepartment.is_deleted.is_(False),
+            HrDepartment.status_is_deleted.is_(False),
+        )
+    )
+    all_depts = list(dept_res.scalars().all())
+    children_map = _build_department_children_map(all_depts)
+    return {dept.id: _collect_subtree_ids_for_root(dept, children_map) for dept in all_depts}
+
+
+async def expand_department_subtree_ids(session: AsyncSession, department_id: UUID) -> set[UUID]:
+    """按部门 UUID 展开自身及全部下级子部门 UUID 集合（防空值误展开与环路，保底包含自身）."""
+    dept_res = await session.execute(
+        select(HrDepartment).where(
+            HrDepartment.is_deleted.is_(False),
+            HrDepartment.status_is_deleted.is_(False),
+        )
+    )
+    all_depts = list(dept_res.scalars().all())
+    root = next((d for d in all_depts if d.id == department_id), None)
+    if root is None:
+        return {department_id}
+    children_map = _build_department_children_map(all_depts)
+    return _collect_subtree_ids_for_root(root, children_map)

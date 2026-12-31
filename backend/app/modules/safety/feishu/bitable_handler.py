@@ -15,7 +15,6 @@ import uuid as _uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from app.core.config import get_settings
 from app.core.jobs import submit_job, submit_job_safe
 from app.core.redis import redis_client
 from app.modules.safety.feishu.bitable_client import SafetyBitableClient
@@ -785,7 +784,7 @@ async def _download_and_save_attachments(
                 try:
                     attachments = _extract_attachments(json.loads(raw))
                 except (json.JSONDecodeError, TypeError):
-                    logger.warning(
+                    logger.exception(
                         "附件字段 JSON 解析失败: field=%s raw=%s",
                         field_cn,
                         str(raw)[:100],
@@ -1104,7 +1103,7 @@ async def _create_hazard_from_bitable(
             # 并发 INSERT 触发了 feishu_record_id 部分唯一索引冲突
             # → 另一个事件处理者已先提交，回滚当前事务并获取已有记录
             await session.rollback()
-            logger.warning(
+            logger.exception(
                 "feishu_record_id 唯一约束冲突（并发创建），获取已有记录: record_id=%s",
                 record_id,
                 extra={"biz_module": "safety.feishu"},
@@ -1117,7 +1116,7 @@ async def _create_hazard_from_bitable(
             result = await session.execute(stmt)
             existing_item = result.scalar_one_or_none()
             if existing_item:
-                logger.info(
+                logger.exception(
                     "唯一约束冲突后获取到已有记录: record_id=%s hazard_id=%s hazard_no=%s",
                     record_id,
                     existing_item.id,
@@ -1126,7 +1125,7 @@ async def _create_hazard_from_bitable(
                 )
                 return existing_item
             # 极端情况：冲突但查不到记录（可能已被并发删除）
-            logger.error(
+            logger.exception(
                 "唯一约束冲突但查不到已有记录，放弃创建: record_id=%s", record_id, extra={"biz_module": "safety.feishu"}
             )
             return None
@@ -1428,7 +1427,7 @@ async def _create_hazard_from_bitable(
             error_label = f"ERROR:{_stage}:{exc_cls}:{record_id[:10]}"
             ok2 = await bitable.update_record(record_id, {"隐患编号": error_label})
             if not ok2:
-                logger.error(
+                logger.exception(
                     "Bitable 错误回写失败(update_record=False): record_id=%s",
                     record_id,
                     extra={"biz_module": "safety.feishu"},
@@ -1974,12 +1973,16 @@ async def push_hazard_to_bitable(hazard: Any) -> bool:
 
 
 # Bitable 目标凭证
-def _get_target_file_token() -> str:
-    return get_settings().feishu.safety.bitable_app_token
+async def _get_target_file_token() -> str:
+    from app.shared.module_settings import get_secret_setting
+
+    return (await get_secret_setting("safety", "SAFETY_FEISHU_BITABLE_APP_TOKEN", "")).strip()
 
 
-def _get_target_table_id() -> str:
-    return get_settings().feishu.safety.hazard_table_id
+async def _get_target_table_id() -> str:
+    from app.shared.module_settings import get_setting
+
+    return (await get_setting("safety", "SAFETY_FEISHU_BITABLE_HAZARD_TABLE_ID", "")).strip()
 
 
 # field_id → field_name 缓存（用于解析 action_list 中的 after_value）
@@ -2172,7 +2175,8 @@ async def ensure_bitable_subscribed() -> bool:
     飞书要求：在接收 Bitable 事件之前，必须先调用 /drive/v1/files/:file_token/subscribe
     订阅文档事件。此订阅持久存在于飞书侧，只需调用一次，但每次启动时重试无害。
     """
-    if not _get_target_file_token():
+    target_token = await _get_target_file_token()
+    if not target_token:
         logger.warning("Bitable file_token 未配置，跳过文档事件订阅", extra={"biz_module": "safety.feishu"})
         return False
 
@@ -2184,7 +2188,7 @@ async def ensure_bitable_subscribed() -> bool:
         token = await get_safety_tenant_token()
         async with httpx.AsyncClient(timeout=15) as http:
             resp = await http.post(
-                f"https://open.feishu.cn/open-apis/drive/v1/files/{_get_target_file_token()}/subscribe",
+                f"https://open.feishu.cn/open-apis/drive/v1/files/{target_token}/subscribe",
                 headers={"Authorization": f"Bearer {token}"},
                 params={"file_type": "bitable"},
             )
@@ -2192,7 +2196,7 @@ async def ensure_bitable_subscribed() -> bool:
             if data.get("code") == 0:
                 logger.info(
                     "Bitable 文档事件订阅成功: file_token=%s",
-                    _get_target_file_token(),
+                    target_token,
                     extra={"biz_module": "safety.feishu"},
                 )
                 return True
@@ -2208,11 +2212,13 @@ async def ensure_bitable_subscribed() -> bool:
         return False
 
 
-def _match_target(file_token: str, table_id: str) -> bool:
+async def _match_target(file_token: str, table_id: str) -> bool:
     """检查事件是否属于目标 Bitable 表格。"""
-    if file_token and file_token != _get_target_file_token():
+    target_token = await _get_target_file_token()
+    target_table = await _get_target_table_id()
+    if file_token and file_token != target_token:
         return False
-    if table_id and table_id != _get_target_table_id():
+    if table_id and table_id != target_table:
         return False
     return True
 
@@ -2462,9 +2468,12 @@ async def handle_bitable_record_changed(event: dict[str, Any]) -> None:
     table_id = event.get("table_id", "")
 
     # ── 校验目标表格 ──
-    if not _match_target(file_token, table_id):
+    if not await _match_target(file_token, table_id):
         logger.debug(
-            "忽略非目标表格事件: file_token=%s table_id=%s", file_token, table_id, extra={"biz_module": "safety.feishu"}
+            "忽略非目标表格事件: file_token=%s table_id=%s",
+            file_token,
+            table_id,
+            extra={"biz_module": "safety.feishu"},
         )
         return
 
@@ -2567,7 +2576,7 @@ async def handle_bitable_field_changed(event: dict[str, Any]) -> None:
     file_token = event.get("file_token", "")
     table_id = event.get("table_id", "")
 
-    if not _match_target(file_token, table_id):
+    if not await _match_target(file_token, table_id):
         return
 
     # 确保字段定义已加载（field_id → field_name 转换依赖此缓存）
@@ -2733,7 +2742,7 @@ async def handle_card_action(event: dict[str, Any]) -> dict[str, Any] | None:
     try:
         value = json.loads(value_str) if isinstance(value_str, str) else value_str
     except (json.JSONDecodeError, TypeError):
-        logger.warning("卡片按钮 value 解析失败: %s", value_str, extra={"biz_module": "safety.feishu"})
+        logger.exception("卡片按钮 value 解析失败: %s", value_str, extra={"biz_module": "safety.feishu"})
         return None
 
     card_action = value.get("action", "")

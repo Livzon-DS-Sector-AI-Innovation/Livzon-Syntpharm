@@ -16,17 +16,18 @@ import logging
 from typing import Any
 
 import httpx
-from sqlalchemy import text
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.secrets import decrypt_secret
 from app.modules.hr.feishu_values import int_value
+from app.modules.hr.settings_model import HrModuleSetting
 from app.platform.integrations.feishu.utils import OPEN_API_BASE_URL, get_tenant_access_token
 
 logger = logging.getLogger(__name__)
 
-APP_ID_SETTING = "FEISHU__HR__CREDENTIALS__APP_ID"
-APP_SECRET_SETTING = "FEISHU__HR__CREDENTIALS__APP_SECRET"
+APP_ID_SETTING = "FEISHU_HR_APP_ID"
+APP_SECRET_SETTING = "FEISHU_HR_APP_SECRET"
 
 _PAGE_SIZE = 50
 _DETAIL_BATCH_SIZE = 50
@@ -52,14 +53,14 @@ REQUIRED_DETAIL_FIELDS = (
 
 
 async def load_hr_bot_credentials(session: AsyncSession) -> tuple[str, str]:
-    """Resolve the HR bot credentials from HR system settings; fail closed when unset."""
+    """Resolve the HR bot credentials from `hr.module_settings`; fail closed when unset."""
     app_id = ""
     app_secret = ""
     result = await session.execute(
-        text(
-            "SELECT key, value FROM hr.system_settings WHERE key IN (:app_id_key, :app_secret_key)",
-        ),
-        {"app_id_key": APP_ID_SETTING, "app_secret_key": APP_SECRET_SETTING},
+        select(HrModuleSetting.key, HrModuleSetting.value).where(
+            HrModuleSetting.key.in_([APP_ID_SETTING, APP_SECRET_SETTING]),
+            HrModuleSetting.is_deleted.is_(False),
+        )
     )
     stored = {row[0]: row[1] for row in result.fetchall()}
 
@@ -72,10 +73,10 @@ async def load_hr_bot_credentials(session: AsyncSession) -> tuple[str, str]:
         try:
             app_secret = decrypt_secret(str(raw_secret)).strip()
         except RuntimeError:
-            raise RuntimeError("HR Bot：飞书 App Secret 解密失败，请在系统设置中重新保存") from None
+            raise RuntimeError("HR Bot：飞书 App Secret 解密失败，请在 HR 模块设置中重新保存") from None
 
     if not app_id or not app_secret:
-        raise RuntimeError("HR Bot 未配置：请在 HR 系统设置中填写 App ID / App Secret")
+        raise RuntimeError("HR Bot 未配置：请在 HR 模块设置中填写 App ID / App Secret")
     return app_id, app_secret
 
 

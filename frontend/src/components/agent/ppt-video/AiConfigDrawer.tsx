@@ -2,9 +2,7 @@
 
 import { useAppError } from '@/components/common/AppErrorProvider'
 import { formatError } from '@/lib/errors'
-import { useEffect,
-  useRef,
-  useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Alert,
   Button,
@@ -86,24 +84,19 @@ export default function AiConfigDrawer({
   const [guideDraft, setGuideDraft] = useState<string | null>(null)
   const guide = guideDraft ?? (mode === 'project' ? (detail?.script_guide ?? '') : (data?.global_guide ?? ''))
   const [saving, setSaving] = useState(false)
-  // 项目设置草稿：只在抽屉「关 → 开」时按当前详情重置；开着时不回填，避免轮询覆盖用户输入
-  const [draft, setDraft] = useState<ProjectSettingsDraft | null>(null)
-  const prevOpen = useRef(false)
-  useEffect(() => {
-    if (open && !prevOpen.current && mode === 'project' && detail) {
-      setDraft(draftFromDetail(detail))
-    }
-    prevOpen.current = open
-  }, [open, mode, detail])
+  // 项目设置草稿：默认由当前详情派生，用户开始编辑后才写入本地草稿，避免轮询覆盖用户输入，关抽屉或保存后清空
+  const [draftState, setDraftState] = useState<ProjectSettingsDraft | null>(null)
+  const draft = useMemo(
+    () => draftState ?? (mode === 'project' && detail ? draftFromDetail(detail) : null),
+    [draftState, mode, detail],
+  )
 
   const setData = (next: AiConfigListResponse) => {
     setLocalData(next)
     onConfigsChange?.(next)
   }
 
-  
-
-  const draftDirty = Boolean(mode === 'project' && detail && draft && isProjectDraftDirty(draft, detail))
+  const draftDirty = Boolean(mode === 'project' && detail && draftState && isProjectDraftDirty(draftState, detail))
   const guideDirty =
     guideDraft !== null &&
     guideDraft.trim() !==
@@ -112,6 +105,7 @@ export default function AiConfigDrawer({
   const handleClose = () => {
     if (!draftDirty && !guideDirty) {
       setGuideDraft(null)
+      setDraftState(null)
       onClose()
       return
     }
@@ -123,7 +117,7 @@ export default function AiConfigDrawer({
       okButtonProps: { danger: true },
       onOk: () => {
         setGuideDraft(null)
-        setDraft(detail ? draftFromDetail(detail) : null)
+        setDraftState(null)
         onClose()
       },
     })
@@ -159,7 +153,7 @@ export default function AiConfigDrawer({
       ? { model: runtime.model_name, source: runtime.source }
       : globalItem
         ? { model: globalModel, source: 'global' }
-        : { model: '平台默认模型', source: 'active' }
+        : { model: '', source: 'unconfigured' }
 
   const handleSelectGlobal = async (selection: { configId: string; modelName: string } | null) => {
     setSaving(true)
@@ -180,7 +174,7 @@ export default function AiConfigDrawer({
     }
     setData(result.data)
     onConfigsChange?.(result.data)
-    message.success(selection ? '全局默认模型已更新' : '已改为沿用平台默认模型')
+    message.success(selection ? '全局默认模型已更新' : '已改为沿用模块默认模型')
   }
 
   const handleSelectProject = async (selection: { configId: string; modelName: string } | null) => {
@@ -277,12 +271,15 @@ export default function AiConfigDrawer({
       return
     }
     onDetailChange?.(result.data)
-    setDraft(draftFromDetail(result.data))
+    setDraftState(null)
     message.success('项目设置已保存')
   }
 
   const patchDraft = (patch: Partial<ProjectSettingsDraft>) => {
-    setDraft((current) => (current ? { ...current, ...patch } : current))
+    setDraftState((current) => {
+      const base = current ?? (detail ? draftFromDetail(detail) : null)
+      return base ? { ...base, ...patch } : null
+    })
   }
 
   const maxChars = data?.script_guide_max_chars ?? 2000
@@ -380,6 +377,12 @@ export default function AiConfigDrawer({
       size={480}
       open={open}
       onClose={handleClose}
+      afterOpenChange={(nextOpen) => {
+        if (!nextOpen) {
+          setDraftState(null)
+          setGuideDraft(null)
+        }
+      }}
       destroyOnHidden
       title={
         <span className="flex items-center gap-2">

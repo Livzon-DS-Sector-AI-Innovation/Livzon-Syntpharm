@@ -9,6 +9,16 @@ from app.modules.quality.ai.config_model import (
 from app.modules.quality.ai.models import (
     QmsAiLog,
 )
+from app.modules.quality.qc_equipment.models import (
+    QcEquipment,
+    QcEquipmentAuditLog,
+    QcEquipmentExportTask,
+    QcEquipmentImportBatch,
+    QcEquipmentImportRow,
+    QcEquipmentReminderLog,
+    QcEquipmentReminderRecipient,
+    QcEquipmentUserView,
+)
 from app.modules.quality.qc_report.models import (
     QcBatch,
     QcItem,
@@ -66,6 +76,14 @@ from app.modules.quality.sop_ai.models import (
 )
 
 __all__ = [
+    "QcEquipment",
+    "QcEquipmentAuditLog",
+    "QcEquipmentExportTask",
+    "QcEquipmentImportBatch",
+    "QcEquipmentImportRow",
+    "QcEquipmentReminderLog",
+    "QcEquipmentReminderRecipient",
+    "QcEquipmentUserView",
     "QcProduct",
     "QcItem",
     "QcBatch",

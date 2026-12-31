@@ -168,19 +168,19 @@ export const MODULE_SETTINGS: Record<string, ModuleSettingsDefinition> = {
   procurement: {
     moduleCode: 'procurement',
     moduleLabel: '采购管理',
-    description: '本模块的岗位角色与授权。',
-    tabs: [PERMISSION_TAB],
+    description: '本模块的岗位角色与授权，以及运行时配置。',
+    tabs: [PERMISSION_TAB, RUNTIME()],
   },
   registration: {
     moduleCode: 'registration',
     moduleLabel: '注册管理',
-    description: '本模块的岗位角色与授权。',
-    tabs: [PERMISSION_TAB],
+    description: '本模块的岗位角色与授权，以及法规分析、申报编写与文档翻译等 AI 模型与运行时配置。',
+    tabs: [PERMISSION_TAB, RUNTIME()],
   },
   research: {
     moduleCode: 'research',
     moduleLabel: '研发管理',
-    description: '本模块的岗位角色与授权、反应安全评估的法规清单，以及文档/报告生成的运行时参数。',
+    description: '本模块的岗位角色与授权、反应安全评估的法规清单，以及工艺方案、ICH 分析与文档/报告生成的 AI 模型与运行时配置。',
     tabs: [
       PERMISSION_TAB,
       {
@@ -195,8 +195,8 @@ export const MODULE_SETTINGS: Record<string, ModuleSettingsDefinition> = {
   administration: {
     moduleCode: 'administration',
     moduleLabel: '行政管理',
-    description: '本模块的岗位角色与授权。',
-    tabs: [PERMISSION_TAB],
+    description: '本模块的岗位角色与授权，以及运行时配置。',
+    tabs: [PERMISSION_TAB, RUNTIME()],
   },
   environment: {
     moduleCode: 'environment',
@@ -212,6 +212,12 @@ export const MODULE_SETTINGS: Record<string, ModuleSettingsDefinition> = {
       },
       RUNTIME(),
     ],
+  },
+  agent: {
+    moduleCode: 'agent',
+    moduleLabel: '智能体',
+    description: '本模块的岗位角色与授权，以及 PPT 配音视频讲稿 AI 模型与运行参数。',
+    tabs: [PERMISSION_TAB, RUNTIME()],
   },
 }
 

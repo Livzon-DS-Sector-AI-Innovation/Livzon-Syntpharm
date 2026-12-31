@@ -17,12 +17,12 @@ from typing import Any
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import get_settings
 from app.core.database import async_session_factory
 from app.platform.audit.access_models import AccessEvent
 from app.platform.audit.models import AuditLog
 from app.platform.scheduler import ScheduleConfig, ScheduleStrategy, TaskDefinition
 from app.platform.scheduler.registry import scheduler_registry
+from app.shared.module_settings import get_platform_int_setting
 
 logger = logging.getLogger(__name__)
 
@@ -62,11 +62,9 @@ def _resolve_retention(explicit: int | None, configured: int, label: str) -> int
 
 
 async def cleanup_expired_audit_logs(retention_days: int | None = None) -> int:
-    """删除超过保留期的写操作审计日志，返回删除总条数。
-
-    ``retention_days`` 为 None 时读取 ``AUDIT_RETENTION_DAYS``；<=0 时跳过清理。
-    """
-    retention = _resolve_retention(retention_days, get_settings().AUDIT_RETENTION_DAYS, "AUDIT_RETENTION_DAYS")
+    """删除超过保留期的写操作审计日志，返回删除总条数。"""
+    configured = await get_platform_int_setting("audit", "AUDIT_RETENTION_DAYS", default=7)
+    retention = _resolve_retention(retention_days, configured, "AUDIT_RETENTION_DAYS")
     if retention is None:
         return 0
 
@@ -80,15 +78,9 @@ async def cleanup_expired_audit_logs(retention_days: int | None = None) -> int:
 
 
 async def cleanup_expired_access_events(retention_days: int | None = None) -> int:
-    """删除超过保留期的访问记录，返回删除总条数。
-
-    ``retention_days`` 为 None 时读取 ``ACCESS_EVENT_RETENTION_DAYS``；<=0 时跳过清理。
-    """
-    retention = _resolve_retention(
-        retention_days,
-        get_settings().ACCESS_EVENT_RETENTION_DAYS,
-        "ACCESS_EVENT_RETENTION_DAYS",
-    )
+    """删除超过保留期的访问记录，返回删除总条数。"""
+    configured = await get_platform_int_setting("audit", "ACCESS_EVENT_RETENTION_DAYS", default=90)
+    retention = _resolve_retention(retention_days, configured, "ACCESS_EVENT_RETENTION_DAYS")
     if retention is None:
         return 0
 
@@ -116,7 +108,7 @@ audit_cleanup_task = TaskDefinition(
     ),
     coro=_run_audit_cleanup,
     module="platform",
-    settings_toggle_key="AUDIT_CLEANUP_ENABLED",
+    db_toggle=("audit", "AUDIT_CLEANUP_ENABLED"),
     # 分批删除大量过期日志可能超过默认 300s，给足时间避免被引擎中途取消
     timeout_seconds=1800,
 )
@@ -125,8 +117,4 @@ audit_cleanup_task = TaskDefinition(
 def register() -> Any:
     """注册审计清理任务（幂等，main.py lifespan 调用）。"""
     scheduler_registry.register_task(audit_cleanup_task)
-    logger.info(
-        "审计清理任务已注册（每天 04:00：写审计保留 %d 天、访问记录保留 %d 天）",
-        get_settings().AUDIT_RETENTION_DAYS,
-        get_settings().ACCESS_EVENT_RETENTION_DAYS,
-    )
+    logger.info("审计清理任务已注册（每天 04:00，保留期与开关从 core.platform_settings 热读取）")
