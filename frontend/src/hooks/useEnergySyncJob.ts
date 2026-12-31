@@ -3,7 +3,7 @@
 import { fetchSyncJobClient } from '@/lib/api/client/energy'
 import type { SyncJobResult } from '@/types/energy'
 import { usePollingJob } from './usePollingJob'
-import type { JobPhase, JobState } from './usePollingJob'
+import type { JobPhase } from './usePollingJob'
 
 export type SyncJobPhase = JobPhase
 
@@ -13,7 +13,7 @@ export function useEnergySyncJob(jobId: string | null, startedAt: number | null)
     jobId,
     startedAt,
     queryKey: ['energy-sync-job', jobId],
-    fetchJob: (id) => fetchSyncJobClient(id) as Promise<JobState<SyncJobResult>>,
+    fetchJob: fetchSyncJobClient,
   })
 
   return {

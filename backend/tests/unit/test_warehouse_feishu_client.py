@@ -1,6 +1,6 @@
-# mypy: ignore-errors
 from typing import Any
 
+import httpx
 import pytest
 
 from app.modules.warehouse import feishu_client as module
@@ -65,7 +65,7 @@ class FakeAsyncClient:
     ) -> FakeResponse:
         FakeAsyncClient.request_calls.append((method, path, params or json))
         FakeAsyncClient.request_bodies.append(json)
-        if path.endswith("/tables") and not params.get("page_token"):
+        if path.endswith("/tables") and not (params or {}).get("page_token"):
             return FakeResponse(
                 {
                     "code": 0,
@@ -107,7 +107,7 @@ def patch_dependencies(monkeypatch: pytest.MonkeyPatch) -> FakeRedis:
     FakeAsyncClient.request_calls = []
     FakeAsyncClient.request_bodies = []
     monkeypatch.setattr(module, "redis_client", fake_redis)
-    monkeypatch.setattr(module.httpx, "AsyncClient", FakeAsyncClient)
+    monkeypatch.setattr(httpx, "AsyncClient", FakeAsyncClient)
     return fake_redis
 
 

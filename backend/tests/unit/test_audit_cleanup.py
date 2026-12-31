@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """审计日志过期清理函数单元测试。"""
 
 from __future__ import annotations
@@ -8,7 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from app.platform.audit.cleanup import cleanup_expired_audit_logs
 
 
-def _select_result(ids: list):
+def _select_result(ids: list[str]) -> MagicMock:
     """构造 execute 返回的 select 结果 mock：scalars().all() -> ids。"""
     result = MagicMock()
     result.scalars.return_value.all.return_value = ids
@@ -61,10 +60,9 @@ async def test_cleanup_reads_retention_from_settings_when_none():
 
     with (
         patch("app.platform.audit.cleanup.async_session_factory", factory),
-        patch("app.platform.audit.cleanup.get_settings") as get_settings,
+        patch("app.platform.audit.cleanup.get_platform_int_setting", AsyncMock(return_value=14)) as get_retention,
     ):
-        get_settings.return_value.AUDIT_RETENTION_DAYS = 14
         result = await cleanup_expired_audit_logs()
 
     assert result == 0
-    get_settings.assert_called_once()
+    get_retention.assert_awaited_once()

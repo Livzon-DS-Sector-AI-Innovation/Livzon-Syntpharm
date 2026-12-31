@@ -14,22 +14,37 @@ from urllib.parse import parse_qs, urlparse
 import httpx
 import websockets
 
-from app.core.config import get_settings
+from app.shared.module_settings import (
+    get_bool_setting,
+    get_secret_setting,
+    get_setting,
+    register_settings_change_hook,
+)
 
 logger = logging.getLogger(__name__)
-settings = get_settings()
 
 FEISHU_DOMAIN = "https://open.feishu.cn"
 WS_ENDPOINT_URL = f"{FEISHU_DOMAIN}/callback/ws/endpoint"
 
 _stop: asyncio.Event | None = None
+_reconnect_event: asyncio.Event | None = None
+_active_ws: Any = None
 _ping_interval: int = 120
+_WS_CREDENTIAL_KEYS: frozenset[str] = frozenset(
+    {"FEISHU_EQUIPMENT_APP_ID", "FEISHU_EQUIPMENT_APP_SECRET", "EQUIPMENT_FEISHU_WS_ENABLED"}
+)
+
+
+async def _load_equipment_ws_config() -> tuple[bool, str, str]:
+    enabled = await get_bool_setting("equipment", "EQUIPMENT_FEISHU_WS_ENABLED", False)
+    app_id = (await get_setting("equipment", "FEISHU_EQUIPMENT_APP_ID", "")).strip()
+    app_secret = (await get_secret_setting("equipment", "FEISHU_EQUIPMENT_APP_SECRET", "")).strip()
+    return enabled, app_id, app_secret
 
 
 async def _get_ws_url_and_config() -> tuple[str | None, str]:
     """获取 WS URL 并解析 service_id。返回 (url, service_id)。"""
-    app_id = settings.feishu.equipment.credentials.app_id
-    app_secret = settings.feishu.equipment.credentials.app_secret
+    _enabled, app_id, app_secret = await _load_equipment_ws_config()
 
     if not app_id or not app_secret:
         logger.error("设备机器人 APP_ID/APP_SECRET 未配置")
@@ -98,7 +113,7 @@ async def _ping_loop(ws: Any, service_id: int) -> None:
             await ws.send(ping_data)
             logger.debug("设备机器人 PING 已发送")
         except Exception as e:
-            logger.warning("设备机器人 PING 失败: %s", e)
+            logger.exception("设备机器人 PING 失败: %s", e)
             return
         try:
             await asyncio.wait_for(_stop.wait(), timeout=_ping_interval)  # type: ignore[union-attr]
@@ -122,9 +137,10 @@ def _build_ack_frame(frame: Any, biz_rt: int) -> bytes:
 
 
 async def start_equipment_ws() -> None:
-    """启动设备模块飞书 WebSocket 连接（asyncio task）。"""
-    global _stop
+    """启动设备模块飞书 WebSocket 后台工作进程（由 BackgroundWorker 托管，热读 equipment.module_settings）。"""
+    global _stop, _reconnect_event, _active_ws
     _stop = asyncio.Event()
+    _reconnect_event = asyncio.Event()
 
     from app.core.config import get_settings
 
@@ -132,25 +148,23 @@ async def start_equipment_ws() -> None:
         logger.info("e2e mode: skipping WebSocket client")
         return
 
-    if not settings.feishu.equipment.ws_enabled:
-        logger.info("设备机器人 WS 已禁用 (EQUIPMENT_FEISHU_WS_ENABLED=false)，跳过")
-        return
-
-    app_id = settings.feishu.equipment.credentials.app_id
-    app_secret = settings.feishu.equipment.credentials.app_secret
-
-    if not app_id or not app_secret:
-        logger.warning("设备机器人凭证未配置，跳过 WebSocket 启动")
-        return
-
-    logger.info("启动设备模块飞书 WebSocket (app_id=%s)", app_id)
-
     while not _stop.is_set():
+        _reconnect_event.clear()
+        ws_enabled, app_id, app_secret = await _load_equipment_ws_config()
+        if not ws_enabled or not app_id or not app_secret:
+            logger.info("设备机器人 WS 未启用或凭证未配置，等待配置变更唤醒")
+            await _reconnect_event.wait()
+            continue
+
+        logger.info("启动设备模块飞书 WebSocket (app_id=%s)", app_id)
         try:
             ws_url, service_id_str = await _get_ws_url_and_config()
             if not ws_url:
                 logger.error("设备机器人无法获取 WS URL，10 秒后重试")
-                await asyncio.sleep(10)
+                try:
+                    await asyncio.wait_for(_reconnect_event.wait(), timeout=10)
+                except TimeoutError:
+                    pass
                 continue
 
             service_id = int(service_id_str) if service_id_str else 0
@@ -164,6 +178,7 @@ async def start_equipment_ws() -> None:
                 ping_timeout=None,
                 close_timeout=5,
             ) as ws:
+                _active_ws = ws
                 logger.info("设备机器人 WebSocket 已连接")
 
                 # 启动 protobuf PING 心跳
@@ -172,7 +187,7 @@ async def start_equipment_ws() -> None:
                 )
 
                 try:
-                    while not _stop.is_set():
+                    while not _stop.is_set() and not _reconnect_event.is_set():
                         try:
                             message = await asyncio.wait_for(
                                 ws.recv(),
@@ -184,24 +199,29 @@ async def start_equipment_ws() -> None:
                         if isinstance(message, bytes):
                             await _handle_binary_message(ws, message)
                 finally:
+                    _active_ws = None
                     ping_task.cancel()
 
         except asyncio.CancelledError:
             break
         except websockets.exceptions.ConnectionClosed as e:
-            logger.warning(
-                "设备机器人 WebSocket 连接关闭: %s，5 秒后重连",
-                e,
-            )
-            await asyncio.sleep(5)
+            if not _reconnect_event.is_set() and not _stop.is_set():
+                logger.exception(
+                    "设备机器人 WebSocket 连接关闭: %s，5 秒后重连",
+                    e,
+                )
         except Exception:
             logger.exception("设备机器人 WebSocket 异常，10 秒后重连")
-            await asyncio.sleep(10)
+
+        if _stop.is_set():
+            break
+        if _reconnect_event.is_set():
+            continue
 
         try:
-            await asyncio.wait_for(_stop.wait(), timeout=5)
+            await asyncio.wait_for(_reconnect_event.wait(), timeout=5)
         except TimeoutError:
-            logger.warning("忽略异常 @ %s", "start_equipment_ws", exc_info=True)
+            pass
 
     logger.info("设备机器人 WebSocket 客户端已停止")
 
@@ -225,7 +245,7 @@ async def _handle_binary_message(ws: Any, message: bytes) -> None:
                 type_val = _get_by_key(frame.headers, HEADER_TYPE)
                 logger.debug("设备机器人 CONTROL 帧: %s", type_val)
             except Exception:
-                logger.debug("Failed to parse CONTROL frame headers")
+                logger.exception("Failed to parse CONTROL frame headers")
             return
 
         if ft == FrameType.DATA:
@@ -308,7 +328,7 @@ async def _handle_message_event(event_data: dict[str, Any]) -> None:
             content_data = json.loads(content)
             image_key = content_data.get("image_key", "")
         except (json.JSONDecodeError, TypeError):
-            logger.error("无法解析图片消息内容: %s", content)
+            logger.exception("无法解析图片消息内容: %s", content)
             return
 
         if not image_key:
@@ -562,7 +582,43 @@ async def _handle_text_command(
 
 
 async def stop_equipment_ws() -> None:
-    """停止设备模块 WebSocket 连接。"""
-    global _stop
+    """停止设备模块 WebSocket 后台工作进程。"""
+    global _active_ws
     if _stop:
         _stop.set()
+    if _reconnect_event:
+        _reconnect_event.set()
+    ws = _active_ws
+    _active_ws = None
+    if ws is not None:
+        try:
+            await ws.close()
+        except Exception:
+            logger.exception("关闭设备模块 WebSocket 连接失败")
+
+
+async def restart_equipment_ws() -> None:
+    """凭证或开关变更时通知托管的 BackgroundWorker 断开旧连接并按最新配置重连。"""
+    global _active_ws
+    if _reconnect_event:
+        _reconnect_event.set()
+    ws = _active_ws
+    _active_ws = None
+    if ws is not None:
+        try:
+            await ws.close()
+        except Exception:
+            logger.exception("重连前关闭设备模块 WebSocket 连接失败")
+    ws_enabled, app_id, app_secret = await _load_equipment_ws_config()
+    if ws_enabled and app_id and app_secret:
+        logger.info("设备模块飞书 WebSocket 已通知后台工作进程按新凭证重连")
+    else:
+        logger.info("设备模块飞书 WebSocket 凭证清空或已禁用，后台工作进程将保持待机")
+
+
+async def _on_equipment_settings_changed(changed_keys: set[str]) -> None:
+    if changed_keys & _WS_CREDENTIAL_KEYS:
+        await restart_equipment_ws()
+
+
+register_settings_change_hook("equipment", _on_equipment_settings_changed)

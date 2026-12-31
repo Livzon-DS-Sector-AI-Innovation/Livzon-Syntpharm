@@ -47,7 +47,7 @@ export async function uploadDeliverableFile(deliverableId: string, formData: For
 
 /**
  * 创建交付物并上传附件（一步到位）。
- * 交付物尚未创建时，用户直接上传文件即生成记录。
+ * 用于交付物尚未创建的场景：用户直接上传 PDF / Word 即生成一条交付物记录。
  */
 export async function createDeliverableWithUpload(formData: FormData) {
   const result = await createDeliverableWithUploadApi(formData)

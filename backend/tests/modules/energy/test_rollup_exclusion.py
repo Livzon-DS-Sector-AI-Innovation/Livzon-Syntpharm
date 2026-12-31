@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """全厂汇总剔除合计行（避免重复计数）与月度明细口径的边界。"""
 
 from __future__ import annotations
@@ -12,7 +11,8 @@ import pytest
 
 from app.modules.energy import bitable_cross_import as bci
 from app.modules.energy import repository as repo
-from app.modules.energy.models import EnergyMonthlyRecord, EnergyWorkshop
+from app.modules.energy.models import ROLLUP_WORKSHOPS, EnergyMonthlyRecord, EnergyWorkshop
+from app.modules.energy.workshop_names import WORKSHOP_ALIASES
 
 # 用远古月份，避免与库中既有月度数据串味
 MONTH_START = date(2001, 5, 1)
@@ -70,7 +70,7 @@ def cross_import(monkeypatch):
     monkeypatch.setattr(bci, "ROLLUP_COMPONENTS", {ROLLUP: ("electricity", COMPONENTS)})
     monkeypatch.setattr(bci, "ROLLUP_CONTAINERS", {CONTAINER: ("electricity", MEMBER)})
     imp = bci.EnergyBitableCrossImport(app_token="test-token")
-    imp._alias_map = dict(bci.WORKSHOP_ALIASES)
+    imp._alias_map = dict(WORKSHOP_ALIASES)
     return imp
 
 
@@ -239,7 +239,7 @@ async def test_workshop_api_roundtrip_excluded_types(auth_client):
 
 async def test_real_workshop_names_are_registered():
     """生产库里的合计行实体名与常量必须一致，改名会让剔除静默失效。"""
-    assert set(bci.ROLLUP_WORKSHOPS) == {"动力运行", "RTO"}
+    assert set(ROLLUP_WORKSHOPS) == {"动力运行", "RTO"}
     assert bci.ROLLUP_COMPONENTS["动力运行"][1] == (
         "201盐水机组",
         "103冷水机组",

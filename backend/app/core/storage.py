@@ -41,6 +41,8 @@ def _init() -> None:
     settings = get_settings()
     _enabled = settings.MINIO_ENABLED
     if _enabled:
+        if not settings.MINIO_ENDPOINT or not settings.MINIO_ACCESS_KEY or not settings.MINIO_SECRET_KEY:
+            raise RuntimeError("MINIO_ENABLED=true 时必须配置 MINIO_ENDPOINT、MINIO_ACCESS_KEY 和 MINIO_SECRET_KEY")
         from minio import Minio
 
         _client = Minio(

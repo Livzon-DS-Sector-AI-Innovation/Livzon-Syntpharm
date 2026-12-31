@@ -28,8 +28,8 @@ from .deviation_flow import HandlerRef
 
 logger = logging.getLogger(__name__)
 
-MODULE = "quality-deviation"
-SETTING_KEY = "NOTIFY"
+MODULE = "quality"
+SETTING_KEY = "DEVIATION_NOTIFY"
 DETAIL_PATH = "/quality/deviation/{ledger_id}"
 #: 详情页审批区锚点（``ReviewCard`` 的 ``id="review"``），点开即定位到待审批操作
 REVIEW_ANCHOR = "#review"
@@ -98,7 +98,7 @@ async def load_notify_settings() -> NotifySettings:
     try:
         payload = json.loads(raw)
     except json.JSONDecodeError:
-        logger.warning("deviation notify setting is not json", extra={"app_module": "quality"})
+        logger.exception("deviation notify setting is not json", extra={"app_module": "quality"})
         return NotifySettings(events={key: True for key in _EVENT_KEYS})
     if not isinstance(payload, dict):
         return NotifySettings(events={key: True for key in _EVENT_KEYS})
@@ -363,13 +363,47 @@ async def notify_transition(
         )
 
 
+async def notify_countersign(
+    notice: LedgerNotice,
+    *,
+    step_label: str,
+    actor_name: str,
+    recipients: Sequence[HandlerRef],
+) -> None:
+    """加签邀请：通知被加签人进入同一节点审核；与原审核人均通过后流程才推进。"""
+    if not recipients:
+        return
+    config = await load_notify_settings()
+    if not config.enabled_for("flow"):
+        return
+    body = "\n".join(
+        [
+            f"**{notice.code}** {notice.title}",
+            f"部门：{notice.department}｜上报人：{notice.reporter_name}",
+            f"加签环节：{step_label}",
+            f"发起人：{actor_name}",
+            "需与原审核人均审核通过后，流程才进入下一环节。",
+        ]
+    )
+    await send_to_users(
+        recipients,
+        title="偏差加签邀请",
+        content=body,
+        url=detail_url(notice.id),
+        action_text="去审核",
+    )
+
+
 async def notify_closed(
     notice: LedgerNotice,
     *,
     actor_name: str,
     recipients: Sequence[HandlerRef],
 ) -> None:
-    """关闭通知：上报人 + 调查人 + 群聊。"""
+    """关闭通知（最终审核通过）：上报人 + 所属 QA + 调查人 + 群聊。
+
+    正文含偏差编号、审核结果，按钮直达详情页（流程已终结，不再定位审批区锚点）。
+    """
     config = await load_notify_settings()
     if not config.enabled_for("flow"):
         return
@@ -377,10 +411,11 @@ async def notify_closed(
         f"**{notice.code}** {notice.title}\n"
         f"部门：{notice.department}｜上报人：{notice.reporter_name}\n"
         f"偏差级别：{notice.level_label}\n"
+        f"审核结果：审核通过，流程已关闭\n"
         f"最终编号：{notice.final_code or '-'}\n"
         f"操作人：{actor_name}"
     )
-    url = detail_url(notice.id)
+    url = detail_url(notice.id, anchor="")
     await send_to_users(recipients, title="偏差已关闭", content=body, url=url, action_text="查看详情")
     await send_to_chat(config.chat_id, title="偏差已关闭", content=body, url=url)
 
@@ -405,6 +440,7 @@ __all__ = [
     "detail_url",
     "load_notify_settings",
     "notify_closed",
+    "notify_countersign",
     "notify_transition",
     "send_test_card",
     "send_to_chat",

@@ -88,6 +88,39 @@ function summarizeErrors(errors: string[], label: string): string {
 }
 
 /**
+ * 跟踪页面在途请求，用于在 SPA 切换 / 客户端取数落地前不发起点击。
+ *
+ * 车间页的产品卡片和汇总数据都是客户端取数（Server Action）。数据刚到 DOM 时
+ * 后台请求还在途，这时立刻点产品卡片，点击会落进页面切换窗口被丢弃；在 CI 上表现为
+ * 点击后地址退回上一层、产品卡片消失，随后一直等不到卡片而超时。
+ */
+function trackPageNetwork(page: Page) {
+  let inflight = 0
+  let lastActivity = Date.now()
+  page.on('request', () => {
+    inflight += 1
+    lastActivity = Date.now()
+  })
+  const settle = () => {
+    inflight = Math.max(0, inflight - 1)
+    lastActivity = Date.now()
+  }
+  page.on('requestfinished', settle)
+  page.on('requestfailed', settle)
+
+  return {
+    async waitIdle(quietMs = 300, timeout = 30_000): Promise<void> {
+      await expect
+        .poll(() => inflight === 0 && Date.now() - lastActivity >= quietMs, {
+          timeout,
+          message: '页面网络持续未静默：无法确认切换与取数已落地',
+        })
+        .toBe(true)
+    },
+  }
+}
+
+/**
  * Console errors that are known noise and would otherwise fail every sweep.
  * Keep this list short and justified — everything else is a real finding.
  */
@@ -517,8 +550,8 @@ const procurementRoutes: RouteCase[] = [
 
 const qualityRoutes: RouteCase[] = [
   { path: '/quality', module: 'quality', kind: 'normal', expected: heading('质量管理中心') },
-  { path: '/quality/deviation', module: 'quality', kind: 'normal', expected: heading('偏差管理') },
-  { path: '/quality/deviation/ledger', module: 'quality', kind: 'normal', expected: heading('偏差台账') },
+  { path: '/quality/deviation', module: 'quality', kind: 'normal', expected: heading('智能QA') },
+  { path: '/quality/deviation/ledger', module: 'quality', kind: 'normal', expected: heading('质量事项') },
   { path: '/quality/deviation/new', module: 'quality', kind: 'normal', expected: heading('新建偏差') },
   { path: '/quality/calculator', module: 'quality', kind: 'normal', expected: heading('计算器') },
   // CPV 列表页改为「持续工艺确认」语义标题（sr-only h1），页面标题不再含 CPV 字样
@@ -763,18 +796,27 @@ test('regulation detail renders after opening from the list (#169)', async ({ pa
 })
 
 test('production 动态下钻：车间 → 产品 → 产量台账（不硬编码业务 id）', async ({ page }) => {
+  // 两次动态跳转 + 取数等待，默认 30s 不够容纳各步重试与 DATA_TIMEOUT_MS 的台账取数预算
+  test.setTimeout(90_000)
+  const network = trackPageNetwork(page)
+
   await page.goto('/production/product-output', { waitUntil: 'domcontentloaded' })
 
   // 车间卡片来自静态 WORKSHOPS，不依赖接口；等水合后点击
   const workshopCards = page.locator('.ant-card-hoverable')
   await expect(workshopCards.first()).toBeVisible({ timeout: 15_000 })
+  await network.waitIdle()
 
   await expect(async () => {
-    await workshopCards.first().click()
+    // 短超时：点击被水合窗口吞掉或元素被重建时尽快重试，不占满整段 toPass 预算
+    await workshopCards.first().click({ timeout: 5_000 })
     await expect(page).toHaveURL(/\/production\/product-output\/[^/]+$/, { timeout: 5_000 })
   }).toPass({ timeout: 30_000 })
 
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 15_000 })
+  // 只断言存在 h1 会命中上一页残留标题；必须确认已经进入车间页
+  await expect(
+    page.getByRole('heading', { level: 1 }).filter({ hasText: '产品列表' }),
+  ).toBeVisible({ timeout: 15_000 })
 
   // 车间页的产品卡片带「删除」action，用它把它与纯导航卡片区分开
   const productCard = page
@@ -793,12 +835,18 @@ test('production 动态下钻：车间 → 产品 → 产量台账（不硬编�
 
   test.skip((await productCard.count()) === 0, '该车间暂无产品，无法继续下钻到产量台账')
 
+  // 产品列表与汇总取数（Server Action）全部落地、页面稳定后再点击
+  // 数据刚到就点会落进页面切换窗口，导航被丢弃后测试只能空等卡片直到超时
+  await network.waitIdle()
+
   await expect(async () => {
-    await productCard.locator('.ant-card-meta-title').click()
+    await productCard.locator('.ant-card-meta-title').click({ timeout: 5_000 })
     await expect(page).toHaveURL(/\/production\/product-output\/[^/]+\/[^/]+$/, { timeout: 5_000 })
   }).toPass({ timeout: 30_000 })
 
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 15_000 })
+  await expect(
+    page.getByRole('heading', { level: 1 }).filter({ hasText: '产量记录' }),
+  ).toBeVisible({ timeout: 15_000 })
 
   // 台账要么有行，要么空态：不能是既无行也无空态的假空表
   await expect

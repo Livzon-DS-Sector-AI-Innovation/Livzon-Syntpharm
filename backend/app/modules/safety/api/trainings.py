@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """Safety API — trainings endpoints."""
 
 import uuid
@@ -9,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.deps import RequiredUser
-from app.core.exceptions import NotFoundException
+from app.core.exceptions import BadRequestException, NotFoundException
 from app.modules.safety.schemas import (
     SafetyTrainingApiResponse,
     SafetyTrainingCreate,
@@ -97,7 +96,7 @@ async def handler(  # noqa: F811
     service = SafetyService(db)
     item = await service.start_training(training_id)
     if not item:
-        raise ValueError("无法开始培训，当前状态不允许")
+        raise BadRequestException("无法开始培训，当前状态不允许")
     await db.commit()
     return SafetyTrainingApiResponse(data=SafetyTrainingResponse.model_validate(item))
 
@@ -112,7 +111,7 @@ async def handler(  # noqa: F811
     service = SafetyService(db)
     item = await service.complete_training(training_id)
     if not item:
-        raise ValueError("无法完成培训，当前状态不允许")
+        raise BadRequestException("无法完成培训，当前状态不允许")
     await db.commit()
     return SafetyTrainingApiResponse(data=SafetyTrainingResponse.model_validate(item))
 

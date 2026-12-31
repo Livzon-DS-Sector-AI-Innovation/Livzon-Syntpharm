@@ -9,7 +9,8 @@ from docx import Document
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.llm import LLMConfigError, LLMError, get_active_config, llm_client
+from app.core.llm import LLMError, LLMFeatureConfigError, llm_client
+from app.shared.module_settings import resolve_feature_llm
 
 from .ai_prompts import (
     build_extract_fields_prompt,
@@ -249,20 +250,25 @@ class AIFillService:
                 product_name=dossier.product_name,
             )
 
+            choice = await resolve_feature_llm(
+                "registration",
+                "DOSSIER_WRITER_AI_CONFIG",
+                feature_label="申报资料 AI 填充",
+                expected_type="text",
+                db=self.db,
+            )
             try:
-                llm_config = await get_active_config("text")
-                if not llm_config:
-                    from app.core.llm.config import get_env_config
-
-                    llm_config = get_env_config()
-                if not llm_config:
-                    raise LLMConfigError("LLM 服务未配置，请在系统设置中配置 LLM 或设置 LLM_API_KEY 环境变量。")
-                parsed_result = await self.llm.chat_json(messages)
+                parsed_result = await self.llm.chat_json(
+                    messages,
+                    config_id=choice.config_id,
+                    model_name=choice.model_name,
+                    feature_name=choice.feature_name,
+                )
+            except LLMFeatureConfigError:
+                raise
             except LLMError as e:
                 llm_error_occurred = True
                 error_msg = str(e)
-                if isinstance(e, LLMConfigError):
-                    error_msg = f"LLM 服务未配置，文本字段的 AI 提取将不可用。（{e}）"
                 for m in non_table_fields:
                     results.append(
                         {
@@ -390,28 +396,53 @@ class AIFillService:
 
         fill_instructions = []
         if text_fields:
-            logger.info(f"[Fill] Template has {len(template_paragraphs)} paragraphs, {len(template_tables)} tables")
-            for p in template_paragraphs[:30]:
-                logger.info(f"  P[{p['index']}]: {p['text'][:80]}")  # type: ignore[index]
-            for t in template_tables:
-                logger.info(f"  T[{t['index']}]: {t['rows']}x{t['cols']} preview={t['preview'][:2]}")  # type: ignore[index]
-            logger.info(f"[Fill] Fields to fill: {[f['field_name'] for f in text_fields]}")
+            logger.info(
+                "Prepared template structure for AI fill",
+                extra={
+                    "biz_module": "registration",
+                    "chapter_id": str(chapter.id),
+                    "paragraph_count": len(template_paragraphs),
+                    "table_count": len(template_tables),
+                    "field_count": len(text_fields),
+                },
+            )
 
             messages = build_fill_location_prompt(
                 template_paragraphs=template_paragraphs,
                 template_tables=template_tables,
                 extracted_fields=text_fields,
             )
+            choice = await resolve_feature_llm(
+                "registration",
+                "DOSSIER_WRITER_AI_CONFIG",
+                feature_label="申报资料 AI 填充",
+                expected_type="text",
+                db=self.db,
+            )
             try:
-                parsed_result = await self.llm.chat_json(messages)
+                parsed_result = await self.llm.chat_json(
+                    messages,
+                    config_id=choice.config_id,
+                    model_name=choice.model_name,
+                    feature_name=choice.feature_name,
+                )
                 fill_instructions = parsed_result.get("fills", [])
-                logger.info(f"[Fill] AI returned {len(fill_instructions)} fill instructions:")
-                for inst in fill_instructions:
-                    logger.info(
-                        f"  {inst.get('field_name')}: action={inst.get('fill_action')} target={inst.get('target')}"
-                    )
-            except LLMError as e:
-                logger.warning(f"[Fill] AI location prompt failed: {e}")
+                logger.info(
+                    "Received AI fill location instructions",
+                    extra={
+                        "biz_module": "registration",
+                        "chapter_id": str(chapter.id),
+                        "instruction_count": len(fill_instructions),
+                    },
+                )
+            except LLMFeatureConfigError:
+                raise
+            except LLMError:
+                logger.warning(
+                    "AI fill location prompt failed",
+                    extra={"biz_module": "registration", "chapter_id": str(chapter.id)},
+                    exc_info=True,
+                )
 
         # 加载素材（带分类名称），用于图片插入
         chapter_assets = await self.get_chapter_assets(chapter.id)
@@ -465,7 +496,14 @@ class AIFillService:
             if instruction and instruction.get("fill_action") != "skip":
                 success = self._execute_fill(doc, instruction, value)
                 logger.info(
-                    f"[Fill] {field_name}: action={instruction.get('fill_action')} result={'OK' if success else 'FAIL'}"
+                    "Executed AI fill instruction",
+                    extra={
+                        "biz_module": "registration",
+                        "chapter_id": str(chapter.id),
+                        "field_name": field_name,
+                        "fill_action": instruction.get("fill_action"),
+                        "success": success,
+                    },
                 )
                 fill_results.append(
                     {
@@ -476,9 +514,16 @@ class AIFillService:
                 )
             else:
                 # 没有填充指令，尝试 fallback 策略
-                logger.info(f"[Fill] {field_name}: no instruction, trying fallback")
                 success = self._fallback_fill(doc, field_name, value, field_type)
-                logger.info(f"[Fill] {field_name}: fallback result={'OK' if success else 'FAIL'}")
+                logger.info(
+                    "Executed fallback fill for chapter field",
+                    extra={
+                        "biz_module": "registration",
+                        "chapter_id": str(chapter.id),
+                        "field_name": field_name,
+                        "success": success,
+                    },
+                )
                 fill_results.append(
                     {
                         "field_name": field_name,
@@ -549,8 +594,22 @@ class AIFillService:
             available_appendix_slots=available_appendix_slots,
         )
 
+        choice = await resolve_feature_llm(
+            "registration",
+            "DOSSIER_WRITER_AI_CONFIG",
+            feature_label="申报资料 AI 填充",
+            expected_type="text",
+            db=self.db,
+        )
         try:
-            parsed_result = await self.llm.chat_json(messages)
+            parsed_result = await self.llm.chat_json(
+                messages,
+                config_id=choice.config_id,
+                model_name=choice.model_name,
+                feature_name=choice.feature_name,
+            )
+        except LLMFeatureConfigError:
+            raise
         except LLMError as e:
             return {"success": False, "message": f"AI 拆分失败: {e}"}
 
@@ -635,7 +694,7 @@ class AIFillService:
                         split_record.image_path = str(img_path)
                         split_record.status = "inserted" if success else "failed"
                 except ValueError as exc:
-                    logger.warning(
+                    logger.exception(
                         "忽略异常 @ %s: %s", "AIFillService.confirm_page_splits_and_insert", exc
                     )  # split_id 不是有效 UUID，跳过记录更新
 
@@ -741,7 +800,7 @@ class AIFillService:
 
                 return data_rows if data_rows else None
         except Exception:
-            logger.warning("Data processing failed")
+            logger.exception("Data processing failed")
 
         return None
 

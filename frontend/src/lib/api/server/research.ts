@@ -1,51 +1,84 @@
-import { apiFetch, getApiBaseUrl } from '@/lib/api/server/base'
-import type { OptimizationCreate, OptimizationUpdate, ProcessOptimization, RouteCreate, RouteUpdate, RouteDevelopment } from '@/types/research'
-import type { components } from '@/types/generated/schema'
+import { apiFetch, apiFetchData, apiFetchRaw, getApiBaseUrl } from '@/lib/api/server/base'
+import type { components, operations } from '@/types/generated/schema'
 
-type RdExperimentLogCreate = Omit<components['schemas']['RdExperimentLogCreate'], 'project_id'>
-type RdExperimentLogUpdate = components['schemas']['RdExperimentLogUpdate']
-type RdReportCreate = Omit<components['schemas']['RdReportCreate'], 'project_id'>
-type RdReportUpdate = components['schemas']['RdReportUpdate']
-type RdPilotStudyCreate = Omit<components['schemas']['RdPilotStudyCreate'], 'project_id'>
+type Schemas = components['schemas']
+type OptimizationCreateInput = Partial<Schemas['OptimizationCreateRequest']> &
+  Pick<Schemas['OptimizationCreateRequest'], 'project_id' | 'name'>
+type OptimizationUpdateInput = Schemas['OptimizationUpdateRequest']
+type OptimizationMutationPayload = Schemas['OptimizationMutationResult'] &
+  Partial<Pick<Schemas['OptimizationCreateRequest'], 'optimization_no'>>
+type RouteCreateInput = Partial<Schemas['RouteCreateRequest']> &
+  Pick<Schemas['RouteCreateRequest'], 'project_id' | 'name'>
+type RouteUpdateInput = Schemas['RouteUpdateRequest']
+type RouteCreatePayload = Schemas['RouteCreateResult']
+type RouteUpdatePayload = Schemas['RouteUpdateResult']
+type RdProjectCreateInput = Partial<Schemas['RdProjectCreate']>
+type RdProjectUpdateInput = Partial<Schemas['RdProjectUpdate']>
+type RdMilestoneCreateInput = Partial<Schemas['RdMilestoneCreate']>
+type RdMilestoneUpdateInput = Partial<Schemas['RdMilestoneUpdate']>
+type RdStageRecordCreateInput = Partial<Schemas['RdStageRecordCreate']>
+type RdStageRecordUpdateInput = Partial<Schemas['RdStageRecordUpdate']>
+type RdResearchTrackCreateInput = Partial<Schemas['RdResearchTrackCreate']>
+type RdResearchTrackUpdateInput = Partial<Schemas['RdResearchTrackUpdate']>
+type RdResearchFindingCreateInput = Partial<Schemas['RdResearchFindingCreate']>
+type RdResearchFindingUpdateInput = Partial<Schemas['RdResearchFindingUpdate']>
+type StageTransitionBody = Schemas['StageTransitionRequest']
+type RdInitiationCreateInput = Partial<Schemas['RdInitiationCreate']>
+type RdInitiationUpdateInput = Partial<Schemas['RdInitiationUpdate']>
+type RdDeliverableTemplateCreateInput = Partial<Schemas['RdDeliverableTemplateCreate']>
+type RdDeliverableTemplateUpdateInput = Partial<Schemas['RdDeliverableTemplateUpdate']>
+type ResearchProjectCreateInput = Partial<Schemas['ResearchProjectCreate']>
+type ResearchProjectUpdateInput = Partial<Schemas['ResearchProjectUpdate']>
+type PilotWorkflowCreateInput = Partial<Schemas['PilotWorkflowCreate']>
+
+type RdStageDeliverableCreateInput = Partial<components['schemas']['RdStageDeliverableCreate']> &
+  Pick<components['schemas']['RdStageDeliverableCreate'], 'project_id' | 'stage' | 'deliverable_type' | 'title'>
+type RdStageDeliverableUpdate = components['schemas']['RdStageDeliverableUpdate']
+type RdPilotStudyCreateInput = Partial<components['schemas']['RdPilotStudyCreate']> &
+  Pick<components['schemas']['RdPilotStudyCreate'], 'project_id'>
 type RdPilotStudyUpdate = components['schemas']['RdPilotStudyUpdate']
-type RdProcessValidationCreate = Omit<components['schemas']['RdProcessValidationCreate'], 'project_id'>
+type RdProcessValidationCreateInput = Partial<components['schemas']['RdProcessValidationCreate']> &
+  Pick<components['schemas']['RdProcessValidationCreate'], 'project_id'>
 type RdProcessValidationUpdate = components['schemas']['RdProcessValidationUpdate']
-type RdRegistrationFilingCreate = Omit<components['schemas']['RdRegistrationFilingCreate'], 'project_id'>
+type RdRegistrationFilingCreateInput = Partial<components['schemas']['RdRegistrationFilingCreate']> &
+  Pick<components['schemas']['RdRegistrationFilingCreate'], 'project_id'>
 type RdRegistrationFilingUpdate = components['schemas']['RdRegistrationFilingUpdate']
+type RdReportGenerateRequest = components['schemas']['RdReportGenerateRequest']
+type ScopeGenerateRequest = components['schemas']['ScopeGenerateRequest']
+type ResearchProjectsQuery = NonNullable<
+  operations['get_projects_api_v1_research_projects_get']['parameters']['query']
+>
+type ResearchRoutesQuery = NonNullable<
+  operations['get_routes_api_v1_research_routes_get']['parameters']['query']
+>
+type PilotWorkflowsQuery = NonNullable<
+  operations['get_pilot_workflows_api_v1_research_pilot_workflow_get']['parameters']['query']
+>
+type ProjectExperimentLogCreate = Omit<components['schemas']['RdExperimentLogCreate'], 'project_id'>
+type RdExperimentLogUpdate = components['schemas']['RdExperimentLogUpdate']
+type ProjectReportCreate = Omit<components['schemas']['RdReportCreate'], 'project_id'>
+type RdReportUpdate = components['schemas']['RdReportUpdate']
+type ProjectPilotStudyCreate = Omit<components['schemas']['RdPilotStudyCreate'], 'project_id'>
+type ProjectProcessValidationCreate = Omit<components['schemas']['RdProcessValidationCreate'], 'project_id'>
+type ProjectRegistrationFilingCreate = Omit<components['schemas']['RdRegistrationFilingCreate'], 'project_id'>
 
-/**
- * 文件上传统一走 apiFetch：自动注入 auth_token 与客户端上下文头，
- * 且 apiFetch 已识别 FormData 并跳过 Content-Type（由 fetch 自动设置 boundary）。
- * 直接裸 fetch 会因缺少鉴权头被后端返回 401。
- */
-async function uploadFetch<T>(url: string, formData: FormData): Promise<T> {
-  const envelope = await apiFetch<{ data?: T }>(url, { method: 'POST', body: formData })
-  return (envelope?.data ?? envelope) as T
+async function postFormData<T>(url: string, formData: FormData): Promise<T> {
+  return apiFetchData<T>(url, {
+    method: 'POST',
+    body: formData,
+  })
 }
 
 // ===== deliverables.ts =====
 
-export async function createDeliverable(data: {
-  project_id: string
-  stage: string
-  deliverable_type: string
-  title: string
-  status?: string
-  version?: string
-  content?: string
-}) {
+export async function createDeliverable(data: RdStageDeliverableCreateInput) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/rd-stage-deliverables`, {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
 
-export async function updateDeliverable(id: string, data: {
-  title?: string
-  status?: string
-  version?: string
-  content?: string
-}) {
+export async function updateDeliverable(id: string, data: RdStageDeliverableUpdate) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/rd-stage-deliverables/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
@@ -53,22 +86,14 @@ export async function updateDeliverable(id: string, data: {
 }
 
 export async function deleteDeliverable(id: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/rd-stage-deliverables/${id}`, {
+  await apiFetch(`${getApiBaseUrl()}/api/v1/research/rd-stage-deliverables/${id}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    const errorBody = await response.text().catch(() => '')
-    throw new Error(`请求失败: ${response.status} ${response.statusText} - ${errorBody}`)
-  }
 }
 
-type DeliverableUploadResult = components['schemas']['DeliverableUploadResult']
-
-export async function uploadDeliverableFile(deliverableId: string, formData: FormData): Promise<DeliverableUploadResult> {
-  return uploadFetch<DeliverableUploadResult>(
-    `/api/v1/research/rd-stage-deliverables/${deliverableId}/upload`,
+export async function uploadDeliverableFile(deliverableId: string, formData: FormData) {
+  return postFormData<components['schemas']['DeliverableUploadResult']>(
+    `${getApiBaseUrl()}/api/v1/research/rd-stage-deliverables/${deliverableId}/upload`,
     formData,
   )
 }
@@ -77,41 +102,23 @@ export async function uploadDeliverableFile(deliverableId: string, formData: For
  * 创建交付物并上传附件（一步到位）。
  * 用于交付物尚未创建的场景：用户直接上传 PDF / Word 即生成一条交付物记录。
  */
-export async function createDeliverableWithUpload(formData: FormData): Promise<DeliverableUploadResult> {
-  return uploadFetch<DeliverableUploadResult>('/api/v1/research/rd-stage-deliverables/upload', formData)
+export async function createDeliverableWithUpload(formData: FormData) {
+  return postFormData<components['schemas']['DeliverableUploadResult']>(
+    `${getApiBaseUrl()}/api/v1/research/rd-stage-deliverables/upload`,
+    formData,
+  )
 }
 
 // ===== modules.ts - Pilot Studies =====
 
-export async function createPilotStudyDirect(data: {
-  project_id: string
-  batch_no?: string
-  batch_size?: number
-  status?: string
-  material_balance?: Record<string, unknown>
-  equipment_selection?: Record<string, unknown>
-  engineering_calc?: Record<string, unknown>
-  ehs_assessment?: Record<string, unknown>
-  scale_up_effect?: Record<string, unknown>
-  notes?: string
-}) {
+export async function createPilotStudyDirect(data: RdPilotStudyCreateInput) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/rd-pilot-studies`, {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
 
-export async function updatePilotStudyDirect(id: string, data: {
-  batch_no?: string
-  batch_size?: number
-  status?: string
-  material_balance?: Record<string, unknown>
-  equipment_selection?: Record<string, unknown>
-  engineering_calc?: Record<string, unknown>
-  ehs_assessment?: Record<string, unknown>
-  scale_up_effect?: Record<string, unknown>
-  notes?: string
-}) {
+export async function updatePilotStudyDirect(id: string, data: RdPilotStudyUpdate) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/rd-pilot-studies/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
@@ -119,42 +126,21 @@ export async function updatePilotStudyDirect(id: string, data: {
 }
 
 export async function deletePilotStudyDirect(id: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/rd-pilot-studies/${id}`, {
+  await apiFetch(`${getApiBaseUrl()}/api/v1/research/rd-pilot-studies/${id}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    const errorBody = await response.text().catch(() => '')
-    throw new Error(`请求失败: ${response.status} ${response.statusText} - ${errorBody}`)
-  }
 }
 
 // ===== modules.ts - Process Validations =====
 
-export async function createValidationDirect(data: {
-  project_id: string
-  status?: string
-  validation_protocol?: Record<string, unknown>
-  validation_batches?: Record<string, unknown>
-  statistical_analysis?: Record<string, unknown>
-  validation_conclusion?: string
-  notes?: string
-}) {
+export async function createValidationDirect(data: RdProcessValidationCreateInput) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/rd-process-validations`, {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
 
-export async function updateValidationDirect(id: string, data: {
-  status?: string
-  validation_protocol?: Record<string, unknown>
-  validation_batches?: Record<string, unknown>
-  statistical_analysis?: Record<string, unknown>
-  validation_conclusion?: string
-  notes?: string
-}) {
+export async function updateValidationDirect(id: string, data: RdProcessValidationUpdate) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/rd-process-validations/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
@@ -162,39 +148,21 @@ export async function updateValidationDirect(id: string, data: {
 }
 
 export async function deleteValidationDirect(id: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/rd-process-validations/${id}`, {
+  await apiFetch(`${getApiBaseUrl()}/api/v1/research/rd-process-validations/${id}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    throw new Error(`请求失败: ${response.status}`)
-  }
 }
 
 // ===== modules.ts - Registration Filings =====
 
-export async function createFilingDirect(data: {
-  project_id: string
-  status?: string
-  ctd_structure?: Record<string, unknown>
-  filing_progress?: Record<string, unknown>
-  supplementary_docs?: Record<string, unknown>
-  notes?: string
-}) {
+export async function createFilingDirect(data: RdRegistrationFilingCreateInput) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/rd-registration-filings`, {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
 
-export async function updateFilingDirect(id: string, data: {
-  status?: string
-  ctd_structure?: Record<string, unknown>
-  filing_progress?: Record<string, unknown>
-  supplementary_docs?: Record<string, unknown>
-  notes?: string
-}) {
+export async function updateFilingDirect(id: string, data: RdRegistrationFilingUpdate) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/rd-registration-filings/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
@@ -202,137 +170,100 @@ export async function updateFilingDirect(id: string, data: {
 }
 
 export async function deleteFilingDirect(id: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/rd-registration-filings/${id}`, {
+  await apiFetch(`${getApiBaseUrl()}/api/v1/research/rd-registration-filings/${id}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    throw new Error(`请求失败: ${response.status}`)
-  }
 }
 
 // ===== modules.ts - Deletes =====
 
 export async function deleteExperimentLog(id: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/experiment-logs/${id}`, {
+  await apiFetch(`${getApiBaseUrl()}/api/v1/research/experiment-logs/${id}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    throw new Error(`请求失败: ${response.status}`)
-  }
 }
 
 export async function deleteReport(id: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/reports/${id}`, {
+  await apiFetch(`${getApiBaseUrl()}/api/v1/research/reports/${id}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    throw new Error(`请求失败: ${response.status}`)
-  }
 }
 
 export async function deleteInitiation(id: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/initiations/${id}`, {
+  await apiFetch(`${getApiBaseUrl()}/api/v1/research/initiations/${id}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    throw new Error(`请求失败: ${response.status}`)
-  }
 }
 
 export async function deleteTrack(id: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/projects/tracks/${id}`, {
+  await apiFetch(`${getApiBaseUrl()}/api/v1/research/projects/tracks/${id}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    throw new Error(`请求失败: ${response.status}`)
-  }
 }
 
 export async function deleteFinding(id: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/findings/${id}`, {
+  await apiFetch(`${getApiBaseUrl()}/api/v1/research/findings/${id}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    throw new Error(`请求失败: ${response.status}`)
-  }
 }
 
 // ===== process-optimization.ts =====
 
-export async function createOptimization(data: OptimizationCreate) {
-  return apiFetch<ProcessOptimization>(`${getApiBaseUrl()}/api/v1/research/optimizations`, {
+export async function createOptimization(data: OptimizationCreateInput): Promise<OptimizationMutationPayload> {
+  return apiFetchData<OptimizationMutationPayload>(`${getApiBaseUrl()}/api/v1/research/optimizations`, {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
 
-export async function updateOptimization(id: string, data: OptimizationUpdate) {
-  return apiFetch<ProcessOptimization>(`${getApiBaseUrl()}/api/v1/research/optimizations/${id}`, {
+export async function updateOptimization(
+  id: string,
+  data: OptimizationUpdateInput,
+): Promise<OptimizationMutationPayload> {
+  return apiFetchData<OptimizationMutationPayload>(`${getApiBaseUrl()}/api/v1/research/optimizations/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
   })
 }
 
 export async function deleteOptimization(id: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/optimizations/${id}`, {
+  await apiFetch(`${getApiBaseUrl()}/api/v1/research/optimizations/${id}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    throw new Error(`请求失败: ${response.status}`)
-  }
 }
 
 // ===== route-development.ts =====
 
-export async function createRoute(data: RouteCreate) {
-  return apiFetch<RouteDevelopment>(`${getApiBaseUrl()}/api/v1/research/routes`, {
+export async function createRoute(data: RouteCreateInput): Promise<RouteCreatePayload> {
+  return apiFetchData<RouteCreatePayload>(`${getApiBaseUrl()}/api/v1/research/routes`, {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
 
-export async function updateRoute(id: string, data: RouteUpdate) {
-  return apiFetch<RouteDevelopment>(`${getApiBaseUrl()}/api/v1/research/routes/${id}`, {
+export async function updateRoute(id: string, data: RouteUpdateInput): Promise<RouteUpdatePayload> {
+  return apiFetchData<RouteUpdatePayload>(`${getApiBaseUrl()}/api/v1/research/routes/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
   })
 }
 
 export async function deleteRoute(id: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/routes/${id}`, {
+  await apiFetch(`${getApiBaseUrl()}/api/v1/research/routes/${id}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    throw new Error(`请求失败: ${response.status}`)
-  }
 }
 
 // ===== rd-project.ts - Projects =====
 
-export async function createRdProject(data: unknown) {
+export async function createRdProject(data: RdProjectCreateInput) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/rd-projects`, {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
 
-export async function updateRdProject(id: string, data: unknown) {
+export async function updateRdProject(id: string, data: RdProjectUpdateInput) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/rd-projects/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
@@ -340,21 +271,21 @@ export async function updateRdProject(id: string, data: unknown) {
 }
 
 export async function deleteRdProject(id: string) {
-  return apiFetch(`${getApiBaseUrl()}/api/v1/research/rd-projects/${id}`, {
+  await apiFetch(`${getApiBaseUrl()}/api/v1/research/rd-projects/${id}`, {
     method: 'DELETE',
   })
 }
 
 // ===== rd-project.ts - Milestones =====
 
-export async function createMilestone(projectId: string, data: unknown) {
+export async function createMilestone(projectId: string, data: RdMilestoneCreateInput) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/projects/${projectId}/milestones`, {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
 
-export async function updateMilestone(id: string, data: unknown) {
+export async function updateMilestone(id: string, data: RdMilestoneUpdateInput) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/projects/milestones/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
@@ -363,14 +294,14 @@ export async function updateMilestone(id: string, data: unknown) {
 
 // ===== rd-project.ts - Stages =====
 
-export async function createStage(projectId: string, data: unknown) {
+export async function createStage(projectId: string, data: RdStageRecordCreateInput) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/projects/${projectId}/stages`, {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
 
-export async function updateStage(id: string, data: unknown) {
+export async function updateStage(id: string, data: RdStageRecordUpdateInput) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/projects/stages/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
@@ -379,14 +310,14 @@ export async function updateStage(id: string, data: unknown) {
 
 // ===== rd-project.ts - Tracks =====
 
-export async function createTrack(projectId: string, data: unknown) {
+export async function createTrack(projectId: string, data: RdResearchTrackCreateInput) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/projects/${projectId}/tracks`, {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
 
-export async function updateTrack(id: string, data: unknown) {
+export async function updateTrack(id: string, data: RdResearchTrackUpdateInput) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/projects/tracks/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
@@ -395,14 +326,14 @@ export async function updateTrack(id: string, data: unknown) {
 
 // ===== rd-project.ts - Findings =====
 
-export async function createFinding(trackId: string, data: unknown) {
+export async function createFinding(trackId: string, data: RdResearchFindingCreateInput) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/tracks/${trackId}/findings`, {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
 
-export async function updateFinding(id: string, data: unknown) {
+export async function updateFinding(id: string, data: RdResearchFindingUpdateInput) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/findings/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
@@ -411,16 +342,21 @@ export async function updateFinding(id: string, data: unknown) {
 
 // ===== rd-project.ts - Stage Transitions =====
 
-export async function doTransition(projectId: string, targetStage: string, reviewNotes?: string) {
+export async function doTransition(
+  projectId: string,
+  targetStage: StageTransitionBody['target_stage'],
+  reviewNotes?: StageTransitionBody['review_notes'],
+) {
+  const body: StageTransitionBody = { target_stage: targetStage, review_notes: reviewNotes }
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/projects/${projectId}/stage-transitions`, {
     method: 'POST',
-    body: JSON.stringify({ target_stage: targetStage, review_notes: reviewNotes }),
+    body: JSON.stringify(body),
   })
 }
 
 // ===== rd-project.ts - Pilot Studies (nested) =====
 
-export async function createProjectPilotStudy(projectId: string, data: RdPilotStudyCreate) {
+export async function createProjectPilotStudy(projectId: string, data: ProjectPilotStudyCreate) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/projects/${projectId}/pilot-studies`, {
     method: 'POST',
     body: JSON.stringify(data),
@@ -436,7 +372,7 @@ export async function updateProjectPilotStudy(id: string, data: RdPilotStudyUpda
 
 // ===== rd-project.ts - Process Validations (nested) =====
 
-export async function createProjectValidation(projectId: string, data: RdProcessValidationCreate) {
+export async function createProjectValidation(projectId: string, data: ProjectProcessValidationCreate) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/projects/${projectId}/process-validations`, {
     method: 'POST',
     body: JSON.stringify(data),
@@ -452,7 +388,7 @@ export async function updateProjectValidation(id: string, data: RdProcessValidat
 
 // ===== rd-project.ts - Registration Filings (nested) =====
 
-export async function createProjectFiling(projectId: string, data: RdRegistrationFilingCreate) {
+export async function createProjectFiling(projectId: string, data: ProjectRegistrationFilingCreate) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/projects/${projectId}/registration-filings`, {
     method: 'POST',
     body: JSON.stringify(data),
@@ -468,7 +404,7 @@ export async function updateProjectFiling(id: string, data: RdRegistrationFiling
 
 // ===== rd-project.ts - Experiment Logs =====
 
-export async function createExperimentLog(projectId: string, data: RdExperimentLogCreate) {
+export async function createExperimentLog(projectId: string, data: ProjectExperimentLogCreate) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/projects/${projectId}/experiment-logs`, {
     method: 'POST',
     body: JSON.stringify(data),
@@ -484,7 +420,7 @@ export async function updateExperimentLog(id: string, data: RdExperimentLogUpdat
 
 // ===== rd-project.ts - Reports =====
 
-export async function createReport(projectId: string, data: RdReportCreate) {
+export async function createReport(projectId: string, data: ProjectReportCreate) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/projects/${projectId}/reports`, {
     method: 'POST',
     body: JSON.stringify(data),
@@ -500,14 +436,14 @@ export async function updateReport(id: string, data: RdReportUpdate) {
 
 // ===== rd-project.ts - Initiations =====
 
-export async function createInitiation(projectId: string, data: unknown) {
+export async function createInitiation(projectId: string, data: RdInitiationCreateInput) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/projects/${projectId}/initiations`, {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
 
-export async function updateInitiation(id: string, data: unknown) {
+export async function updateInitiation(id: string, data: RdInitiationUpdateInput) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/initiations/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
@@ -516,14 +452,14 @@ export async function updateInitiation(id: string, data: unknown) {
 
 // ===== rd-project.ts - Deliverable Templates =====
 
-export async function createDeliverableTemplate(data: unknown) {
+export async function createDeliverableTemplate(data: RdDeliverableTemplateCreateInput) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/deliverable-templates`, {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
 
-export async function updateDeliverableTemplate(id: string, data: unknown) {
+export async function updateDeliverableTemplate(id: string, data: RdDeliverableTemplateUpdateInput) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/deliverable-templates/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
@@ -531,26 +467,21 @@ export async function updateDeliverableTemplate(id: string, data: unknown) {
 }
 
 export async function deleteDeliverableTemplate(id: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/deliverable-templates/${id}`, {
+  await apiFetch(`${getApiBaseUrl()}/api/v1/research/deliverable-templates/${id}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    throw new Error(`请求失败: ${response.status}`)
-  }
 }
 
 // ===== rd-project.ts - Stage Deliverables =====
 
-export async function createStageDeliverable(projectId: string, data: unknown) {
+export async function createStageDeliverable(projectId: string, data: Partial<RdStageDeliverableCreateInput>) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/projects/${projectId}/stage-deliverables`, {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
 
-export async function updateStageDeliverable(id: string, data: unknown) {
+export async function updateStageDeliverable(id: string, data: RdStageDeliverableUpdate) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/stage-deliverables/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),
@@ -558,14 +489,9 @@ export async function updateStageDeliverable(id: string, data: unknown) {
 }
 
 export async function deleteStageDeliverable(id: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/stage-deliverables/${id}`, {
+  await apiFetch(`${getApiBaseUrl()}/api/v1/research/stage-deliverables/${id}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    throw new Error(`请求失败: ${response.status}`)
-  }
 }
 
 // ===== rd-project.ts - Conclusion Versions =====
@@ -582,12 +508,7 @@ export async function publishConclusionVersion(
 
 // ===== rd-project.ts - AI Report Generation =====
 
-export async function submitReportJob(data: {
-  project_id: string
-  deliverable_type: string
-  template_id?: string
-  additional_context?: string
-}) {
+export async function submitReportJob(data: RdReportGenerateRequest) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/generate-report`, {
     method: 'POST',
     body: JSON.stringify(data),
@@ -600,14 +521,14 @@ export async function fetchResearchJob(jobId: string) {
 
 // ===== research.ts - Projects =====
 
-export async function createResearchProject(data: unknown) {
+export async function createResearchProject(data: ResearchProjectCreateInput) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/projects`, {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
 
-export async function updateResearchProject(projectId: string, data: unknown) {
+export async function updateResearchProject(projectId: string, data: ResearchProjectUpdateInput) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/projects/${projectId}`, {
     method: 'PUT',
     body: JSON.stringify(data),
@@ -615,19 +536,14 @@ export async function updateResearchProject(projectId: string, data: unknown) {
 }
 
 export async function deleteResearchProject(projectId: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/projects/${projectId}`, {
+  await apiFetch(`${getApiBaseUrl()}/api/v1/research/projects/${projectId}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    throw new Error(`请求失败: ${response.status}`)
-  }
 }
 
 // ===== research.ts - Pilot Workflow =====
 
-export async function createPilotWorkflow(data: unknown) {
+export async function createPilotWorkflow(data: PilotWorkflowCreateInput) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/pilot/workflow`, {
     method: 'POST',
     body: JSON.stringify(data),
@@ -647,23 +563,21 @@ export async function approvePilotWorkflowStep(workflowId: string) {
 }
 
 export async function uploadPilotWorkflowDocument(workflowId: string, formData: FormData) {
-  return uploadFetch(`${getApiBaseUrl()}/api/v1/research/pilot/workflow/${workflowId}/upload`, formData)
+  return postFormData<components['schemas']['PilotDocumentUploadResult']>(
+    `${getApiBaseUrl()}/api/v1/research/pilot/workflow/${workflowId}/upload`,
+    formData,
+  )
 }
 
 export async function deletePilotWorkflow(workflowId: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/pilot/workflow/${workflowId}`, {
+  await apiFetch(`${getApiBaseUrl()}/api/v1/research/pilot/workflow/${workflowId}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    throw new Error(`请求失败: ${response.status}`)
-  }
 }
 
 // ===== research.ts - Fetch functions =====
 
-export async function fetchResearchProjects(params: Record<string, unknown> = {}) {
+export async function fetchResearchProjects(params: ResearchProjectsQuery = {}) {
   const searchParams = new URLSearchParams()
   if (params.keyword) searchParams.set('keyword', String(params.keyword))
   if (params.status) searchParams.set('status', String(params.status))
@@ -672,7 +586,7 @@ export async function fetchResearchProjects(params: Record<string, unknown> = {}
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/projects?${searchParams.toString()}`)
 }
 
-export async function fetchRoutes(params: Record<string, unknown> = {}) {
+export async function fetchRoutes(params: ResearchRoutesQuery = {}) {
   const searchParams = new URLSearchParams()
   if (params.project_id) searchParams.set('project_id', String(params.project_id))
   if (params.status) searchParams.set('status', String(params.status))
@@ -682,7 +596,7 @@ export async function fetchRoutes(params: Record<string, unknown> = {}) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/routes?${searchParams.toString()}`)
 }
 
-export async function fetchPilotWorkflows(params: Record<string, unknown> = {}) {
+export async function fetchPilotWorkflows(params: PilotWorkflowsQuery = {}) {
   const searchParams = new URLSearchParams()
   if (params.status) searchParams.set('status', String(params.status))
   if (params.keyword) searchParams.set('keyword', String(params.keyword))
@@ -702,32 +616,28 @@ export async function fetchResearchProject(projectId: string) {
 // ===== research.ts - ICH =====
 
 export async function analyzeICHFile(formData: FormData) {
-  return uploadFetch(`${getApiBaseUrl()}/api/v1/research/ich/analyze?use_llm=true`, formData)
+  return postFormData<components['schemas']['AsyncJobAccepted']>(
+    `${getApiBaseUrl()}/api/v1/research/ich/analyze?use_llm=true`,
+    formData,
+  )
 }
 
 export async function deleteICHRecord(recordId: string) {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/research/ich/records/${recordId}`, {
+  return apiFetch(`${getApiBaseUrl()}/api/v1/research/ich/records/${recordId}`, {
     method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
   })
-  if (!response.ok) {
-    throw new Error('删除失败')
-  }
-  return response.json()
 }
 
 // ===== research.ts - EDBO =====
 
 export async function runEDBOOptimize(formData: FormData) {
-  return uploadFetch(`${getApiBaseUrl()}/api/v1/research/edbo/optimize`, formData)
+  return postFormData<components['schemas']['AsyncJobAccepted']>(
+    `${getApiBaseUrl()}/api/v1/research/edbo/optimize`,
+    formData,
+  )
 }
 
-export async function generateReactionScope(data: {
-  components: Record<string, (string | number)[]>
-  objectives: string[]
-  batch_size: number
-}) {
+export async function generateReactionScope(data: ScopeGenerateRequest) {
   return apiFetch(`${getApiBaseUrl()}/api/v1/research/edbo/generate-scope`, {
     method: 'POST',
     body: JSON.stringify(data),
@@ -736,6 +646,9 @@ export async function generateReactionScope(data: {
 
 // ===== research.ts - Literature =====
 
-export async function analyzeLiterature(formData: FormData) {
-  return uploadFetch(`${getApiBaseUrl()}/api/v1/research/literature/analyze`, formData)
+export async function analyzeLiterature(formData: FormData): Promise<Response> {
+  return apiFetchRaw(`${getApiBaseUrl()}/api/v1/research/literature/analyze`, {
+    method: 'POST',
+    body: formData,
+  })
 }

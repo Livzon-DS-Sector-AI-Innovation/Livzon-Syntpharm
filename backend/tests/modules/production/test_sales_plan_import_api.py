@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """销售计划整表导入接口测试：inspect / import（明细 + 汇总 + 库存快照 + 主数据自动补建）。"""
 
 from __future__ import annotations
@@ -6,6 +5,7 @@ from __future__ import annotations
 import uuid
 from io import BytesIO
 from pathlib import Path
+from typing import Any, cast
 
 from httpx import AsyncClient
 from openpyxl import Workbook
@@ -46,7 +46,7 @@ def _uid() -> str:
     return uuid.uuid4().hex[:6]
 
 
-async def _create_product(client: AsyncClient, name: str, standard: str = "internal_normal") -> dict:
+async def _create_product(client: AsyncClient, name: str, standard: str = "internal_normal") -> dict[str, Any]:
     resp = await client.post(
         f"{PREFIX}/product-catalog",
         json={
@@ -58,16 +58,16 @@ async def _create_product(client: AsyncClient, name: str, standard: str = "inter
         },
     )
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
-async def _create_plan(client: AsyncClient, plan_month: str = "2026-11") -> dict:
+async def _create_plan(client: AsyncClient, plan_month: str = "2026-11") -> dict[str, Any]:
     resp = await client.post(
         f"{PREFIX}/sales-plans",
         json={"plan_no": f"SAL-PLAN-{_uid()}", "plan_month": plan_month},
     )
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
 def _build_workbook(
@@ -94,21 +94,21 @@ def _build_workbook(
     return buffer.getvalue()
 
 
-async def _inspect(client: AsyncClient, content: bytes) -> dict:
+async def _inspect(client: AsyncClient, content: bytes) -> dict[str, Any]:
     resp = await client.post(
         f"{PREFIX}/sales-plans/import/inspect",
         files={"file": ("2026年合成11月计划.xlsx", content, XLSX_MIME)},
     )
     assert resp.status_code == 200, resp.text
-    return resp.json()["data"]
+    return cast(dict[str, Any], resp.json()["data"])
 
 
-async def _import_plan(client: AsyncClient, plan_id: str, content: bytes) -> dict:
+async def _import_plan(client: AsyncClient, plan_id: str, content: bytes) -> dict[str, Any]:
     resp = await client.post(
         f"{PREFIX}/sales-plans/{plan_id}/import",
         files={"file": ("2026年合成11月计划.xlsx", content, XLSX_MIME)},
     )
-    return resp.json()
+    return cast(dict[str, Any], resp.json())
 
 
 async def test_inspect_sales_plan_workbook(auth_client: AsyncClient) -> None:

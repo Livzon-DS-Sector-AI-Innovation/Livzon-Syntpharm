@@ -118,6 +118,7 @@ PLATFORM_PERMISSIONS: tuple[PermissionDef, ...] = (
 PLATFORM_DOMAIN_LABEL = "平台管理"
 
 RESOURCE_LABELS: dict[str, str] = {
+    "setting": "模块设置",
     # 每个业务模块各有一个 `<module>:module:read`（菜单可见性 + 页面准入），
     # 资源码统一为 "module"，这里叫「模块准入」，避免资源节点显示成重复的模块名或英文码
     "module": "模块准入",
@@ -209,7 +210,7 @@ RESOURCE_LABELS: dict[str, str] = {
     "quality:ai-log": "AI交互日志",
     "quality:capa": "CAPA管理",
     "quality:cpv": "持续工艺确认(CPV)",
-    "quality:deviation": "偏差台账",
+    "quality:deviation": "质量事项",
     "quality:doc-check": "文件检查",
     "quality:export": "数据导出",
     "quality:fqc": "FQC成品检验",
@@ -345,8 +346,33 @@ MODULE_ADMIN_PERMISSIONS: tuple[PermissionDef, ...] = tuple(
     for module in BUSINESS_MODULES
 )
 
-# 管理入口码集合：岗位角色不得包含其中任何一项
-ADMIN_ENTRY_CODES: frozenset[str] = frozenset(p.code for p in MODULE_ADMIN_PERMISSIONS)
+# ── 模块设置权限码（每个业务模块自有设置表）────────────────────────
+# 仅模块负责人 / 模块代表内置角色持有，岗位角色不可勾选。
+MODULE_SETTING_PERMISSIONS: tuple[PermissionDef, ...] = tuple(
+    perm
+    for module in BUSINESS_MODULES
+    for perm in (
+        PermissionDef(
+            code=f"{module.code}:setting:read",
+            name=f"{module.name} - 查看模块设置",
+            module=module.code,
+            resource="setting",
+            action="read",
+            description="查看本模块运行时设置、功能模型选择与只读模型目录（仅模块负责人/模块代表内置角色持有）",
+        ),
+        PermissionDef(
+            code=f"{module.code}:setting:update",
+            name=f"{module.name} - 修改模块设置",
+            module=module.code,
+            resource="setting",
+            action="update",
+            description="修改本模块运行时设置、功能模型选择与飞书配置（仅模块负责人/模块代表内置角色持有）",
+        ),
+    )
+)
+
+# 管理入口与模块设置码集合：岗位角色不得包含其中任何一项
+ADMIN_ENTRY_CODES: frozenset[str] = frozenset(p.code for p in (MODULE_ADMIN_PERMISSIONS + MODULE_SETTING_PERMISSIONS))
 
 
 # ── 业务模块细粒度权限码：safety（安全管理）───────────────────
@@ -688,6 +714,41 @@ RESEARCH_PERMISSIONS: tuple[PermissionDef, ...] = (
     PermissionDef("research:route:delete", "删除工艺路线", "research", "route", "delete"),
     PermissionDef("research:route:read", "查看工艺路线", "research", "route", "read"),
     PermissionDef("research:route:update", "更新工艺路线", "research", "route", "update"),
+    # 反应安全评估（issue #255）：动作细分到「评估 / 导出 / 模板 / 法规清单」
+    PermissionDef("research:safety-assessment:assess", "发起反应安全评估", "research", "safety-assessment", "assess"),
+    PermissionDef("research:safety-assessment:create", "创建反应评估", "research", "safety-assessment", "create"),
+    PermissionDef("research:safety-assessment:delete", "删除反应评估", "research", "safety-assessment", "delete"),
+    PermissionDef("research:safety-assessment:export", "导出安全评估报告", "research", "safety-assessment", "export"),
+    PermissionDef("research:safety-assessment:read", "查看反应安全评估", "research", "safety-assessment", "read"),
+    # 已废弃：法规清单改用独立权限码 research:sa-regulatory-list:*（需求 #255 决策 10）。
+    PermissionDef(
+        "research:safety-assessment:regulatory",
+        "维护法规清单（已废弃，改用法规清单权限）",
+        "research",
+        "safety-assessment",
+        "regulatory",
+    ),
+    # 已废弃：报告母本并入交付物模板，改用 research:deliverable-template:*（需求 #255 决策 13）。
+    # 权限码只保留定义、不再绑定任何接口，避免已下发授权的角色直接失效。
+    PermissionDef(
+        "research:safety-assessment:template",
+        "维护评估报告模板（已废弃，改用交付物模板权限）",
+        "research",
+        "safety-assessment",
+        "template",
+    ),
+    PermissionDef("research:safety-assessment:update", "更新反应评估", "research", "safety-assessment", "update"),
+    # 法规清单（需求 #255 决策 10）：独立权限码。
+    # 清单维护属于模块级配置，不应与「更新反应评估」绑定在一起。
+    PermissionDef("research:sa-regulatory-list:read", "查看法规清单", "research", "sa-regulatory-list", "read"),
+    PermissionDef(
+        "research:sa-regulatory-list:create",
+        "维护法规清单（导入/启停）",
+        "research",
+        "sa-regulatory-list",
+        "create",
+    ),
+    PermissionDef("research:sa-regulatory-list:delete", "删除法规清单", "research", "sa-regulatory-list", "delete"),
     PermissionDef("research:stage-deliverable:create", "创建阶段交付物", "research", "stage-deliverable", "create"),
     PermissionDef("research:stage-deliverable:delete", "删除阶段交付物", "research", "stage-deliverable", "delete"),
     PermissionDef("research:stage-deliverable:read", "查看阶段交付物", "research", "stage-deliverable", "read"),
@@ -965,12 +1026,12 @@ QUALITY_PERMISSIONS: tuple[PermissionDef, ...] = (
     PermissionDef("quality:qc-report:import", "质量检验台账 - 导入", "quality", "qc-report", "import"),
     PermissionDef("quality:qc-report:read", "质量检验台账 - 查看", "quality", "qc-report", "read"),
     PermissionDef("quality:qc-report:update", "质量检验台账 - 编辑", "quality", "qc-report", "update"),
-    PermissionDef("quality:deviation:approve", "偏差台账 - 审批", "quality", "deviation", "approve"),
-    PermissionDef("quality:deviation:create", "偏差台账 - 新增", "quality", "deviation", "create"),
-    PermissionDef("quality:deviation:delete", "偏差台账 - 删除", "quality", "deviation", "delete"),
-    PermissionDef("quality:deviation:read", "偏差台账 - 查看", "quality", "deviation", "read"),
-    PermissionDef("quality:deviation:submit", "偏差台账 - 提交", "quality", "deviation", "submit"),
-    PermissionDef("quality:deviation:update", "偏差台账 - 编辑", "quality", "deviation", "update"),
+    PermissionDef("quality:deviation:approve", "质量事项 - 审批", "quality", "deviation", "approve"),
+    PermissionDef("quality:deviation:create", "质量事项 - 新增", "quality", "deviation", "create"),
+    PermissionDef("quality:deviation:delete", "质量事项 - 删除", "quality", "deviation", "delete"),
+    PermissionDef("quality:deviation:read", "质量事项 - 查看", "quality", "deviation", "read"),
+    PermissionDef("quality:deviation:submit", "质量事项 - 提交", "quality", "deviation", "submit"),
+    PermissionDef("quality:deviation:update", "质量事项 - 编辑", "quality", "deviation", "update"),
     PermissionDef("quality:doc-check:cancel", "文件检查 - 取消", "quality", "doc-check", "cancel"),
     PermissionDef("quality:doc-check:create", "文件检查 - 新增", "quality", "doc-check", "create"),
     PermissionDef("quality:doc-check:delete", "文件检查 - 删除", "quality", "doc-check", "delete"),
@@ -1314,6 +1375,7 @@ ALL_PERMISSIONS: tuple[PermissionDef, ...] = (
     PLATFORM_PERMISSIONS
     + BUSINESS_MODULE_PERMISSIONS
     + MODULE_ADMIN_PERMISSIONS
+    + MODULE_SETTING_PERMISSIONS
     + SAFETY_PERMISSIONS
     + RESEARCH_PERMISSIONS
     + WAREHOUSE_PERMISSIONS
@@ -1388,12 +1450,21 @@ ALL_BUILTIN_ROLES: tuple[RoleDef, ...] = PLATFORM_ROLES + MODULE_BUILTIN_ROLES
 # 两者的区别不在权限集合，而在**任命关系**：负责人由系统管理员任命，
 # 代表由本模块负责人任命；模块负责人不能被本模块其他人移除。
 # 权限集合严格限定在本模块内，不夹带任何平台级码：授权页的选人下拉只要求登录。
+def _module_admin_codes_of(module_code: str) -> tuple[str, ...]:
+    """某模块的管理员专属码（入口码 + 模块设置读写码）。"""
+    return (
+        admin_entry_code(module_code),
+        f"{module_code}:setting:read",
+        f"{module_code}:setting:update",
+    )
+
+
 BUILTIN_ROLE_PERMISSIONS: dict[str, tuple[str, ...]] = {
     role_code: codes
     for module in BUSINESS_MODULES
     for role_code, codes in (
-        (f"{module.code}:owner", _business_codes_of(module.code) + (admin_entry_code(module.code),)),
-        (f"{module.code}:delegate", _business_codes_of(module.code) + (admin_entry_code(module.code),)),
+        (f"{module.code}:owner", _business_codes_of(module.code) + _module_admin_codes_of(module.code)),
+        (f"{module.code}:delegate", _business_codes_of(module.code) + _module_admin_codes_of(module.code)),
     )
 }
 
@@ -1438,14 +1509,26 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("platform:llm-config:manage", "POST", "/api/v1/llm/configs"),
     ApiBindingDef("platform:llm-config:manage", "PUT", "/api/v1/llm/configs/{config_id}"),
     ApiBindingDef("platform:llm-config:manage", "DELETE", "/api/v1/llm/configs/{config_id}"),
-    ApiBindingDef("platform:llm-config:manage", "POST", "/api/v1/llm/configs/test"),
-    # 模块运行时配置
-    ApiBindingDef("platform:module-setting:read", "GET", "/api/v1/module-settings"),
-    ApiBindingDef("platform:module-setting:read", "GET", "/api/v1/module-settings/{module}/{key}"),
-    ApiBindingDef("platform:module-setting:manage", "POST", "/api/v1/module-settings"),
-    ApiBindingDef("platform:module-setting:manage", "PUT", "/api/v1/module-settings/batch"),
-    ApiBindingDef("platform:module-setting:manage", "PUT", "/api/v1/module-settings/{module}/{key}"),
-    ApiBindingDef("platform:module-setting:manage", "DELETE", "/api/v1/module-settings/{module}/{key}"),
+    ApiBindingDef("platform:llm-config:manage", "POST", "/api/v1/llm/configs/{config_id}/probe-models"),
+    ApiBindingDef("platform:llm-config:manage", "GET", "/api/v1/llm/configs/{config_id}/references"),
+    # 平台运行时配置（core.platform_settings）
+    ApiBindingDef("platform:config:read", "GET", "/api/v1/platform-settings"),
+    ApiBindingDef("platform:config:read", "GET", "/api/v1/platform-settings/{module}/{key}"),
+    ApiBindingDef("platform:config:manage", "POST", "/api/v1/platform-settings"),
+    ApiBindingDef("platform:config:manage", "PUT", "/api/v1/platform-settings/batch"),
+    ApiBindingDef("platform:config:manage", "PUT", "/api/v1/platform-settings/{module}/{key}"),
+    ApiBindingDef("platform:config:manage", "DELETE", "/api/v1/platform-settings/{module}/{key}"),
+    # 各业务模块自有设置表（13 模块 × 4 路由）
+    *(
+        binding
+        for module in BUSINESS_MODULES
+        for binding in (
+            ApiBindingDef(f"{module.code}:setting:read", "GET", f"/api/v1/{module.code}/settings"),
+            ApiBindingDef(f"{module.code}:setting:read", "GET", f"/api/v1/{module.code}/settings/llm-catalog"),
+            ApiBindingDef(f"{module.code}:setting:update", "PUT", f"/api/v1/{module.code}/settings/batch"),
+            ApiBindingDef(f"{module.code}:setting:update", "PUT", f"/api/v1/{module.code}/settings/{{key}}"),
+        )
+    ),
     # 操作记录
     ApiBindingDef("platform:audit:read", "GET", "/api/v1/audit/logs"),
     # Livzon 助手飞书配置与通讯录同步
@@ -1555,12 +1638,15 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("research:experiment-log:export", "GET", "/api/v1/research/export/experiment-logs"),
     ApiBindingDef("research:project:export", "GET", "/api/v1/research/export/projects"),
     ApiBindingDef("research:track:export", "GET", "/api/v1/research/export/tracks"),
+    ApiBindingDef("research:ich:read", "GET", "/api/v1/research/ich/jobs/{job_id}"),
     ApiBindingDef("research:ich:read", "GET", "/api/v1/research/ich/records"),
     ApiBindingDef("research:ich:read", "GET", "/api/v1/research/ich/records/{record_id}"),
     ApiBindingDef("research:initiation:read", "GET", "/api/v1/research/initiations"),
+    ApiBindingDef("research:optimization:read", "GET", "/api/v1/research/edbo/jobs/{job_id}"),
     ApiBindingDef("research:optimization:read", "GET", "/api/v1/research/optimizations"),
     ApiBindingDef("research:optimization:read", "GET", "/api/v1/research/optimizations/{optimization_id}"),
     ApiBindingDef("research:pilot-study:read", "GET", "/api/v1/research/pilot-studies"),
+    ApiBindingDef("research:pilot-workflow:read", "GET", "/api/v1/research/pilot/jobs/{job_id}"),
     ApiBindingDef("research:pilot-workflow:read", "GET", "/api/v1/research/pilot/workflow"),
     ApiBindingDef("research:pilot-workflow:read", "GET", "/api/v1/research/pilot/workflow/{workflow_id}"),
     ApiBindingDef(
@@ -1657,6 +1743,215 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("research:registration-filing:update", "PUT", "/api/v1/research/registration-filings/{filing_id}"),
     ApiBindingDef("research:report:update", "PUT", "/api/v1/research/reports/{report_id}"),
     ApiBindingDef("research:route:update", "PUT", "/api/v1/research/routes/{route_id}"),
+    # ── 研发·反应安全评估（issue #255）────────────────────────────
+    ApiBindingDef("research:safety-assessment:read", "GET", "/api/v1/research/safety-assessment/overview"),
+    ApiBindingDef(
+        "research:safety-assessment:read", "GET", "/api/v1/research/safety-assessment/projects/{project_id}/reactions"
+    ),
+    ApiBindingDef("research:safety-assessment:create", "POST", "/api/v1/research/safety-assessment/reactions"),
+    ApiBindingDef(
+        "research:safety-assessment:read", "GET", "/api/v1/research/safety-assessment/reactions/{reaction_id}"
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update", "PUT", "/api/v1/research/safety-assessment/reactions/{reaction_id}"
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:delete", "DELETE", "/api/v1/research/safety-assessment/reactions/{reaction_id}"
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:create",
+        "POST",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/materials",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update",
+        "PUT",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/materials/{material_id}",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:delete",
+        "DELETE",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/materials/{material_id}",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update", "PUT", "/api/v1/research/safety-assessment/reactions/{reaction_id}/thermal"
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update",
+        "POST",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/files/equation",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update",
+        "POST",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/files/thermal-report",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update",
+        "POST",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/files/process-description",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update",
+        "POST",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/files/sds",
+    ),
+    ApiBindingDef("research:safety-assessment:read", "GET", "/api/v1/research/safety-assessment/files/download"),
+    ApiBindingDef(
+        "research:safety-assessment:assess", "POST", "/api/v1/research/safety-assessment/reactions/{reaction_id}/assess"
+    ),
+    ApiBindingDef("research:safety-assessment:read", "GET", "/api/v1/research/safety-assessment/jobs/{run_id}"),
+    ApiBindingDef(
+        "research:safety-assessment:read",
+        "GET",
+        "/api/v1/research/safety-assessment/background-jobs/{job_id}",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:read", "GET", "/api/v1/research/safety-assessment/reactions/{reaction_id}/runs"
+    ),
+    ApiBindingDef("research:safety-assessment:read", "GET", "/api/v1/research/safety-assessment/runs/{run_id}"),
+    ApiBindingDef(
+        "research:safety-assessment:export",
+        "POST",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/report/export",
+    ),
+    # 补登 #255 反应安全评估新增接口的绑定（此前只写了 require_permission，未在注册表登记）
+    ApiBindingDef(
+        "research:safety-assessment:assess",
+        "POST",
+        "/api/v1/research/safety-assessment/projects/{project_id}/assess-batch",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:read",
+        "POST",
+        "/api/v1/research/safety-assessment/projects/{project_id}/report/export",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:read",
+        "GET",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/sds",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update",
+        "POST",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/sds/{file_id}/parse",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update",
+        "POST",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/sds/parse-pending",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:read",
+        "GET",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/thermal/grading",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update",
+        "POST",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/thermal/parse-report",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update",
+        "PUT",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/thermal-waiver",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update",
+        "POST",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/process/extract",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update",
+        "POST",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/equation/reparse",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update",
+        "POST",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/materials/lookup-cas",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:read",
+        "GET",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/materials/quantities",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update",
+        "POST",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/materials/quantities",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:read",
+        "GET",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/materials/duplicates",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:read",
+        "GET",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/overall-rating",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:read",
+        "POST",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/report/prose",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:read",
+        "GET",
+        "/api/v1/research/safety-assessment/reports/exports",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update",
+        "POST",
+        "/api/v1/research/safety-assessment/reports/exports/cleanup",
+    ),
+    ApiBindingDef(
+        "research:safety-assessment:update",
+        "DELETE",
+        "/api/v1/research/safety-assessment/reports/exports/{export_id}",
+    ),
+    # 报告母本已并入交付物模板（需求 #255 决策 13）：接口权限沿用 deliverable-template，
+    # 旧的 research:safety-assessment:template 权限码保留定义（标废弃），不再绑定接口。
+    ApiBindingDef(
+        "research:deliverable-template:read", "GET", "/api/v1/research/deliverable-templates/{template_id}/file"
+    ),
+    ApiBindingDef(
+        "research:deliverable-template:update", "POST", "/api/v1/research/deliverable-templates/{template_id}/file"
+    ),
+    ApiBindingDef(
+        "research:deliverable-template:read",
+        "GET",
+        "/api/v1/research/deliverable-templates/safety-assessment/template",
+    ),
+    # ── 法规清单（需求 #255 决策 10）：独立权限码 ──
+    ApiBindingDef("research:sa-regulatory-list:read", "GET", "/api/v1/research/safety-assessment/regulatory/lists"),
+    ApiBindingDef(
+        "research:sa-regulatory-list:read",
+        "GET",
+        "/api/v1/research/safety-assessment/regulatory/lists/{list_id}/hits",
+    ),
+    # 反应物料的法规命中属于「评估视角」，仍随反应评估的查看权限走
+    ApiBindingDef(
+        "research:safety-assessment:read",
+        "GET",
+        "/api/v1/research/safety-assessment/reactions/{reaction_id}/regulatory-hits",
+    ),
+    ApiBindingDef("research:sa-regulatory-list:read", "GET", "/api/v1/research/safety-assessment/regulatory/template"),
+    ApiBindingDef(
+        "research:sa-regulatory-list:read", "POST", "/api/v1/research/safety-assessment/regulatory/check-batch"
+    ),
+    ApiBindingDef(
+        "research:sa-regulatory-list:create", "POST", "/api/v1/research/safety-assessment/regulatory/lists/import"
+    ),
+    ApiBindingDef(
+        "research:sa-regulatory-list:create",
+        "PUT",
+        "/api/v1/research/safety-assessment/regulatory/lists/{list_id}/active",
+    ),
+    ApiBindingDef(
+        "research:sa-regulatory-list:delete", "DELETE", "/api/v1/research/safety-assessment/regulatory/lists/{list_id}"
+    ),
     # ── environment / administration / warehouse / procurement 模板端点 ──
     ApiBindingDef("environment:module:read", "GET", "/api/v1/environment"),
     ApiBindingDef("environment:module:read", "GET", "/api/v1/environment/"),
@@ -2225,6 +2520,7 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("energy:monthly-record:read", "GET", "/api/v1/energy/monthly/{record_id}"),
     ApiBindingDef("energy:monthly-record:delete", "DELETE", "/api/v1/energy/monthly/{record_id}"),
     ApiBindingDef("energy:monthly-record:create", "POST", "/api/v1/energy/monthly/import/feishu"),
+    ApiBindingDef("energy:monthly-record:create", "GET", "/api/v1/energy/monthly/import-jobs/{job_id}"),
     # ── equipment ──
     ApiBindingDef("equipment:equipment:read", "GET", "/api/v1/equipment/categories"),
     ApiBindingDef("equipment:equipment:read", "GET", "/api/v1/equipment/categories/{category_id}"),
@@ -2705,6 +3001,8 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("quality:deviation:update", "PUT", "/api/v1/quality/deviation/ledger/{id}"),
     ApiBindingDef("quality:deviation:delete", "DELETE", "/api/v1/quality/deviation/ledger/{id}"),
     ApiBindingDef("quality:deviation:update", "PATCH", "/api/v1/quality/deviation/ledger/batch-status"),
+    ApiBindingDef("quality:deviation:update", "POST", "/api/v1/quality/deviation/ledger/{id}/early-close"),
+    ApiBindingDef("quality:deviation:update", "PATCH", "/api/v1/quality/deviation/ledger/{id}/manage"),
     ApiBindingDef("quality:deviation:update", "POST", "/api/v1/quality/deviation/ledger/{id}/ai-analysis"),
     ApiBindingDef(
         "quality:deviation:read",
@@ -2760,7 +3058,19 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
         "/api/v1/quality/deviation/ledger/{id}/cross-dept-investigation",
     ),
     ApiBindingDef("quality:deviation:approve", "POST", "/api/v1/quality/deviation/ledger/{id}/review"),
+    ApiBindingDef("quality:deviation:approve", "POST", "/api/v1/quality/deviation/ledger/{id}/countersigns"),
+    ApiBindingDef(
+        "quality:deviation:approve",
+        "POST",
+        "/api/v1/quality/deviation/ledger/{id}/countersigns/{round_id}/withdraw",
+    ),
     ApiBindingDef("quality:deviation:submit", "POST", "/api/v1/quality/deviation/ledger/{id}/resubmit"),
+    # 编辑审核意见：能查看该偏差即可调用（改正文限作者/超管，在 service 层判定）
+    ApiBindingDef(
+        "quality:deviation:read",
+        "PATCH",
+        "/api/v1/quality/deviation/ledger/{id}/review-opinions/{opinion_index}",
+    ),
     ApiBindingDef("quality:deviation:update", "POST", "/api/v1/quality/deviation/ledger/{id}/final-code"),
     ApiBindingDef("quality:deviation:update", "PUT", "/api/v1/quality/deviation/ledger/{id}/report"),
     ApiBindingDef("quality:deviation:read", "GET", "/api/v1/quality/deviation/ledger/{id}/attachments"),
@@ -2836,6 +3146,7 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("quality:instrument:read", "GET", "/api/v1/quality/instrument"),
     ApiBindingDef("quality:instrument:create", "POST", "/api/v1/quality/instrument"),
     ApiBindingDef("quality:instrument:create", "POST", "/api/v1/quality/instrument/feishu-contacts/resolve-user"),
+    ApiBindingDef("quality:instrument:read", "GET", "/api/v1/quality/instrument/jobs/{job_id}"),
     ApiBindingDef("quality:instrument:create", "POST", "/api/v1/quality/instrument/recognize"),
     ApiBindingDef("quality:instrument:read", "GET", "/api/v1/quality/instrument/record/for-reminder"),
     ApiBindingDef("quality:instrument:create", "POST", "/api/v1/quality/instrument/record/remind"),
@@ -3029,6 +3340,7 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
     ApiBindingDef("hr:employees:read", "GET", "/api/v1/hr/employees/{employee_id}/onboarding-evaluation"),
     ApiBindingDef("hr:training-sign-in-sheet:create", "POST", "/api/v1/hr/training-sign-in-sheet"),
     ApiBindingDef("hr:training-notifications:create", "POST", "/api/v1/hr/training-notifications/send"),
+    ApiBindingDef("hr:training-notifications:create", "GET", "/api/v1/hr/training-notifications/jobs/{job_id}"),
     ApiBindingDef("hr:training-select-tasks:create", "POST", "/api/v1/hr/training-select-tasks/send"),
     ApiBindingDef("hr:training-select-tasks:read", "GET", "/api/v1/hr/training-select-tasks/{token}"),
     ApiBindingDef("hr:training-select-tasks:update", "POST", "/api/v1/hr/training-select-tasks/{token}/submit"),
@@ -3138,7 +3450,7 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
         "/api/v1/production/product-output/export-jobs/{job_id}/download",
     ),
     ApiBindingDef("production:product-output:read", "GET", "/api/v1/production/product-output/annual-review"),
-    ApiBindingDef("production:product-output:export", "GET", "/api/v1/production/product-output/annual-review/export"),
+    ApiBindingDef("production:product-output:export", "POST", "/api/v1/production/product-output/annual-review/export"),
     ApiBindingDef("production:product-output:read", "GET", "/api/v1/production/product-output/{record_id}"),
     ApiBindingDef("production:product-output:create", "POST", "/api/v1/production/product-output"),
     ApiBindingDef("production:product-output:update", "PUT", "/api/v1/production/product-output/{record_id}"),
@@ -3479,6 +3791,11 @@ API_BINDINGS: tuple[ApiBindingDef, ...] = (
         "registration:dossier:read",
         "GET",
         "/api/v1/registration/dossier-writer/jobs/{job_id}",
+    ),
+    ApiBindingDef(
+        "registration:dossier:read",
+        "GET",
+        "/api/v1/registration/dossier-writer/async-jobs/{job_id}",
     ),
     ApiBindingDef(
         "registration:dossier:update",

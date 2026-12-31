@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """get_ledger_summary 今年新增计数与证书有效期预警的边界测试。
 
 测试库可能已有业务数据，所有断言均基于「插入前后两次 summary 的差值」。

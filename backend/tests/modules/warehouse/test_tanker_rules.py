@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """槽车物料规则匹配与维护测试（TC-008 / TC-009 的分流判定依据）。"""
 
 from __future__ import annotations
@@ -41,8 +40,13 @@ def test_normalize_material_name_handles_full_width_and_spaces() -> None:
 def test_exact_match_hits_configured_material() -> None:
     rules = [_rule("二氯甲烷"), _rule("30% 液甲")]
 
-    assert match_tanker_material("二氯甲烷", rules).material_name == "二氯甲烷"
-    assert match_tanker_material("30%液甲", rules).material_name == "30% 液甲"
+    first = match_tanker_material("二氯甲烷", rules)
+    assert first is not None
+    assert first.material_name == "二氯甲烷"
+
+    second = match_tanker_material("30%液甲", rules)
+    assert second is not None
+    assert second.material_name == "30% 液甲"
 
 
 def test_exact_match_uses_aliases() -> None:

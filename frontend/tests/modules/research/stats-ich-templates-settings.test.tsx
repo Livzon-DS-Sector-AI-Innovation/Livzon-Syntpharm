@@ -101,7 +101,11 @@ describe('research/deliverable-templates/page.tsx（交付物模板管理）数�
     expect(await screen.findByText('工艺路线确认报告模板')).toBeInTheDocument()
     expect(screen.getByText('打通路线')).toBeInTheDocument()
     expect(screen.getByText('启用')).toBeInTheDocument()
+    expect(await screen.findByText(/反应安全评估报告模板\.docx/)).toBeInTheDocument()
     expect(recorder.byPath('/api/v1/research/deliverable-templates')).toHaveLength(1)
+    expect(
+      recorder.byPath('/api/v1/research/deliverable-templates/safety-assessment/template'),
+    ).toHaveLength(1)
   })
 
   it('空态与 500 错误态安全渲染', async () => {

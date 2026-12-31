@@ -53,9 +53,8 @@ describe('energy/settings/page.tsx（能源模块配置）数据接线测试', (
     expect(recorder.byPath('/api/v1/permission/my-permissions').length).toBeGreaterThanOrEqual(1)
     expect(recorder.byPath('/api/v1/system/menus/config')).toHaveLength(1)
 
-    const settingsCalls = recorder.byPath('/api/v1/module-settings')
+    const settingsCalls = recorder.byPath('/api/v1/energy/settings')
     expect(settingsCalls).toHaveLength(1)
-    expect(settingsCalls[0].searchParams.get('module')).toBe('energy')
   })
 
   it('Render Entry：ModuleSettingsTabs 首屏渲染能源权限数据，切到运行配置后加载能源参数', async () => {
@@ -112,8 +111,7 @@ describe('energy/settings/page.tsx（能源模块配置）数据接线测试', (
 
     expect(await screen.findByText('自动采集开关')).toBeInTheDocument()
 
-    const settingsCalls = recorder.byPath('/api/v1/module-settings')
+    const settingsCalls = recorder.byPath('/api/v1/energy/settings')
     expect(settingsCalls.length).toBeGreaterThanOrEqual(1)
-    expect(settingsCalls[0].searchParams.get('module')).toBe('energy')
   })
 })

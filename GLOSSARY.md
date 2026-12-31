@@ -65,12 +65,30 @@ _Avoid_: 角色层级, 角色档位（旧称，已废弃——原「角色档位
 _Avoid_: 逻辑删除, 标记删除
 
 **RequiredUser**:
-必须登录的接口所使用的依赖注入参数；未登录返回 401，是所有业务 API 的默认选择。
+必须登录的接口所使用的依赖注入参数；未登录在进入路由处理函数及参数校验前即返回 401，是所有业务 API 的唯一合规登录依赖（`require_permission(...)` 内部同样依赖 `require_current_user`）。
 _Avoid_: CurrentUser, 必选用户
 
-**OptionalUser**:
-允许未登录访问的接口所使用的依赖注入参数；仍会解析 JWT/cookie，端点可据其做条件逻辑。
-_Avoid_: 可选用户, 匿名用户
+**OptionalUser**（路由禁用 / route-banned）:
+原"解析身份但不强制登录"的依赖注入别名（含 `CurrentUser`），**已禁止作为路由注解使用**并已从 `app.core.deps` / `app.platform.identity.deps` 移除导出；底层仅保留原语 `get_current_user` 供 `RequiredUser` 复用与测试覆写。
+_Avoid_: 可选用户, 匿名用户, CurrentUser
+
+### LLM 配置与设置体系 (LLM & Settings)
+
+**LLM 配置目录** (LLM Config Catalog):
+存储在 `core.llm_configs` 中的平台级大模型供应商与可用模型清单（支持多套 `text` / `vision` 供应商并存，无单一激活配置或 `.env` 回退），由系统配置页集中维护并支持对已保存配置探测可用模型，API 密钥经 `ENCRYPTION_KEY` 加密存储。
+_Avoid_: 默认 LLM 配置, 全局活跃模型, 环境变量 LLM
+
+**功能模型选择** (Feature Model Choice):
+业务模块在自有 `{schema}.module_settings` 中以 `value_type="llm_choice"` 存储的显式模型绑定（JSON `{ config_id, model_name }`），指向 `LLM 配置目录` 中的某供应商及其可用模型；运行时经 `resolve_feature_llm()` 校验有效性后显式传给 `llm_client`。
+_Avoid_: 硬编码模型名, 隐式默认模型
+
+**平台运行配置** (Platform Settings):
+存储在 `core.platform_settings`、通过 `/api/v1/platform-settings` 管理的跨模块平台级运行参数（如登录锁定、JWT 有效期、审计/访问保留天数、全局上传上限、平台通讯录同步根部门与菜单配置），由平台管理员按 `platform:config:*` 权限维护并热生效。
+_Avoid_: 全局 module_settings, 平台 .env 运行参数
+
+**模块运行配置** (Module Settings):
+存储在各业务模块自有 `{schema}.module_settings` 表、通过 `/api/v1/{module}/settings` 管理的模块专属运行参数（含功能模型选择、业务飞书凭证与多维表 ID、调度开关等），代码机制由 `app/shared/module_settings/` 共享、数据与 `{module}:setting:*` 权限归属各自模块负责人与模块代表。
+_Avoid_: 跨模块共享配置表, 散落 KV 副表
 
 ### 设备台账 (Equipment Ledger)
 
@@ -88,8 +106,39 @@ _Avoid_: 设备编号（与 `asset_no` 混淆）
 **导入审计日志** (Import Audit Log):
 `import_audit_logs` 表按行记录批量导入的批次 ID、操作类型、匹配策略、字段变更前后值与警告信息，用于财务合规与数据追溯。
 
+### 反应安全评估 (Reaction Safety Assessment)
+
+**反应安全评估** (Reaction Safety Assessment):
+研发模块内评估合成路线物质、热释放与投料风险的功能（`/research/safety-assessment`）。它**不是**独立的项目系统，也不是 safety（EHS）模块的一部分；本功能不含 HAZOP。
+_Avoid_: 安全评估（泛指）, 工艺安全评估（易与 EHS 混淆）, HAZOP
+
+**评估反应** (Assessed Reaction):
+研发项目路线里的一个合成步骤，是评估的基本单位，外键归属现有研发项目（`research.rd_projects`）。一个研发项目下可以有多个评估反应。
+_Avoid_: 项目（指代步骤时）, 反应项目, 子项目
+
+**物料风险评估** (Material Risk Assessment):
+物质级评估：危害属性、SDS 解析出的 GHS 警示词与 H 码、按 CAS 匹配的法规清单命中。
+_Avoid_: 化学品风险评估, chemical risk assessment
+
+**热释放** (Heat Release):
+从上传的放热报告（PDF）按 GB/T 42300-2022 摄入，评定 Tp / MTT / MTSR / TD24 / TMRad / ΔTad / ΔH 并给出五项国标评估结果。综合评级**只取**这一维度的风险矩阵等级。
+_Avoid_: 热分析, thermal analysis, 量热（指代整个维度时）
+
+**投料风险** (Feeding Risk):
+由 LLM 从工艺描述中提出的定性投料关注项，经人工审核后可编辑或删除；**不是**标准化的定量评估，也不参与综合评级。
+_Avoid_: 投料评估, feeding assessment
+
+**法规清单** (Regulatory List):
+按 CAS 号匹配的中文法规名录（易制毒、易制爆、监控化学品、危险化学品等），用于反应安全评估的物料辨识。清单的维护在「研发管理 → 模块配置 → 法规清单」，权限码 `research:sa-regulatory-list:*`。
+_Avoid_: 名录库, government list, 法规库
+
+**三废** (Waste Stream):
+从工艺上下文推断出的废物流（废液 / 固废 / 废气），其组分危害继承自对应物料。
+_Avoid_: 副产物, byproduct, 废弃物台账
+
 ## Relationships
 
+- **全部业务路由需登录 (All Routes Require Login)**：除物理上无法携带用户 token 的固定豁免集（健康检查、登录流程本身、签名校验的飞书审批回调）外，全部挂载路由必须经由 `RequiredUser`（或 `require_permission` 链）强制登录；由派生路由表测试（`backend/tests/integration/test_route_auth_coverage.py`）在 CI 自动证明，决策见 `docs/adr/0015-all-routes-require-login.md`。
 - **Backend → Frontend**: 后端导出 OpenAPI 规范；前端据此生成 `Generated Types`。契约变更先于前端消费。
 - **Module → Module**: 模块之间只经 `Public API` 协作；`API Response Envelope` 是所有模块对外的统一响应形状。
 - **导入策略 → ADR**：设备导入的匹配与更新决策记录在 `backend/docs/adr/001-equipment-import-v3.md` 与 `backend/docs/adr/002-equipment-import-v4-incremental-update.md`；Excel 部门名称映射的真实来源是 `backend/app/modules/equipment/config/dept_mapping.py`。

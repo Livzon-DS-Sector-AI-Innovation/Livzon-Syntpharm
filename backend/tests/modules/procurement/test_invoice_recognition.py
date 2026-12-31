@@ -1,15 +1,15 @@
-# mypy: ignore-errors
 import uuid
 from decimal import Decimal
 from types import SimpleNamespace
+from typing import Any, cast
 from unittest.mock import AsyncMock, patch
 
 import pytest
 from httpx import AsyncClient
 
+from app.modules.procurement.schemas import InvoiceRecognitionResult
 from app.modules.procurement.service import (
     DuplicateInvoiceError,
-    InvoiceRecognitionResult,
     _parse_invoice_text,
     batch_delete_invoice_recognition_records,
     delete_invoice_recognition_record,
@@ -195,7 +195,7 @@ async def test_recognize_and_store_invoice_pdf_rejects_duplicate_invoice() -> No
 async def test_recognize_invoice_api_rejects_oversized_pdf(
     auth_client: AsyncClient,
 ) -> None:
-    with patch("app.modules.procurement.api.MAX_INVOICE_PDF_UPLOAD_BYTES", 8):
+    with patch("app.shared.module_settings.get_platform_int_setting", AsyncMock(return_value=0)):
         response = await auth_client.post(
             "/api/v1/procurement/invoices/recognize",
             files={"file": ("invoice.pdf", b"0123456789", "application/pdf")},
@@ -214,7 +214,7 @@ async def test_recognize_invoice_api_maps_duplicate_to_409(
     )
 
     async def _raise_duplicate(*args, **kwargs):
-        raise DuplicateInvoiceError(existing_record)
+        raise DuplicateInvoiceError(cast(Any, existing_record))
 
     with patch(
         "app.modules.procurement.api.recognize_and_store_invoice_pdf",

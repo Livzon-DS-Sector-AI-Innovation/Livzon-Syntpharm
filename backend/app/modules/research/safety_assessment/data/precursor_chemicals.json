@@ -1,0 +1,184 @@
+{
+  "name": "易制毒化学品管理条例",
+  "description": "根据《易制毒化学品管理条例》（2005年8月26日中华人民共和国国务院令第445号公布）",
+  "notes": [
+    "第一类、第二类所列物质可能存在的盐类，也纳入管制",
+    "带有*标记的品种为第一类中的药品类易制毒化学品，包括原料药及其单方制剂"
+  ],
+  "categories": {
+    "第一类": {
+      "description": "可以用于制毒的主要原料",
+      "chemicals": [
+        {
+          "chinese_name": "1-苯基-2-丙酮",
+          "cas": "103-79-7",
+          "is_drug": false
+        },
+        {
+          "chinese_name": "3,4-亚甲基二氧苯基-2-丙酮",
+          "cas": "4676-39-5",
+          "is_drug": false
+        },
+        {
+          "chinese_name": "胡椒醛",
+          "cas": "120-57-0",
+          "is_drug": false
+        },
+        {
+          "chinese_name": "黄樟素",
+          "cas": "94-59-7",
+          "is_drug": false
+        },
+        {
+          "chinese_name": "黄樟油",
+          "cas": "94-59-7",
+          "is_drug": false,
+          "note": "与黄樟素相同CAS号"
+        },
+        {
+          "chinese_name": "异黄樟素",
+          "cas": "120-58-1",
+          "is_drug": false
+        },
+        {
+          "chinese_name": "N-乙酰邻氨基苯酸",
+          "cas": "89-52-1",
+          "is_drug": false
+        },
+        {
+          "chinese_name": "邻氨基苯甲酸",
+          "cas": "118-92-3",
+          "is_drug": false
+        },
+        {
+          "chinese_name": "麦角酸",
+          "cas": "82-58-6",
+          "is_drug": true,
+          "salts": [
+            {"name": "LSD", "cas": "50-37-3"}
+          ]
+        },
+        {
+          "chinese_name": "麦角胺",
+          "cas": "113-15-5",
+          "is_drug": true,
+          "salts": [
+            {"name": "酒石酸麦角胺", "cas": "379-79-3"}
+          ]
+        },
+        {
+          "chinese_name": "麦角新碱",
+          "cas": "60-79-7",
+          "is_drug": true,
+          "salts": [
+            {"name": "马来酸麦角新碱", "cas": "129-51-1"}
+          ]
+        },
+        {
+          "chinese_name": "麻黄素",
+          "cas": "299-42-3",
+          "is_drug": true,
+          "salts": [
+            {"name": "盐酸麻黄素", "cas": "50-98-6"},
+            {"name": "硫酸麻黄素", "cas": "134-72-5"}
+          ]
+        },
+        {
+          "chinese_name": "伪麻黄素",
+          "cas": "90-82-4",
+          "is_drug": true,
+          "salts": [
+            {"name": "盐酸伪麻黄素", "cas": "345-78-8"},
+            {"name": "硫酸伪麻黄素", "cas": "7460-12-0"}
+          ]
+        },
+        {
+          "chinese_name": "消旋麻黄素",
+          "cas": "90-81-3",
+          "is_drug": true
+        },
+        {
+          "chinese_name": "去甲麻黄素",
+          "cas": "14838-15-4",
+          "is_drug": true,
+          "salts": [
+            {"name": "盐酸去甲麻黄素", "cas": "154-41-6"}
+          ]
+        },
+        {
+          "chinese_name": "甲基麻黄素",
+          "cas": "552-79-4",
+          "is_drug": true,
+          "salts": [
+            {"name": "盐酸甲基麻黄素", "cas": "38455-90-2"}
+          ]
+        }
+      ]
+    },
+    "第二类": {
+      "description": "可以用于制毒的化学配剂",
+      "chemicals": [
+        {
+          "chinese_name": "苯乙酸",
+          "cas": "103-82-2",
+          "is_drug": false
+        },
+        {
+          "chinese_name": "醋酸酐",
+          "cas": "108-24-7",
+          "is_drug": false
+        },
+        {
+          "chinese_name": "三氯甲烷",
+          "cas": "67-66-3",
+          "is_drug": false
+        },
+        {
+          "chinese_name": "乙醚",
+          "cas": "60-29-7",
+          "is_drug": false
+        },
+        {
+          "chinese_name": "哌啶",
+          "cas": "110-89-4",
+          "is_drug": false
+        }
+      ]
+    },
+    "第三类": {
+      "description": "可以用于制毒的化学配剂",
+      "chemicals": [
+        {
+          "chinese_name": "甲苯",
+          "cas": "108-88-3",
+          "is_drug": false
+        },
+        {
+          "chinese_name": "丙酮",
+          "cas": "67-64-1",
+          "is_drug": false
+        },
+        {
+          "chinese_name": "甲基乙基酮",
+          "cas": "78-93-3",
+          "is_drug": false
+        },
+        {
+          "chinese_name": "高锰酸钾",
+          "cas": "7722-64-7",
+          "is_drug": false
+        },
+        {
+          "chinese_name": "硫酸",
+          "cas": "7664-93-9",
+          "is_drug": false
+        },
+        {
+          "chinese_name": "盐酸",
+          "cas": "7647-01-0",
+          "is_drug": false
+        }
+      ]
+    }
+  }
+}

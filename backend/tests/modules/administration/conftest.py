@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """Administration module test fixtures."""
 
 from __future__ import annotations

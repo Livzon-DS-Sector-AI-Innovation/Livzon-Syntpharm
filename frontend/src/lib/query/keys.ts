@@ -11,6 +11,7 @@ export const queryKeys = {
   // 模块配置 · 部门联系人
   departmentContacts: ['quality-department-contacts'] as QueryKey,
   deviationStatistics: ['quality-deviation-statistics'] as QueryKey,
+  deviationDashboard: ['quality-deviation-dashboard'] as QueryKey,
   deviationNotify: ['quality-deviation-notify'] as QueryKey,
 
   // 模块配置 · 试剂提醒
@@ -26,7 +27,10 @@ export const queryKeys = {
   // 模块配置 · 权限 / 运行时配置
   permissionTree: ['permission-tree'] as QueryKey,
   permissionRoles: ['permission-roles'] as QueryKey,
+  llmConfigs: ['llm-configs'] as QueryKey,
+  platformSettings: ['platform-settings'] as QueryKey,
   moduleSettings: (moduleCode: string): QueryKey => ['module-settings', moduleCode],
+  moduleLlmCatalog: (moduleCode: string): QueryKey => ['module-llm-catalog', moduleCode],
   moduleRoles: (moduleCode: string): QueryKey => ['module-roles', moduleCode],
   moduleGrants: (moduleCode: string): QueryKey => ['module-grants', moduleCode],
 
@@ -49,6 +53,50 @@ export const queryKeys = {
     params.length > 0 ? ['equipment-maintenance-plans', ...params] : ['equipment-maintenance-plans'],
   equipmentPersonnel: (...params: unknown[]): QueryKey =>
     params.length > 0 ? ['equipment-personnel', ...params] : ['equipment-personnel'],
+  equipmentInspectionTasks: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['equipment-inspection-tasks', ...params] : ['equipment-inspection-tasks'],
+
+  // 研发 · 统计与研究项
+  researchStats: ['research-stats'] as QueryKey,
+  researchTracks: (projectId?: string, trackTypeFilter?: string): QueryKey =>
+    projectId === undefined
+      ? ['research-tracks']
+      : trackTypeFilter === undefined
+        ? ['research-tracks', projectId]
+        : ['research-tracks', projectId, trackTypeFilter],
+  researchTrackDetail: (trackId?: string | null): QueryKey =>
+    trackId ? ['track-detail', trackId] : ['track-detail'],
+
+  // 质量 · 静态数据（标准品 / 培养基 / 液相对照品 / 色谱柱 / 贮存条件 / 总览）
+  staticDataList: (tabKey?: string, ...params: unknown[]): QueryKey =>
+    tabKey === undefined ? ['static-data-list'] : ['static-data-list', tabKey, ...params],
+  staticDataDict: (moduleType: string): QueryKey => ['static-data-dict', moduleType],
+  staticDataRecord: (moduleType: string, id: string | null): QueryKey => [
+    'static-data-record',
+    moduleType,
+    id,
+  ],
+  standardList: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['standard-list', ...params] : ['standard-list'],
+  standardStats: ['standard-stats'] as QueryKey,
+  mediumList: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['medium-list', ...params] : ['medium-list'],
+  mediumStats: ['medium-stats'] as QueryKey,
+  hplcReferenceList: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['hplc-reference-list', ...params] : ['hplc-reference-list'],
+  hplcReferenceStats: ['hplc-reference-stats'] as QueryKey,
+  hplcReferenceRecalAlert: ['hplc-reference-recal-alert'] as QueryKey,
+  hplcReferenceUsageHistory: (recordId?: string, page?: number): QueryKey =>
+    recordId === undefined
+      ? ['hplc-reference-usage-history']
+      : ['hplc-reference-usage-history', recordId, page ?? 1],
+  chromColumnList: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['chrom-column-list', ...params] : ['chrom-column-list'],
+  chromColumnStats: (categoryFilter?: number | 'all'): QueryKey =>
+    categoryFilter === undefined ? ['chrom-column-stats'] : ['chrom-column-stats', categoryFilter],
+  storageConditionList: (...params: unknown[]): QueryKey =>
+    params.length > 0 ? ['storage-condition-list', ...params] : ['storage-condition-list'],
+  storageConditionStats: ['storage-condition-stats'] as QueryKey,
 
   // 注册 · 法规跟踪仪表盘
   regulationDashboard: ['regulation-dashboard'] as QueryKey,
@@ -165,6 +213,60 @@ export const queryKeys = {
     version ?? null,
   ],
 
+  // 研发 · 反应安全评估项目总览（按搜索词 + 风险等级缓存）
+  researchSafetyOverview: (keyword: string, grade: string): QueryKey => [
+    'research-safety-assessment-overview',
+    keyword || null,
+    grade,
+  ],
+  /** 总览列表失效前缀（新建项目后刷新全部筛选缓存） */
+  researchSafetyOverviewAll: ['research-safety-assessment-overview'] as QueryKey,
+  /** 研发 · 交付物模板 / 安全评估报告母本 */
+  deliverableTemplates: ['deliverable-templates'] as QueryKey,
+  saDeliverableTemplate: ['sa-deliverable-template'] as QueryKey,
+  /** 研发 · 反应安全评估 SDS 列表（按反应） */
+  researchSafetySdsList: (reactionId: string): QueryKey => ['sa-sds-list', reactionId],
+  /** 研发 · 反应安全评估物料快照（按反应） */
+  researchSafetyMaterials: (reactionId: string): QueryKey => ['sa-reaction-materials', reactionId],
+  /** 研发 · 法规清单 */
+  researchSafetyRegulatoryLists: ['sa-regulatory-lists'] as QueryKey,
+  researchSafetyRegulatoryHits: (listId: string | null, keyword: string, page: number): QueryKey => [
+    'sa-regulatory-hits',
+    listId,
+    keyword,
+    page,
+  ],
+  /** 研发 · 疑似重复物料 */
+  researchSafetyMaterialDuplicates: (reactionId: string): QueryKey => [
+    'sa-material-duplicates',
+    reactionId,
+  ],
+  /** 研发 · 历史导出报告 */
+  researchSafetyReportExports: (scope: string, targetId: string, page: number): QueryKey => [
+    'sa-report-exports',
+    scope,
+    targetId,
+    page,
+  ],
+  researchSafetyReportExportsPrefix: (scope: string, targetId: string): QueryKey => [
+    'sa-report-exports',
+    scope,
+    targetId,
+  ],
+  /** 研发 · 后台任务轮询（kind 区分导出/解析/提取等任务） */
+  researchSafetyBackgroundJob: (kind: string, jobId: string | null): QueryKey => [
+    'research-safety-background-job',
+    kind,
+    jobId,
+  ],
+  /** 研发 · 评估进度轮询 */
+  researchSafetyAssessmentJob: (runId: string | null): QueryKey => [
+    'research-safety-assessment-job',
+    runId,
+  ],
+  /** 研发 · 项目级批量评估提交（按项目） */
+  researchSafetyBatchAssess: (projectId: string): QueryKey => ['sa-batch-assess', projectId],
+
   // 系统运维 · 菜单管理 / 权限目录
   menuConfig: ['menu-config'] as QueryKey,
   permissionCatalog: ['permission-catalog'] as QueryKey,
@@ -226,5 +328,4 @@ export const queryKeys = {
   qcStandardDeleteImpact: (standardId: string): QueryKey => ['qc-standard-delete-impact', standardId],
   qcProductDeleteImpact: (productId: string): QueryKey => ['qc-product-delete-impact', productId],
   qcItemAliases: (productId: string): QueryKey => ['qc-item-aliases', productId],
-
 } as const

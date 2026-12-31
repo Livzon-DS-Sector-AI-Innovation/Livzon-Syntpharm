@@ -106,6 +106,7 @@ class DeviationLedger(BaseModel):
     )
     deviation_level: Mapped[str | None] = mapped_column(String(20), nullable=True, comment="分级 minor/moderate/major")
     reason_category: Mapped[str | None] = mapped_column(String(50), nullable=True, comment="原因分类")
+    source: Mapped[str | None] = mapped_column(String(50), nullable=True, comment="偏差来源（所属QA审核通过前必选）")
     reporter_id: Mapped[uuid.UUID] = mapped_column(
         PG_UUID(as_uuid=True),
         ForeignKey("identity.users.id"),
@@ -177,6 +178,15 @@ class DeviationLedger(BaseModel):
         default=list,
         server_default=text("'[]'::jsonb"),
         comment="报告版本 [{content, editor_id, editor_name, edit_time, change_summary}]",
+    )
+    countersigns: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=list,
+        server_default=text("'[]'::jsonb"),
+        comment="加签轮次 [{id, step, department, state, created_by, created_by_name, created_at,"
+        " finished_at, approvers:[{user_id, user_name, kind, state, content, acted_at}]}]，"
+        "原审核人与加签人全部通过后节点才流转",
     )
 
 

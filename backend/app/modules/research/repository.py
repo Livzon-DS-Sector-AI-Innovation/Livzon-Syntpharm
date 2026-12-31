@@ -632,7 +632,12 @@ async def create_rd_stage_deliverable(db: AsyncSession, data: dict[str, Any]) ->
 
 async def get_rd_stage_deliverable(db: AsyncSession, deliverable_id: uuid.UUID) -> RdStageDeliverable | None:
     """获取阶段交付物"""
-    result = await db.execute(select(RdStageDeliverable).where(RdStageDeliverable.id == deliverable_id))
+    result = await db.execute(
+        select(RdStageDeliverable).where(
+            RdStageDeliverable.id == deliverable_id,
+            RdStageDeliverable.is_deleted.is_(False),
+        )
+    )
     return result.scalar_one_or_none()
 
 
@@ -646,8 +651,8 @@ async def list_rd_stage_deliverables(
     page_size: int = 20,
 ) -> tuple[list[RdStageDeliverable], int]:
     """获取阶段交付物列表"""
-    query = select(RdStageDeliverable)
-    count_query = select(func.count(RdStageDeliverable.id))
+    query = select(RdStageDeliverable).where(RdStageDeliverable.is_deleted.is_(False))
+    count_query = select(func.count(RdStageDeliverable.id)).where(RdStageDeliverable.is_deleted.is_(False))
 
     if project_id:
         query = query.where(RdStageDeliverable.project_id == project_id)
@@ -686,9 +691,15 @@ async def update_rd_stage_deliverable(
     return deliverable
 
 
-async def delete_rd_stage_deliverable(db: AsyncSession, deliverable: RdStageDeliverable) -> None:
-    """删除阶段交付物"""
-    await db.delete(deliverable)
+async def delete_rd_stage_deliverable(
+    db: AsyncSession,
+    deliverable: RdStageDeliverable,
+    user_id: uuid.UUID | None = None,
+) -> None:
+    """软删除阶段交付物"""
+    deliverable.is_deleted = True
+    if user_id is not None:
+        deliverable.updated_by = user_id
     await db.commit()
 
 

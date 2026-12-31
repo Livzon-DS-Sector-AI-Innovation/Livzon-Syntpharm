@@ -199,7 +199,7 @@ export function ProjectDetailPage({ project }: Props) {
     {
       key: 'deliverables',
       label: '阶段交付物',
-      children: <StageDeliverablesTab projectId={project.id} currentStage={project.current_stage} />,
+      children: <StageDeliverablesTab projectId={project.id} currentStage={project.current_stage as RdProjectStage | null} />,
     },
     {
       key: 'validation',

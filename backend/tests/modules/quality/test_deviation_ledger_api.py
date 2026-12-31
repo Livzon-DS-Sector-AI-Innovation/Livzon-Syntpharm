@@ -16,6 +16,8 @@ PROTECTED_ENDPOINTS: list[tuple[str, str, dict[str, object] | None]] = [
     ("get", "/api/v1/quality/deviation/ledger/status-options", None),
     ("get", "/api/v1/quality/deviation/ledger/jobs/{job_id}", None),
     ("get", "/api/v1/quality/deviation/ledger/{ledger_id}", None),
+    ("post", "/api/v1/quality/deviation/ledger/{ledger_id}/countersigns", {}),
+    ("post", "/api/v1/quality/deviation/ledger/{ledger_id}/countersigns/{round_id}/withdraw", None),
     ("post", "/api/v1/quality/deviation/ledger", {}),
     ("post", "/api/v1/quality/deviation/ledger/{ledger_id}/investigation-submit", {}),
     ("post", "/api/v1/quality/deviation/ledger/{ledger_id}/investigation-drafts", {}),
@@ -37,7 +39,7 @@ async def test_ledger_endpoints_require_auth(
     body: dict[str, object] | None,
 ) -> None:
     """未登录一律 401。"""
-    url = path.format(ledger_id=uuid.uuid4(), job_id=uuid.uuid4())
+    url = path.format(ledger_id=uuid.uuid4(), job_id=uuid.uuid4(), round_id=uuid.uuid4())
     response = await anonymous_client.request(method, url, json=body)
     assert response.status_code == 401, f"{method.upper()} {url} returned {response.status_code}"
 
@@ -73,8 +75,18 @@ async def test_ledger_statistics_shape(auth_client: AsyncClient) -> None:
     response = await auth_client.get("/api/v1/quality/deviation/ledger/statistics")
     assert response.status_code == 200
     data = response.json()["data"]
-    for key in ("total", "pending", "returned", "closed", "department_distribution", "status_distribution"):
+    for key in (
+        "total",
+        "pending",
+        "returned",
+        "closed",
+        "today_review_count",
+        "department_distribution",
+        "status_distribution",
+        "recent_activities",
+    ):
         assert key in data
+    assert isinstance(data["recent_activities"], list)
 
 
 async def test_ledger_detail_not_found(auth_client: AsyncClient) -> None:
@@ -93,3 +105,22 @@ async def test_ledger_status_options(auth_client: AsyncClient) -> None:
 async def test_ledger_create_requires_fields(auth_client: AsyncClient) -> None:
     response = await auth_client.post("/api/v1/quality/deviation/ledger", json={})
     assert response.status_code == 422
+
+
+async def test_ledger_list_accepts_source_and_date_range_filters(auth_client: AsyncClient) -> None:
+    """列表接口支持来源与发现日期区间组合筛选参数。"""
+    response = await auth_client.get(
+        "/api/v1/quality/deviation/ledger",
+        params={
+            "page": 1,
+            "page_size": 10,
+            "status": "pending_qa_review",
+            "source": "OOS/OOT",
+            "start_date": "2026-12-01",
+            "end_date": "2026-12-31",
+        },
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["code"] == 200
+    assert isinstance(payload["data"]["items"], list)

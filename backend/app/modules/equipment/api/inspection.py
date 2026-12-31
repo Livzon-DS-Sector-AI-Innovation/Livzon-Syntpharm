@@ -20,6 +20,8 @@ from app.modules.equipment.schemas.inspection import (
     EquipmentCheckResult,
     InspectionAIAnalyzeRequest,
     InspectionAIItemResult,
+    InspectionAIJobState,
+    InspectionAIJobStateApiResponse,
     InspectionPhotoResponse,
     InspectionRecordResponse,
     InspectionRouteCreate,
@@ -44,7 +46,7 @@ from app.shared.schemas import (
     ApiResponse,
     AsyncJobAccepted,
     AsyncJobAcceptedResponse,
-    AsyncJobStateResponse,
+    DataResponse,
 )
 
 router = APIRouter()
@@ -98,18 +100,18 @@ async def _enrich_multi_device_names(db: AsyncSession, responses: list[Inspectio
 
 
 # ═══════════ 巡检路线 ═══════════
-@router.post("/routes", summary="创建巡检路线")
+@router.post("/routes", response_model=DataResponse[InspectionRouteResponse], summary="创建巡检路线")
 async def create_route(
     data: InspectionRouteCreate,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("equipment:inspection:create")),
     db: AsyncSession = Depends(get_db),
-) -> ApiResponse:
+) -> Any:
     route = await inspection_svc.create_route(db, data.model_dump())
     return build_response(data=InspectionRouteResponse.model_validate(route))
 
 
-@router.get("/routes", summary="巡检路线列表")
+@router.get("/routes", response_model=DataResponse[list[InspectionRouteResponse]], summary="巡检路线列表")
 async def list_routes(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("equipment:inspection:read")),
@@ -119,7 +121,7 @@ async def list_routes(
     page: int = Query(1, ge=1, description="页码"),
     page_size: int = Query(20, ge=1, le=200, description="每页数量"),
     db: AsyncSession = Depends(get_db),
-) -> ApiResponse:
+) -> Any:
     routes, total = await inspection_svc.get_routes(
         db,
         is_active=is_active,
@@ -146,13 +148,13 @@ async def list_routes(
     )
 
 
-@router.get("/routes/{route_id}", summary="巡检路线详情")
+@router.get("/routes/{route_id}", response_model=DataResponse[InspectionRouteDetailResponse], summary="巡检路线详情")
 async def get_route(
     route_id: uuid.UUID,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("equipment:inspection:read")),
     db: AsyncSession = Depends(get_db),
-) -> ApiResponse:
+) -> Any:
     route = await inspection_svc.get_route_by_id(db, route_id)
     resp = InspectionRouteDetailResponse.model_validate(route)
     resp.locations = [
@@ -187,20 +189,20 @@ async def get_route(
     return build_response(data=resp)
 
 
-@router.put("/routes/{route_id}", summary="更新巡检路线")
+@router.put("/routes/{route_id}", response_model=DataResponse[InspectionRouteResponse], summary="更新巡检路线")
 async def update_route(
     route_id: uuid.UUID,
     data: InspectionRouteUpdate,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("equipment:inspection:update")),
     db: AsyncSession = Depends(get_db),
-) -> ApiResponse:
+) -> Any:
     update_data = data.model_dump(exclude_unset=True)
     route = await inspection_svc.update_route(db, route_id, update_data)
     return build_response(data=InspectionRouteResponse.model_validate(route))
 
 
-@router.delete("/routes/{route_id}", summary="删除巡检路线")
+@router.delete("/routes/{route_id}", response_model=DataResponse[None], summary="删除巡检路线")
 async def delete_route(
     route_id: uuid.UUID,
     current_user: RequiredUser,
@@ -210,14 +212,18 @@ async def delete_route(
     return build_response(message="删除成功")
 
 
-@router.post("/routes/{route_id}/locations", summary="配置路线地点设备模板")
+@router.post(
+    "/routes/{route_id}/locations",
+    response_model=DataResponse[list[RouteLocationResponse]],
+    summary="配置路线地点设备模板",
+)
 async def set_route_locations(
     route_id: uuid.UUID,
     data: RouteLocationsBatch,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("equipment:inspection:create")),
     db: AsyncSession = Depends(get_db),
-) -> ApiResponse:
+) -> Any:
     items = [item.model_dump() for item in data.locations]
     locations = await inspection_svc.set_route_locations(db, route_id, items)
     resp_list = [
@@ -251,18 +257,18 @@ async def set_route_locations(
 
 
 # ═══════════ 巡检任务 ═══════════
-@router.post("/tasks", summary="创建巡检任务")
+@router.post("/tasks", response_model=DataResponse[InspectionTaskResponse], summary="创建巡检任务")
 async def create_task(
     data: InspectionTaskCreate,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("equipment:inspection:create")),
     db: AsyncSession = Depends(get_db),
-) -> ApiResponse:
+) -> Any:
     task = await inspection_svc.create_task(db, data.model_dump())
     return build_response(data=_task_to_response(task))
 
 
-@router.get("/tasks", summary="巡检任务列表")
+@router.get("/tasks", response_model=DataResponse[list[InspectionTaskResponse]], summary="巡检任务列表")
 async def list_tasks(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("equipment:inspection:read")),
@@ -276,7 +282,7 @@ async def list_tasks(
     page: int = Query(1, ge=1, description="页码"),
     page_size: int = Query(20, ge=1, le=200, description="每页数量"),
     db: AsyncSession = Depends(get_db),
-) -> ApiResponse:
+) -> Any:
     from datetime import datetime as dt_type
 
     pt_from = dt_type.fromisoformat(planned_time_from) if planned_time_from else None
@@ -304,13 +310,13 @@ async def list_tasks(
     )
 
 
-@router.get("/tasks/{task_id}", summary="巡检任务详情")
+@router.get("/tasks/{task_id}", response_model=DataResponse[InspectionTaskResponse], summary="巡检任务详情")
 async def get_task(
     task_id: uuid.UUID,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("equipment:inspection:read")),
     db: AsyncSession = Depends(get_db),
-) -> ApiResponse:
+) -> Any:
     task = await inspection_svc.get_task_by_id(db, task_id)
     resp = _task_to_response(task)
     # 填充已完成设备列表
@@ -320,46 +326,50 @@ async def get_task(
     return build_response(data=resp)
 
 
-@router.put("/tasks/{task_id}/start", summary="开始巡检")
+@router.put("/tasks/{task_id}/start", response_model=DataResponse[InspectionTaskResponse], summary="开始巡检")
 async def start_task(
     task_id: uuid.UUID,
     current_user: RequiredUser,
     db: AsyncSession = Depends(get_db),
-) -> ApiResponse:
+) -> Any:
     task = await inspection_svc.start_task(db, task_id)
     return build_response(data=_task_to_response(task))
 
 
-@router.put("/tasks/{task_id}/complete", summary="提交完成")
+@router.put("/tasks/{task_id}/complete", response_model=DataResponse[InspectionTaskResponse], summary="提交完成")
 async def complete_task(
     task_id: uuid.UUID,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("equipment:inspection:manage")),
     db: AsyncSession = Depends(get_db),
-) -> ApiResponse:
+) -> Any:
     task = await inspection_svc.complete_task(db, task_id)
     return build_response(data=_task_to_response(task))
 
 
-@router.post("/tasks/{task_id}/route-check", summary="提交线路巡检结果")
+@router.post(
+    "/tasks/{task_id}/route-check",
+    response_model=DataResponse[InspectionTaskResponse],
+    summary="提交线路巡检结果",
+)
 async def submit_route_check(
     task_id: uuid.UUID,
     data: RouteCheckSubmit,
     current_user: RequiredUser,
     db: AsyncSession = Depends(get_db),
-) -> ApiResponse:
+) -> Any:
     task = await inspection_svc.submit_route_check(db, task_id, data.overall_result, data.route_summary)
     return build_response(data=_task_to_response(task))
 
 
-@router.put("/tasks/{task_id}/close", summary="关闭任务")
+@router.put("/tasks/{task_id}/close", response_model=DataResponse[InspectionTaskResponse], summary="关闭任务")
 async def close_task(
     task_id: uuid.UUID,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("equipment:inspection:manage")),
     data: InspectionTaskClose | None = None,
     db: AsyncSession = Depends(get_db),
-) -> ApiResponse:
+) -> Any:
     task = await inspection_svc.close_task(db, task_id, data.closure_remark if data else None)
     return build_response(data=_task_to_response(task))
 
@@ -367,6 +377,7 @@ async def close_task(
 # ═══════════ 巡检执行 ═══════════
 @router.post(
     "/tasks/{task_id}/equipments/{equipment_id}/check",
+    response_model=DataResponse[list[InspectionRecordResponse]],
     summary="提交设备检查结果",
 )
 async def submit_equipment_check(
@@ -376,7 +387,7 @@ async def submit_equipment_check(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("equipment:inspection:create")),
     db: AsyncSession = Depends(get_db),
-) -> ApiResponse:
+) -> Any:
     records = [r.model_dump() for r in data.records]
     result = await inspection_svc.submit_equipment_check(db, task_id, equipment_id, records)
     return build_response(data=[InspectionRecordResponse.model_validate(r) for r in result])
@@ -384,6 +395,7 @@ async def submit_equipment_check(
 
 @router.post(
     "/tasks/{task_id}/equipments/{equipment_id}/photos",
+    response_model=DataResponse[InspectionPhotoResponse],
     summary="上传到位照片",
 )
 async def upload_equipment_photo(
@@ -392,13 +404,14 @@ async def upload_equipment_photo(
     current_user: RequiredUser,
     file: UploadFile = File(..., description="照片文件"),
     db: AsyncSession = Depends(get_db),
-) -> ApiResponse:
+) -> Any:
     photo = await inspection_svc.upload_photo(db, task_id, equipment_id, file)
     return build_response(data=InspectionPhotoResponse.model_validate(photo))
 
 
 @router.post(
     "/tasks/{task_id}/photos",
+    response_model=DataResponse[InspectionPhotoResponse],
     summary="上传任务级照片（线路巡检用）",
 )
 async def upload_task_photo(
@@ -407,17 +420,21 @@ async def upload_task_photo(
     ctx: PermissionContext = Depends(require_permission("equipment:inspection:create")),
     file: UploadFile = File(..., description="照片文件"),
     db: AsyncSession = Depends(get_db),
-) -> ApiResponse:
+) -> Any:
     photo = await inspection_svc.upload_photo(db, task_id, equipment_id=None, file=file)
     return build_response(data=InspectionPhotoResponse.model_validate(photo))
 
 
-@router.get("/tasks/{task_id}/photos", summary="获取任务所有照片")
+@router.get(
+    "/tasks/{task_id}/photos",
+    response_model=DataResponse[list[InspectionPhotoResponse]],
+    summary="获取任务所有照片",
+)
 async def get_task_photos(
     task_id: uuid.UUID,
     current_user: RequiredUser,
     db: AsyncSession = Depends(get_db),
-) -> ApiResponse:
+) -> Any:
     photos = await inspection_svc.get_task_photos(db, task_id)
     return build_response(data=[InspectionPhotoResponse.model_validate(p) for p in photos])
 
@@ -449,7 +466,7 @@ async def serve_photo(
     return FileResponse(photo.file_path)
 
 
-@router.delete("/tasks/{task_id}/photos/{photo_id}", summary="删除照片")
+@router.delete("/tasks/{task_id}/photos/{photo_id}", response_model=DataResponse[None], summary="删除照片")
 async def remove_photo(
     task_id: uuid.UUID,
     photo_id: uuid.UUID,
@@ -509,7 +526,7 @@ async def ai_analyze_photo(
 
 @router.get(
     "/tasks/{task_id}/equipments/{equipment_id}/ai-analyze/jobs/{job_id}",
-    response_model=AsyncJobStateResponse,
+    response_model=InspectionAIJobStateApiResponse,
     summary="查询巡检照片 AI 分析任务状态",
 )
 async def get_ai_analyze_job_status(
@@ -518,13 +535,14 @@ async def get_ai_analyze_job_status(
     job_id: str,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("equipment:inspection:create")),
-) -> AsyncJobStateResponse:
+) -> InspectionAIJobStateApiResponse:
     # 权限与提交端点保持一致：能发起分析的人必须能查自己的任务状态
-    return AsyncJobStateResponse(data=get_job_state_or_404(_INSPECTION_AI_JOB_STORE, job_id))
+    state = get_job_state_or_404(_INSPECTION_AI_JOB_STORE, job_id)
+    return InspectionAIJobStateApiResponse(data=InspectionAIJobState.model_validate(state.model_dump()))
 
 
 # ═══════════ 历史 ═══════════
-@router.get("/history", summary="巡检历史记录")
+@router.get("/history", response_model=DataResponse[list[InspectionTaskResponse]], summary="巡检历史记录")
 async def get_history(
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("equipment:inspection:read")),
@@ -536,7 +554,7 @@ async def get_history(
     page: int = Query(1, ge=1, description="页码"),
     page_size: int = Query(20, ge=1, le=200, description="每页数量"),
     db: AsyncSession = Depends(get_db),
-) -> ApiResponse:
+) -> Any:
     from datetime import date as date_type
 
     d_from = date_type.fromisoformat(date_from) if date_from else None
@@ -562,13 +580,13 @@ async def get_history(
     )
 
 
-@router.get("/history/{task_id}", summary="巡检历史详情")
+@router.get("/history/{task_id}", response_model=DataResponse[InspectionTaskDetailResponse], summary="巡检历史详情")
 async def get_history_detail(
     task_id: uuid.UUID,
     current_user: RequiredUser,
     ctx: PermissionContext = Depends(require_permission("equipment:inspection:read")),
     db: AsyncSession = Depends(get_db),
-) -> ApiResponse:
+) -> Any:
     detail = await inspection_svc.get_task_detail(db, task_id)
     resp = _task_to_response(detail["task"])
     await _enrich_multi_device_names(db, [resp])
@@ -608,6 +626,7 @@ async def get_history_detail(
 
 @router.get(
     "/routes/{route_id}/schedules",
+    response_model=DataResponse[list[InspectionScheduleResponse]],
     summary="获取路线定时任务列表",
 )
 async def list_schedules(
@@ -621,6 +640,7 @@ async def list_schedules(
 
 @router.post(
     "/routes/{route_id}/schedules",
+    response_model=DataResponse[InspectionScheduleResponse],
     summary="创建定时任务",
 )
 async def create_schedule(
@@ -637,6 +657,7 @@ async def create_schedule(
 
 @router.put(
     "/routes/{route_id}/schedules/{schedule_id}",
+    response_model=DataResponse[InspectionScheduleResponse],
     summary="更新定时任务",
 )
 async def update_schedule(
@@ -656,6 +677,7 @@ async def update_schedule(
 
 @router.delete(
     "/routes/{route_id}/schedules/{schedule_id}",
+    response_model=DataResponse[None],
     summary="删除定时任务",
 )
 async def delete_schedule(

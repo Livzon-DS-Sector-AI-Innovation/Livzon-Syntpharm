@@ -8,11 +8,13 @@ from __future__ import annotations
 
 import uuid
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.modules.quality.qc_report import public_api as qc_api
 from app.modules.quality.qc_report.models import QcItem, QcProduct, QcStandard
 
 
-async def _seed(db_session):
+async def _seed(db_session: AsyncSession) -> tuple[QcProduct, QcStandard, QcStandard]:
     product = QcProduct(
         name=f"作用域-{uuid.uuid4().hex[:8]}",
         abbr=f"S{uuid.uuid4().hex[:5].upper()}",

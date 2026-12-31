@@ -148,6 +148,7 @@
             "customers",
             "plan-steps",
             "salespeople",
+            "setting",
             "step-links",
             "workshop-steps",
             "workshops"
@@ -228,7 +229,8 @@
           "note": null,
           "resources": [
             "admin",
-            "maintenance-config"
+            "maintenance-config",
+            "setting"
           ],
           "children": []
         }
@@ -317,7 +319,8 @@
           "disabled": false,
           "note": null,
           "resources": [
-            "admin"
+            "admin",
+            "setting"
           ],
           "children": []
         }
@@ -597,7 +600,8 @@
             "admin",
             "ai-workflow-config",
             "feishu",
-            "scheduled-task"
+            "scheduled-task",
+            "setting"
           ],
           "children": []
         }
@@ -639,14 +643,14 @@
         },
         {
           "key": "deviation-mgmt",
-          "title": "偏差管理",
+          "title": "智能QA",
           "disabled": false,
           "note": null,
           "resources": [],
           "children": [
             {
               "key": "deviation-ledger",
-              "title": "偏差台账",
+              "title": "质量事项",
               "disabled": false,
               "note": null,
               "resources": [
@@ -1012,7 +1016,8 @@
           "note": null,
           "resources": [
             "admin",
-            "reagent-reminder"
+            "reagent-reminder",
+            "setting"
           ],
           "children": []
         }
@@ -1046,6 +1051,17 @@
           "note": null,
           "resources": [
             "project"
+          ],
+          "children": []
+        },
+        {
+          "key": "safety-assessment",
+          "title": "反应安全评估",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "sa-regulatory-list",
+            "safety-assessment"
           ],
           "children": []
         },
@@ -1165,7 +1181,8 @@
           "disabled": false,
           "note": null,
           "resources": [
-            "admin"
+            "admin",
+            "setting"
           ],
           "children": []
         }
@@ -1297,7 +1314,8 @@
           "note": null,
           "resources": [
             "admin",
-            "holiday"
+            "holiday",
+            "setting"
           ],
           "children": []
         }
@@ -1533,6 +1551,7 @@
           "resources": [
             "admin",
             "prejob-training-templates",
+            "setting",
             "system-settings",
             "webhook"
           ],
@@ -1636,7 +1655,8 @@
           "disabled": false,
           "note": null,
           "resources": [
-            "admin"
+            "admin",
+            "setting"
           ],
           "children": []
         }
@@ -1708,7 +1728,8 @@
           "disabled": false,
           "note": null,
           "resources": [
-            "admin"
+            "admin",
+            "setting"
           ],
           "children": []
         }
@@ -1809,7 +1830,8 @@
             "feishu-config",
             "feishu-record",
             "feishu-table",
-            "feishu-ws"
+            "feishu-ws",
+            "setting"
           ],
           "children": []
         }
@@ -1839,7 +1861,8 @@
           "disabled": false,
           "note": null,
           "resources": [
-            "admin"
+            "admin",
+            "setting"
           ],
           "children": []
         }
@@ -1853,9 +1876,7 @@
       "resources": [
         "module"
       ],
-      "other_resources": [
-        "admin"
-      ],
+      "other_resources": [],
       "menus": [
         {
           "key": "agent-overview",
@@ -1872,6 +1893,17 @@
           "note": null,
           "resources": [
             "ppt-video"
+          ],
+          "children": []
+        },
+        {
+          "key": "agent-settings",
+          "title": "模块配置",
+          "disabled": false,
+          "note": null,
+          "resources": [
+            "admin",
+            "setting"
           ],
           "children": []
         }

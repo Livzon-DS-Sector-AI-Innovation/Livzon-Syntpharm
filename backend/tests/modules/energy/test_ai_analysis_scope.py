@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """AI 能耗分析的生产车间范围限定：只有 9 个生产车间能进单耗分析。
 
 负责人口径：辅助部门与机组的单耗没有业务含义（对不上产品产量），所以 AI 分析板块的车间列表与
@@ -14,6 +13,8 @@ import pytest
 from sqlalchemy import select
 
 from app.core.exceptions import BadRequestException
+from app.core.llm import llm_client
+from app.modules.energy import repository as repo
 from app.modules.energy import service
 from app.modules.energy.models import PRODUCTION_WORKSHOPS, EnergyWorkshop
 
@@ -111,7 +112,7 @@ async def test_ai_analysis_v2_rejects_non_production_workshop(auth_client, db_se
     from unittest.mock import AsyncMock
 
     chat_json = AsyncMock()
-    monkeypatch.setattr(service.llm_client, "chat_json", chat_json)
+    monkeypatch.setattr(llm_client, "chat_json", chat_json)
     await db_session.flush()
 
     response = await auth_client.post(
@@ -142,10 +143,10 @@ async def test_repo_name_in_filter_is_generic(db_session, support_workshop):
     """`name_in` 是通用读取过滤，不内置业务名；白名单在 service 层解析。"""
     await db_session.flush()
 
-    items, total = await service.repo.list_workshops(db_session, name_in=[support_workshop.name])
+    items, total = await repo.list_workshops(db_session, name_in=[support_workshop.name])
 
     assert total == 1
     assert [w.name for w in items] == [support_workshop.name]
 
-    items, _ = await service.repo.list_workshops(db_session, name_in=[])
+    items, _ = await repo.list_workshops(db_session, name_in=[])
     assert items == []

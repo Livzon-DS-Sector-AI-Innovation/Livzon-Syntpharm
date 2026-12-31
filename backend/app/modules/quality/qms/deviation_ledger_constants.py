@@ -20,6 +20,7 @@ class LedgerStatus(StrEnum):
     PENDING_CROSS_DEPT_HEAD_REVIEW = "pending_cross_dept_head_review"
     PENDING_QA_REVIEW = "pending_qa_review"
     PENDING_QA_HEAD_REVIEW = "pending_qa_head_review"
+    PENDING_PRODUCTION_HEAD_REVIEW = "pending_production_head_review"
     PENDING_QUALITY_HEAD_REVIEW = "pending_quality_head_review"
     PENDING_FINAL_CODE = "pending_final_code"
     RETURNED = "returned"
@@ -46,6 +47,7 @@ STATUS_LABELS: dict[str, str] = {
     LedgerStatus.PENDING_CROSS_DEPT_HEAD_REVIEW: "待跨部门负责人审核",
     LedgerStatus.PENDING_QA_REVIEW: "待所属QA审核",
     LedgerStatus.PENDING_QA_HEAD_REVIEW: "待QA负责人审核",
+    LedgerStatus.PENDING_PRODUCTION_HEAD_REVIEW: "待生产负责人审核",
     LedgerStatus.PENDING_QUALITY_HEAD_REVIEW: "待质量负责人审核",
     LedgerStatus.PENDING_FINAL_CODE: "待输入最终编号",
     LedgerStatus.RETURNED: "已退回修改",
@@ -61,6 +63,7 @@ STEP_OVERDUE_DAYS: dict[str, int] = {
     LedgerStatus.PENDING_CROSS_DEPT_HEAD_REVIEW: 3,
     LedgerStatus.PENDING_QA_REVIEW: 5,
     LedgerStatus.PENDING_QA_HEAD_REVIEW: 3,
+    LedgerStatus.PENDING_PRODUCTION_HEAD_REVIEW: 3,
     LedgerStatus.PENDING_QUALITY_HEAD_REVIEW: 3,
     LedgerStatus.PENDING_FINAL_CODE: 3,
 }
@@ -73,6 +76,7 @@ HANDLER_ROLE_LABELS: dict[str, str] = {
     LedgerStatus.PENDING_CROSS_DEPT_HEAD_REVIEW: "跨部门负责人",
     LedgerStatus.PENDING_QA_REVIEW: "所属QA",
     LedgerStatus.PENDING_QA_HEAD_REVIEW: "QA负责人",
+    LedgerStatus.PENDING_PRODUCTION_HEAD_REVIEW: "生产负责人",
     LedgerStatus.PENDING_QUALITY_HEAD_REVIEW: "质量负责人",
     LedgerStatus.PENDING_FINAL_CODE: "所属QA",
 }
@@ -89,6 +93,21 @@ DEVIATION_LEVELS: tuple[str, ...] = tuple(LEVEL_LABELS)
 
 #: 原因分类候选（AI 分析后写入，本批不在表单里选）
 REASON_CATEGORIES: tuple[str, ...] = ("人员", "设施设备", "产品物料", "文件", "环境", "其它")
+
+#: 偏差来源候选（所属QA审核通过前必选，固定枚举，库内存中文原值）
+DEVIATION_SOURCES: tuple[str, ...] = (
+    "偏差",
+    "OOS/OOT",
+    "风险评估",
+    "自检",
+    "外部审计结果",
+    "拒收",
+    "投诉",
+    "召回",
+    "工艺性能和质量监测趋势分析结果",
+    "质量管理评审",
+    "其他",
+)
 
 
 class AiAnalysisType(StrEnum):
@@ -117,6 +136,7 @@ DEFAULT_ANALYSIS_TYPE_BY_STEP: dict[str, str] = {
     "cross_dept_head_review": AiAnalysisType.REGULATION.value,
     "qa_review": AiAnalysisType.REGULATION.value,
     "qa_head_review": AiAnalysisType.REGULATION.value,
+    "production_head_review": AiAnalysisType.REGULATION.value,
     "quality_head_review": AiAnalysisType.PROOFREAD.value,
     "final_code_input": AiAnalysisType.PROOFREAD.value,
 }
@@ -153,3 +173,36 @@ def level_label(level: str | None) -> str:
     if not level:
         return "-"
     return LEVEL_LABELS.get(level, level)
+
+
+#: 看盘实时动态动作（审核意见 result/step 归并后的动作，另含新建「提交偏差」）
+ACTIVITY_SUBMITTED = "submitted"
+
+#: 看盘实时动态动作中文标签
+ACTIVITY_ACTION_LABELS: dict[str, str] = {
+    ACTIVITY_SUBMITTED: "提交偏差",
+    "approved": "审核通过",
+    "rejected": "退回",
+    "resubmitted": "重新提交",
+    "closed": "关闭偏差",
+    "managed": "管理调整",
+}
+
+
+def activity_action_for(result: str | None, step: str | None) -> str | None:
+    """把审核意见的 result/step 归并为看盘动态动作；未知结果返回 None（不进事件流）。"""
+    if result == "rejected":
+        return "rejected"
+    if result == "resubmitted":
+        return "resubmitted"
+    if result == "managed":
+        return "managed"
+    if result == "approved":
+        #: 最终编号确认即关闭偏差，单独成「关闭偏差」动作，避免与普通审核通过混淆
+        return "closed" if step == "final_code_input" else "approved"
+    return None
+
+
+def activity_action_label(action: str) -> str:
+    """看盘动态动作中文标签，未知动作原样返回。"""
+    return ACTIVITY_ACTION_LABELS.get(action, action)

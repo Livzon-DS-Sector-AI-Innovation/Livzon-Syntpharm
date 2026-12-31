@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.exceptions import AppException, NotFoundException
+from app.core.llm.exceptions import LLMFeatureConfigError
 from app.modules.equipment.models.inspection import InspectionTask
 from app.modules.equipment.models.inspection_route_location import (
     RouteEquipmentTemplate,
@@ -83,7 +84,7 @@ async def analyze_inspection_photo(
             system_prompt=SYSTEM_PROMPT,
             user_prompt=user_prompt,
         )
-    except AIAnalysisError:
+    except (AIAnalysisError, LLMFeatureConfigError):
         raise
     except Exception as e:
         raise AppException(

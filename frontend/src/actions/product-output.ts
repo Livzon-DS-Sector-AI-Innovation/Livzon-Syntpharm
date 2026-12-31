@@ -33,7 +33,7 @@ import {
   importFromBitable as importFromBitableApi,
   batchDeleteProductOutputs as batchDeleteApi,
   fetchAnnualReview as fetchAnnualReviewApi,
-  fetchExportAnnualReview as fetchExportAnnualReviewApi,
+  submitAnnualReviewExport as submitAnnualReviewExportApi,
   submitProductOutputExport as submitProductOutputExportApi,
   downloadProductOutputExportJob as downloadProductOutputExportJobApi,
 } from '@/lib/api/server/product-output'
@@ -100,7 +100,7 @@ export async function getSyncConfig(productId: string) {
 
 export async function createSyncConfig(data: components['schemas']['ProductSyncConfigCreate']) {
   const authHeaders = await getAuthHeaders()
-  return createSyncConfigApi(data as unknown as Record<string, unknown>, authHeaders)
+  return createSyncConfigApi(data, authHeaders)
 }
 
 export async function updateSyncConfig(
@@ -108,7 +108,7 @@ export async function updateSyncConfig(
   data: components['schemas']['ProductSyncConfigUpdate'],
 ) {
   const authHeaders = await getAuthHeaders()
-  return updateSyncConfigApi(configId, data as unknown as Record<string, unknown>, authHeaders)
+  return updateSyncConfigApi(configId, data, authHeaders)
 }
 
 export async function deleteSyncConfig(configId: string) {
@@ -174,9 +174,10 @@ export async function fetchAnnualReview(year: number): Promise<AnnualReviewData>
   return unwrapResponse<AnnualReviewData>(result)
 }
 
-export async function fetchExportAnnualReview(year: number): Promise<Response> {
+export async function submitAnnualReviewExport(year: number): Promise<string> {
   const authHeaders = await getAuthHeaders()
-  return fetchExportAnnualReviewApi(year, authHeaders)
+  const response = await submitAnnualReviewExportApi(year, authHeaders)
+  return unwrapResponse(response).job_id
 }
 
 export async function fetchPreviewImport(formData: FormData) {

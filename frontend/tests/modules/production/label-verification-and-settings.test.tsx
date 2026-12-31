@@ -111,8 +111,8 @@ describe('production/settings/page.tsx（生产管理模块配置）数据接线
     await user.click(runtimeTab)
 
     expect(await screen.findByText('物料平衡最低合格率', {}, { timeout: 5000 })).toBeInTheDocument()
-    const settingCalls = recorder.byPath('/api/v1/module-settings')
-    expect(settingCalls.some((c) => c.searchParams.get('module') === 'production')).toBe(true)
+    const settingCalls = recorder.byPath('/api/v1/production/settings')
+    expect(settingCalls.length).toBeGreaterThanOrEqual(1)
   })
 
   it('缺少管理权限时拉取 production 模块联系人并渲染无权限提示', async () => {

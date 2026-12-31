@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 """生产计划 / 销售计划 service、validator 与 analytics 的直接单测。
 
 覆盖评审指出的 service 层业务逻辑：PlanService 纯逻辑、PlanValidator / SalesPlanValidator
@@ -11,6 +10,7 @@ import uuid
 from datetime import date
 from decimal import Decimal
 from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 
@@ -48,16 +48,16 @@ def test_resolve_plan_month_prefers_end_month_when_crossing() -> None:
 def test_ensure_editable_blocks_locked_plan() -> None:
     locked = SimpleNamespace(is_locked=True, status="approved")
     with pytest.raises(BadRequestException):
-        PlanService._ensure_editable(locked)
+        PlanService._ensure_editable(cast(Any, locked))
     editable = SimpleNamespace(is_locked=False, status="draft")
-    PlanService._ensure_editable(editable)
+    PlanService._ensure_editable(cast(Any, editable))
 
 
 def test_ensure_in_period_accepts_period_or_plan_month() -> None:
     plan = SimpleNamespace(period_start=date(2026, 11, 28), period_end=date(2026, 12, 27), plan_month="2026-12")
-    PlanService._ensure_in_period(plan, [date(2026, 12, 1), date(2026, 12, 31)])
+    PlanService._ensure_in_period(cast(Any, plan), [date(2026, 12, 1), date(2026, 12, 31)])
     with pytest.raises(BadRequestException):
-        PlanService._ensure_in_period(plan, [date(2027, 1, 1)])
+        PlanService._ensure_in_period(cast(Any, plan), [date(2027, 1, 1)])
 
 
 def test_rate_and_value_text_and_baseline() -> None:
@@ -85,9 +85,9 @@ def test_ensure_batch_count_integer_rejects_non_int() -> None:
     PlanValidator.ensure_batch_count_integer(None)
     PlanValidator.ensure_batch_count_integer(2)
     with pytest.raises(BadRequestException):
-        PlanValidator.ensure_batch_count_integer("2")  # type: ignore[arg-type]
+        PlanValidator.ensure_batch_count_integer(cast(Any, "2"))
     with pytest.raises(BadRequestException):
-        PlanValidator.ensure_batch_count_integer(True)  # type: ignore[arg-type]
+        PlanValidator.ensure_batch_count_integer(True)
 
 
 def test_is_valid_shortage_reason_accepts_codes_and_labels() -> None:
@@ -143,7 +143,7 @@ async def test_plan_accuracy_aggregates_planned_and_actual(db_session) -> None:
             return [SimpleNamespace(id=product_id, code="P001", name="产品一")]
 
     service = SalesAnalyticsService(db_session)
-    service.repository = _StubRepository()
+    service.repository = cast(Any, _StubRepository())
 
     result = await service.plan_accuracy("2026-12")
 
@@ -160,7 +160,7 @@ async def test_plan_accuracy_aggregates_planned_and_actual(db_session) -> None:
 
 
 def test_stamp_approval_only_when_approved_and_unset() -> None:
-    service = MasterDataService(None)
+    service = MasterDataService(cast(Any, None))
     item = StepBatchSize()
     actor = SimpleNamespace(id=uuid.uuid4(), name="张三")
 

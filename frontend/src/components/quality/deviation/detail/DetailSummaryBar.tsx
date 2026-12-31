@@ -70,6 +70,11 @@ export function DetailSummaryBar({ ledger, busy = false }: DetailSummaryBarProps
                 原因分类：{ledger.reason_category}
               </StatusBadge>
             )}
+            {ledger.source && (
+              <StatusBadge tone="neutral" className="max-w-full truncate">
+                来源：{ledger.source}
+              </StatusBadge>
+            )}
           </div>
           {/* 页题为 PageHeader 的唯一 <h1>，此处只是摘要信息，不再重复一级标题 */}
           <p className="mt-1 break-words text-[length:var(--fs-dialog)] font-semibold leading-7 text-[var(--color-ink)]">

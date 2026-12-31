@@ -18,7 +18,11 @@ export type PostResponse200<P extends keyof paths> = paths[P] extends {
   post: { responses: { 200: { content: infer C } } }
 }
   ? JsonContent<C>
-  : never
+  : paths[P] extends {
+        post: { responses: { 201: { content: infer C } } }
+      }
+    ? JsonContent<C>
+    : never
 
 export type PutResponse200<P extends keyof paths> = paths[P] extends {
   put: { responses: { 200: { content: infer C } } }
@@ -57,12 +61,29 @@ export interface TypedResolverContext {
   request: Request
 }
 
-/** 读取写操作的 JSON 请求体；非 JSON 或空体返回 undefined。 */
-async function readJsonBody(request: Request): Promise<Record<string, unknown> | undefined> {
-  const raw = await request.text()
-  if (!raw) return undefined
+/**
+ * 克隆 request，使 body 可以被重复读取。
+ *
+ * Request 的 body 是一次性流：一旦被 text()/json() 消费，再次读取会抛
+ * "Body is unusable: Body has already been read"。写操作的 handler 需要
+ * 先捕获请求体（供 recorder 断言提交字段），resolver 里又可能自己读一次，
+ * 因此这里用已读出的原始文本重新构造一个可重复读取的 request。
+ */
+function cloneRequestWithBody(request: Request, rawBody: string): Request {
+  return new Request(request.url, {
+    method: request.method,
+    headers: request.headers,
+    body: rawBody,
+    // @ts-expect-error MSW 提供的 Request 需要 duplex 才能带 body
+    duplex: 'half',
+  })
+}
+
+/** 解析写操作的 JSON 请求体；非 JSON 或空体返回 undefined。 */
+function parseJsonBody(rawBody: string): Record<string, unknown> | undefined {
+  if (!rawBody) return undefined
   try {
-    const parsed: unknown = JSON.parse(raw)
+    const parsed: unknown = JSON.parse(rawBody)
     return typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : undefined
   } catch {
     return undefined
@@ -104,27 +125,25 @@ export function mockTypedPost<P extends keyof paths>(
   path: P,
   resolver: (ctx: TypedResolverContext) => PostResponse200<P> | Promise<PostResponse200<P>>,
   recorder?: RequestRecorder,
+  status = 200,
 ): HttpHandler {
   return http.post(toMswPath(String(path)), async ({ request, params }) => {
     const url = new URL(request.url)
+    const rawBody = await request.text()
     recorder?.requests.push({
       method: request.method,
       pathname: url.pathname,
       searchParams: url.searchParams,
-      body: await readJsonBody(request),
+      body: parseJsonBody(rawBody),
     })
-    const body = await resolver({ url, params, request })
+    const body = await resolver({ url, params, request: cloneRequestWithBody(request, rawBody) })
     return HttpResponse.json(body as Record<string, unknown>, {
-      status: 200,
+      status,
       headers: { 'Content-Type': 'application/json; charset=utf-8' },
     })
   })
 }
 
-/**
- * 基于 Generated Types 构造类型化 PUT MSW handler。
- * 用于断言写操作（如更新研发项目状态）实际提交的请求体。
- */
 export function mockTypedPut<P extends keyof paths>(
   path: P,
   resolver: (ctx: TypedResolverContext) => PutResponse200<P> | Promise<PutResponse200<P>>,
@@ -132,13 +151,14 @@ export function mockTypedPut<P extends keyof paths>(
 ): HttpHandler {
   return http.put(toMswPath(String(path)), async ({ request, params }) => {
     const url = new URL(request.url)
+    const rawBody = await request.text()
     recorder?.requests.push({
       method: request.method,
       pathname: url.pathname,
       searchParams: url.searchParams,
-      body: await readJsonBody(request),
+      body: parseJsonBody(rawBody),
     })
-    const body = await resolver({ url, params, request })
+    const body = await resolver({ url, params, request: cloneRequestWithBody(request, rawBody) })
     return HttpResponse.json(body as Record<string, unknown>, {
       status: 200,
       headers: { 'Content-Type': 'application/json; charset=utf-8' },

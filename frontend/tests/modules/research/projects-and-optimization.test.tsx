@@ -65,10 +65,7 @@ describe('research/projects/page.tsx（研发项目列表）数据接线测试',
     recorder.clear()
 
     // RSC Render Entry：服务端首屏直出数据（不再因未解包而渲染空表）
-    const ui = await RdProjectsPage({
-      params: Promise.resolve({}),
-      searchParams: Promise.resolve({}),
-    })
+    const ui = await RdProjectsPage()
     renderWithProviders(ui)
 
     expect(screen.getByText('沙库巴曲缬沙坦原料药')).toBeInTheDocument()
@@ -92,15 +89,13 @@ describe('research/projects/page.tsx（研发项目列表）数据接线测试',
     server.use(...createResearchHandlers(recorder))
     server.use(mockHttpError('/api/v1/research/rd-projects', 500, undefined, 'get', recorder))
 
-    const ui = await RdProjectsPage({
-      params: Promise.resolve({}),
-      searchParams: Promise.resolve({}),
-    })
+    const ui = await RdProjectsPage()
     renderWithProviders(ui)
 
     expect((await screen.findAllByText(/暂无数据/)).length).toBeGreaterThanOrEqual(1)
     expect(recorder.byPath('/api/v1/research/rd-projects')).toHaveLength(1)
   })
+})
 
   it('RSC Render Entry：URL 携带 status 筛选时首屏取数即带上筛选条件（概览页「进行中/已完成」卡片直达）', async () => {
     const recorder = createRequestRecorder()
@@ -237,7 +232,6 @@ describe('research/projects/page.tsx（研发项目列表）数据接线测试',
       expect(puts[0].body?.status).toBe('active')
     })
   })
-})
 
 describe('research/projects/[id]/page.tsx（研发项目详情）数据接线测试', () => {
   it('Function Entry + RSC Render Entry：正确解包项目详情及裸数组里程碑/阶段记录，并切换阶段交付物页签', async () => {

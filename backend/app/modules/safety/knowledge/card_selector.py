@@ -83,7 +83,6 @@ class KnowledgeCardSelector:
                     {"role": "user", "content": prompt},
                 ],
                 expected_keys=["selected_indices", "reasoning"],
-                temperature=0.05,
             )
 
             indices = result.get("selected_indices", [])
@@ -99,7 +98,7 @@ class KnowledgeCardSelector:
             return selected
 
         except Exception as e:
-            logger.warning(
+            logger.exception(
                 "智能卡片选择失败 (%s)，回退到优先级排序取前 %d 张",
                 e,
                 max_cards,

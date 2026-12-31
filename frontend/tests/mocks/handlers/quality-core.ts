@@ -255,6 +255,7 @@ export const DEFAULT_DEVIATION_STATISTICS: Schemas['LedgerStatisticsData'] = {
   returned: 1,
   closed: 7,
   overdue: 2,
+  today_review_count: 3,
   department_distribution: [
     { name: '合成车间', count: 8 },
     { name: '精烘包车间', count: 4 },
@@ -297,6 +298,7 @@ export const DEFAULT_DEVIATION_ITEMS: Schemas['LedgerItem'][] = [
     returned_from_step: null,
     returned_from_step_label: null,
     can_delete: true,
+    can_manage_edit: false,
     created_at: '2026-03-12T08:30:00Z',
   },
 ]
@@ -309,6 +311,7 @@ export const DEFAULT_DEVIATION_DETAIL: Schemas['LedgerDetail'] = {
   description: '反应阶段夹套水温波动，温度短暂达到 65.8℃。',
   needs_cross_dept_review: false,
   can_operate: true,
+  can_early_close: false,
   viewer_is_quality_head: false,
   viewer_is_superuser: false,
   editable: true,

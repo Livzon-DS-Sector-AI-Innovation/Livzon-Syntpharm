@@ -92,7 +92,7 @@ export const SUBMENU_ACCESS_PERMS: Record<string, readonly PermissionCode[]> = {
   audit: [PERM.auditRead],
   // 页面已支持按 Tab 权限过滤：只有 grant 权限的账号应看到「授权管理」Tab
   permission: [PERM.roleRead, PERM.grantRead, PERM.grantManage],
-  platform: [PERM.configRead],
+  platform: [PERM.configRead, PERM.llmConfigRead],
   ops: [PERM.opsRead],
   'settings-menus': [PERM.opsRead],
   // 各模块「模块配置」入口（{module}-settings）由管理入口码守卫
@@ -110,6 +110,7 @@ export const SUBMENU_ACCESS_PERMS: Record<string, readonly PermissionCode[]> = {
   'research-settings': [PERM.researchAdmin],
   'registration-settings': [PERM.registrationAdmin],
   'quality-settings': [PERM.qualityAdmin],
+  'agent-settings': [PERM.agentAdmin],
   // 迁移期的历史入口（旧页面迁移到 {module}-settings 后一并下线）
   'module-settings': [PERM.safetyAdmin],
   'system-settings': [PERM.hrAdmin],

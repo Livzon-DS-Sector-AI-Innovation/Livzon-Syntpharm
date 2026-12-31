@@ -30,3 +30,27 @@
 .ant-drawer-content-wrapper {
   max-width: 100vw;
 }
+
+/* 安全评估物料表：列多需横向滚动，默认滚动条在 Windows 上要悬停才显形，
+   因此仅对该表加粗并常显横向滚动条（antd token 无法表达滚动条形态）。 */
+.sa-materials-table .ant-table-content {
+  scrollbar-width: thin; /* Firefox */
+  scrollbar-color: var(--text-quaternary) transparent;
+}
+
+.sa-materials-table .ant-table-content::-webkit-scrollbar {
+  height: 10px;
+}
+
+.sa-materials-table .ant-table-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sa-materials-table .ant-table-content::-webkit-scrollbar-thumb {
+  background: var(--text-quaternary);
+  border-radius: 5px;
+}
+
+.sa-materials-table .ant-table-content::-webkit-scrollbar-thumb:hover {
+  background: var(--text-tertiary);
+}

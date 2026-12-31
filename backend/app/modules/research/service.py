@@ -197,13 +197,14 @@ async def get_ich_records(
 ) -> tuple[list[ICHAnalysisRecord], int]:
     """Get paginated ICH analysis records."""
     # Get total count
-    count_query = select(func.count()).select_from(ICHAnalysisRecord)
+    count_query = select(func.count()).select_from(ICHAnalysisRecord).where(ICHAnalysisRecord.is_deleted.is_(False))
     total_result = await db.execute(count_query)
     total = total_result.scalar() or 0
 
     # Get paginated records
     query = (
         select(ICHAnalysisRecord)
+        .where(ICHAnalysisRecord.is_deleted.is_(False))
         .order_by(ICHAnalysisRecord.created_at.desc())
         .offset((page - 1) * page_size)
         .limit(page_size)
@@ -219,7 +220,10 @@ async def get_ich_record(
     record_id: uuid.UUID,
 ) -> ICHAnalysisRecord:
     """Get single ICH analysis record by ID."""
-    query = select(ICHAnalysisRecord).where(ICHAnalysisRecord.id == record_id)
+    query = select(ICHAnalysisRecord).where(
+        ICHAnalysisRecord.id == record_id,
+        ICHAnalysisRecord.is_deleted.is_(False),
+    )
     result = await db.execute(query)
     record = result.scalar_one_or_none()
 
@@ -232,10 +236,13 @@ async def get_ich_record(
 async def delete_ich_record(
     db: AsyncSession,
     record_id: uuid.UUID,
+    user_id: uuid.UUID | None = None,
 ) -> None:
-    """Delete ICH analysis record by ID."""
+    """软删除 ICH analysis record by ID."""
     record = await get_ich_record(db, record_id)
-    await db.delete(record)
+    record.is_deleted = True
+    if user_id is not None:
+        record.updated_by = user_id
     await db.commit()
 
 
@@ -922,9 +929,9 @@ async def update_rd_stage_deliverable(
 
 
 async def delete_rd_stage_deliverable(db: AsyncSession, deliverable_id: UUID, user_id: UUID | None = None) -> None:
-    """删除阶段交付物"""
+    """软删除阶段交付物"""
     deliverable = await get_rd_stage_deliverable(db, deliverable_id)
-    await repo.delete_rd_stage_deliverable(db, deliverable)
+    await repo.delete_rd_stage_deliverable(db, deliverable, user_id)
 
 
 async def delete_pilot_study(db: AsyncSession, study_id: uuid.UUID, user_id: uuid.UUID | None = None) -> None:
@@ -1242,6 +1249,16 @@ async def generate_report_with_ai(
 请使用 Markdown 格式输出。"""
 
     # 5. 调用 LLM
+    from app.core.llm.exceptions import LLMFeatureConfigError
+    from app.shared.module_settings import resolve_feature_llm
+
+    choice = await resolve_feature_llm(
+        "research",
+        "RESEARCH_REPORT_AI_CONFIG",
+        feature_label="研发报告生成",
+        expected_type="text",
+        db=db,
+    )
     try:
         result = await llm_client.chat(
             [
@@ -1250,7 +1267,11 @@ async def generate_report_with_ai(
                     "content": "你是一位专业的原料药研发专家，擅长撰写各类研发报告。",
                 },
                 {"role": "user", "content": prompt},
-            ]
+            ],
+            config_id=choice.config_id,
+            model_name=choice.model_name,
+            response_format=None,
+            feature_name=choice.feature_name,
         )
 
         return {
@@ -1258,6 +1279,8 @@ async def generate_report_with_ai(
             "structure": None,
             "data_sources": data_sources,
         }
+    except LLMFeatureConfigError:
+        raise
     except (LLMOutputError, LLMProviderError, LLMRateLimitError):
         logger.exception("LLM call failed")
         return {

@@ -1,4 +1,3 @@
-# mypy: ignore-errors
 from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,6 +24,7 @@ async def test_upsert_updates_existing(db_session: AsyncSession):
     await repo.upsert("test_update_key", "old_value", "desc")
     await repo.upsert("test_update_key", "new_value", "updated desc")
     config = await repo.get_by_key("test_update_key")
+    assert config is not None
     assert config.config_value == "new_value"
 
 

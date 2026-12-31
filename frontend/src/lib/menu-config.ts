@@ -203,13 +203,13 @@ export const moduleMenus: ModuleMenu[] = [
           { key: "ai-log", label: "AI日志", path: "/quality/ai-log" },
         ],
       },
-      // ── 偏差管理（父节点本身可点击进入看盘） ──
+      // ── 智能QA（父节点本身可点击进入看盘） ──
       {
         key: "deviation-mgmt",
-        label: "偏差管理",
+        label: "智能QA",
         path: "/quality/deviation",
         children: [
-          { key: "deviation-ledger", label: "偏差台账", path: "/quality/deviation/ledger" },
+          { key: "deviation-ledger", label: "质量事项", path: "/quality/deviation/ledger" },
           { key: "deviation-new", label: "新建偏差", path: "/quality/deviation/new" },
         ],
       },
@@ -317,6 +317,7 @@ export const moduleMenus: ModuleMenu[] = [
     children: [
       { key: "research-overview", label: "研发概览", path: "/research" },
       { key: "research-projects", label: "研发项目", path: "/research/projects" },
+      { key: "safety-assessment", label: "反应安全评估", path: "/research/safety-assessment" },
       { key: "initiations", label: "立项管理", path: "/research/initiations" },
       { key: "route-development", label: "打通路线", path: "/research/route-development" },
       { key: "process-optimization", label: "工艺优化", path: "/research/process-optimization" },
@@ -498,6 +499,7 @@ export const moduleMenus: ModuleMenu[] = [
     children: [
       { key: "agent-overview", label: "能力概览", path: "/agent" },
       { key: "ppt-videos", label: "PPT 配音视频", path: "/agent/ppt-videos" },
+      { key: "agent-settings", label: "模块配置", path: "/agent/settings" },
     ],
   },
 
