@@ -80,7 +80,7 @@ function buildFormInitialValues(project: RdProject | null): Partial<ProjectFormV
     project_type: project.project_type ?? undefined,
     status: project.status,
     priority: project.priority,
-    current_stage: project.current_stage ?? undefined,
+    current_stage: (project.current_stage as RdProjectStage | null | undefined) ?? undefined,
     start_date: project.start_date ? dayjs(project.start_date) : undefined,
     target_filing_date: project.target_filing_date ? dayjs(project.target_filing_date) : undefined,
     notes: project.notes ?? undefined,

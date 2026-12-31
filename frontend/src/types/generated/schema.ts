@@ -28054,6 +28054,7 @@ export interface components {
             /** File */
             file: string;
         };
+        /** Body_create_project_api_v1_agent_ppt_videos_post */
         Body_create_project_api_v1_agent_ppt_videos_post: {
             /**
              * File

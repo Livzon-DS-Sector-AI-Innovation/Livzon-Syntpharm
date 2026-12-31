@@ -65,7 +65,10 @@ describe('research/projects/page.tsx（研发项目列表）数据接线测试',
     recorder.clear()
 
     // RSC Render Entry：服务端首屏直出数据（不再因未解包而渲染空表）
-    const ui = await RdProjectsPage()
+    const ui = await RdProjectsPage({
+      params: Promise.resolve({}),
+      searchParams: Promise.resolve({}),
+    })
     renderWithProviders(ui)
 
     expect(screen.getByText('沙库巴曲缬沙坦原料药')).toBeInTheDocument()
@@ -89,7 +92,10 @@ describe('research/projects/page.tsx（研发项目列表）数据接线测试',
     server.use(...createResearchHandlers(recorder))
     server.use(mockHttpError('/api/v1/research/rd-projects', 500, undefined, 'get', recorder))
 
-    const ui = await RdProjectsPage()
+    const ui = await RdProjectsPage({
+      params: Promise.resolve({}),
+      searchParams: Promise.resolve({}),
+    })
     renderWithProviders(ui)
 
     expect((await screen.findAllByText(/暂无数据/)).length).toBeGreaterThanOrEqual(1)
